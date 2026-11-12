@@ -43,7 +43,7 @@ public class TripStop {
     @Column(name = "\"order\"", nullable = false)
     private Integer order;
 
-    @Column(name = "status", length = 40)
+    @Column(name = "status", nullable = false, length = 40)
     private String status = "PENDING";
 
     @Column(name = "appointment_start")

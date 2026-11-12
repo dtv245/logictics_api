@@ -1,26 +1,42 @@
 package com.company.logicstic.ai;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.json.JsonMapper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
-@SpringBootTest(properties = {
-    "spring.datasource.url=jdbc:h2:mem:ai_openapi_test;DB_CLOSE_DELAY=-1;MODE=PostgreSQL",
-    "spring.datasource.driver-class-name=org.h2.Driver",
-    "spring.datasource.username=sa",
-    "spring.datasource.password=",
-    "spring.jpa.hibernate.ddl-auto=none",
-    "spring.flyway.enabled=false"
-})
+@SpringBootTest(properties = {"spring.jpa.hibernate.ddl-auto=none", "spring.flyway.enabled=false"})
 class AiOpenApiTest {
+    private static final PostgreSQLContainer DATABASE = new PostgreSQLContainer("postgres:16-alpine")
+        .withDatabaseName("ai_openapi_test");
+
+    static {
+        DATABASE.start();
+    }
+
+    @DynamicPropertySource
+    static void database(DynamicPropertyRegistry properties) {
+        properties.add("spring.datasource.url", DATABASE::getJdbcUrl);
+        properties.add("spring.datasource.username", DATABASE::getUsername);
+        properties.add("spring.datasource.password", DATABASE::getPassword);
+    }
+
+    @AfterAll
+    static void stopDatabase() {
+        DATABASE.stop();
+    }
+
 
     @Autowired
     private WebApplicationContext context;

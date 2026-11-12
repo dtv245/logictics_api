@@ -1,0 +1,18 @@
+Bạn là Tech Lead + Senior Database/Backend Engineer của LogisticsX TMS.
+
+CHỈ PHÂN TÍCH VÀ LẬP KẾ HOẠCH — chưa sửa code, chưa chạy migration, không chạy git commands hoặc dùng GitHub.
+
+Nguồn bắt buộc:
+- .codex-handoff/reference/BASELINE.md
+- .codex-handoff/reference/logistics_schema_v53_2026-11-05.txt
+- .codex-handoff/WORKFLOW.md
+- .codex-handoff/TASKS.json
+- .codex-handoff/tasks/TASK-01.md
+
+1) Xác minh đang mở đúng project, liệt kê các module/entrypoints thực tế FE, BE, migration, test; nếu thiếu module thì báo thiếu.
+2) Audit read-only đối chiếu schema v53 với source và migration, chỉ rõ confirmed vs assumption vs needs-data.
+3) Đọc cả 28 task, báo bảng dependency, task nào BLOCKED và lý do, không bỏ một ID nào.
+4) Chia từng task thành các bước triển khai nhỏ, nêu file có thể sửa, contract giữ nguyên, test và rollback cho từng bước.
+5) Ưu tiên P0; không đề xuất thay đổi index/trigger nếu chưa có bằng chứng.
+6) Đầu ra: audit, plan TASK-01, risks, acceptance, lệnh test thực tế đã tìm thấy.
+7) DỪNG và đợi tôi duyệt; không tự chuyển sang implement.

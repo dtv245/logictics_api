@@ -1,0 +1,21 @@
+# Use cases PAYMENT
+
+| Thuộc tính | Giá trị |
+|---|---|
+| Mục đích | Use cases PAYMENT |
+| Độc giả | BA/PO, dev, QA, security reviewer, vận hành |
+| Owner |  |
+| Trạng thái | [Partial] |
+| Kiểm tra theo commit | `cbf0568610e50efe99f09c3e2ecd774675c600a6` |
+| Ngày | 2026-11-09 |
+
+Mỗi use case dưới đây ghi nhận một thao tác HTTP as-is. Actor cụ thể được tra từ [ma trận quyền](../07-permissions-matrix.md); tiền điều kiện chung là xác thực và tenant hợp lệ nếu route không public. Bằng chứng: `src/main/java/com/company/logicstic/config/SecurityConfig.java`, `src/main/java/com/company/logicstic/config/TenantJwtClaimFilter.java`.
+
+| UC | Actor | Tiền điều kiện | Luồng chính/hậu điều kiện | Ngoại lệ | Given/When/Then | BR | API | Test | Bằng chứng |
+|---|---|---|---|---|---|---|---|---|---|
+| UC-PAYMENT-01 [Implemented] | ADMIN/ACCOUNTANT | Request hợp lệ; ID tồn tại nếu có | GET /api/payments → PaymentController.search; trả ResponseEntity<ApiResponse<PagedResponse<PaymentView>>> | Validation/auth/không tìm thấy theo handler | Given request hợp lệ; id tồn tại nếu có; When đọc GET /api/payments; Then nhận ResponseEntity<ApiResponse<PagedResponse<PaymentView>>> | — | API-PAYMENT-01 | `src/test/java/com/company/logicstic/integration/PaymentCommandPostgresTest.java` | `src/main/java/com/company/logicstic/controller/PaymentController.java :: PaymentController.search` |
+| UC-PAYMENT-02 [Implemented] | ADMIN/ACCOUNTANT | Invoice collectible; idempotency key mới hoặc cùng input | POST /api/payments → PaymentController.create; trả ResponseEntity<ApiResponse<PaymentView>> | Validation/auth/không tìm thấy theo handler | Given invoice collectible; idempotency key mới hoặc cùng input; When gửi POST /api/payments; Then nhận ResponseEntity<ApiResponse<PaymentView>> | BR-PAYMENT-01, BR-PAYMENT-02, BR-PAYMENT-03 | API-PAYMENT-02 | `src/test/java/com/company/logicstic/integration/PaymentCommandPostgresTest.java` | `src/main/java/com/company/logicstic/controller/PaymentController.java :: PaymentController.create` |
+| UC-PAYMENT-03 [Implemented] | ADMIN/ACCOUNTANT | Request hợp lệ; ID tồn tại nếu có | DELETE /api/payments/{id} → PaymentController.delete; trả ResponseEntity<ApiResponse<Void>> | Validation/auth/không tìm thấy theo handler | Given request hợp lệ; id tồn tại nếu có; When gửi DELETE /api/payments/{id}; Then nhận ResponseEntity<ApiResponse<Void>> | — | API-PAYMENT-03 | `src/test/java/com/company/logicstic/integration/PaymentCommandPostgresTest.java` | `src/main/java/com/company/logicstic/controller/PaymentController.java :: PaymentController.delete` |
+| UC-PAYMENT-04 [Implemented] | ADMIN/ACCOUNTANT | Request hợp lệ; ID tồn tại nếu có | GET /api/payments/{id} → PaymentController.getById; trả ResponseEntity<ApiResponse<PaymentView>> | Validation/auth/không tìm thấy theo handler | Given request hợp lệ; id tồn tại nếu có; When đọc GET /api/payments/{id}; Then nhận ResponseEntity<ApiResponse<PaymentView>> | — | API-PAYMENT-04 | `src/test/java/com/company/logicstic/integration/PaymentCommandPostgresTest.java` | `src/main/java/com/company/logicstic/controller/PaymentController.java :: PaymentController.getById` |
+| UC-PAYMENT-05 [Implemented] | ADMIN/ACCOUNTANT | Request hợp lệ; ID tồn tại nếu có | PUT /api/payments/{id} → PaymentController.update; trả ResponseEntity<ApiResponse<PaymentView>> | Validation/auth/không tìm thấy theo handler | Given request hợp lệ; id tồn tại nếu có; When gửi PUT /api/payments/{id}; Then nhận ResponseEntity<ApiResponse<PaymentView>> | BR-PAYMENT-04 | API-PAYMENT-05 | `src/test/java/com/company/logicstic/integration/PaymentCommandPostgresTest.java` | `src/main/java/com/company/logicstic/controller/PaymentController.java :: PaymentController.update` |
+| UC-PAYMENT-06 [Implemented] | ADMIN/ACCOUNTANT | Request hợp lệ; ID tồn tại nếu có | POST /api/payments/{id}/cancel → PaymentController.cancel; trả ResponseEntity<ApiResponse<PaymentView>> | Validation/auth/không tìm thấy theo handler | Given request hợp lệ; id tồn tại nếu có; When gửi POST /api/payments/{id}/cancel; Then nhận ResponseEntity<ApiResponse<PaymentView>> | BR-PAYMENT-04 | API-PAYMENT-06 | `src/test/java/com/company/logicstic/integration/PaymentCommandPostgresTest.java` | `src/main/java/com/company/logicstic/controller/PaymentController.java :: PaymentController.cancel` |

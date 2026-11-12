@@ -64,7 +64,7 @@ public class AiDispatchDtos {
     ) {}
 
     public record ApproveRequest(
-        String notes
+        @Size(max = 2000) String notes
     ) {}
 
     public record RejectRequest(

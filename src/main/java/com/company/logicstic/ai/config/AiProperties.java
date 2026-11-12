@@ -1,23 +1,28 @@
 package com.company.logicstic.ai.config;
 
-import org.springframework.boot.context.properties.ConfigurationProperties;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import java.util.Map;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.validation.annotation.Validated;
 
 @ConfigurationProperties(prefix = "app.ai")
+@Validated
 public record AiProperties(
     boolean gapEnabled,
     boolean dispatchEnabled,
     boolean dryRun,
-    int debounceSeconds,
-    int cooldownMinutes,
-    int maxAsks,
-    String defaultProvider,
-    String activeModel,
+    @Positive int debounceSeconds,
+    @Positive int cooldownMinutes,
+    @Positive int maxAsks,
+    @NotBlank String defaultProvider,
+    @NotBlank String activeModel,
     String apiKey,
     String baseUrl,
-    int maxTokens,
-    int timeoutSeconds,
-    Map<String, TenantAiConfig> tenants
+    @Positive int maxTokens,
+    @Positive int timeoutSeconds,
+    @NotNull Map<String, TenantAiConfig> tenants
 ) {
     public record TenantAiConfig(
         Boolean gapEnabled,

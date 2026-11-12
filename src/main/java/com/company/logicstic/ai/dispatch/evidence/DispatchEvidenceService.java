@@ -36,6 +36,10 @@ public class DispatchEvidenceService {
     public record Assessment(List<Candidate> candidates, List<String> missingEvidence) {
         public Assessment { candidates = List.copyOf(candidates); missingEvidence = List.copyOf(missingEvidence); }
     }
+    public record FeasibilityResult(boolean ok, String reason) {
+        public static FeasibilityResult success() { return new FeasibilityResult(true, null); }
+        public static FeasibilityResult failure(String reason) { return new FeasibilityResult(false, reason); }
+    }
     private record Route(double miles, Duration duration) { }
 
     private final TruckRepository truckRepository;
@@ -245,6 +249,41 @@ public class DispatchEvidenceService {
             return new Candidate(c.truck(), c.deadheadMiles(), c.totalRouteMiles(), c.driveTime(), c.eta(),
                     c.drivingMinutesRemaining(), c.driverPayEstimate(), c.payCurrency(), score, c.evidenceJson(), c.reasoning());
         }).sorted(Comparator.comparing(Candidate::score).reversed().thenComparing(c -> c.truck().getNumber())).toList();
+    }
+
+    public FeasibilityResult assessCandidateFeasibility(Load load, Truck truck) {
+        if (truck == null) {
+            return FeasibilityResult.failure("Xe không tồn tại");
+        }
+        if ("MAINTENANCE".equalsIgnoreCase(truck.getStatus())) {
+            return FeasibilityResult.failure("Xe đang trong lịch bảo trì");
+        }
+        if (!"AVAILABLE".equalsIgnoreCase(truck.getStatus())) {
+            return FeasibilityResult.failure("Xe không ở trạng thái AVAILABLE (hiện tại: " + truck.getStatus() + ")");
+        }
+        var driver = truck.getMainDriver();
+        if (driver == null) {
+            return FeasibilityResult.failure("Xe chưa có tài xế chính");
+        }
+        if (!"ACTIVE".equalsIgnoreCase(driver.getStatus())) {
+            return FeasibilityResult.failure("Tài xế " + driverName(driver) + " không ở trạng thái ACTIVE");
+        }
+        OffsetDateTime now = OffsetDateTime.now();
+        Optional<DriverHosStatus> hosOptional = hosRepository.findByEmployee_Id(driver.getId());
+        DriverHosStatus hos = hosOptional.orElse(null);
+        if (hos == null) {
+            return FeasibilityResult.failure("Tài xế " + driverName(driver) + " chưa có bản ghi HOS");
+        }
+        if (hos.getLastUpdatedAt() == null || (hosMaxAge != null && hos.getLastUpdatedAt().isBefore(now.minus(hosMaxAge)))) {
+            return FeasibilityResult.failure("Bản ghi HOS của tài xế " + driverName(driver) + " đã quá hạn");
+        }
+        if (Boolean.TRUE.equals(hos.getIsInViolation())) {
+            return FeasibilityResult.failure("Tài xế " + driverName(driver) + " đang có vi phạm HOS");
+        }
+        if (hos.getDrivingMinutesRemaining() != null && hos.getDrivingMinutesRemaining() <= 0) {
+            return FeasibilityResult.failure("Tài xế " + driverName(driver) + " không còn giờ lái khả dụng");
+        }
+        return FeasibilityResult.success();
     }
 
     private static double ratio(double best, double value) {

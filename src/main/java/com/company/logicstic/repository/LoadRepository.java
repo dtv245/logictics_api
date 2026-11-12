@@ -11,6 +11,8 @@ import java.util.UUID;
 
 public interface LoadRepository extends JpaRepository<Load, UUID> {
 
+    boolean existsByCustomerId(UUID customerId);
+
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT l FROM Load l WHERE l.id = :id")
     java.util.Optional<Load> findByIdForUpdate(@Param("id") UUID id);
@@ -51,4 +53,12 @@ public interface LoadRepository extends JpaRepository<Load, UUID> {
                      l.number ASC
             """)
     java.util.List<Load> findUnassigned(Pageable pageable);
+
+    @Query("""
+            SELECT COUNT(l) > 0 FROM Load l
+            WHERE l.assignedTruck.id = :truckId
+              AND l.id <> :loadId
+              AND l.status NOT IN ('DELIVERED', 'CANCELLED')
+            """)
+    boolean existsActiveLoadForTruck(@Param("truckId") UUID truckId, @Param("loadId") UUID loadId);
 }

@@ -13,7 +13,7 @@ Bạn là Senior Java/Spring Boot Architect chuyên refactor hệ thống đang 
 - Cấu trúc hiện tại: package-by-feature nhưng **phẳng** bên trong mỗi feature (controller, service, repository, entity, DTO, mapper cùng một package).
 
 **Việc bắt buộc đọc trước khi làm bất cứ gì** (nếu file nào không tồn tại thì ghi vào báo cáo):
-`CLAUDE.md`, `AGENTS.md`, `.claude/rules/301-frameworks-spring-boot-core.md`, `.claude/rules/302-frameworks-spring-boot-rest.md`, `.claude/rules/multi-tenancy.md`, `docs/docs/architecture/layering.md`, `docs/docs/architecture/module-layout.md`, `docs/docs/architecture/multi-tenancy.md`, `ArchitectureTest.java`, `LogicsticApplication.java`, `TenantJpaConfiguration.java`, `SecurityConfiguration.java`, `OpenApiConfig.java`, `MapperConfiguration.java`, `RedisCacheConfig.java`, `pom.xml`, `checkstyle.xml`, `spotbugs-exclude.xml`, `src/main/resources/application*.yml`.
+`CLAUDE.md`, `../../../.codex/AGENTS.md`, `.claude/rules/301-frameworks-spring-boot-core.md`, `.claude/rules/302-frameworks-spring-boot-rest.md`, `.claude/rules/multi-tenancy.md`, `docs/docs/architecture/layering.md`, `docs/docs/architecture/module-layout.md`, `docs/docs/architecture/multi-tenancy.md`, `ArchitectureTest.java`, `LogicsticApplication.java`, `TenantJpaConfiguration.java`, `SecurityConfiguration.java`, `OpenApiConfig.java`, `MapperConfiguration.java`, `RedisCacheConfig.java`, `pom.xml`, `checkstyle.xml`, `spotbugs-exclude.xml`, `src/main/resources/application*.yml`.
 
 Nếu quy conventions trong các file trên **mâu thuẫn** với prompt này, hãy **dừng và hỏi**, không tự chọn bên nào.
 

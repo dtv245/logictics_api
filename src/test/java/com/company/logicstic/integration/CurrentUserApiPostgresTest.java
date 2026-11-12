@@ -115,7 +115,11 @@ class CurrentUserApiPostgresTest {
         var operation = api.get("paths").get("/api/me").get("get");
         assertNotNull(operation); assertTrue(!operation.has("parameters") || operation.get("parameters").isEmpty());
         assertTrue(operation.get("responses").has("401")); assertTrue(operation.get("responses").has("403"));
-        var fields = api.get("components").get("schemas").get("CurrentUserResponse").get("properties");
+        assertNotNull(api.get("components"), "OpenAPI components absent; beans=" + java.util.Arrays.toString(context.getBeanNamesForType(io.swagger.v3.oas.models.OpenAPI.class)));
+        var schemas = api.get("components").get("schemas");
+        assertNotNull(schemas, "OpenAPI schemas absent");
+        assertNotNull(schemas.get("CurrentUserResponse"), "CurrentUserResponse schema absent; names=" + schemas.propertyNames());
+        var fields = schemas.get("CurrentUserResponse").get("properties");
         assertEquals(5, fields.size());
         for (String field : List.of("subject", "email", "tenantId", "roles", "employeeId")) assertTrue(fields.has(field));
         assertEquals("bearer", api.get("components").get("securitySchemes").get("bearerAuth").get("scheme").asText());

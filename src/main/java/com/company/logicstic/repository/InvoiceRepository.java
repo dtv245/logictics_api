@@ -39,6 +39,8 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
 
     java.util.List<Invoice> findByCustomerId(UUID customerId);
 
+    boolean existsByCustomerId(UUID customerId);
+
     @Query("""
             SELECT i FROM Invoice i
             WHERE (CAST(:from AS string) IS NULL OR i.createdAt >= :from)

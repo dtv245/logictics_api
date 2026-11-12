@@ -2,6 +2,7 @@ package com.company.logicstic.service;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -12,6 +13,7 @@ import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.Trip;
 import com.company.logicstic.entity.TripDriverAssignment;
 import com.company.logicstic.entity.TripStop;
+import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.TripDriverAssignmentRepository;
@@ -25,6 +27,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -32,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -196,7 +200,7 @@ class TripExecutionServiceTest {
     }
 
     @Test
-    @DisplayName("TripStop rejects an invalid direct state transition")
+    @DisplayName("TripStop rejects an invalid direct state transition with 422 INVALID_STATE_TRANSITION")
     void departBeforeServiceCompletionIsRejected() {
         UUID stopId = UUID.randomUUID();
         TripStop stop = new TripStop();
@@ -204,6 +208,48 @@ class TripExecutionServiceTest {
         stop.setStatus("PENDING");
         when(tripStopRepository.findById(stopId)).thenReturn(Optional.of(stop));
 
-        assertThrows(BadRequestException.class, () -> tripExecutionService.departStop(stopId));
+        ApiException ex = assertThrows(ApiException.class, () -> tripExecutionService.departStop(stopId));
+        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
+        assertEquals("INVALID_STATE_TRANSITION", ex.getCode());
+        assertEquals("PENDING", ex.getParams().get("from"));
+        assertEquals("DEPARTED", ex.getParams().get("to"));
+    }
+
+    @Test
+    @DisplayName("assignDriver rejects driver assignment if trip is already COMPLETED or CANCELLED")
+    void assignDriver_completedTrip_throwsTripImmutableStatus() {
+        UUID completedTripId = UUID.randomUUID();
+        Trip completedTrip = new Trip();
+        completedTrip.setId(completedTripId);
+        completedTrip.setStatus("COMPLETED");
+
+        when(tripRepository.findById(completedTripId)).thenReturn(Optional.of(completedTrip));
+
+        AssignDriverRequest req = new AssignDriverRequest(driverId, "PRIMARY", OffsetDateTime.now(), BigDecimal.valueOf(100));
+
+        ApiException ex = assertThrows(ApiException.class, () -> tripExecutionService.assignDriver(completedTripId, req));
+        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
+        assertEquals("TRIP_IMMUTABLE_STATUS", ex.getCode());
+        assertEquals("COMPLETED", ex.getParams().get("status"));
+    }
+
+    @Test
+    @DisplayName("assignDriver rejects driver assignment if driver already has an active overlapping assignment")
+    void assignDriver_driverScheduleConflict_throwsDriverScheduleConflict() {
+        TripDriverAssignment existing = new TripDriverAssignment();
+        existing.setTrip(trip);
+        existing.setDriver(driver);
+
+        when(tripRepository.findById(tripId)).thenReturn(Optional.of(trip));
+        when(employeeRepository.findById(driverId)).thenReturn(Optional.of(driver));
+        when(assignmentRepository.findActiveAssignmentsForDriver(eq(driverId), any()))
+                .thenReturn(List.of(existing));
+
+        AssignDriverRequest req = new AssignDriverRequest(driverId, "PRIMARY", OffsetDateTime.now(), BigDecimal.valueOf(100));
+
+        ApiException ex = assertThrows(ApiException.class, () -> tripExecutionService.assignDriver(tripId, req));
+        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
+        assertEquals("DRIVER_SCHEDULE_CONFLICT", ex.getCode());
+        assertEquals(driverId, ex.getParams().get("driverId"));
     }
 }

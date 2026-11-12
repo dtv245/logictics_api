@@ -1,0 +1,49 @@
+# Version control
+.git
+.gitignore
+.gitattributes
+.gitnexus
+
+# Build outputs and temporary files
+target/
+build-output/
+*.jar
+*.class
+.refactor-tmp/
+
+# IDE and editors
+.idea/
+.vscode/
+.metals/
+.settings/
+.project
+.classpath
+.factorypath
+*.iml
+
+# Sensitive local configurations and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+scripts/dev_token.txt
+
+# Agents, workflows, handoffs
+.agents/
+.ai-workflow/
+.codex/
+.codex-handoff/
+
+# Documentation and scratch files
+docs/
+postman/
+bin/
+*.md
+*.log
+
+# Scripts and Python bytecode
+scripts/
+__pycache__/
+*.pyc
+*.pyo

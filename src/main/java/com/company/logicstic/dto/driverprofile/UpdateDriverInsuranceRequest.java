@@ -1,6 +1,7 @@
 package com.company.logicstic.dto.driverprofile;
 
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -16,7 +17,7 @@ public record UpdateDriverInsuranceRequest(
         @Size(max = 32) String socialInsuranceStatus,
         @Size(max = 32) String healthInsuranceStatus,
         @Size(max = 32) String unemploymentInsuranceStatus,
-        @DecimalMin("0.00") BigDecimal insuredSalary,
+        @DecimalMin("0.00") @Digits(integer = 16, fraction = 2) BigDecimal insuredSalary,
         LocalDate healthInsuranceExpiryDate,
         @Size(max = 1000) String note,
         @NotNull Boolean active

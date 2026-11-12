@@ -49,7 +49,8 @@ public final class RatePolicyValidator {
     }
 
     private static void dates(LocalDate from, LocalDate to) {
-        require(from != null && (to == null || !to.isBefore(from)), "Invalid inclusive effective dates");
+        require(from != null && com.company.logicstic.validation.EffectiveDateRangeValidator.isValidRange(from, to),
+                "Invalid inclusive effective dates");
     }
     private static void nonnegative(BigDecimal v) { require(v == null || v.signum() >= 0, "Negative rate/charge"); }
     private static void require(boolean condition, String message) {

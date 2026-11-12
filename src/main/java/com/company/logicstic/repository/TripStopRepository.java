@@ -13,6 +13,8 @@ public interface TripStopRepository extends JpaRepository<TripStop, UUID> {
 
     List<TripStop> findByTripIdOrderByOrderAsc(UUID tripId);
 
+    boolean existsByTripId(UUID tripId);
+
     @EntityGraph(attributePaths = {"trip", "load"})
     Page<TripStop> findPageByTripId(UUID tripId, Pageable pageable);
 

@@ -51,9 +51,6 @@ public class Payment extends BaseAuditableEntity {
     @Column(name = "stripe_payment_method_id", columnDefinition = "text")
     private String stripePaymentMethodId;
 
-    @Column(name = "tenant_id", nullable = false)
-    private UUID tenantId;
-
     @Column(name = "description", columnDefinition = "text")
     private String description;
 

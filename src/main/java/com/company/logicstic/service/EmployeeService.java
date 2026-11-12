@@ -8,6 +8,7 @@ import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.entity.TenantRole;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ConflictException;
+import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.TenantRoleRepository;
@@ -15,7 +16,10 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -105,6 +109,11 @@ public class EmployeeService {
     }
 
     private void applyFields(Employee employee, CreateEmployeeRequest req) {
+        UUID currentRoleId = employee.getRole() == null ? null : employee.getRole().getId();
+        if (!Objects.equals(currentRoleId, req.roleId()) && !isAdministrator()) {
+            throw new ForbiddenException("Only administrators may change employee roles");
+        }
+
         applyCommonFields(employee, req);
         if (req.roleId() != null) {
             TenantRole role = roleRepository.findById(req.roleId())
@@ -117,6 +126,12 @@ public class EmployeeService {
         } else {
             employee.setRole(null);
         }
+    }
+
+    private boolean isAdministrator() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
     }
 
     private void applyDriverFields(Employee employee, CreateEmployeeRequest req) {

@@ -87,7 +87,7 @@ public class AiDispatchController {
     @PostMapping("/dispatch/decisions/{id}/approve")
     public ResponseEntity<ApiResponse<AiDispatchDtos.Suggestion>> approveDecision(
         @PathVariable UUID id,
-        @RequestBody(required = false) AiDispatchDtos.ApproveRequest request,
+        @Valid @RequestBody(required = false) AiDispatchDtos.ApproveRequest request,
         Authentication auth,
         HttpServletRequest httpRequest
     ) {

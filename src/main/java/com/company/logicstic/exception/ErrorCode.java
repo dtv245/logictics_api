@@ -1,0 +1,54 @@
+package com.company.logicstic.exception;
+
+/**
+ * Standardized application error codes following the RESOURCE_REASON naming pattern.
+ */
+public enum ErrorCode {
+    // Transport & Validation
+    VALIDATION_FAILED,
+    MALFORMED_REQUEST,
+    RESOURCE_NOT_FOUND,
+    INVALID_STATE_TRANSITION,
+    INTERNAL_ERROR,
+
+    // AI Dispatch & Decision
+    DECISION_NOT_PENDING,
+    AI_APPROVAL_DISABLED,
+    FEASIBILITY_FAILED,
+
+    // Truck & Fleet
+    TRUCK_UNAVAILABLE,
+    TRUCK_MAINTENANCE,
+    TRUCK_OUT_OF_SERVICE,
+    TRUCK_SCHEDULE_CONFLICT,
+    TRUCK_CAPACITY_EXCEEDED,
+    TRUCK_HAZMAT_INCOMPATIBLE,
+
+    // Driver
+    DRIVER_UNAVAILABLE,
+    DRIVER_SCHEDULE_CONFLICT,
+    DRIVER_LICENSE_EXPIRED,
+    DRIVER_HOS_VIOLATION,
+
+    // Load
+    LOAD_IMMUTABLE_STATUS,
+    LOAD_ALREADY_DISPATCHED,
+    LOAD_ALREADY_INVOICED,
+    LOAD_CONTAINER_CONFLICT,
+
+    // Trip
+    TRIP_IMMUTABLE_STATUS,
+    TRIP_ASSIGNMENT_HISTORY_PROTECTED,
+    TRIP_STOP_HISTORY_PROTECTED,
+
+    // Invoice & Payment
+    INVOICE_HISTORY_IMMUTABLE,
+    INVOICE_STATUS_INVALID,
+    PAYMENT_EXCEEDS_INVOICE_BALANCE,
+    PAYMENT_INVOICE_NOT_COLLECTIBLE,
+    CURRENCY_MISMATCH;
+
+    public String code() {
+        return name();
+    }
+}

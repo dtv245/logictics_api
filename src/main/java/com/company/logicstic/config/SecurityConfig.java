@@ -6,6 +6,10 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.factory.PasswordEncoderFactories;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -35,6 +39,8 @@ public class SecurityConfig {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
+                .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::deny))
                 .addFilterBefore(larkAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint((request, response, exception) ->
@@ -54,6 +60,7 @@ public class SecurityConfig {
 
                         // General authenticated user endpoints
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/me").authenticated()
+                        .requestMatchers("/api/driver/me/payslips", "/api/payslips/**").authenticated()
                         .requestMatchers("/api/driver/me/licenses", "/api/driver/me/health-checks", "/api/driver/me/certifications")
                         .hasRole("DRIVER")
                         .requestMatchers("/api/driver/me/profile", "/api/driver/me/emergency-contacts")
@@ -63,7 +70,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/driver/me/dependents", "/api/driver/me/bank-accounts")
                         .hasRole("DRIVER")
                         .requestMatchers("/api/driver/me/operational-status").hasRole("DRIVER")
-                        .requestMatchers("/api/driver/me/payslips", "/api/payslips/**").authenticated()
+                        .requestMatchers("/api/driver/me/**").hasRole("DRIVER")
                         .requestMatchers("/api/notifications/**").authenticated()
 
                         // Admin-only management
@@ -109,6 +116,8 @@ public class SecurityConfig {
 
                         // Expenses & Accessorials
                         .requestMatchers("/api/expenses/*/approve", "/api/expenses/*/reject")
+                        .hasAnyRole("ADMIN", "ACCOUNTANT")
+                        .requestMatchers("/api/expenses/**")
                         .hasAnyRole("ADMIN", "ACCOUNTANT")
                         .requestMatchers("/api/accessorial-charges/*/approve")
                         .hasAnyRole("ADMIN", "ACCOUNTANT")
@@ -160,6 +169,11 @@ public class SecurityConfig {
     }
 
     @Bean
+    public PasswordEncoder passwordEncoder() {
+        return PasswordEncoderFactories.createDelegatingPasswordEncoder();
+    }
+
+    @Bean
     public CorsConfigurationSource corsConfigurationSource(@Value("${app.security.allowed-origins:}") String origins) {
         var configuration = new CorsConfiguration();
         var allowed = java.util.Arrays.stream(origins.split(",")).map(String::trim).filter(value -> !value.isEmpty()).toList();
@@ -167,7 +181,10 @@ public class SecurityConfig {
             throw new IllegalArgumentException("CORS origins must be an explicit allowlist");
         configuration.setAllowedOrigins(allowed);
         configuration.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(java.util.List.of("Authorization", "Content-Type", "X-Request-Id"));
+        configuration.setAllowedHeaders(java.util.List.of(
+                "Authorization", "Content-Type", "X-Request-Id",
+                "Cache-Control", "Pragma", "X-Requested-With", "Accept", "Origin"
+        ));
         configuration.setExposedHeaders(java.util.List.of("X-Request-Id", "Retry-After"));
         configuration.setAllowCredentials(false);
         var source = new UrlBasedCorsConfigurationSource();

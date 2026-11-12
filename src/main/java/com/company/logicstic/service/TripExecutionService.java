@@ -4,6 +4,8 @@ import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.Set;
 import java.util.List;
+import java.util.Map;
+import java.util.Locale;
 import java.util.UUID;
 
 import com.company.logicstic.dto.trip.AssignDriverRequest;
@@ -14,7 +16,9 @@ import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.entity.Trip;
 import com.company.logicstic.entity.TripDriverAssignment;
 import com.company.logicstic.entity.TripStop;
+import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.BadRequestException;
+import com.company.logicstic.exception.ErrorCode;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.TripDriverAssignmentRepository;
@@ -23,6 +27,7 @@ import com.company.logicstic.repository.TripStopRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,6 +47,13 @@ public class TripExecutionService {
         Trip trip = tripRepository.findById(tripId)
                 .orElseThrow(() -> new ResourceNotFoundException("Trip not found: " + tripId));
 
+        if (trip.getStatus() != null && Set.of("COMPLETED", "CANCELLED")
+                .contains(trip.getStatus().toUpperCase(Locale.ROOT))) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCode.TRIP_IMMUTABLE_STATUS.code(),
+                    "Cannot assign driver to completed or cancelled trip: " + trip.getStatus(),
+                    Map.of("status", trip.getStatus()));
+        }
+
         Employee driver = employeeRepository.findById(req.driverId())
                 .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + req.driverId()));
         if (driver.getEmployeeType() != EmployeeType.DRIVER) {
@@ -49,6 +61,13 @@ public class TripExecutionService {
         }
 
         OffsetDateTime effectiveFrom = req.effectiveFrom() != null ? req.effectiveFrom() : OffsetDateTime.now();
+        List<TripDriverAssignment> activeAssignments = assignmentRepository.findActiveAssignmentsForDriver(driver.getId(), effectiveFrom);
+        if (activeAssignments != null && !activeAssignments.isEmpty()) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCode.DRIVER_SCHEDULE_CONFLICT.code(),
+                    "Driver is already assigned to another active trip",
+                    Map.of("driverId", driver.getId(), "conflictingTripId", activeAssignments.getFirst().getTrip() != null ? activeAssignments.getFirst().getTrip().getId() : "unknown"));
+        }
+
         String assignmentType = req.assignmentType() != null && !req.assignmentType().isBlank()
                 ? req.assignmentType().toUpperCase() : "PRIMARY";
         if (!ASSIGNMENT_TYPES.contains(assignmentType)) {
@@ -145,7 +164,9 @@ public class TripExecutionService {
     private void requireStatus(TripStop stop, Set<String> allowedCurrentStatuses, String targetStatus) {
         String currentStatus = stop.getStatus() == null ? "PENDING" : stop.getStatus();
         if (!allowedCurrentStatuses.contains(currentStatus)) {
-            throw new BadRequestException("Trip stop cannot transition from " + currentStatus + " to " + targetStatus);
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCode.INVALID_STATE_TRANSITION.code(),
+                    "Trip stop cannot transition from " + currentStatus + " to " + targetStatus,
+                    Map.of("from", currentStatus, "to", targetStatus, "allowedNext", List.copyOf(allowedCurrentStatuses)));
         }
     }
 

@@ -1,16 +1,21 @@
 package com.company.logicstic.dto.load;
 
+import com.company.logicstic.validation.DeliveryAfterPickup;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.LocalDate;
 import java.util.UUID;
 
+@DeliveryAfterPickup
 public record UpdateLoadRequest(
         @NotNull @jakarta.validation.constraints.PositiveOrZero Long expectedVersion,
         @NotBlank String name,
@@ -24,18 +29,18 @@ public record UpdateLoadRequest(
         @NotBlank String source,
         OffsetDateTime requestedPickupDate,
         OffsetDateTime requestedDeliveryDate,
-        String notes,
+        @Size(max = 2000) String notes,
         @NotNull Boolean isHazmat,
         String hazmatClass,
-        String unNumber,
+        @Size(max = 16) String unNumber,
         UUID containerId,
         UUID originTerminalId,
         UUID destinationTerminalId,
         String externalSourceProvider,
-        String externalSourceId,
-        String externalBrokerReference,
-        @NotNull BigDecimal deliveryCostAmount,
-        @NotBlank String deliveryCostCurrency,
+        @Size(max = 100) String externalSourceId,
+        @Size(max = 100) String externalBrokerReference,
+        @NotNull @Digits(integer = 16, fraction = 2) BigDecimal deliveryCostAmount,
+        @NotBlank @Size(max = 3) @Pattern(regexp = "[A-Za-z]{3}", message = "deliveryCostCurrency must be a three-letter currency code") String deliveryCostCurrency,
 
         @NotBlank String originAddressLine1,
         String originAddressLine2,
@@ -67,7 +72,7 @@ public record UpdateLoadRequest(
         // Cargo
         @Positive(message = "Weight must be greater than 0") Double weightLbs,
         @Positive(message = "Volume must be greater than 0") Double volumeCuft
-) {
+) implements LoadScheduleAware {
     public CreateLoadRequest toCreateRequest() {
         return new CreateLoadRequest(name, type, status, distance, isInProximity, customerId, assignedTruckId, assignedDispatcherId, source, requestedPickupDate, requestedDeliveryDate, notes, isHazmat, hazmatClass, unNumber, containerId, originTerminalId, destinationTerminalId, externalSourceProvider, externalSourceId, externalBrokerReference, deliveryCostAmount, deliveryCostCurrency, originAddressLine1, originAddressLine2, originAddressCity, originAddressState, originAddressZipCode, originAddressCountry, originLocationLatitude, originLocationLongitude, destinationAddressLine1, destinationAddressLine2, destinationAddressCity, destinationAddressState, destinationAddressZipCode, destinationAddressCountry, destinationLocationLatitude, destinationLocationLongitude, requestedPickupBusinessDate, requestedPickupDateProvenance, weightLbs, volumeCuft);
     }

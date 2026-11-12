@@ -6,10 +6,13 @@ import com.company.logicstic.dto.trip.UpdateTripRequest;
 import com.company.logicstic.common.ExpectedVersionGuard;
 import com.company.logicstic.dto.trip.TripView;
 import com.company.logicstic.entity.Trip;
+import com.company.logicstic.exception.ConflictException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.TripMapper;
 import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TruckRepository;
+import com.company.logicstic.repository.TripDriverAssignmentRepository;
+import com.company.logicstic.repository.TripStopRepository;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -24,11 +27,16 @@ public class TripService {
     private final TripRepository tripRepository;
     private final TruckRepository truckRepository;
     private final TripMapper tripMapper;
+    private final TripDriverAssignmentRepository assignmentRepository;
+    private final TripStopRepository tripStopRepository;
 
-    public TripService(TripRepository tripRepository, TruckRepository truckRepository, TripMapper tripMapper) {
+    public TripService(TripRepository tripRepository, TruckRepository truckRepository, TripMapper tripMapper,
+                       TripDriverAssignmentRepository assignmentRepository, TripStopRepository tripStopRepository) {
         this.tripRepository = tripRepository;
         this.truckRepository = truckRepository;
         this.tripMapper = tripMapper;
+        this.assignmentRepository = assignmentRepository;
+        this.tripStopRepository = tripStopRepository;
     }
 
     public PagedResponse<TripView> search(String search, String status, UUID truckId,
@@ -66,6 +74,14 @@ public class TripService {
     public void delete(UUID id) {
         if (!tripRepository.existsById(id)) {
             throw new ResourceNotFoundException("Trip not found: " + id);
+        }
+        if (assignmentRepository.existsByTripId(id)) {
+            throw new ConflictException("TRIP_ASSIGNMENT_HISTORY_PROTECTED",
+                    "Trip cannot be deleted because driver assignment history is attached");
+        }
+        if (tripStopRepository.existsByTripId(id)) {
+            throw new ConflictException("TRIP_STOP_HISTORY_PROTECTED",
+                    "Trip cannot be deleted while operational stops are attached");
         }
         tripRepository.deleteById(id);
     }

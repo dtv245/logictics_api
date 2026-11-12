@@ -64,6 +64,13 @@ class PaymentCommandPostgresTest {
     private UUID id(Result result){assertEquals(201,result.status(),result.body().toString());return UUID.fromString(result.body().get("data").get("id").asText());}
     @AfterEach void clear(){TenantContext.clear();SecurityContextHolder.clearContext();}
 
+    @Test void newPaymentHasNoLegacyTenantColumn() throws Exception {
+        var f=fixture("identity-a");
+        UUID paymentId=id(create(f,request(f,UUID.randomUUID().toString(),"10.00")));
+        assertEquals(1,db(f.tenant()).queryForObject("select count(*) from payments where id=?",Integer.class,paymentId));
+        assertEquals(0,db(f.tenant()).queryForObject("select count(*) from information_schema.columns where table_name='payments' and column_name='tenant_id'",Integer.class));
+    }
+
     @Test void sequentialReplayAndEveryMeaningfulCreationFieldHaveFrozenFingerprints() throws Exception {
         var f=fixture("identity-a");String key=UUID.randomUUID().toString();var request=request(f,key,"40.00");UUID id=id(create(f,request));
         assertEquals(id,id(create(f,request(f,key,"40.0"))));
@@ -114,7 +121,7 @@ class PaymentCommandPostgresTest {
     }
     @Test void metadataAndCancellationPreserveFinancialIdentityAndOneCancellationAudit() throws Exception {
         var f=fixture("identity-a");UUID id=id(create(f,request(f,UUID.randomUUID().toString(),"60.00")));
-        var before=db(f.tenant()).queryForMap("select amount_amount,amount_currency,invoice_id,idempotency_key,input_hash,input_hash_version,recorded_at,recorded_by_user_id,tenant_id from payments where id=?",id);
+        var before=db(f.tenant()).queryForMap("select amount_amount,amount_currency,invoice_id,idempotency_key,input_hash,input_hash_version,recorded_at,recorded_by_user_id from payments where id=?",id);
         for(String field:List.of("status","invoiceId","amountAmount","amountCurrency","idempotencyKey","inputHash","recordedAt","recordedByUserId"))
             mvc().perform(put("/api/payments/"+id).header("Authorization",bearer(f,"ACCOUNTANT")).contentType("application/json").content("{\""+field+"\":null}"))
                     .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PAYMENT_FINANCIAL_FIELDS_IMMUTABLE"));
@@ -122,7 +129,7 @@ class PaymentCommandPostgresTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.referenceNumber").value("REF"));
         for(int n=0;n<2;n++)mvc().perform(post("/api/payments/"+id+"/cancel").param("reason","Customer request").header("Authorization",bearer(f,"ACCOUNTANT")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("CANCELLED"));
-        assertEquals(before,db(f.tenant()).queryForMap("select amount_amount,amount_currency,invoice_id,idempotency_key,input_hash,input_hash_version,recorded_at,recorded_by_user_id,tenant_id from payments where id=?",id));
+        assertEquals(before,db(f.tenant()).queryForMap("select amount_amount,amount_currency,invoice_id,idempotency_key,input_hash,input_hash_version,recorded_at,recorded_by_user_id from payments where id=?",id));
         assertEquals(1,db(f.tenant()).queryForObject("select count(*) from payment_command_events where payment_id=? and command_type='CANCEL'",Integer.class,id));
         mvc().perform(delete("/api/payments/"+id).header("Authorization",bearer(f,"ACCOUNTANT"))).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PAYMENT_DELETE_FORBIDDEN"));
         id(create(f,request(f,UUID.randomUUID().toString(),"100.00"))); // cancellation released its reservation
@@ -130,7 +137,7 @@ class PaymentCommandPostgresTest {
     @Test void sqlCannotDeleteRewriteFinancialFieldsOrMutateWithoutAppendOnlyEvidence() throws Exception {
         var f=fixture("identity-a");UUID id=id(create(f,request(f,UUID.randomUUID().toString(),"40.00")));var jdbc=db(f.tenant());
         assertThrows(DataAccessException.class,()->jdbc.update("delete from payments where id=?",id));
-        for(String assignment:List.of("amount_amount=1","amount_currency='EUR'","invoice_id=null","idempotency_key='changed'","input_hash=null","recorded_at=now()","recorded_by_user_id=null","tenant_id=gen_random_uuid()"))
+        for(String assignment:List.of("amount_amount=1","amount_currency='EUR'","invoice_id=null","idempotency_key='changed'","input_hash=null","recorded_at=now()","recorded_by_user_id=null"))
             assertThrows(DataAccessException.class,()->jdbc.update("update payments set "+assignment+",version=version+1 where id=?",id));
         assertThrows(DataAccessException.class,()->jdbc.update("update payments set status='CANCELLED',version=version+1 where id=?",id));
         assertThrows(DataAccessException.class,()->jdbc.update("update payments set description='unaudited',version=version+1 where id=?",id));

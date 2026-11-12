@@ -1,0 +1,2 @@
+CREATE DATABASE logisticsx_v2_tenant_a_dev OWNER logisticsx_v2_admin;
+CREATE DATABASE logisticsx_v2_tenant_b_dev OWNER logisticsx_v2_admin;

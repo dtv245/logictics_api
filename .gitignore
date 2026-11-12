@@ -38,6 +38,7 @@ build/
 
 ### Local environment ###
 .env
+/.env.db-v2
 
 ### Python cache ###
 __pycache__/

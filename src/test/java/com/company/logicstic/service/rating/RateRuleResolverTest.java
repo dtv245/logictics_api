@@ -106,4 +106,28 @@ class RateRuleResolverTest {
         assertEquals("RATING_VALIDATION_REQUIRED", code(c));
         assertEquals("RATING_VALIDATION_REQUIRED", code(new RateMatchContext(customer, id, null, null, null, null, null, "USD", date)));
     }
+    @Test void tierBoundariesAndCombinationsMatchStrictlyWithoutFallbackToZero() {
+        var tier1Rule = rule(10, customer, null, null, "L1", "DRY_VAN", "EXPRESS", "T1", date, date, "USD");
+        var tier2Rule = rule(10, customer, null, null, "L1", "DRY_VAN", "EXPRESS", "T2", date, date, "USD");
+        when(policies.effectiveRules(date)).thenReturn(List.of(tier1Rule, tier2Rule));
+
+        // Context with T1 matches T1 rule
+        assertEquals(tier1Rule, resolver.resolve(context()));
+
+        // Context with T2 matches T2 rule
+        var contextT2 = new RateMatchContext(customer, null, null, "L1", "DRY_VAN", "EXPRESS", "T2", "USD", date);
+        assertEquals(tier2Rule, resolver.resolve(contextT2));
+
+        // Context with non-existent T3 throws RATE_RULE_NOT_FOUND instead of silently returning 0
+        var contextT3 = new RateMatchContext(customer, null, null, "L1", "DRY_VAN", "EXPRESS", "T3", "USD", date);
+        assertEquals("RATE_RULE_NOT_FOUND", code(contextT3));
+    }
+    @Test void overlappingTiersAtSamePriorityThrowAmbiguous() {
+        var tier1Specific = rule(10, customer, null, null, "L1", "DRY_VAN", "EXPRESS", "T1", date, date, "USD");
+        var tierWildcard = rule(10, customer, null, null, "L1", "DRY_VAN", "EXPRESS", null, date, date, "USD");
+        when(policies.effectiveRules(date)).thenReturn(List.of(tier1Specific, tierWildcard));
+
+        // Both rules match context with T1 at the same priority 10 -> RATE_RULE_AMBIGUOUS
+        assertEquals("RATE_RULE_AMBIGUOUS", code(context()));
+    }
 }

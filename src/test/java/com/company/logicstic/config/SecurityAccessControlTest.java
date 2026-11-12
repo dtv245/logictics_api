@@ -96,7 +96,7 @@ class SecurityAccessControlTest {
     @Test void corsPreflightDoesNotAuthorizeTheActualBusinessRequest() throws Exception {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options("/api/payments")
                 .header("Origin", "https://client.example.test").header("Access-Control-Request-Method", "POST")
-                .header("Access-Control-Request-Headers", "Authorization,Content-Type"))
+                .header("Access-Control-Request-Headers", "Authorization,Content-Type,cache-control"))
                 .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
                         .string("Access-Control-Allow-Origin", "https://client.example.test"));
         mvc.perform(post("/api/payments").header("Origin", "https://client.example.test"))
@@ -143,6 +143,32 @@ class SecurityAccessControlTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void enforcesSecurityHeadersIncludingFrameOptionsDeny() throws Exception {
+        mvc.perform(get("/api/health"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("X-Frame-Options", "DENY"));
+    }
+
+    @Test
+    void expensesFallbackRequiresAdminOrAccountant() throws Exception {
+        mvc.perform(get("/api/expenses/test-expense").with(user("driver").roles("DRIVER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/expenses/test-expense").with(user("dispatcher").roles("DISPATCHER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/expenses/test-expense").with(user("accountant").roles("ACCOUNTANT")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void driverMeFallbackRequiresDriverRole() throws Exception {
+        mvc.perform(get("/api/driver/me/custom-check").with(user("dispatcher").roles("DISPATCHER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/driver/me/custom-check").with(user("driver").roles("DRIVER")))
+                .andExpect(status().isOk());
+    }
+
     @Configuration
     @EnableWebMvc
     static class Fixtures {
@@ -180,5 +206,7 @@ class SecurityAccessControlTest {
         @GetMapping("/api/payments") String payments() { return "ok"; }
         @GetMapping("/api/invoices") String invoices() { return "ok"; }
         @GetMapping("/api/notifications") String notifications() { return "ok"; }
+        @GetMapping("/api/expenses/test-expense") String testExpense() { return "ok"; }
+        @GetMapping("/api/driver/me/custom-check") String customCheck() { return "ok"; }
     }
 }

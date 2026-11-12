@@ -27,5 +27,14 @@ public interface AiDispatchDecisionRepository extends JpaRepository<AiDispatchDe
 
     Optional<AiDispatchDecision> findByIdAndTenantId(UUID id, String tenantId);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.QueryHints({
+            @jakarta.persistence.QueryHint(name = "jakarta.persistence.lock.timeout", value = "3000")
+    })
+    @org.springframework.data.jpa.repository.Query("SELECT d FROM AiDispatchDecision d WHERE d.id = :id AND (:tenantId IS NULL OR d.tenantId = :tenantId)")
+    Optional<AiDispatchDecision> findByIdAndTenantIdForUpdate(
+            @org.springframework.data.repository.query.Param("id") UUID id,
+            @org.springframework.data.repository.query.Param("tenantId") String tenantId);
+
     List<AiDispatchDecision> findBySessionIdAndStatus(UUID sessionId, String status);
 }

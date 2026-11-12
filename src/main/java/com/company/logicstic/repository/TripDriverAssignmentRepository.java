@@ -27,6 +27,8 @@ public interface TripDriverAssignmentRepository extends JpaRepository<TripDriver
 
     List<TripDriverAssignment> findByTripIdOrderByEffectiveFromDesc(UUID tripId);
 
+    boolean existsByTripId(UUID tripId);
+
     @EntityGraph(attributePaths = {"trip", "driver"})
     Page<TripDriverAssignment> findPageByTripId(UUID tripId, Pageable pageable);
 
@@ -53,6 +55,18 @@ public interface TripDriverAssignmentRepository extends JpaRepository<TripDriver
     List<TripDriverAssignment> findOverlappingAssignments(
             @Param("driverId") UUID driverId,
             @Param("excludeTripId") UUID excludeTripId,
+            @Param("from") OffsetDateTime from,
+            @Param("to") OffsetDateTime to
+    );
+
+    @Query("""
+            SELECT COUNT(a) > 0 FROM TripDriverAssignment a
+            WHERE a.driver.id = :driverId
+              AND (a.effectiveTo IS NULL OR a.effectiveTo > :from)
+              AND (:to IS NULL OR a.effectiveFrom < :to)
+            """)
+    boolean hasOverlappingAssignment(
+            @Param("driverId") UUID driverId,
             @Param("from") OffsetDateTime from,
             @Param("to") OffsetDateTime to
     );

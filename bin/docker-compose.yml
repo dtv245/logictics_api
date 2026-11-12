@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-logistics}
       POSTGRES_USER: ${POSTGRES_USER:-logistics}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-logistics}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?missing}
     ports:
       - "5433:5432"
     volumes:
@@ -39,10 +39,10 @@ services:
     environment:
       - DB_URL=jdbc:postgresql://logistics-postgres:5432/${POSTGRES_DB:-us_logisticsx}
       - DB_USERNAME=${POSTGRES_USER:-postgres}
-      - DB_PASSWORD=${POSTGRES_PASSWORD:-Test12345#}
+      - DB_PASSWORD=${POSTGRES_PASSWORD:?missing}
       - SPRING_DATASOURCE_URL=jdbc:postgresql://logistics-postgres:5432/${POSTGRES_DB:-us_logisticsx}
       - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:-postgres}
-      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-Test12345#}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:?missing}
       - SPRING_FLYWAY_ENABLED=${SPRING_FLYWAY_ENABLED:-false}
       - SPRING_FLYWAY_LOCATIONS=${SPRING_FLYWAY_LOCATIONS:-classpath:db/migration/tenant}
       - SPRING_DATA_REDIS_HOST=${REDIS_HOST:-logistics-redis}

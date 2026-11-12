@@ -16,8 +16,14 @@ import com.company.logicstic.integration.lark.config.LarkProperties;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LarkUserMappingRepository;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Collections;
+import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -31,8 +37,11 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 
 @ExtendWith(MockitoExtension.class)
 class LarkAuthServiceTest {
@@ -109,6 +118,98 @@ class LarkAuthServiceTest {
     assertThatThrownBy(() -> authService.createState("https://attacker.example/"))
         .isInstanceOf(ApiException.class)
         .satisfies(error -> assertThat(((ApiException) error).getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
+  }
+
+  @Test
+  void issuedJwtContainsConfiguredIssuerAndExpiration() {
+    String token = authService.createInternalToken(
+        "subject", "employee@company.test", "test-tenant", List.of("DISPATCHER"), "Employee", UUID.randomUUID());
+
+    Claims claims = authService.validateInternalToken(token);
+
+    assertThat(claims.getIssuer()).isEqualTo(properties.jwtIssuer());
+    assertThat(claims.getExpiration()).isNotNull();
+  }
+
+  @Test
+  void jwtWithWrongIssuerIsRejected() {
+    assertThatThrownBy(() -> authService.validateInternalToken(signedJwt("https://attacker.example", true, null)))
+        .isInstanceOf(JwtException.class);
+  }
+
+  @Test
+  void jwtWithMissingIssuerIsRejected() {
+    assertThatThrownBy(() -> authService.validateInternalToken(signedJwt(null, true, null)))
+        .isInstanceOf(JwtException.class);
+  }
+
+  @Test
+  void jwtWithoutExpirationIsRejected() {
+    assertThatThrownBy(() -> authService.validateInternalToken(signedJwt(properties.jwtIssuer(), false, null)))
+        .isInstanceOf(JwtException.class);
+  }
+
+  @Test
+  void expiredJwtIsRejected() {
+    assertThatThrownBy(() -> authService.validateInternalToken(
+        signedJwt(properties.jwtIssuer(), true, Date.from(Instant.now().minusSeconds(60)))))
+        .isInstanceOf(JwtException.class);
+  }
+
+  @Test
+  void mappingFailureLogDoesNotContainLarkOpenId() {
+    String openId = "sensitive-open-id-001";
+    String email = "unmapped@company.test";
+    stubUser(new LarkUserResponse(openId, null, null, email, null, "Unmapped", null, null, null));
+    given(larkUserMappingRepository.findByOpenIdWithEmployee(openId)).willReturn(Optional.empty());
+    given(larkUserMappingRepository.findAllByEmailWithEmployee(email)).willReturn(List.of());
+
+    ch.qos.logback.classic.Logger logger =
+        (ch.qos.logback.classic.Logger) LoggerFactory.getLogger(LarkAuthService.class);
+    ListAppender<ILoggingEvent> appender = new ListAppender<>();
+    appender.start();
+    logger.addAppender(appender);
+    try {
+      assertNotLinked();
+    } finally {
+      logger.detachAppender(appender);
+      appender.stop();
+    }
+
+    assertThat(appender.list).extracting(ILoggingEvent::getFormattedMessage)
+        .noneMatch(message -> message.contains(openId));
+  }
+
+  @Test
+  void concurrentBindingLogDoesNotContainLarkOpenId() {
+    String openId = "sensitive-race-open-id-002";
+    String email = "race@company.test";
+    stubUser(new LarkUserResponse(openId, null, null, email, null, "Race", null, null, null));
+    LarkUserMapping mapping = new LarkUserMapping();
+    mapping.setId(UUID.randomUUID());
+    mapping.setEmployee(createEmployee(email, "ACTIVE", "DISPATCHER"));
+    mapping.setEmail(email);
+    given(larkUserMappingRepository.findByOpenIdWithEmployee(openId))
+        .willReturn(Optional.empty(), Optional.empty());
+    given(larkUserMappingRepository.findAllByEmailWithEmployee(email)).willReturn(List.of(mapping));
+    doThrow(new DataIntegrityViolationException("duplicate binding"))
+        .when(larkUserMappingRepository)
+        .bindFirstOpenIdIfMissing(mapping.getId(), openId, null, null, email);
+
+    ch.qos.logback.classic.Logger logger =
+        (ch.qos.logback.classic.Logger) LoggerFactory.getLogger(LarkAuthService.class);
+    ListAppender<ILoggingEvent> appender = new ListAppender<>();
+    appender.start();
+    logger.addAppender(appender);
+    try {
+      assertNotLinked();
+    } finally {
+      logger.detachAppender(appender);
+      appender.stop();
+    }
+
+    assertThat(appender.list).extracting(ILoggingEvent::getFormattedMessage)
+        .noneMatch(message -> message.contains(openId));
   }
 
   @Test
@@ -197,119 +298,83 @@ class LarkAuthServiceTest {
   }
 
   @Test
-  @DisplayName("No mapping + email matches single active employee -> auto-link and login success")
-  void noMapping_singleActiveEmployee_autoLinksAndSucceeds() {
-    String state = authService.createState("/operations");
+  @DisplayName("An employee email match without a pre-created mapping is rejected")
+  void emailMatchWithoutMapping_isRejected() {
     String email = "dispatcher@company.com";
-    String openId = "ou_new_user";
+    String openId = "ou_unmapped_employee";
+    stubUser(new LarkUserResponse(openId, null, "usr_unmapped", email, null, "Employee", null, null, null));
+    lenient().when(employeeRepository.findAllByEmailForLarkLogin(email))
+        .thenReturn(List.of(createEmployee(email, "ACTIVE", "DISPATCHER")));
+    given(larkUserMappingRepository.findAllByEmailWithEmployee(email)).willReturn(List.of());
 
-    LarkTokenResponse tokenResponse = createTokenResponse(openId, email);
-    given(authClient.exchangeCodeForToken(anyString(), anyString())).willReturn(tokenResponse);
-    given(authClient.extractUser(tokenResponse))
-        .willReturn(new LarkUserResponse(openId, "on_new", "usr_new", email, null, "John Doe", "John", "https://avatar.com/john.jpg", "+123456789"));
+    assertNotLinked();
 
+    verify(employeeRepository, never()).findAllByEmailForLarkLogin(anyString());
+    verify(larkUserMappingRepository, never()).bindFirstOpenIdIfMissing(any(), anyString(), any(), any(), anyString());
+  }
+
+  @Test
+  @DisplayName("A pre-created email mapping without open_id is bound on first login")
+  void precreatedEmailMapping_bindsOpenIdAndLogsIn() {
+    String email = "dispatcher@company.com";
+    String openId = "ou_precreated_user";
+    String unionId = "on_precreated_user";
+    stubUser(new LarkUserResponse(openId, unionId, "usr_precreated", email, null, "Dispatcher", null, null, null));
     Employee employee = createEmployee(email, "ACTIVE", "DISPATCHER");
-
-    given(larkUserMappingRepository.findByOpenIdWithEmployee(openId)).willReturn(Optional.empty());
-    given(larkUserMappingRepository.findByUnionIdWithEmployee(anyString())).willReturn(Optional.empty());
-    given(employeeRepository.findAllByEmailForLarkLogin(email)).willReturn(List.of(employee));
+    LarkUserMapping mapping = new LarkUserMapping();
+    mapping.setId(UUID.randomUUID());
+    mapping.setEmployee(employee);
+    mapping.setEmail(email);
+    given(larkUserMappingRepository.findAllByEmailWithEmployee(email)).willReturn(List.of(mapping));
+    given(larkUserMappingRepository.bindFirstOpenIdIfMissing(
+        mapping.getId(), openId, unionId, "usr_precreated", email)).willReturn(1);
 
     LarkAuthService.LarkLoginResult result =
-        authService.handleCallback("auth_code_123", state, null, null, "/operations");
+        authService.handleCallback("code", authService.createState("/operations"), null, null, null);
 
-    assertThat(result).isNotNull();
-    assertThat(result.accessToken()).isNotBlank();
-    assertThat(result.email()).isEqualTo(email);
+    assertThat(result.employeeId()).isEqualTo(employee.getId());
     assertThat(result.roles()).contains("DISPATCHER");
-    assertThat(result.tenantId()).isEqualTo("test-tenant");
-    assertThat(result.returnTo()).isEqualTo("/operations");
-
-    verify(larkUserMappingRepository).saveAndFlush(argThat(m ->
-        m.getEmployee().getId().equals(employee.getId())
-            && openId.equals(m.getOpenId())
-            && email.equals(m.getEmail())));
+    verify(larkUserMappingRepository).bindFirstOpenIdIfMissing(
+        mapping.getId(), openId, unionId, "usr_precreated", email);
+    verify(employeeRepository, never()).findAllByEmailForLarkLogin(anyString());
   }
 
   @Test
-  @DisplayName("No mapping + email does not match any employee -> 403 LARK_EMPLOYEE_NOT_LINKED")
-  void noMapping_emailNotMatched_throws403() {
-    String state = authService.createState("/dashboard");
-    String email = "unknown@external.com";
-    String openId = "ou_unknown";
+  void mappedDriverIsForbiddenWithClearLoginError() {
+    String openId = "ou_mapped_driver";
+    stubUser(new LarkUserResponse(openId, null, null, "driver@company.com", null, "Driver", null, null, null));
+    Employee driver = createEmployee("driver@company.com", "ACTIVE", "DRIVER");
+    LarkUserMapping mapping = new LarkUserMapping();
+    mapping.setOpenId(openId);
+    mapping.setEmployee(driver);
+    mapping.setEmail(driver.getEmail());
+    given(larkUserMappingRepository.findByOpenIdWithEmployee(openId)).willReturn(Optional.of(mapping));
 
-    LarkTokenResponse tokenResponse = createTokenResponse(openId, email);
-    given(authClient.exchangeCodeForToken(anyString(), anyString())).willReturn(tokenResponse);
-    given(authClient.extractUser(tokenResponse))
-        .willReturn(new LarkUserResponse(openId, null, null, email, null, "Stranger", null, null, null));
-
-    given(larkUserMappingRepository.findByOpenIdWithEmployee(openId)).willReturn(Optional.empty());
-    given(employeeRepository.findAllByEmailForLarkLogin(email)).willReturn(Collections.emptyList());
-
-    assertThatThrownBy(() -> authService.handleCallback("auth_code_123", state, null, null, "/dashboard"))
+    assertThatThrownBy(() -> authService.handleCallback("code", authService.createState("/"), null, null, null))
         .isInstanceOf(ApiException.class)
-        .satisfies(ex -> {
-          ApiException apiEx = (ApiException) ex;
-          assertThat(apiEx.getStatus()).isEqualTo(HttpStatus.FORBIDDEN);
-          assertThat(apiEx.getCode()).isEqualTo("LARK_EMPLOYEE_NOT_LINKED");
-          assertThat(apiEx.getMessage()).isEqualTo("No active employee is linked to this Lark account");
+        .satisfies(error -> {
+          ApiException apiError = (ApiException) error;
+          assertThat(apiError.getStatus()).isEqualTo(HttpStatus.FORBIDDEN);
+          assertThat(apiError.getCode()).isEqualTo("DRIVER_LOGIN_NOT_ALLOWED");
+          assertThat(apiError.getMessage()).contains("Driver records cannot sign in through Lark");
         });
+    verify(larkUserMappingRepository, never()).bindFirstOpenIdIfMissing(any(), anyString(), any(), any(), anyString());
   }
 
   @Test
-  @DisplayName("No mapping + duplicate employee email -> no auto-link, 403 LARK_EMPLOYEE_NOT_LINKED")
-  void noMapping_duplicateEmployeeEmail_throws403() {
-    String state = authService.createState("/dashboard");
-    String email = "duplicate@company.com";
-    String openId = "ou_dup";
+  void duplicatePrecreatedEmailMappingsAreRejected() {
+    String email = "duplicate-mapping@company.com";
+    stubUser(new LarkUserResponse("ou_duplicate_mapping", null, null, email, null, "Duplicate", null, null, null));
+    LarkUserMapping first = new LarkUserMapping();
+    first.setEmployee(createEmployee(email, "ACTIVE", "DISPATCHER"));
+    first.setEmail(email);
+    LarkUserMapping second = new LarkUserMapping();
+    second.setEmployee(createEmployee(email, "ACTIVE", "ACCOUNTANT"));
+    second.setEmail(email);
+    given(larkUserMappingRepository.findAllByEmailWithEmployee(email)).willReturn(List.of(first, second));
 
-    LarkTokenResponse tokenResponse = createTokenResponse(openId, email);
-    given(authClient.exchangeCodeForToken(anyString(), anyString())).willReturn(tokenResponse);
-    given(authClient.extractUser(tokenResponse))
-        .willReturn(new LarkUserResponse(openId, null, null, email, null, "Duplicate User", null, null, null));
-
-    Employee emp1 = createEmployee(email, "ACTIVE", "DISPATCHER");
-    Employee emp2 = createEmployee(email, "ACTIVE", "ACCOUNTANT");
-
-    given(larkUserMappingRepository.findByOpenIdWithEmployee(openId)).willReturn(Optional.empty());
-    given(employeeRepository.findAllByEmailForLarkLogin(email)).willReturn(List.of(emp1, emp2));
-
-    assertThatThrownBy(() -> authService.handleCallback("code", state, null, null, null))
-        .isInstanceOf(ApiException.class)
-        .satisfies(ex -> {
-          ApiException apiEx = (ApiException) ex;
-          assertThat(apiEx.getStatus()).isEqualTo(HttpStatus.FORBIDDEN);
-          assertThat(apiEx.getCode()).isEqualTo("LARK_EMPLOYEE_NOT_LINKED");
-        });
-
-    verify(larkUserMappingRepository, never()).saveAndFlush(any());
-  }
-
-  @Test
-  @DisplayName("No mapping + inactive employee -> no auto-link, 403 LARK_EMPLOYEE_NOT_LINKED")
-  void noMapping_inactiveEmployee_throws403() {
-    String state = authService.createState("/dashboard");
-    String email = "inactive@company.com";
-    String openId = "ou_inactive";
-
-    LarkTokenResponse tokenResponse = createTokenResponse(openId, email);
-    given(authClient.exchangeCodeForToken(anyString(), anyString())).willReturn(tokenResponse);
-    given(authClient.extractUser(tokenResponse))
-        .willReturn(new LarkUserResponse(openId, null, null, email, null, "Inactive User", null, null, null));
-
-    Employee inactiveEmployee = createEmployee(email, "SUSPENDED", "DISPATCHER");
-
-    given(larkUserMappingRepository.findByOpenIdWithEmployee(openId)).willReturn(Optional.empty());
-    given(employeeRepository.findAllByEmailForLarkLogin(email)).willReturn(List.of(inactiveEmployee));
-
-    assertThatThrownBy(() -> authService.handleCallback("code", state, null, null, null))
-        .isInstanceOf(ApiException.class)
-        .satisfies(ex -> {
-          ApiException apiEx = (ApiException) ex;
-          assertThat(apiEx.getStatus()).isEqualTo(HttpStatus.FORBIDDEN);
-          assertThat(apiEx.getCode()).isEqualTo("LARK_EMPLOYEE_NOT_LINKED");
-        });
-
-    verify(larkUserMappingRepository, never()).saveAndFlush(any());
+    assertNotLinked();
+    verify(larkUserMappingRepository, never()).bindFirstOpenIdIfMissing(any(), anyString(), any(), any(), anyString());
   }
 
   @Test
@@ -364,38 +429,53 @@ class LarkAuthServiceTest {
   }
 
   @Test
-  @DisplayName("Concurrent auto-link insert -> catches DataIntegrityViolationException and reloads mapping")
-  void concurrentAutoLink_reloadsMappingAndSucceeds() {
-    String state = authService.createState("/dashboard");
+  @DisplayName("Concurrent first-open-id binding reloads only the same mapped employee")
+  void concurrentFirstOpenIdBinding_reloadsMatchingMapping() {
     String email = "race@company.com";
     String openId = "ou_race";
-
-    LarkTokenResponse tokenResponse = createTokenResponse(openId, email);
-    given(authClient.exchangeCodeForToken(anyString(), anyString())).willReturn(tokenResponse);
-    given(authClient.extractUser(tokenResponse))
-        .willReturn(new LarkUserResponse(openId, null, null, email, null, "Race User", null, null, null));
-
+    stubUser(new LarkUserResponse(openId, null, null, email, null, "Race User", null, null, null));
     Employee employee = createEmployee(email, "ACTIVE", "DISPATCHER");
-
-    LarkUserMapping insertedByConcurrent = new LarkUserMapping();
-    insertedByConcurrent.setOpenId(openId);
-    insertedByConcurrent.setEmployee(employee);
-    insertedByConcurrent.setEmail(email);
-
-    // Initial lookup returns empty; save throws constraint violation; second lookup returns saved mapping
+    LarkUserMapping precreated = new LarkUserMapping();
+    precreated.setId(UUID.randomUUID());
+    precreated.setEmployee(employee);
+    precreated.setEmail(email);
+    LarkUserMapping concurrent = new LarkUserMapping();
+    concurrent.setOpenId(openId);
+    concurrent.setEmployee(employee);
+    concurrent.setEmail(email);
     given(larkUserMappingRepository.findByOpenIdWithEmployee(openId))
-        .willReturn(Optional.empty())
-        .willReturn(Optional.of(insertedByConcurrent));
-    given(employeeRepository.findAllByEmailForLarkLogin(email)).willReturn(List.of(employee));
-    given(larkUserMappingRepository.saveAndFlush(any(LarkUserMapping.class)))
-        .willThrow(new DataIntegrityViolationException("duplicate key value violates unique constraint"));
+        .willReturn(Optional.empty()).willReturn(Optional.of(concurrent));
+    given(larkUserMappingRepository.findAllByEmailWithEmployee(email)).willReturn(List.of(precreated));
+    given(larkUserMappingRepository.bindFirstOpenIdIfMissing(precreated.getId(), openId, null, null, email))
+        .willReturn(0);
 
-    LarkAuthService.LarkLoginResult result =
-        authService.handleCallback("code", state, null, null, "/dashboard");
+    var result = authService.handleCallback("code", authService.createState("/"), null, null, null);
 
-    assertThat(result).isNotNull();
-    assertThat(result.email()).isEqualTo(email);
     assertThat(result.employeeId()).isEqualTo(employee.getId());
+  }
+
+  @Test
+  @DisplayName("A first-login binding completed before the email lookup resolves to the same employee")
+  void concurrentFirstOpenIdBindingVisibleBeforeEmailFallback_reloadsMatchingMapping() {
+    String email = "race-visible@company.com";
+    String openId = "ou_race_visible";
+    stubUser(new LarkUserResponse(openId, null, null, email, null, "Race User", null, null, null));
+    Employee employee = createEmployee(email, "ACTIVE", "DISPATCHER");
+    LarkUserMapping bound = new LarkUserMapping();
+    bound.setId(UUID.randomUUID());
+    bound.setOpenId(openId);
+    bound.setEmployee(employee);
+    bound.setEmail(email);
+
+    given(larkUserMappingRepository.findByOpenIdWithEmployee(openId))
+        .willReturn(Optional.empty()).willReturn(Optional.of(bound));
+    given(larkUserMappingRepository.findAllByEmailWithEmployee(email)).willReturn(List.of(bound));
+
+    var result = authService.handleCallback("code", authService.createState("/"), null, null, null);
+
+    assertThat(result.employeeId()).isEqualTo(employee.getId());
+    verify(larkUserMappingRepository, never()).bindFirstOpenIdIfMissing(
+        any(), anyString(), any(), any(), anyString());
   }
 
   @Test
@@ -431,8 +511,6 @@ class LarkAuthServiceTest {
     lenient().when(authClient.exchangeCodeForToken(anyString(), anyString())).thenReturn(response);
     lenient().when(authClient.extractUser(response)).thenReturn(
         new LarkUserResponse("fixture-subject", null, null, email, null, "Fixture", null, null, null));
-    lenient().when(employeeRepository.findByEmailForLarkLogin(email)).thenReturn(Optional.of(employee));
-    lenient().when(employeeRepository.findAllByEmailForLarkLogin(email)).thenReturn(List.of(employee));
 
     String state = authService.createState("/");
     TenantContext.setTenantId("another-physical-tenant");
@@ -448,11 +526,15 @@ class LarkAuthServiceTest {
     var user = new LarkUserResponse(" new-open ", " existing-union ", null,
         null, null, "Mapped", null, null, null);
     stubUser(user);
-    Employee employee = createEmployee("mapped@company.test", "ACTIVE", "DRIVER");
+    Employee employee = createEmployee("mapped@company.test", "ACTIVE", "DISPATCHER");
     var mapping = new LarkUserMapping();
+    mapping.setId(UUID.randomUUID());
     mapping.setEmployee(employee);
+    mapping.setEmail("mapped@company.test");
     given(larkUserMappingRepository.findByUnionIdWithEmployee("existing-union"))
         .willReturn(Optional.of(mapping));
+    given(larkUserMappingRepository.bindFirstOpenIdIfMissing(
+        mapping.getId(), "new-open", "existing-union", null, "mapped@company.test")).willReturn(1);
 
     var result = authService.handleCallback("code", authService.createState("/"), null, null, null);
 
@@ -465,7 +547,7 @@ class LarkAuthServiceTest {
   @Test
   void openMappingWinsBeforeUnionMapping() {
     stubUser(new LarkUserResponse("open", "union", null, null, null, "Mapped", null, null, null));
-    Employee employee = createEmployee("mapped@company.test", "ACTIVE", "DRIVER");
+    Employee employee = createEmployee("mapped@company.test", "ACTIVE", "DISPATCHER");
     var mapping = new LarkUserMapping();
     mapping.setEmployee(employee);
     given(larkUserMappingRepository.findByOpenIdWithEmployee("open")).willReturn(Optional.of(mapping));
@@ -477,18 +559,23 @@ class LarkAuthServiceTest {
   }
 
   @Test
-  void emailAndIdentifiersAreNormalizedBeforePersistingAndOnlyListLookupIsUsed() {
+  void emailAndIdentifiersAreNormalizedBeforeBindingPrecreatedMapping() {
     stubUser(new LarkUserResponse(" open ", " union ", " user ", "  Mixed@Company.TEST  ",
         null, "New", null, null, null));
     Employee employee = createEmployee("mixed@company.test", "ACTIVE", "DISPATCHER");
-    given(employeeRepository.findAllByEmailForLarkLogin("mixed@company.test")).willReturn(List.of(employee));
+    LarkUserMapping mapping = new LarkUserMapping();
+    mapping.setId(UUID.randomUUID());
+    mapping.setEmployee(employee);
+    mapping.setEmail(" Mixed@Company.TEST ");
+    given(larkUserMappingRepository.findAllByEmailWithEmployee("mixed@company.test")).willReturn(List.of(mapping));
+    given(larkUserMappingRepository.bindFirstOpenIdIfMissing(
+        mapping.getId(), "open", "union", "user", "mixed@company.test")).willReturn(1);
 
     authService.handleCallback("code", authService.createState("/"), null, null, null);
 
-    verify(larkUserMappingRepository).saveAndFlush(argThat(mapping ->
-        "open".equals(mapping.getOpenId()) && "union".equals(mapping.getUnionId())
-            && "user".equals(mapping.getLarkUserId()) && "mixed@company.test".equals(mapping.getEmail())));
-    verify(employeeRepository, never()).findByEmailForLarkLogin(anyString());
+    verify(larkUserMappingRepository).bindFirstOpenIdIfMissing(
+        mapping.getId(), "open", "union", "user", "mixed@company.test");
+    verify(employeeRepository, never()).findAllByEmailForLarkLogin(anyString());
     verify(employeeRepository, never()).save(any());
   }
 
@@ -506,8 +593,12 @@ class LarkAuthServiceTest {
   void missingStableIdentifiersCannotCreateUnusableMapping() {
     stubUser(new LarkUserResponse(null, " ", "user-only", "employee@company.test",
         null, "No stable id", null, null, null));
-    given(employeeRepository.findAllByEmailForLarkLogin("employee@company.test"))
-        .willReturn(List.of(createEmployee("employee@company.test", "ACTIVE", "DRIVER")));
+    LarkUserMapping mapping = new LarkUserMapping();
+    mapping.setId(UUID.randomUUID());
+    mapping.setEmployee(createEmployee("employee@company.test", "ACTIVE", "DISPATCHER"));
+    mapping.setEmail("employee@company.test");
+    given(larkUserMappingRepository.findAllByEmailWithEmployee("employee@company.test"))
+        .willReturn(List.of(mapping));
     assertNotLinked();
     verify(larkUserMappingRepository, never()).saveAndFlush(any());
   }
@@ -515,10 +606,14 @@ class LarkAuthServiceTest {
   @Test
   void concurrentConflictWithoutActiveWinnerIsForbidden() {
     stubUser(new LarkUserResponse("race", null, null, "race@company.test", null, "Race", null, null, null));
-    given(employeeRepository.findAllByEmailForLarkLogin("race@company.test"))
-        .willReturn(List.of(createEmployee("race@company.test", "ACTIVE", "DRIVER")));
-    given(larkUserMappingRepository.saveAndFlush(any()))
-        .willThrow(new DataIntegrityViolationException("constraint violation"));
+    LarkUserMapping mapping = new LarkUserMapping();
+    mapping.setId(UUID.randomUUID());
+    mapping.setEmployee(createEmployee("race@company.test", "ACTIVE", "DISPATCHER"));
+    mapping.setEmail("race@company.test");
+    given(larkUserMappingRepository.findAllByEmailWithEmployee("race@company.test"))
+        .willReturn(List.of(mapping));
+    given(larkUserMappingRepository.bindFirstOpenIdIfMissing(
+        mapping.getId(), "race", null, null, "race@company.test")).willReturn(0);
     assertNotLinked();
   }
 
@@ -538,6 +633,17 @@ class LarkAuthServiceTest {
     given(authClient.extractUser(token)).willReturn(user);
   }
 
+  private String signedJwt(String issuer, boolean includeExpiration, Date expiration) {
+    var builder = Jwts.builder().subject("subject");
+    if (issuer != null) {
+      builder.issuer(issuer);
+    }
+    if (includeExpiration) {
+      builder.expiration(expiration == null ? Date.from(Instant.now().plusSeconds(300)) : expiration);
+    }
+    return builder.signWith(Keys.hmacShaKeyFor(properties.jwtSecret().getBytes(StandardCharsets.UTF_8))).compact();
+  }
+
   private Employee createEmployee(String email, String status, String roleName) {
     Employee employee = new Employee();
     employee.setId(UUID.randomUUID());
@@ -545,6 +651,9 @@ class LarkAuthServiceTest {
     employee.setFirstName("First");
     employee.setLastName("Last");
     employee.setStatus(status);
+    employee.setEmployeeType("DRIVER".equalsIgnoreCase(roleName)
+        ? com.company.logicstic.entity.EmployeeType.DRIVER
+        : com.company.logicstic.entity.EmployeeType.OFFICE_STAFF);
 
     if (roleName != null) {
       TenantRole role = new TenantRole();

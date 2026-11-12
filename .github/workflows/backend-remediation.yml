@@ -18,12 +18,13 @@ jobs:
         run: python3 -m unittest discover -s scripts/tests -v
       - name: Full isolated PostgreSQL 16 and Flyway regression (zero skips)
         run: python3 scripts/run_isolated_remediation.py
-      - name: Upload verification manifests
+      - name: Upload verification logs and manifests
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: backend-verification
           path: |
+            /tmp/logisticsx-regression-*/maven.log
             /tmp/logisticsx-regression-*/summary.json
             /tmp/logisticsx-regression-*/artifact-manifest.json
           if-no-files-found: ignore

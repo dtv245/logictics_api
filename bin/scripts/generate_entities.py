@@ -435,6 +435,8 @@ def render_relationship_report(tables: dict[str, Table]) -> str:
 
 def main() -> None:
     tables = parse_ddl(DDL_FILE.read_text(encoding="utf-8"))
+    # The source snapshot predates V59 in some checkouts; never recreate the removed field.
+    tables["payments"].columns = [column for column in tables["payments"].columns if column.name != "tenant_id"]
     actual_tables = set(tables) - {"__EFMigrationsHistory"}
     expected_tables = set(TABLE_TO_CLASS)
     if actual_tables != expected_tables:

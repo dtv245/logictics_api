@@ -210,6 +210,32 @@ class DriverProfileCredentialsPostgresTest {
     }
 
     @Test
+    void expiredCertificationIsReturnedWithExpiredStatus() throws Exception {
+        Fixture driver = employee("DRIVER");
+        String base = "/api/drivers/" + driver.id() + "/certifications";
+        String admin = token("ADMIN", "admin@example.test");
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        LocalDate issuedDate = today.minusYears(1);
+        LocalDate expiryDate = today.minusDays(1);
+
+        var created = mvc().perform(post(base).header("Authorization", admin)
+                        .contentType("application/json")
+                        .content("""
+                                {"type":"SAFETY","name":"Expired test credential",
+                                 "issuedDate":"%s","expiryDate":"%s"}
+                                """.formatted(issuedDate, expiryDate)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse();
+        UUID certificationId = UUID.fromString(
+                json.readTree(created.getContentAsString()).path("data").path("id").asString());
+
+        mvc().perform(get(base + "/" + certificationId)
+                        .header("Authorization", token("DISPATCHER", "dispatcher@example.test")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.expiryStatus").value("EXPIRED"));
+    }
+
+    @Test
     void driverProfileMasksIdentifiersAndRestrictsFullViewToAdmin() throws Exception {
         Fixture driverA = employee("DRIVER");
         Fixture driverB = employee("DRIVER");
@@ -224,6 +250,7 @@ class DriverProfileCredentialsPostgresTest {
                 .andExpect(jsonPath("$.data.personalTaxCode").value("****7890"))
                 .andReturn().getResponse();
         String response = saved.getContentAsString();
+        UUID profileId = UUID.fromString(json.readTree(response).path("data").path("id").asString());
         assertFalse(response.contains(nationalId));
         assertFalse(response.contains(taxCode));
 
@@ -245,6 +272,10 @@ class DriverProfileCredentialsPostgresTest {
         mvc().perform(put(path).header("Authorization", token("DISPATCHER", "dispatcher@example.test"))
                         .contentType("application/json").content(profileBody("****6789", "****7890")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.nationalIdNumber").value("****6789"));
+        assertEquals(1, jdbc.queryForObject(
+                "select count(*) from driver_profiles where employee_id = ?", Integer.class, driverA.id()));
+        assertEquals(profileId, jdbc.queryForObject(
+                "select id from driver_profiles where employee_id = ?", UUID.class, driverA.id()));
         mvc().perform(get("/api/driver/me/profile").header("Authorization", tokenFor(driverA, "DRIVER")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.driverId").value(driverA.id().toString()))
                 .andExpect(jsonPath("$.data.nationalIdNumber").value("****6789"));

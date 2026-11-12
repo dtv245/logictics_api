@@ -66,6 +66,58 @@ class InvoiceServiceLegacyPayrollTest {
         verifyNoInteractions(invoices, customers, loads, mapper);
     }
 
+    @Test
+    void updateRejectsCancelledInvoiceWithConflict() {
+        UUID invoiceId = UUID.randomUUID();
+        com.company.logicstic.entity.Invoice existing = new com.company.logicstic.entity.Invoice();
+        existing.setId(invoiceId);
+        existing.setStatus("CANCELLED");
+
+        org.mockito.Mockito.when(invoices.findByIdForUpdate(invoiceId)).thenReturn(java.util.Optional.of(existing));
+
+        var request = new CreateInvoiceRequest("CUSTOMER", "DRAFT", null, null, null, null, null, null,
+                BigDecimal.ZERO, "USD", BigDecimal.ZERO, "USD", BigDecimal.ZERO, "USD",
+                null, null, null);
+
+        var ex = assertThrows(com.company.logicstic.exception.ApiException.class, () -> service.update(invoiceId, request));
+
+        assertEquals(org.springframework.http.HttpStatus.CONFLICT, ex.getStatus());
+        assertEquals("INVOICE_HISTORY_IMMUTABLE", ex.getCode());
+        assertEquals("CANCELLED", ex.getParams().get("status"));
+    }
+
+    @Test
+    void deleteRejectsCancelledInvoiceWithConflict() {
+        UUID invoiceId = UUID.randomUUID();
+        com.company.logicstic.entity.Invoice existing = new com.company.logicstic.entity.Invoice();
+        existing.setId(invoiceId);
+        existing.setStatus("CANCELLED");
+
+        org.mockito.Mockito.when(invoices.findByIdForUpdate(invoiceId)).thenReturn(java.util.Optional.of(existing));
+
+        var ex = assertThrows(com.company.logicstic.exception.ApiException.class, () -> service.delete(invoiceId));
+
+        assertEquals(org.springframework.http.HttpStatus.CONFLICT, ex.getStatus());
+        assertEquals("INVOICE_HISTORY_IMMUTABLE", ex.getCode());
+        assertEquals("CANCELLED", ex.getParams().get("status"));
+    }
+
+    @Test
+    void deleteRejectsRejectedInvoiceWithConflict() {
+        UUID invoiceId = UUID.randomUUID();
+        com.company.logicstic.entity.Invoice existing = new com.company.logicstic.entity.Invoice();
+        existing.setId(invoiceId);
+        existing.setStatus("REJECTED");
+
+        org.mockito.Mockito.when(invoices.findByIdForUpdate(invoiceId)).thenReturn(java.util.Optional.of(existing));
+
+        var ex = assertThrows(com.company.logicstic.exception.ApiException.class, () -> service.delete(invoiceId));
+
+        assertEquals(org.springframework.http.HttpStatus.CONFLICT, ex.getStatus());
+        assertEquals("INVOICE_HISTORY_IMMUTABLE", ex.getCode());
+        assertEquals("REJECTED", ex.getParams().get("status"));
+    }
+
     private CreateInvoiceRequest request(UUID employeeId, OffsetDateTime periodStart,
                                          OffsetDateTime periodEnd, Double distance) {
         return new CreateInvoiceRequest("CUSTOMER", "DRAFT", null, null, null, null, null, employeeId,

@@ -1,6 +1,6 @@
 package com.company.logicstic.config;
 
-import com.company.logicstic.dto.ApiResponse;
+import com.company.logicstic.dto.ApiProblemResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -16,6 +16,7 @@ public final class SecurityResponses {
         response.setContentType("application/json");
         response.setHeader(RequestIds.HEADER, RequestIds.getOrCreate(request));
         response.setHeader("Cache-Control", "no-store");
-        JSON.writeValue(response.getOutputStream(), ApiResponse.failure(code, message, List.of(), request));
+        JSON.writeValue(response.getOutputStream(),
+                ApiProblemResponse.failure(status, code, message, List.of(), java.util.Map.of(), request));
     }
 }

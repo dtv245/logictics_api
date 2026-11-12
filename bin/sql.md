@@ -1269,7 +1269,6 @@ CREATE TABLE payments (
 id uuid NOT NULL,
 status text NOT NULL,
 stripe_payment_method_id text NULL,
-tenant_id uuid NOT NULL,
 description text NULL,
 stripe_payment_intent_id text NULL,
 reference_number text NULL,

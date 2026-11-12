@@ -1,0 +1,4 @@
+Hãy REVIEW độc lập TASK-XX (chỉ đọc, không sửa) theo .codex-handoff/tasks/TASK-XX.md, WORKFLOW.md, evidence/TASK-XX.md.
+Kiểm tra: scope creep; giữ contracts; tiêu chí nghiệm thu; tests thực chạy; concurrency/idempotency; bảo vệ tài chính/tenant; migration & rollback; mức độ tin cậy evidence.
+Báo PASS/FAIL/NOT_VERIFIABLE và lỗi cụ thể (file:line, steps reproduce).
+Không tự gắn approved=true hay DONE. Tôi sẽ nghiệm thu và phê duyệt.

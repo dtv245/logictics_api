@@ -1,7 +1,7 @@
 package com.company.logicstic.entity;
 
 import com.company.logicstic.common.ExpectedVersionGuard;
-import com.company.logicstic.dto.ApiResponse;
+import com.company.logicstic.dto.ApiProblemResponse;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.GlobalExceptionHandler;
 import jakarta.persistence.OptimisticLockException;
@@ -42,10 +42,12 @@ class OptimisticLockingConcurrencyTest {
         MockHttpServletRequest request = new MockHttpServletRequest("PUT", "/api/loads/123");
 
         OptimisticLockException jpaEx = new OptimisticLockException("Row was updated or deleted by another transaction");
-        ResponseEntity<ApiResponse<Void>> response = handler.handleOptimisticLockException(jpaEx, request);
+        ResponseEntity<ApiProblemResponse> response = handler.handleOptimisticLockException(jpaEx, request);
 
         assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
         assertNotNull(response.getBody());
+        assertEquals(409, response.getBody().status());
+        assertEquals("about:blank", response.getBody().type());
         assertEquals("VERSION_CONFLICT", response.getBody().code());
         assertFalse(response.getBody().success());
         assertTrue(response.getBody().errors().isEmpty());
@@ -54,10 +56,12 @@ class OptimisticLockingConcurrencyTest {
 
         ObjectOptimisticLockingFailureException springEx =
                 new ObjectOptimisticLockingFailureException(Load.class, "123");
-        ResponseEntity<ApiResponse<Void>> springResponse = handler.handleOptimisticLockException(springEx, request);
+        ResponseEntity<ApiProblemResponse> springResponse = handler.handleOptimisticLockException(springEx, request);
 
         assertEquals(HttpStatus.CONFLICT, springResponse.getStatusCode());
         assertNotNull(springResponse.getBody());
+        assertEquals(409, springResponse.getBody().status());
+        assertEquals("about:blank", springResponse.getBody().type());
         assertEquals("VERSION_CONFLICT", springResponse.getBody().code());
         assertFalse(springResponse.getBody().success());
         assertTrue(springResponse.getBody().errors().isEmpty());

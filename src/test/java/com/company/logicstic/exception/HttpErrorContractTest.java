@@ -21,7 +21,8 @@ class HttpErrorContractTest {
             .setControllerAdvice(new GlobalExceptionHandler()).build(); }
     @RestController static class Probe {
         record Input(@NotBlank String name, Integer capacity) {}
-        @GetMapping("/probe/{id}") String item(@PathVariable java.util.UUID id) { return "ok"; }
+        @GetMapping("/probe/{driverId}") String item(@PathVariable("driverId") java.util.UUID id) { return "ok"; }
+        @GetMapping("/probe-query") String queryUuid(@RequestParam("id") java.util.UUID id) { return "ok"; }
         @GetMapping("/required") String required(@RequestParam String name) { return name; }
         @GetMapping("/header") String header(@RequestHeader("X-Required") String name) { return name; }
         @GetMapping("/minimum") String minimum(@RequestParam @Min(1) int count) { return "ok"; }
@@ -39,6 +40,18 @@ class HttpErrorContractTest {
         mvc.perform(get(path).header("X-Request-Id","contract-fixture"))
                 .andExpect(status().is(status)).andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.code").value(code)).andExpect(jsonPath("$.meta.requestId").value("contract-fixture"));
+    }
+    @Test void malformedUuidMessagesIdentifyPathAndQueryLocations() throws Exception {
+        mvc.perform(get("/probe/not-a-uuid"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"))
+                .andExpect(jsonPath("$.message").value("Invalid path variable 'driverId': expected UUID format."))
+                .andExpect(jsonPath("$.errors[0].field").value("driverId"));
+        mvc.perform(get("/probe-query").param("id", "not-a-uuid"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"))
+                .andExpect(jsonPath("$.message").value("Invalid request parameter 'id': expected UUID format."))
+                .andExpect(jsonPath("$.errors[0].field").value("id"));
     }
     @Test void methodFaultKeepsAllowHeader() throws Exception {
         mvc.perform(patch("/body")).andExpect(status().isMethodNotAllowed())
@@ -58,7 +71,16 @@ class HttpErrorContractTest {
         mvc.perform(get("/currency")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("CURRENCY_MISMATCH"));
         mvc.perform(post("/body").contentType("application/json").content("{}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
-                .andExpect(jsonPath("$.errors[0].field").value("name"));
+                .andExpect(jsonPath("$.errors[0].field").value("name"))
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.type").value("about:blank"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.detail").value("Request validation failed"));
+        mvc.perform(get("/absent"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"))
+                .andExpect(jsonPath("$.type").value("about:blank"))
+                .andExpect(jsonPath("$.status").value(404));
         mvc.perform(get("/unexpected")).andExpect(status().isInternalServerError())
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("private-fixture-detail"))));
     }

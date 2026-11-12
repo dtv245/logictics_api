@@ -1,12 +1,24 @@
 package com.company.logicstic.integration.lark.event;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.validation.annotation.Validated;
 
 @ConfigurationProperties("app.lark.events")
-public record LarkEventProcessingProperties(Duration signatureMaxAge, Duration futureClockSkew,
-    Duration leaseDuration, Duration pollInterval, Duration initialRetryDelay, Duration maxRetryDelay,
-    Duration deadRetention, int maxAttempts, int batchSize, int cleanupBatchSize) {
+@Validated
+public record LarkEventProcessingProperties(
+    Duration signatureMaxAge,
+    Duration futureClockSkew,
+    Duration leaseDuration,
+    Duration pollInterval,
+    Duration initialRetryDelay,
+    Duration maxRetryDelay,
+    Duration deadRetention,
+    @Min(1) @Max(100) int maxAttempts,
+    @Min(1) @Max(100) int batchSize,
+    @Min(1) @Max(1000) int cleanupBatchSize) {
   public LarkEventProcessingProperties {
     // The documented delivery retry window is about 7.1 hours; do not assume a
     // provider retry refreshes its original request timestamp.

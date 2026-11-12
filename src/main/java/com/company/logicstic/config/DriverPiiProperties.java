@@ -1,9 +1,11 @@
 package com.company.logicstic.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.validation.annotation.Validated;
 
 /** Driver-data encryption configuration; values are supplied by the runtime secret manager. */
 @ConfigurationProperties(prefix = "app.driver-profile.pii")
+@Validated
 public class DriverPiiProperties {
     private String activeKeyId;
     /** Semicolon-delimited key ring entries in the form key-id:base64-key. */

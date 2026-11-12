@@ -1,0 +1,24 @@
+name: logisticsx-db-v2
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: logisticsx-db-v2-dev
+    environment:
+      POSTGRES_DB: logisticsx_v2_control_dev
+      POSTGRES_USER: logisticsx_v2_admin
+      POSTGRES_PASSWORD: ${LOGISTICSX_DB_V2_DEV_PASSWORD:?Set LOGISTICSX_DB_V2_DEV_PASSWORD in .env.db-v2}
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - logisticsx_db_v2_data:/var/lib/postgresql/data
+      - ./scripts/db-v2/init-databases.sql:/docker-entrypoint-initdb.d/20-create-tenant-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U logisticsx_v2_admin -d logisticsx_v2_control_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+volumes:
+  logisticsx_db_v2_data:

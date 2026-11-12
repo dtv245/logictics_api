@@ -74,9 +74,32 @@ public class AiDispatchDecision {
     @Column(name = "executed_at")
     private OffsetDateTime executedAt;
 
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version = 0L;
+
+    @Column(name = "expires_at")
+    private OffsetDateTime expiresAt;
+
     @Column(name = "approved_by_user_id")
     private UUID approvedByUserId;
 
     @Column(name = "rejection_reason", length = 1000)
     private String rejectionReason;
+
+    public void markFailed(String reason) {
+        this.status = "Failed";
+        this.rejectionReason = reason;
+    }
+
+    public void markExecuted(UUID userId, OffsetDateTime executedAt) {
+        this.status = "Executed";
+        this.approvedByUserId = userId;
+        this.executedAt = executedAt;
+    }
+
+    public void markSuperseded(String reason) {
+        this.status = "Superseded";
+        this.rejectionReason = reason;
+    }
 }
