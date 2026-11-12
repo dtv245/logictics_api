@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+    <!-- Baseline phase: keep provider/legacy findings visible without hiding
+         new code. Add narrow, documented exclusions instead of blanket ones. -->
+</FindBugsFilter>

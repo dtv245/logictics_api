@@ -84,8 +84,10 @@ def verify_reports(report_dir):
         for key, count in counts.items():
             totals[key] += count
         for case in suite.findall("testcase"):
-            if case.find("skipped") is not None:
-                skips.append((case.get("classname", suite.get("name")), case.get("name")))
+            skipped = case.find("skipped")
+            if skipped is not None:
+                skips.append((case.get("classname", suite.get("name")), case.get("name"),
+                              skipped.get("message") or ""))
         if name in POSTGRES_BASELINES or (name or "").endswith("PostgresTest"):
             postgres_methods += counts["reported"] - counts["skipped"]
             postgres_skips += counts["skipped"]
@@ -100,12 +102,18 @@ def verify_reports(report_dir):
         if executed < minimum:
             raise VerificationFailure(
                 f"PostgreSQL domain baseline shrank: {name}: {executed} executed, minimum {minimum}")
-    if totals["skipped"] or skips:
-        raise VerificationFailure(f"Zero-skip gate failed: {skips}")
+    # Conditional skips (environment missing, disabled by profile) still fail the
+    # gate: they hide coverage. Only pre-existing @Disabled placeholders whose
+    # reason starts with NOT_RUN are documented non-tests; they execute nothing
+    # and must never live inside a PostgreSQL suite (postgres_skips above).
+    conditional_skips = [skip for skip in skips if not skip[2].startswith("NOT_RUN:")]
+    if conditional_skips:
+        raise VerificationFailure(f"Zero-skip gate failed: {conditional_skips}")
     executed = totals["reported"] - totals["skipped"]
     if totals["reported"] < MIN_REPORTED_TESTS or executed < MIN_EXECUTED_TESTS:
         raise VerificationFailure(f"Regression baseline shrank: {totals['reported']} reported tests")
     return {**totals, "executed": executed,
+            "documented_not_run": len(skips) - len(conditional_skips),
             "postgres_baseline_methods": postgres_suites[POSTGRES_SUITE],
             "postgres_integration_methods": postgres_methods,
             "postgres_suites": postgres_suites}

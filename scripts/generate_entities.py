@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate JPA entities from the PostgreSQL DDL in sql.md."""
+"""Generate JPA entities from the canonical PostgreSQL DDL reference."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DDL_FILE = ROOT / "bin/sql.md"
+DDL_FILE = ROOT / "docs/03-data/04-sql-reference.md"
 OUTPUT_DIR = ROOT / "src/main/java/com/company/logicstic/entity"
 RELATIONSHIP_REPORT = ROOT / "docs/entity-relationships.md"
 

@@ -3,6 +3,7 @@ package com.company.logicstic.validation;
 import com.company.logicstic.ai.config.AiDispatchConfiguration;
 import com.company.logicstic.ai.config.AiProperties;
 import com.company.logicstic.config.TenancyProperties;
+import com.company.logicstic.integration.lark.config.LarkProperties;
 import com.company.logicstic.integration.lark.event.LarkEventProcessingProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.ConfigurationPropertiesBindException;
@@ -17,6 +18,7 @@ class ConfigurationPropertiesValidationTest {
     @TestConfiguration(proxyBeanMethods = false)
     @EnableConfigurationProperties({
             TenancyProperties.class,
+            LarkProperties.class,
             LarkEventProcessingProperties.class,
             AiProperties.class
     })
@@ -24,6 +26,62 @@ class ConfigurationPropertiesValidationTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withUserConfiguration(TestConfig.class, AiDispatchConfiguration.class);
+
+    @Test
+    void disabledLarkStartsWithoutSecrets() {
+        runner.withPropertyValues("app.lark.enabled=false", "app.lark.jwt-secret=")
+                .run(context -> {
+                    assertNull(context.getStartupFailure());
+                    assertNotNull(context.getBean(LarkProperties.class));
+                });
+    }
+
+    @Test
+    void enabledLarkFailsFastWithoutJwtSecret() {
+        runner.withPropertyValues("app.lark.enabled=true", "app.lark.jwt-secret=")
+                .run(context -> {
+                    assertNotNull(context.getStartupFailure());
+                    assertTrue(rootMessage(context.getStartupFailure()).contains("at least 32 UTF-8 bytes"));
+                });
+    }
+
+    @Test
+    void enabledLarkRejectsShortJwtSecret() {
+        runner.withPropertyValues("app.lark.enabled=true", "app.lark.jwt-secret=too-short")
+                .run(context -> {
+                    assertNotNull(context.getStartupFailure());
+                    assertTrue(rootMessage(context.getStartupFailure()).contains("at least 32 UTF-8 bytes"));
+                });
+    }
+
+    @Test
+    void enabledLarkRejectsSharedDefaultJwtSecret() {
+        runner.withPropertyValues("app.lark.enabled=true",
+                        "app.lark.jwt-secret=logistics-lark-default-secret-key-please-change-me")
+                .run(context -> {
+                    assertNotNull(context.getStartupFailure());
+                    assertTrue(rootMessage(context.getStartupFailure()).contains("defaults are forbidden"));
+                });
+    }
+
+    @Test
+    void enabledLarkAcceptsStrongJwtSecret() {
+        runner.withPropertyValues("app.lark.enabled=true",
+                        "app.lark.jwt-secret=a-strong-test-secret-with-at-least-32-bytes")
+                .run(context -> {
+                    assertNull(context.getStartupFailure());
+                    assertEquals(true, context.getBean(LarkProperties.class).enabled());
+                });
+    }
+
+    private String rootMessage(Throwable failure) {
+        Throwable current = failure;
+        while (current.getCause() != null) {
+            current = current.getCause();
+        }
+        return String.valueOf(current.getMessage());
+    }
+
 
     @Test
     void defaultConfigurationPropertiesBindSuccessfully() {

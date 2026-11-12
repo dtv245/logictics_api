@@ -49,7 +49,8 @@ public class SecurityConfig {
                                 com.company.logicstic.config.SecurityResponses.write(request, response, 403, "FORBIDDEN", "Access is forbidden")))
                 .authorizeHttpRequests(auth -> auth
                         // Public endpoints
-                        .requestMatchers(HttpMethod.GET, "/actuator/health", "/health", "/api/health").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/actuator/health", "/health", "/health/live", "/health/ready",
+                                "/api/health", "/api/health/live", "/api/health/ready").permitAll()
                         .requestMatchers(HttpMethod.GET, "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/lark/authorize", "/api/auth/lark/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/lark/callback", "/api/payroll/provider-callbacks/{provider}").permitAll()

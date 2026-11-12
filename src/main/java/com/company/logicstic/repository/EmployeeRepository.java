@@ -19,6 +19,10 @@ public interface EmployeeRepository extends JpaRepository<Employee, UUID> {
     Optional<Employee> findByEmail(String email);
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "role")
+    @Query("SELECT e FROM Employee e WHERE e.id = :id")
+    Optional<Employee> findByIdWithRole(@Param("id") UUID id);
+
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "role")
     @Query("SELECT e FROM Employee e WHERE e.email = :email")
     Optional<Employee> findByEmailForLarkLogin(@Param("email") String email);
 

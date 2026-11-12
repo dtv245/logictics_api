@@ -38,6 +38,7 @@ app:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:}
   driver-profile:
     expiry-warning-days: ${DRIVER_PROFILE_EXPIRY_WARNING_DAYS:30}
+    expiry-thresholds: ${DRIVER_PROFILE_EXPIRY_THRESHOLDS:30,7}
     time-zone: ${DRIVER_PROFILE_TIME_ZONE:Asia/Ho_Chi_Minh}
     expiry-scan:
       enabled: ${DRIVER_PROFILE_EXPIRY_SCAN_ENABLED:true}
@@ -109,6 +110,9 @@ app:
     default-tenant-id: ${LARK_DEFAULT_TENANT_ID:local-development}
     verification-token: ${LARK_EVENT_VERIFICATION_TOKEN:}
     encrypt-key: ${LARK_EVENT_ENCRYPT_KEY:}
+    http:
+      connect-timeout: ${LARK_HTTP_CONNECT_TIMEOUT:5s}
+      read-timeout: ${LARK_HTTP_READ_TIMEOUT:15s}
     events:
       signature-max-age: ${LARK_EVENT_SIGNATURE_MAX_AGE:8h}
       future-clock-skew: ${LARK_EVENT_FUTURE_CLOCK_SKEW:5m}
@@ -125,6 +129,7 @@ app:
       app-token: ${LARK_BASE_APP_TOKEN:}
       loads-table-id: ${LARK_BASE_LOADS_TABLE_ID:}
       drivers-table-id: ${LARK_BASE_DRIVERS_TABLE_ID:}
+      sync-lease-seconds: ${LARK_BASE_SYNC_LEASE_SECONDS:120}
 
 # AI dispatcher execution gate. Off by default: AI suggestions stay advisory
 # until an operator explicitly enables execution for the environment.

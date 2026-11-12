@@ -19,12 +19,22 @@ subprocess.run(["docker", "run", "--detach", "--name", name,
 info = json.loads(subprocess.check_output(["docker", "inspect", name]))[0]
 port = info["NetworkSettings"]["Ports"]["5432/tcp"][0]["HostPort"]
 print(f"Isolated server: {name}; loopback port: {port}", flush=True)
-deadline = time.monotonic() + 30
-while subprocess.run(["docker", "exec", name, "pg_isready", "-U", "postgres"],
-                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
-    if time.monotonic() > deadline:
-        raise RuntimeError("Isolated PostgreSQL did not become ready; container retained")
-    time.sleep(0.2)
+deadline = time.monotonic() + 60
+stable = 0
+while stable < 2:
+    # The entrypoint briefly starts a temporary server for init scripts, then
+    # restarts it. Require two spaced query successes so createdb never races
+    # the restart.
+    ready = (subprocess.run(["docker", "exec", name, "pg_isready", "-U", "postgres"],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+             and subprocess.run(["docker", "exec", name, "psql", "-U", "postgres",
+                                 "-d", "postgres", "-Atc", "select 1"],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0)
+    stable = stable + 1 if ready else 0
+    if stable < 2:
+        if time.monotonic() > deadline:
+            raise RuntimeError("Isolated PostgreSQL did not become ready; container retained")
+        time.sleep(1)
 result = subprocess.run(["python3", str(root / "scripts/verify_backend_regression.py"),
                          "--container", name, "--port", port], cwd=root)
 print(f"Server retained for diagnostics: {name}", flush=True)

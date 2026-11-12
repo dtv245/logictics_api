@@ -47,3 +47,6 @@ __pycache__/
 ### Secrets & Postman Runs ###
 scripts/dev_token.txt
 postman/runs/
+
+# Local IDE/build copy of the project
+/bin/

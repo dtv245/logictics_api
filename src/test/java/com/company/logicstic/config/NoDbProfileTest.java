@@ -36,6 +36,12 @@ class NoDbProfileTest {
         var mvc = MockMvcBuilders.webAppContextSetup(web).apply(springSecurity()).build();
         mvc.perform(get("/health")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.database").value("disabled"));
+        mvc.perform(get("/health/live")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+        mvc.perform(get("/health/ready")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.database").value("disabled"));
+        mvc.perform(get("/api/health")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
         mvc.perform(get("/api/payments")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/auth/lark/authorize")).andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.code").value("LARK_DISABLED"));

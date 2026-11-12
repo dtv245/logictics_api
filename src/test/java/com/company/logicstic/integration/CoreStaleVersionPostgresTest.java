@@ -88,7 +88,7 @@ class CoreStaleVersionPostgresTest {
             update(f,missing).andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors[0].field").value("expectedVersion"));
             mvc().perform(put("/api/"+resource+"/"+f.id()).contentType("application/json").content("{}")).andExpect(status().isUnauthorized());
             mvc().perform(put("/api/"+resource+"/"+f.id()).header("Authorization",token(f,"identity-a","DRIVER")).contentType("application/json").content("{}")).andExpect(status().isForbidden());
-            mvc().perform(put("/api/"+resource+"/"+f.id()).header("Authorization",token(f,"identity-b","ADMIN")).contentType("application/json").content(json.writeValueAsString(f.body()))).andExpect(status().isNotFound());
+            mvc().perform(put("/api/"+resource+"/"+f.id()).header("Authorization",token(f,"identity-b","ADMIN")).contentType("application/json").content(json.writeValueAsString(f.body()))).andExpect(status().isUnauthorized());
         }
     }
     @Test void independentPersistenceContextsRejectStaleEntityForAllThreeCoreTables() throws Exception {

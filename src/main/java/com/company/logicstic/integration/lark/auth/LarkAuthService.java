@@ -23,8 +23,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.net.URI;
 import java.net.URLDecoder;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
 import javax.crypto.Mac;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -52,13 +50,13 @@ public class LarkAuthService {
   private final byte[] secretKeyBytes;
   private final SecretKey jwtSecretKey;
   private final ObjectProvider<TenantDataSourceService> tenantDataSources;
-  private final ConcurrentMap<String, Long> consumedStates = new ConcurrentHashMap<>();
+  private final OAuthStateStore stateStore;
 
   public LarkAuthService(
       LarkProperties properties,
       LarkAuthClient authClient,
       EmployeeRepository employeeRepository) {
-    this(properties, authClient, employeeRepository, null, null);
+    this(properties, authClient, employeeRepository, null, null, null);
   }
 
   public LarkAuthService(
@@ -66,7 +64,7 @@ public class LarkAuthService {
       LarkAuthClient authClient,
       EmployeeRepository employeeRepository,
       LarkUserMappingRepository larkUserMappingRepository) {
-    this(properties, authClient, employeeRepository, larkUserMappingRepository, null);
+    this(properties, authClient, employeeRepository, larkUserMappingRepository, null, null);
   }
 
   public LarkAuthService(
@@ -74,7 +72,16 @@ public class LarkAuthService {
       LarkAuthClient authClient,
       EmployeeRepository employeeRepository,
       ObjectProvider<TenantDataSourceService> tenantDataSources) {
-    this(properties, authClient, employeeRepository, null, tenantDataSources);
+    this(properties, authClient, employeeRepository, null, tenantDataSources, null);
+  }
+
+  public LarkAuthService(
+      LarkProperties properties,
+      LarkAuthClient authClient,
+      EmployeeRepository employeeRepository,
+      LarkUserMappingRepository larkUserMappingRepository,
+      ObjectProvider<TenantDataSourceService> tenantDataSources) {
+    this(properties, authClient, employeeRepository, larkUserMappingRepository, tenantDataSources, null);
   }
 
   @Autowired
@@ -83,12 +90,15 @@ public class LarkAuthService {
       LarkAuthClient authClient,
       @Autowired(required = false) EmployeeRepository employeeRepository,
       @Autowired(required = false) LarkUserMappingRepository larkUserMappingRepository,
-      ObjectProvider<TenantDataSourceService> tenantDataSources) {
+      ObjectProvider<TenantDataSourceService> tenantDataSources,
+      ObjectProvider<OAuthStateStore> stateStoreProvider) {
     this.properties = properties;
     this.authClient = authClient;
     this.employeeRepository = employeeRepository;
     this.larkUserMappingRepository = larkUserMappingRepository;
     this.tenantDataSources = tenantDataSources;
+    OAuthStateStore configuredStore = stateStoreProvider == null ? null : stateStoreProvider.getIfAvailable();
+    this.stateStore = configuredStore == null ? new InMemoryOAuthStateStore() : configuredStore;
     this.secretKeyBytes = properties.enabled() ? deriveKeyBytes(properties.jwtSecret()) : null;
     this.jwtSecretKey = properties.enabled() ? Keys.hmacShaKeyFor(this.secretKeyBytes) : null;
   }
@@ -101,7 +111,7 @@ public class LarkAuthService {
 
   public String createState(String returnTo) {
     long now = System.currentTimeMillis();
-    discardExpiredStates(now);
+    stateStore().purge(now);
     String nonce = UUID.randomUUID().toString();
     long timestamp = now;
     String safeReturnTo = validateReturnTo(returnTo);
@@ -156,8 +166,7 @@ public class LarkAuthService {
 
       byte[] decodedBytes = Base64.getUrlDecoder().decode(encodedReturnTo);
       String validatedReturnTo = validateReturnTo(new String(decodedBytes, StandardCharsets.UTF_8));
-      discardExpiredStates(nowMillis);
-      if (consumedStates.putIfAbsent(nonce, timestamp + properties.stateTtl().toMillis()) != null) {
+      if (!stateStore().consume(nonce, timestamp + properties.stateTtl().toMillis(), nowMillis)) {
         throw new ApiException(HttpStatus.BAD_REQUEST, "BAD_REQUEST", "State parameter has already been used");
       }
       return validatedReturnTo;
@@ -236,8 +245,56 @@ public class LarkAuthService {
         employee.getId());
   }
 
-  private Employee resolveEmployee(LarkUserResponse larkUser) {
-    if (larkUser == null || larkUserMappingRepository == null) {
+  /**
+   * Revalidates the authoritative employee state on every request. A token minted
+   * while the employee was active therefore stops working immediately after the
+   * employee is disabled, deleted, or has its role removed.
+   *
+   * <p>Tokens without an {@code employee_id} claim are legacy or synthetic
+   * identities and have no server-side record to revalidate.
+   */
+  public void validateCurrentIdentity(Claims claims, List<String> tokenRoles) {
+    String rawEmployeeId = claims.get("employee_id", String.class);
+    if (!StringUtils.hasText(rawEmployeeId) || employeeRepository == null) {
+      return;
+    }
+    final UUID employeeId;
+    try {
+      employeeId = UUID.fromString(rawEmployeeId.trim());
+    } catch (IllegalArgumentException invalid) {
+      throw new ApiException(HttpStatus.UNAUTHORIZED, "IDENTITY_EMPLOYEE_INVALID",
+          "Authenticated employee claim is invalid");
+    }
+    Employee employee = employeeRepository.findByIdWithRole(employeeId).orElse(null);
+    if (employee == null) {
+      throw new ApiException(HttpStatus.UNAUTHORIZED, "IDENTITY_EMPLOYEE_NOT_FOUND",
+          "Authenticated employee no longer exists");
+    }
+    if (!"ACTIVE".equalsIgnoreCase(employee.getStatus())) {
+      throw new ApiException(HttpStatus.UNAUTHORIZED, "IDENTITY_EMPLOYEE_INACTIVE",
+          "Authenticated employee is not active");
+    }
+    String email = claims.get("email", String.class);
+    if (StringUtils.hasText(email) && StringUtils.hasText(employee.getEmail())
+        && !employee.getEmail().trim().equalsIgnoreCase(email.trim())) {
+      throw new ApiException(HttpStatus.UNAUTHORIZED, "IDENTITY_EMPLOYEE_CHANGED",
+          "Authenticated employee identity no longer matches");
+    }
+    if (employee.getRole() != null && StringUtils.hasText(employee.getRole().getName())) {
+      String currentRole = employee.getRole().getName().trim().toUpperCase(Locale.ROOT);
+      boolean stillGranted = tokenRoles != null && tokenRoles.stream()
+          .filter(StringUtils::hasText)
+          .map(role -> role.trim().toUpperCase(Locale.ROOT))
+          .map(role -> role.startsWith("ROLE_") ? role.substring("ROLE_".length()) : role)
+          .anyMatch(currentRole::equals);
+      if (!stillGranted) {
+        throw new ApiException(HttpStatus.UNAUTHORIZED, "IDENTITY_ROLE_CHANGED",
+            "Authenticated employee permissions have changed; sign in again");
+      }
+    }
+  }
+
+  private Employee resolveEmployee(LarkUserResponse larkUser) {    if (larkUser == null || larkUserMappingRepository == null) {
       throw employeeNotLinked();
     }
 
@@ -441,8 +498,8 @@ public class LarkAuthService {
     }
   }
 
-  private void discardExpiredStates(long nowMillis) {
-    consumedStates.entrySet().removeIf(entry -> entry.getValue() < nowMillis);
+  private OAuthStateStore stateStore() {
+    return stateStore;
   }
 
   private String validateReturnTo(String returnTo) {

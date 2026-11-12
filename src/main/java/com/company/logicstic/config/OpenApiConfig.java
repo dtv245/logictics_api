@@ -69,7 +69,8 @@ public class OpenApiConfig {
 
     private static boolean isPublic(String path, PathItem.HttpMethod method) {
         if (method == PathItem.HttpMethod.GET) {
-            return List.of("/actuator/health", "/health", "/api/health").contains(path)
+            return List.of("/actuator/health", "/health", "/health/live", "/health/ready",
+                    "/api/health", "/api/health/live", "/api/health/ready").contains(path)
                     || "/api/auth/lark/authorize".equals(path)
                     || "/api/auth/lark/login".equals(path);
         }

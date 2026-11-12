@@ -64,6 +64,11 @@ public class LarkAuthenticationFilter extends OncePerRequestFilter {
           }
           List<String> roles = rawRoles == null ? Collections.emptyList() : rawRoles.stream().map(String.class::cast).toList();
 
+          // Bind the tenant before authoritative employee revalidation so the
+          // tenant-scoped employee lookup cannot read another tenant's database.
+          TenantContext.setTenantId(tenant);
+          authService.validateCurrentIdentity(claims, roles);
+
           List<SimpleGrantedAuthority> authorities =
               roles.stream()
                   .map(r -> r.startsWith("ROLE_") ? r : "ROLE_" + r)
@@ -82,10 +87,6 @@ public class LarkAuthenticationFilter extends OncePerRequestFilter {
               new JwtAuthenticationToken(principal, authorities, email);
 
           SecurityContextHolder.getContext().setAuthentication(authentication);
-
-          if (StringUtils.hasText(tenant)) {
-            TenantContext.setTenantId(tenant);
-          }
         } catch (io.jsonwebtoken.JwtException | IllegalArgumentException ex) {
           SecurityContextHolder.clearContext();
           TenantContext.clear();

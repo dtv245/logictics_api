@@ -1,6 +1,9 @@
 package com.company.logicstic.integration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -8,6 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.company.logicstic.service.NotificationWriter;
 import java.util.UUID;
 
 import org.junit.jupiter.api.AfterAll;
@@ -16,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -49,6 +54,12 @@ class MessagingAuthorizationPostgresTest {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private NamedParameterJdbcTemplate namedJdbc;
+
+    @Autowired
+    private NotificationWriter notificationWriter;
 
     @Autowired
     private WebApplicationContext web;
@@ -116,6 +127,68 @@ class MessagingAuthorizationPostgresTest {
         mvc().perform(post("/api/notifications/mark-all-read").with(user("dispatcher").roles("DISPATCHER")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data").value(2));
-        assertEquals(2, jdbc.queryForObject("select count(*) from notifications where is_read", Integer.class));
+        assertEquals(2, jdbc.queryForObject(
+                "select count(*) from notification_reads where reader_key='principal:dispatcher'", Integer.class));
+    }
+
+    @Test
+    void recipientCannotListOrReadAnotherEmployeesPersonalNotification() throws Exception {
+        UUID employeeA = employee("a@example.test");
+        UUID employeeB = employee("b@example.test");
+        UUID personalA = UUID.randomUUID();
+        UUID personalB = UUID.randomUUID();
+        jdbc.update("insert into notifications(id,title,message,is_read,created_date,recipient_employee_id) values (?,?,?,?,now(),?)",
+                personalA, "For A", "A only", false, employeeA);
+        jdbc.update("insert into notifications(id,title,message,is_read,created_date,recipient_employee_id) values (?,?,?,?,now(),?)",
+                personalB, "For B", "B only", false, employeeB);
+
+        mvc().perform(get("/api/notifications").with(jwt().jwt(jwt -> jwt
+                        .subject("a").claim("email", "a@example.test"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalItems").value(3))
+                .andExpect(jsonPath("$.data.items[?(@.id=='" + personalB + "')]").isEmpty());
+        mvc().perform(get("/api/notifications/" + personalB).with(jwt().jwt(jwt -> jwt
+                        .subject("a").claim("email", "a@example.test"))))
+                .andExpect(status().isNotFound());
+        mvc().perform(get("/api/notifications/" + personalA).with(jwt().jwt(jwt -> jwt
+                        .subject("a").claim("email", "a@example.test"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.title").value("For A"));
+    }
+
+    @Test
+    void readStateIsPerUserForBroadcastNotifications() throws Exception {
+        mvc().perform(post("/api/notifications/mark-all-read").with(jwt().jwt(jwt -> jwt
+                        .subject("a").claim("email", "a@example.test"))))
+                .andExpect(status().isOk());
+        mvc().perform(get("/api/notifications").with(jwt().jwt(jwt -> jwt
+                        .subject("a").claim("email", "a@example.test"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items[0].isRead").value(true));
+        mvc().perform(get("/api/notifications").with(jwt().jwt(jwt -> jwt
+                        .subject("b").claim("email", "b@example.test"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items[0].isRead").value(false));
+    }
+
+    @Test
+    void generatedNotificationIsIdempotentForTheSameRecipientAndDedupeKey() {
+        UUID employee = employee("reminder@example.test");
+        String dedupe = "driver-expiry:LICENSE:" + UUID.randomUUID() + ":2026-12-01:30";
+
+        assertTrue(notificationWriter.create(namedJdbc, employee, "Title", "Message", dedupe));
+        assertFalse(notificationWriter.create(namedJdbc, employee, "Title", "Message", dedupe));
+
+        assertEquals(1, jdbc.queryForObject(
+                "select count(*) from notifications where dedupe_key=?", Integer.class, dedupe));
+    }
+
+    private UUID employee(String email) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+                insert into employees(id,email,first_name,last_name,salary_type,status,joined_date,salary_amount,salary_currency)
+                values (?,?,'Messaging','Fixture','HOURLY','ACTIVE',now(),0,'USD')
+                """, id, email);
+        return id;
     }
 }

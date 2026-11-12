@@ -38,6 +38,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -681,5 +682,106 @@ class LarkAuthServiceTest {
             null,
             "+123456789");
     return new LarkTokenResponse(0, "success", tokenData);
+  }
+
+  @Test
+  void revalidationRejectsDisabledEmployeeEvenWhileTokenIsNotExpired() {
+    UUID employeeId = UUID.randomUUID();
+    Employee employee = employee(employeeId, "user@example.test", "ACTIVE", "DISPATCHER");
+    employee.setStatus("INACTIVE");
+    when(employeeRepository.findByIdWithRole(employeeId)).thenReturn(Optional.of(employee));
+
+    assertThatThrownBy(() -> authService.validateCurrentIdentity(
+        claims(employeeId, "user@example.test"), List.of("DISPATCHER")))
+        .isInstanceOf(ApiException.class)
+        .satisfies(error -> assertThat(((ApiException) error).getCode())
+            .isEqualTo("IDENTITY_EMPLOYEE_INACTIVE"));
+  }
+
+  @Test
+  void revalidationRejectsDeletedEmployee() {
+    UUID employeeId = UUID.randomUUID();
+    when(employeeRepository.findByIdWithRole(employeeId)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> authService.validateCurrentIdentity(
+        claims(employeeId, "user@example.test"), List.of("DISPATCHER")))
+        .isInstanceOf(ApiException.class)
+        .satisfies(error -> assertThat(((ApiException) error).getCode())
+            .isEqualTo("IDENTITY_EMPLOYEE_NOT_FOUND"));
+  }
+
+  @Test
+  void revalidationRejectsRoleRemovedAfterTokenWasIssued() {
+    UUID employeeId = UUID.randomUUID();
+    Employee employee = employee(employeeId, "user@example.test", "ACTIVE", "ACCOUNTANT");
+    when(employeeRepository.findByIdWithRole(employeeId)).thenReturn(Optional.of(employee));
+
+    assertThatThrownBy(() -> authService.validateCurrentIdentity(
+        claims(employeeId, "user@example.test"), List.of("DISPATCHER")))
+        .isInstanceOf(ApiException.class)
+        .satisfies(error -> assertThat(((ApiException) error).getCode())
+            .isEqualTo("IDENTITY_ROLE_CHANGED"));
+  }
+
+  @Test
+  void revalidationAcceptsCurrentActiveEmployeeAndRole() {
+    UUID employeeId = UUID.randomUUID();
+    Employee employee = employee(employeeId, "user@example.test", "ACTIVE", "DISPATCHER");
+    when(employeeRepository.findByIdWithRole(employeeId)).thenReturn(Optional.of(employee));
+
+    authService.validateCurrentIdentity(claims(employeeId, "user@example.test"), List.of("DISPATCHER"));
+
+    verify(employeeRepository).findByIdWithRole(employeeId);
+  }
+
+  @Test
+  void revalidationSkipsTokensWithoutEmployeeClaim() {
+    Claims claims = mock(Claims.class);
+    when(claims.get("employee_id", String.class)).thenReturn(null);
+
+    authService.validateCurrentIdentity(claims, List.of("DISPATCHER"));
+
+    verifyNoInteractions(employeeRepository);
+  }
+
+  @Test
+  void sharedStateStoreRejectsReplayAcrossServiceInstances() {
+    var store = new InMemoryOAuthStateStore();
+    @SuppressWarnings("unchecked")
+    ObjectProvider<OAuthStateStore> provider = mock(ObjectProvider.class);
+    when(provider.getIfAvailable()).thenReturn(store);
+    var first = new LarkAuthService(properties, authClient, employeeRepository,
+        larkUserMappingRepository, null, provider);
+    var second = new LarkAuthService(properties, authClient, employeeRepository,
+        larkUserMappingRepository, null, provider);
+    String state = first.createState("/dashboard");
+
+    assertThat(second.validateState(state)).isEqualTo("/dashboard");
+    assertThatThrownBy(() -> first.validateState(state))
+        .isInstanceOf(ApiException.class)
+        .satisfies(error -> assertThat(((ApiException) error).getMessage()).contains("already been used"));
+  }
+
+  private Claims claims(UUID employeeId, String email) {
+    Claims claims = mock(Claims.class);
+    when(claims.get("employee_id", String.class)).thenReturn(employeeId.toString());
+    // Some validation paths reject before the email claim is read.
+    org.mockito.Mockito.lenient().when(claims.get("email", String.class)).thenReturn(email);
+    return claims;
+  }
+
+  private Employee employee(UUID id, String email, String status, String roleName) {
+    Employee employee = new Employee();
+    employee.setId(id);
+    employee.setEmail(email);
+    employee.setFirstName("Test");
+    employee.setLastName("User");
+    employee.setStatus(status);
+    TenantRole role = new TenantRole();
+    role.setId(UUID.randomUUID());
+    role.setName(roleName);
+    role.setNormalizedName(roleName.toLowerCase(java.util.Locale.ROOT));
+    employee.setRole(role);
+    return employee;
   }
 }

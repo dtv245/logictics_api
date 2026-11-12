@@ -72,7 +72,8 @@ class CurrentUserApiPostgresTest {
         UUID a = employee("identity-a", email); UUID b = employee("identity-b", email);
         for (String tenant : List.of("identity-a", "identity-b")) {
             var result = mvc().perform(get("/api/me").param("tenantId", "identity-b").param("employeeId", b.toString())
-                    .header("Authorization", "Bearer " + token("same-subject", email, tenant, b)))
+                    .header("Authorization", "Bearer " + token("same-subject", email, tenant,
+                            tenant.equals("identity-a") ? a : b)))
                     .andExpect(status().isOk()).andReturn().getResponse();
             var identity = json.readTree(result.getContentAsString()).get("data");
             assertEquals(tenant, identity.get("tenantId").asText());
@@ -81,9 +82,16 @@ class CurrentUserApiPostgresTest {
         }
     }
 
-    @Test void unmappedEmployeeIsExplicitNullEvenWhenSignedClaimContainsAnId() throws Exception {
-        var result = mvc().perform(get("/api/me").header("Authorization", "Bearer " + token("unmapped-subject",
+    @Test void tokenForDeletedEmployeeIsRejectedEvenWhenSignatureIsValid() throws Exception {
+        mvc().perform(get("/api/me").header("Authorization", "Bearer " + token("revoked-subject",
                 UUID.randomUUID() + "@example.test", "identity-a", UUID.randomUUID())))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("IDENTITY_EMPLOYEE_NOT_FOUND"));
+    }
+
+    @Test void unmappedEmployeeWithoutEmployeeClaimIsExplicitNull() throws Exception {
+        var result = mvc().perform(get("/api/me").header("Authorization", "Bearer " + token("unmapped-subject",
+                UUID.randomUUID() + "@example.test", "identity-a", null)))
                 .andExpect(status().isOk()).andReturn().getResponse();
         var identity = json.readTree(result.getContentAsString()).get("data");
         assertTrue(identity.has("employeeId")); assertTrue(identity.get("employeeId").isNull());
