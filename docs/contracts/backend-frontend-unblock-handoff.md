@@ -5,8 +5,9 @@ Backend repo: `dtv245/logictics_api` (local `/home/vumoi/logictics_api`)
 Backend branch: `fix/backend-unblock-frontend`
 Backend base commit: `97791af`
 Backend implementation commit: `2328e76`
-Frontend reference (read-only): `dtv245/logictisc-app` at `4ec0c6d`
-(`fix/frontend-contract-consistency`)
+Frontend reference (read-only): `dtv245/logictisc-app` at `f9ec38c`
+(`fix/frontend-contract-consistency`; Executive page activation is applied on
+top of that baseline and is described at the end of this document)
 
 This document records only contracts that exist in backend source and were
 exercised by tests. A route existing is not, by itself, a READY verdict. Items
@@ -30,7 +31,7 @@ implemented with synthetic data.
 | BE-023 | Global shipment-cost read surface | STILL_BLOCKED — BLOCKED_BACKEND | only load-scoped `/api/loads/{loadId}/costs` |
 | BE-026 | Payroll run/profile reads | STILL_BLOCKED — BLOCKED_BACKEND | no run collection / profile GET |
 | BE-028 | Driver-owned payment status | STILL_BLOCKED — BLOCKED_BACKEND | no owned payment-status DTO |
-| BE-030 | Messaging principal binding | STILL_BLOCKED — BLOCKED_AUTHORIZATION | caller-supplied actor IDs remain |
+| BE-030 | Messaging principal binding | STILL_BLOCKED — BLOCKED_BACKEND | no messaging/conversation controller or service remains in source (removed in `d7f1d2a`) |
 | BE-016 | Expense/Maintenance CRUD | STILL_BLOCKED — BLOCKED_BACKEND | approval/report reads only |
 | BE-025 | Settlement planned action/audit scope | STILL_BLOCKED — BLOCKED_BACKEND | no reject/generic recalculate/audit history |
 | BE-024 | Extra profitability filters | NOT_APPLICABLE — frontend scope decision | verified contract is loadId only |
@@ -1155,7 +1156,7 @@ are not implemented in this change.
 | BE-023 | BLOCKED_BACKEND | only `LoadScopedCostController` (`/api/loads/{loadId}/costs`); no global cost controller | global collection/detail contract with server filter/page |
 | BE-026 | BLOCKED_BACKEND | `PayrollRunController` has calculate/detail/workflow; no `GET /api/payroll/runs` collection; configuration controller has PUT/POST but no GET history/profile | run collection + profile/policy read contracts |
 | BE-028 | BLOCKED_BACKEND | `/api/driver/me/payslips` returns snapshot/PDF; no owned payment-status DTO; finance-only `/api/payroll/items/{id}/payments` | driver-owned current payment status |
-| BE-030 | BLOCKED_AUTHORIZATION | `MessageController` accepts caller `employeeId`; service resolves without principal membership binding | actor derivation + membership checks + sender binding |
+| BE-030 | BLOCKED_BACKEND | current source has no messaging/conversation controller, service, entity or repository; history shows the chat surface was removed in `d7f1d2a` | a new authorized messaging surface with principal-derived actor IDs and membership checks |
 | BE-016 | BLOCKED_BACKEND | reports and individual expense approve exist; no expense CRUD and no MaintenanceController | expense collection/detail/create/update, maintenance CRUD/PM |
 | BE-025 | BLOCKED_BACKEND | submit-review/approve/lock/validation/adjustments exist; no reject/generic recalculate/settlement payment/audit-history | planned settlement action/audit scope |
 | BE-024 | DORMANT_FEATURE / NOT_APPLICABLE | by-load report supports `loadId` + page/pageSize only; no date/currency/customer/truck filters | frontend must not request unsupported filters; no backend work approved |
@@ -1188,6 +1189,15 @@ Commands were run from `/home/vumoi/logictics_api` with
 `ExecutiveReportingPostgresTest` runs against PostgreSQL 16 Testcontainers with
 real Flyway tenant migrations and real rows. It does not use the user's database.
 
+Re-run during the 2026-11-14 full-stack pass (no backend code changed; the only
+backend working-tree change is this document):
+
+| Command | Result |
+| --- | --- |
+| `JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./mvnw verify -DskipITs=false` | exit 0, 1258 tests, 0 failures, 0 errors, 226 skipped, BUILD SUCCESS (2:16) |
+| `git diff --check` | exit 0 |
+| `node .gitnexus/run.cjs detect-changes --scope all --repo .` | exit 0; docs-only hunk, no indexed symbol overlap (no code graph change). The index remains stale at `d7f1d2a`; no code was edited in this pass. |
+
 ---
 
 ## Frontend features unblocked
@@ -1210,3 +1220,74 @@ Still blocked and must remain feature-flagged: document upload/download, global
 shipment-cost collection, payroll run/profile reads, driver-owned payment status,
 messaging identity binding, expense/maintenance CRUD, and the remaining
 settlement/manual-payment scopes.
+
+---
+
+## Revalidation of remaining blockers (2026-11-14, `d09923c`)
+
+Each item below was re-read in current source at `d09923c`; no code was changed
+for an item whose contract, data source or business rule is still missing.
+
+| ID | Verdict | Current-source evidence | Why no implementation |
+| --- | --- | --- | --- |
+| BE-023 | STILL_BLOCKED — BLOCKED_BACKEND | `ShipmentCostController` is mapped only at `/api/loads/{loadId}/costs`; `ShipmentCostRepository` has `findPageByLoadId` and no global page query; `SecurityConfig` has matchers only for `/api/loads/*/costs/**`. | A global collection needs a new route, filters, page contract and security matcher. No current frontend screen calls a global collection; the load detail panel uses the existing load-scoped route. Inventing filters would be a speculative contract. |
+| BE-026 | STILL_BLOCKED — BLOCKED_BACKEND | `PayrollRunController` exposes `POST /calculate`, `POST /{id}/recalculate`, `GET /{id}`, and workflow transitions; there is no `GET /api/payroll/runs`. `PayrollConfigurationController` exposes `PUT /tenant-default`, `POST /employees/{id}/profiles`, `POST /policy-versions`; there is no GET history/profile read. | The frontend payroll API is built only from the confirmed run-by-id/item/payment endpoints. A run collection and configuration history are new read contracts whose filters and visibility rules are not defined anywhere in source. |
+| BE-028 | STILL_BLOCKED — BLOCKED_BACKEND | `PayslipController` exposes `GET /api/driver/me/payslips`, `GET /api/payslips/{id}` and PDF; the DTO is an issuance snapshot. Payment rows are reachable only through finance-only `GET /api/payroll/items/{id}/payments`. | Exposing whether a driver's payment settled is a new sensitive-data view right (ownership mapping payslip item → run item → employee), not a missing join. It must not be inferred from payslip issuance. The frontend keeps the explicit "payment status unavailable" notice. |
+| BE-030 | STILL_BLOCKED — BLOCKED_BACKEND | No `Message*`/`Conversation*` controller, service, repository or entity exists under `src/main/java`; `git log --all -- '*Message*'` shows the chat surface was removed in `d7f1d2a`. The only controller mappings are the ones listed in the source tree. | This is not an authorization fix on an existing controller: the authorized messaging surface would have to be rebuilt (principal-derived actor, tenant membership checks, sender binding, regression tests). That is a feature, not a safe patch. |
+| BE-016 | STILL_BLOCKED — BLOCKED_BACKEND | `ExpenseApprovalController` exposes only `POST /api/expenses/{id}/approve` and `/reject`; `ExpenseRepository` has a `findByFilters` read query but no controller/service DTO. `MaintenanceRecordRepository` has `findByFilters`, used only by `MaintenanceReportService` and the report layer; no `MaintenanceController` exists. | Expense/maintenance CRUD needs create/update contracts, approval interaction rules and financial write authorization. Read-only aggregation already reaches the executive reports, so the FE CRUD flags stay false. |
+| BE-025 | STILL_BLOCKED — BLOCKED_BACKEND | `DriverSettlementController` exposes list/detail/calculate/submit-review/approve/lock/require-validation/resolve-validation/adjustments/recalculate-revenue/billing-adjustments. There is no reject, no generic recalculate and no settlement audit-history endpoint. | The missing actions change the settlement state machine and audit scope. Implementing them requires an approved business workflow, not a projection. |
+| BE-027 | STILL_BLOCKED — BLOCKED_BUSINESS_RULE | `PayrollPaymentController` schedules payments and dispatches them; bank reconciliation is `BANK_TRANSFER`-oriented. No manual-completion command or disposition rule exists for a MANUAL payment. | Completing a manual payment is an accounting disposition rule (who may mark it paid, with what evidence, and how reconciliation stays consistent). No approved rule exists in source, so none was invented. |
+
+Document storage (BE-020a/b) was rechecked in the same pass: there is no S3,
+MinIO, Azure or filesystem storage adapter, no `MultipartFile` endpoint and no
+storage configuration. Both remain **BLOCKED_EXTERNAL_DEPENDENCY**; the frontend
+upload/download flags remain `false`.
+
+---
+
+## Frontend Executive activation
+
+The executive data layer, DTOs and section components already existed on the
+frontend baseline `f9ec38c`. This change mounts them; it defines no new API
+client, DTO, metric or threshold.
+
+| Item | Value |
+| --- | --- |
+| Frontend commit | `07318c7` on `fix/frontend-contract-consistency` |
+| Route | `/reports/executive` (`routes.executiveReport`) |
+| Router guard | `<ResourceAccessBoundary resource="reports" action="EXECUTIVE_VIEW">` |
+| Allowed roles | `ADMIN`, `ACCOUNTANT`, `PAYROLL`, `PAYROLL_MANAGER` (role matrix `reports:EXECUTIVE_VIEW`) |
+| Denied roles | `DISPATCHER`, `DRIVER`, unknown authorities → `/403`; page never mounts |
+| Menu | Finance zone → Reports section, key `app:executive`, label `navigation.items.dashboard` |
+| Data source | existing `useExecutiveData` (five verified report routes; fleet health is never called) |
+| Fleet health | Definitions render as unavailable; no `policyId` / `truckIds` exist, so no request is made |
+
+Frontend files touched:
+
+- `src/pages/executive/ExecutiveOverviewPage.tsx` (new): page shell, default
+  filters (12 months, no region/business-unit/segment source), loading switch,
+  page-level request-failure alert.
+- `src/constants/routes.ts`: `executiveReport`.
+- `src/router/AppRouter.tsx`: lazy route + permission boundary.
+- `src/components/AppSider.tsx`, `src/components/navIcons.tsx`: finance menu
+  entry and icon.
+- `src/tests/pages/executive/ExecutiveOverviewPage.test.tsx` (new): default
+  query arguments, loading, empty/awaiting-data, request failure, real KPI.
+- `src/tests/router/ExecutiveRoute.test.tsx` (new): allowed roles mount,
+  DISPATCHER/DRIVER/UNKNOWN get the forbidden screen without mounting.
+- `src/tests/components/AppSider.test.tsx`: mount-list includes the new route.
+
+Frontend verification (all run at the working-tree state described above):
+
+| Command | Result |
+| --- | --- |
+| `npm run typecheck` | exit 0 |
+| `npm run lint` | exit 0 |
+| `npm test` | exit 0, 266 files / 1644 tests passed |
+| `npm run build` | exit 0, Vite build completed |
+
+Full-stack end-to-end verification (both processes against one database) was
+**NOT_RUN**: this session has no running backend instance, tenant database or
+authenticated browser session, and no E2E environment is configured. The
+backend tests remain Testcontainers-based and the frontend tests mock transport
+at the hook/client boundary. No claim of full-stack E2E is made.
