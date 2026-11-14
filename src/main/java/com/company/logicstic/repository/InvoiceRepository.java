@@ -50,4 +50,27 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
             @Param("from") java.time.OffsetDateTime from,
             @Param("to") java.time.OffsetDateTime to
     );
+
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"customer"})
+    @Query("""
+            SELECT i FROM Invoice i
+            WHERE (CAST(:from AS string) IS NULL OR i.createdAt >= :from)
+              AND (CAST(:to AS string) IS NULL OR i.createdAt < :to)
+            """)
+    java.util.List<Invoice> findByPeriodWithCustomer(
+            @Param("from") java.time.OffsetDateTime from,
+            @Param("to") java.time.OffsetDateTime to
+    );
+
+    /**
+     * Candidate receivables: invoices whose status can carry revenue. The
+     * outstanding balance is still derived from settled payments, never from
+     * this status.
+     */
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"customer"})
+    @Query("""
+            SELECT i FROM Invoice i
+            WHERE UPPER(i.status) IN ('ISSUED', 'SENT', 'PARTIALLY_PAID', 'PAID')
+            """)
+    java.util.List<Invoice> findRevenueBearingWithCustomer();
 }

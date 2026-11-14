@@ -47,12 +47,14 @@ class PaginationHttpContractTest {
     }
     @Test void invalidReportMonthFailsBeforeCalculators() throws Exception {
         var constructor=ReportController.class.getConstructors()[0];
-        Object[] deps=Arrays.stream(constructor.getParameterTypes()).map(type->mock(type)).toArray();
+        Object[] deps=Arrays.stream(constructor.getParameterTypes())
+                .map(type->type==java.time.ZoneId.class?java.time.ZoneId.of("UTC"):mock(type)).toArray();
         var controller=(ReportController)constructor.newInstance(deps);
         var mvc=MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new GlobalExceptionHandler()).build();
         mvc.perform(get("/api/reports/financials/monthly").param("year","2026").param("month","13"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors[0].field").value("month"));
-        verifyNoInteractions(deps);
+        verifyNoInteractions(Arrays.stream(deps)
+                .filter(dep->org.mockito.Mockito.mockingDetails(dep).isMock()).toArray());
     }
 
     @Test void paymentPageUsesSharedBoundsStableSortAndHasNextMetadata() throws Exception {

@@ -16,6 +16,16 @@ import com.company.logicstic.dto.report.MaintenanceSummaryReport;
 import com.company.logicstic.dto.report.MonthlyFinancialSummary;
 import com.company.logicstic.dto.report.OtdReport;
 import com.company.logicstic.dto.report.TransitTimeReport;
+import com.company.logicstic.dto.report.CostBreakdownReport;
+import com.company.logicstic.dto.report.CustomerConcentrationReport;
+import com.company.logicstic.dto.report.ExecutiveSummaryReport;
+import com.company.logicstic.dto.report.ReceivablesAgingReport;
+import com.company.logicstic.service.report.CostBreakdownService;
+import com.company.logicstic.service.report.CustomerConcentrationService;
+import com.company.logicstic.service.report.ExecutiveSummaryService;
+import com.company.logicstic.service.report.MonthlyMileageService;
+import com.company.logicstic.service.report.ReceivablesAgingService;
+import java.time.ZoneId;
 import com.company.logicstic.service.calculation.OperatingCostCalculator;
 import com.company.logicstic.service.calculation.OperationsMetricsService;
 import com.company.logicstic.service.calculation.RevenueCalculator;
@@ -45,6 +55,12 @@ public class ReportController {
     private final ProfitabilityService profitabilityService;
     private final com.company.logicstic.service.fleet.FleetHistoryService fleetHistory;
     private final com.company.logicstic.service.calculation.DriverRankingService driverRankingService;
+    private final ExecutiveSummaryService executiveSummaryService;
+    private final CostBreakdownService costBreakdownService;
+    private final CustomerConcentrationService customerConcentrationService;
+    private final ReceivablesAgingService receivablesAgingService;
+    private final MonthlyMileageService monthlyMileageService;
+    private final ZoneId appZoneId;
 
     @GetMapping({"/reports/fleet/utilization-history", "/reports/fleet/health"})
     public ResponseEntity<ApiResponse<com.company.logicstic.service.fleet.FleetHistory.Report>> getFleetHistory(
@@ -96,6 +112,7 @@ public class ReportController {
         // Maintenance currency is absent in the legacy schema; do not add unlike/unverified money values.
         var knownCost = (com.company.logicstic.common.MetricAvailability.AVAILABLE.equals(maint.currencyAvailability()))
                 ? exp.totalApprovedAmount().add(maint.totalCost()) : null;
+        var mileage = monthlyMileageService.calculate(from, to);
 
         MonthlyFinancialSummary summary = new MonthlyFinancialSummary(
                 year,
@@ -111,9 +128,66 @@ public class ReportController {
                         : "DUPLICATE_SOURCE_NOT_FULLY_RECONCILED",
                 maint.currency(),
                 maint.currencyAvailability(),
-                maint.currencyAvailabilityReason()
+                maint.currencyAvailabilityReason(),
+                mileage
         );
         return ResponseEntity.ok(ApiResponse.success(summary, request));
+    }
+
+    // --- EXECUTIVE REPORTING ---
+
+    @GetMapping("/reports/executive-summary")
+    public ResponseEntity<ApiResponse<ExecutiveSummaryReport>> getExecutiveSummary(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) java.time.LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) java.time.LocalDate to,
+            HttpServletRequest request
+    ) {
+        com.company.logicstic.common.ReportPeriodValidation.validateDateRange(from, to);
+        ExecutiveSummaryReport report = executiveSummaryService.calculate(from, to, appZoneId);
+        return ResponseEntity.ok(ApiResponse.success(report, request));
+    }
+
+    @GetMapping("/reports/costs/by-category")
+    public ResponseEntity<ApiResponse<CostBreakdownReport>> getCostBreakdown(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) java.time.LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) java.time.LocalDate to,
+            @RequestParam(required = false) String currency,
+            HttpServletRequest request
+    ) {
+        com.company.logicstic.common.ReportPeriodValidation.validateDateRange(from, to);
+        CostBreakdownReport report = costBreakdownService.calculate(from, to, currency, appZoneId);
+        return ResponseEntity.ok(ApiResponse.success(report, request));
+    }
+
+    @GetMapping("/reports/customers/concentration")
+    public ResponseEntity<ApiResponse<CustomerConcentrationReport>> getCustomerConcentration(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) java.time.LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) java.time.LocalDate to,
+            @RequestParam(required = false) String currency,
+            @RequestParam(defaultValue = "10") int limit,
+            HttpServletRequest request
+    ) {
+        com.company.logicstic.common.ReportPeriodValidation.validateDateRange(from, to);
+        if (limit < 1 || limit > 100) {
+            throw new com.company.logicstic.exception.BadRequestException(
+                    "INVALID_REPORT_LIMIT", "limit must be between 1 and 100");
+        }
+        CustomerConcentrationReport report = customerConcentrationService.calculate(
+                from, to, currency, limit, appZoneId);
+        return ResponseEntity.ok(ApiResponse.success(report, request));
+    }
+
+    @GetMapping("/reports/receivables/aging")
+    public ResponseEntity<ApiResponse<ReceivablesAgingReport>> getReceivablesAging(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) java.time.LocalDate asOf,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) java.time.LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) java.time.LocalDate to,
+            @RequestParam(required = false) String currency,
+            HttpServletRequest request
+    ) {
+        com.company.logicstic.common.ReportPeriodValidation.validateDateRange(from, to);
+        ReceivablesAgingReport report = receivablesAgingService.calculate(asOf, from, to, currency, appZoneId);
+        return ResponseEntity.ok(ApiResponse.success(report, request));
     }
 
     // --- TASK 1.2: OPERATIONS & OTD ---

@@ -32,4 +32,10 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
     java.util.List<Payment> findByCustomerId(@Param("customerId") UUID customerId);
 
     java.util.Optional<Payment> findByIdempotencyKey(String idempotencyKey);
+
+    @Query("""
+            SELECT p FROM Payment p JOIN FETCH p.invoice i
+            WHERE UPPER(i.status) IN ('ISSUED', 'SENT', 'PARTIALLY_PAID', 'PAID')
+            """)
+    java.util.List<Payment> findForRevenueBearingInvoices();
 }

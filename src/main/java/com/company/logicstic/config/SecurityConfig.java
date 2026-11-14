@@ -126,6 +126,11 @@ public class SecurityConfig {
                         .hasAnyRole("ADMIN", "ACCOUNTANT", "DISPATCHER")
 
                         // Reports
+                        // Operational reports contain no financial fields and are part of
+                        // dispatch work. Only GET is widened; every other method still
+                        // falls through to the finance-only report policy below.
+                        .requestMatchers(HttpMethod.GET, "/api/reports/operations/**")
+                        .hasAnyRole("ADMIN", "ACCOUNTANT", "DISPATCHER", "PAYROLL", "PAYROLL_MANAGER")
                         .requestMatchers("/api/reports/revenue", "/api/reports/financials/**",
                                 "/api/customers/*/balance", "/api/reports/expenses",
                                 "/api/reports/fleet/**", "/api/reports/costs/**",
@@ -160,6 +165,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/trips/**", "/api/trip-stops/**").hasAnyRole("ADMIN", "DISPATCHER")
                         .requestMatchers("/api/documents/**").hasAnyRole("ADMIN", "ACCOUNTANT", "DISPATCHER")
                         .requestMatchers("/api/terminals/**").hasAnyRole("ADMIN", "ACCOUNTANT", "DISPATCHER")
+                        .requestMatchers("/api/containers/**").hasAnyRole("ADMIN", "ACCOUNTANT", "DISPATCHER")
                         .requestMatchers("/api/inspections/**").hasAnyRole("ADMIN", "DISPATCHER")
 
                         // Fallback: All other requests require authentication

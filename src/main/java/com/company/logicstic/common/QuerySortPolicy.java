@@ -18,6 +18,7 @@ public final class QuerySortPolicy {
             Map.entry("payments", fields("id","recordedAt","status","referenceNumber")),
             Map.entry("documents", fields("id","fileName","type","status")),
             Map.entry("inspections", fields("id","inspectedAt","type")),
+            Map.entry("containers", fields("id","number","isoType","status","createdAt")),
             Map.entry("terminals", fields("id","name","code","countryCode","type","addressCity")));
     private QuerySortPolicy() {}
     private static Map<String,String> fields(String... names) {

@@ -57,7 +57,9 @@ class SecurityAccessControlTest {
                 "/api/roles",
                 "/api/documents",
                 "/api/terminals",
+                "/api/containers",
                 "/api/reports/financials/monthly",
+                "/api/reports/operations/on-time-delivery",
                 "/api/notifications",
                 "/api/inspections"
         };
@@ -215,6 +217,41 @@ class SecurityAccessControlTest {
     }
 
     @Test
+    void dispatcherCanReadOperationalReportsButNotFinancialReports() throws Exception {
+        mvc.perform(get("/api/reports/operations/on-time-delivery").with(user("dispatcher").roles("DISPATCHER")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/reports/operations/on-time-delivery").with(user("accountant").roles("ACCOUNTANT")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/reports/operations/on-time-delivery").with(user("payroll").roles("PAYROLL")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/reports/operations/on-time-delivery").with(user("driver").roles("DRIVER")))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(get("/api/reports/financials/monthly").with(user("dispatcher").roles("DISPATCHER")))
+                .andExpect(status().isForbidden());
+
+        // Only GET is widened. A write on an operations path stays finance-only.
+        mvc.perform(post("/api/reports/operations/on-time-delivery").with(user("dispatcher").roles("DISPATCHER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/reports/operations/on-time-delivery").with(user("accountant").roles("ACCOUNTANT")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void containersFollowTheOperationsMatrixExactly() throws Exception {
+        mvc.perform(get("/api/containers").with(user("dispatcher").roles("DISPATCHER")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/containers").with(user("accountant").roles("ACCOUNTANT")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/containers").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/containers").with(user("driver").roles("DRIVER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/containers").with(user("payroll").roles("PAYROLL")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void driverMeFallbackRequiresDriverRole() throws Exception {
         mvc.perform(get("/api/driver/me/custom-check").with(user("dispatcher").roles("DISPATCHER")))
                 .andExpect(status().isForbidden());
@@ -256,7 +293,10 @@ class SecurityAccessControlTest {
         @GetMapping("/api/trips") String trips() { return "ok"; }
         @GetMapping("/api/documents") String documents() { return "ok"; }
         @GetMapping("/api/terminals") String terminals() { return "ok"; }
+        @GetMapping("/api/containers") String containers() { return "ok"; }
         @GetMapping("/api/reports/financials/monthly") String monthlyFinancials() { return "ok"; }
+        @GetMapping("/api/reports/operations/on-time-delivery") String operationalReports() { return "ok"; }
+        @PostMapping("/api/reports/operations/on-time-delivery") String operationalReportWrite() { return "ok"; }
         @GetMapping("/api/drivers/driver-1/profile/sensitive") String sensitiveDriverProfile() { return "ok"; }
         @GetMapping("/api/inspections") String inspections() { return "ok"; }
         @GetMapping("/api/payments") String payments() { return "ok"; }

@@ -29,4 +29,25 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
             @Param("truckId") UUID truckId,
             Pageable pageable
     );
+
+    @Query("""
+            SELECT t FROM Trip t
+            WHERE t.completedAt >= :from AND t.completedAt < :to
+              AND t.cancelledAt IS NULL
+            """)
+    java.util.List<Trip> findCompletedBetween(
+            @Param("from") java.time.OffsetDateTime from,
+            @Param("to") java.time.OffsetDateTime to
+    );
+
+    @Query("""
+            SELECT COUNT(DISTINCT t.truck.id) FROM Trip t
+            WHERE t.truck IS NOT NULL
+              AND t.dispatchedAt >= :from AND t.dispatchedAt < :to
+              AND t.cancelledAt IS NULL
+            """)
+    long countDistinctTrucksDispatchedBetween(
+            @Param("from") java.time.OffsetDateTime from,
+            @Param("to") java.time.OffsetDateTime to
+    );
 }
