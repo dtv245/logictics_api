@@ -1287,7 +1287,98 @@ Frontend verification (all run at the working-tree state described above):
 | `npm run build` | exit 0, Vite build completed |
 
 Full-stack end-to-end verification (both processes against one database) was
-**NOT_RUN**: this session has no running backend instance, tenant database or
-authenticated browser session, and no E2E environment is configured. The
-backend tests remain Testcontainers-based and the frontend tests mock transport
-at the hook/client boundary. No claim of full-stack E2E is made.
+**NOT_RUN** at `d09923c`: that pass had no running backend instance, tenant
+database or authenticated browser session. See the 2026-11-14 integration pass
+below for what was and was not runnable at `5357807`.
+
+---
+
+## Integration-test activation and skipped-test audit (2026-11-14, `5357807`)
+
+The 226 skipped tests in the previous run were **not** disabled for flakiness.
+They split into exactly two groups:
+
+| Group | Count | Mechanism |
+| --- | --- | --- |
+| Environment-gated PostgreSQL/HTTP integration tests | 222 | `@EnabledIfEnvironmentVariable(named="TASK_DB_URL", matches="jdbc:postgresql:.*codex_.*")` across 27 classes; skipped whenever no disposable `codex_*` database is supplied |
+| Unimplemented concurrency stubs | 4 | `@Disabled` with empty bodies in `OperationalDomainRulesIntegrationTest` (lines 309, 415, 543, 1018) |
+
+Largest gated classes: `CostLedgerPostgresTest` (40), `BillingPrimaryPostgresTest`
+(23), `FleetUtilizationPostgresTest` (22), `PaymentCommandPostgresTest` (11),
+and the four `Optimization*PostgresTest` classes (44 combined).
+
+Activation method: a fresh, throwaway PostgreSQL 16 container (empty volume,
+`max_connections=1000`) was created for the run, and the suite was executed with:
+
+```
+TASK_DB_URL=jdbc:postgresql://127.0.0.1:55432/codex_e2e \
+TASK_DB_USER=... TASK_DB_PASSWORD=... \
+TENANT_POOL_MAX_SIZE=3 SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE=3 \
+./mvnw verify -DskipITs=false
+```
+
+No user, development or production database was used, and no schema change was
+applied outside the disposable container.
+
+| Run | Result |
+| --- | --- |
+| First attempt, default `max_connections=100` | exit 1: 1255 tests, 3 failures, 129 errors, 4 skipped. Every root cause was `FATAL: sorry, too many clients already` while loading `entityManagerFactory`/`flywayInitializer`; no business assertion failed. |
+| Second attempt, `max_connections=1000`, Hikari and tenant pools reduced to 3 | **exit 0: 1258 tests, 0 failures, 0 errors, 4 skipped, BUILD SUCCESS (4:05)** |
+
+So **222 of the 226 previously skipped tests now execute and pass**. The
+remaining 4 stay disabled intentionally: their bodies are empty placeholders
+for concurrency races (pessimistic-lock transition, duplicate webhook dedupe,
+`btree_gist` double-booking exclusion, AI approval serialization). Enabling
+them as-is would produce four fake-green empty tests; they need real
+implementations, which is separate test work.
+
+## Runtime integration audit (2026-11-14, `5357807`)
+
+| Fact | Evidence |
+| --- | --- |
+| Docker available (29.9.0), with a local API container and two PostgreSQL containers | `docker ps` |
+| The local API container is **stale** | `logisticsx-api:local` created 2026-11-05, before `2328e76`; its OpenAPI has 205 paths and none of `/api/reports/executive-summary`, `/api/reports/costs/by-category`, `/api/reports/customers/concentration`, `/api/reports/receivables/aging` |
+| Every `/api/**` probe returns 401 before routing, so a live 404 cannot be distinguished from the security wall | `/api/reports/executive-summary`, `/api/containers`, `/api/payroll/runs` → 401 |
+| Authentication is Lark OAuth only | `SecurityConfig` permits only `/api/auth/lark/*` and callbacks; secrets come from `LARK_APP_SECRET` / `LARK_JWT_SECRET`; the frontend login target is `VITE_LARK_LOGIN_URL` (`src/App.tsx:201`). There is no local username/password or test-token login path. |
+| Backend HTTP-level integration is real | `ExecutiveReportingPostgresTest` boots the full context against PostgreSQL 16, applies the tenant Flyway migrations, seeds real rows, and drives `MockMvc` with the Spring Security filter: all five report routes plus `/api/containers` return 401 anonymously, 403 for `DRIVER`, and 200 for permitted roles; `DISPATCHER` gets 200 on `/api/reports/operations/on-time-delivery` and 403 on `/api/reports/executive-summary`. |
+| Frontend tests mock transport | Vitest tests mock the query hook or HTTP client; there is no browser session. |
+
+Conclusion: authenticated browser end-to-end (FE dev server + current BE + one
+tenant database) remains **NOT_RUN**. The blocker is a missing Lark OAuth
+credential/session and a current backend deployment, not missing code. Rebuilding
+the API container was not performed because that would replace the user's
+running service; the disposable-DB backend run above provides the HTTP and SQL
+verification instead.
+
+## Blocker re-check at `5357807` (no implementation)
+
+Re-read against current source after the integration run. Verdicts are unchanged
+from the `d09923c` table; this section adds exact anchors.
+
+| ID | Verdict | Exact evidence | Why still blocked |
+| --- | --- | --- | --- |
+| BE-026 | BLOCKED_BACKEND | `PayrollRunController.java:12-22` (calculate/recalculate/get-by-id/three transitions only); `PayrollConfigurationController.java:9-14` (PUT/POST only); `PayrollRunRepository` has only `findByRequestKey` and `findByIdForUpdate`; `frontend src/features/payroll/api/payroll.api.ts` has no collection caller | A run collection and configuration history are new read contracts. Their filters, pagination and payroll-visibility scope are defined nowhere; the FE has no screen waiting on them. |
+| BE-016 | BLOCKED_BACKEND | `ExpenseApprovalController.java:21,27` (approve/reject only); no `ExpenseController` or `MaintenanceController`; `SecurityConfig.java:119-122` grants only those two POSTs | Expense/maintenance CRUD needs create/update contracts and financial write authorization. On the FE, `maintenance` is absent from `ACCESS_RESOURCES`, so its mounted route fails closed at `CanAccess` and never calls the backend. |
+| BE-023 | BLOCKED_BACKEND | `ShipmentCostController.java:31` maps only `/api/loads/{loadId}/costs`; repository has `findPageByLoadId` only | A global cost collection is a new financial read surface and needs a new view right plus filter contract. The load detail panel already uses the load-scoped route. |
+| BE-025 | BLOCKED_BACKEND | `DriverSettlementController.java:26-149` lists list/detail/calculate/submit-review/approve/lock/validation/adjustments/recalculate-revenue/billing-adjustments/reversal; no reject, generic recalculate or audit-history route | Missing actions change the settlement state machine and audit scope; that is a business workflow decision. |
+| BE-028 | BLOCKED_BACKEND | `PayslipController.java:34,46,52` exposes driver payslips and PDF only; payment rows remain finance-only under `/api/payroll/items/{id}/payments` | Revealing settlement state to a driver is a new sensitive-data view right (payslip item → run item → employee ownership), not a missing join. |
+| BE-020a/b | BLOCKED_EXTERNAL_DEPENDENCY | `DocumentController` has zero `@PostMapping` and no content route; `pom.xml` has no S3/MinIO/Azure dependency; no storage configuration exists; FE flags are `false` at `documents.api.ts:8,15` | Requires a storage provider, credentials and retention/scanning decisions. No fake bytes or metadata-as-download will be produced. |
+| BE-027 | BLOCKED_BUSINESS_RULE | `PayrollPaymentController.java:23-41` schedules, lists, marks no-payment-required, dispatches and reconciles bank transfers; no manual-completion command | Completing a MANUAL payment is an accounting disposition rule (authority, evidence, reconciliation consistency) that no source or approval defines. |
+| BE-030 | NO ACTION (per instruction) | Zero `Message*`/`Conversation*` classes under `src/main/java`; the similarly named `MessagingAuthorizationPostgresTest` is a **notifications** test (`/api/notifications`), not chat | The prompt explicitly forbids restoring the removed chat system without a new, explicit business requirement. |
+
+No backend or frontend feature flag was flipped, no endpoint/DTO/table was
+invented, and no view right was widened.
+
+## Verification evidence for this pass (2026-11-14, `5357807` / FE `07318c7`)
+
+| Command | Result |
+| --- | --- |
+| `TASK_DB_URL=... ./mvnw verify -DskipITs=false` (disposable PostgreSQL, `max_connections=1000`) | exit 0, 1258 tests, 0 failures, 0 errors, 4 skipped, BUILD SUCCESS (4:05) |
+| `JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./mvnw verify -DskipITs=false` (no TASK_DB_URL, prior pass) | exit 0, 1258 tests, 0 failures, 0 errors, 226 skipped, BUILD SUCCESS (2:16) |
+| `npm run typecheck` (FE) | exit 0 |
+| `npm run lint` (FE) | exit 0 |
+| `npm test` (FE) | exit 0, 266 files / 1644 tests passed |
+| `npm run build` (FE) | exit 0, Vite production build completed |
+
+The frontend was not modified in this pass; its working tree is clean at
+`07318c7`.
