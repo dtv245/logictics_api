@@ -38,22 +38,20 @@ public class HealthController {
 
     @GetMapping({"/actuator/health", "/health", "/health/live", "/api/health/live"})
     public ResponseEntity<Map<String, String>> liveness() {
-        String[] activeProfiles = environment.getActiveProfiles();
-        String profiles = Arrays.stream(
-                activeProfiles.length > 0 ? activeProfiles : environment.getDefaultProfiles()
-            )
-            .sorted()
-            .reduce((left, right) -> left + "," + right)
-            .orElse("default");
-
         return ResponseEntity.ok(Map.of(
-            "application", environment.getProperty("spring.application.name", "logicstic"),
+            "application", applicationName(),
             "database", dataSourceProvider.getIfAvailable() == null ? "disabled" : "enabled",
-            "profiles", profiles,
+            "profiles", profiles(),
             "status", "UP"
         ));
     }
 
+    /**
+     * Readiness keeps the same response contract as liveness (application, profiles,
+     * status, database). The frontend bootstrap state machine requires all four fields
+     * and reads {@code database} as {@code enabled}/{@code disabled} — the same values
+     * liveness reports — before it opens business routes.
+     */
     @GetMapping({"/api/health", "/health/ready", "/api/health/ready"})
     public ResponseEntity<Map<String, String>> readiness() {
         DataSource datasource = controlDataSourceProvider.getIfAvailable();
@@ -61,13 +59,36 @@ public class HealthController {
             datasource = dataSourceProvider.getIfAvailable();
         }
         if (datasource == null) {
-            return ResponseEntity.ok(Map.of("status", "UP", "database", "disabled"));
+            return ResponseEntity.ok(readinessBody("UP", "disabled"));
         }
         if (databaseIsReachable(datasource)) {
-            return ResponseEntity.ok(Map.of("status", "UP", "database", "UP"));
+            return ResponseEntity.ok(readinessBody("UP", "enabled"));
         }
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(Map.of("status", "DOWN", "database", "DOWN"));
+                .body(readinessBody("DOWN", "DOWN"));
+    }
+
+    private Map<String, String> readinessBody(String status, String database) {
+        return Map.of(
+            "application", applicationName(),
+            "database", database,
+            "profiles", profiles(),
+            "status", status
+        );
+    }
+
+    private String applicationName() {
+        return environment.getProperty("spring.application.name", "logicstic");
+    }
+
+    private String profiles() {
+        String[] activeProfiles = environment.getActiveProfiles();
+        return Arrays.stream(
+                activeProfiles.length > 0 ? activeProfiles : environment.getDefaultProfiles()
+            )
+            .sorted()
+            .reduce((left, right) -> left + "," + right)
+            .orElse("default");
     }
 
     private boolean databaseIsReachable(DataSource datasource) {
