@@ -10,8 +10,10 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.mock.web.MockServletContext;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
@@ -19,8 +21,10 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import static org.mockito.Mockito.mock;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class SecurityAccessControlTest {
@@ -180,6 +184,29 @@ class SecurityAccessControlTest {
     }
 
     @Test
+    void terminalCrudFollowsTheOperationsMatrixExactly() throws Exception {
+        for (String role : new String[]{"ADMIN", "ACCOUNTANT", "DISPATCHER"}) {
+            mvc.perform(post("/api/terminals").with(user(role.toLowerCase()).roles(role)))
+                    .andExpect(status().isOk());
+            mvc.perform(put("/api/terminals/terminal-1").with(user(role.toLowerCase()).roles(role)))
+                    .andExpect(status().isOk());
+            mvc.perform(delete("/api/terminals/terminal-1").with(user(role.toLowerCase()).roles(role)))
+                    .andExpect(status().isOk());
+        }
+        for (String role : new String[]{"DRIVER", "PAYROLL", "PAYROLL_MANAGER"}) {
+            mvc.perform(post("/api/terminals").with(user(role.toLowerCase()).roles(role)))
+                    .andExpect(status().isForbidden());
+            mvc.perform(put("/api/terminals/terminal-1").with(user(role.toLowerCase()).roles(role)))
+                    .andExpect(status().isForbidden());
+            mvc.perform(delete("/api/terminals/terminal-1").with(user(role.toLowerCase()).roles(role)))
+                    .andExpect(status().isForbidden());
+        }
+        mvc.perform(post("/api/terminals")).andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/terminals/terminal-1")).andExpect(status().isUnauthorized());
+        mvc.perform(delete("/api/terminals/terminal-1")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void reportsFollowTheFinanceMatrixExactly() throws Exception {
         mvc.perform(get("/api/reports/financials/monthly").with(user("accountant").roles("ACCOUNTANT")))
                 .andExpect(status().isOk());
@@ -293,6 +320,9 @@ class SecurityAccessControlTest {
         @GetMapping("/api/trips") String trips() { return "ok"; }
         @GetMapping("/api/documents") String documents() { return "ok"; }
         @GetMapping("/api/terminals") String terminals() { return "ok"; }
+        @PostMapping("/api/terminals") String createTerminal() { return "ok"; }
+        @PutMapping("/api/terminals/{id}") String updateTerminal() { return "ok"; }
+        @DeleteMapping("/api/terminals/{id}") String deleteTerminal() { return "ok"; }
         @GetMapping("/api/containers") String containers() { return "ok"; }
         @GetMapping("/api/reports/financials/monthly") String monthlyFinancials() { return "ok"; }
         @GetMapping("/api/reports/operations/on-time-delivery") String operationalReports() { return "ok"; }

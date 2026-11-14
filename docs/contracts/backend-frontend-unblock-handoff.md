@@ -1382,3 +1382,208 @@ invented, and no view right was widened.
 
 The frontend was not modified in this pass; its working tree is clean at
 `07318c7`.
+
+---
+
+## Contract verification pass — 2026-11-14 (BE-01 … BE-06)
+
+Scope: backend `fix/backend-unblock-frontend` (source `b613262` + the BE-02
+terminal-CRUD security test added in this pass), frontend read-only at
+`f0f4216`. No production endpoint, DTO, column, enum or business rule was
+changed in this pass. Every response below uses the shared `ApiResponse`
+envelope (`success`, `code`, `message`, `data`, `errors[]`, `meta`, `params?`).
+
+| ID | Feature | Status |
+| --- | --- | --- |
+| BE-01 | Operations reports authorization | VERIFIED_FIXED |
+| BE-02 | Terminal CRUD authorization | VERIFIED_FIXED (POST/PUT/DELETE regression test added) |
+| BE-03 | Terminal containers | VERIFIED_FIXED |
+| BE-04 | Executive reports (5 endpoints) | VERIFIED_FIXED |
+| BE-05 | Fleet health | VERIFIED_FIXED |
+| BE-06 | Document download / upload | STILL_BLOCKED — BLOCKED_EXTERNAL_DEPENDENCY |
+
+### BE-01 — Operations reports authorization — VERIFIED_FIXED
+
+| Method | Path | Query |
+| --- | --- | --- |
+| GET | `/api/reports/operations/on-time-delivery` | `from?`, `to?` (`yyyy-MM-dd`) |
+| GET | `/api/reports/operations/delays` | `from?`, `to?` |
+| GET | `/api/reports/operations/transit-time` | `from?`, `to?` |
+| GET | `/api/reports/operations/exceptions-summary` | `from?`, `to?` |
+
+- Request DTO: none (query parameters only).
+- Response DTO (`data`): `OtdReport`, `DeliveryDelayReport`,
+  `TransitTimeReport`, `ExceptionSummaryReport`; metric fields are documented
+  in detail in section BE-034.
+- Authorization: `ADMIN`, `ACCOUNTANT`, `DISPATCHER`, `PAYROLL`,
+  `PAYROLL_MANAGER`. Anonymous 401; `DRIVER` and unknown authorities 403.
+  Only GET is widened — a non-GET on these paths remains finance-only
+  (DISPATCHER POST is 403).
+- Errors: 400 `VALIDATION_FAILED` for an unparseable `from`/`to`; 401
+  `UNAUTHORIZED`; 403 `FORBIDDEN`.
+- Pagination: none.
+- Tests: `SecurityAccessControlTest.dispatcherCanReadOperationalReportsButNotFinancialReports`
+  (GET role matrix plus the POST fall-through),
+  `ExecutiveReportingPostgresTest.newEndpointsEnforceAuthenticationAndRoleBoundaries`
+  (401/403/200 against real PostgreSQL), `ReportControllerWebMvcTest`,
+  `OperationsDashboardReportPostgresTest`.
+- Frontend dependencies: `src/features/dashboard/api.ts:68-71`; FE `f0f4216`
+  pre-gates the four queries with
+  `useCan({resource: "reports", action: "OPERATIONS_VIEW"})` —
+  `src/hooks/useDashboardData.ts`. No FE change required.
+
+### BE-02 — Terminal CRUD authorization — VERIFIED_FIXED
+
+| Method | Path | Body / params | Success |
+| --- | --- | --- | --- |
+| GET | `/api/terminals` | `search?`, `type?`, `countryCode?`, `page` (1-based, default 1), `pageSize` (default 20), `orderBy` (default `name`), `descending` (default false) | 200 `PagedResponse<TerminalView>` |
+| GET | `/api/terminals/{id}` | — | 200 `TerminalView` |
+| POST | `/api/terminals` | `CreateTerminalRequest` (JSON) | 201 `TerminalView` |
+| PUT | `/api/terminals/{id}` | `CreateTerminalRequest` (JSON) | 200 `TerminalView` |
+| DELETE | `/api/terminals/{id}` | — | 200 `data: null` |
+
+- `CreateTerminalRequest`: `name` (required, ≤200), `code` (required, ≤5),
+  `countryCode` (required, ≤2), `type` (required), `notes` (≤2000),
+  `addressCity`, `addressCountry`, `addressLine1`, `addressState`,
+  `addressZipCode` (all required), `addressLine2`, `latitude` (−90..90),
+  `longitude` (−180..180), `workingHoursOpen`/`workingHoursClose`.
+- `TerminalView`: `id, name, code, countryCode, type, notes, addressCity,
+  addressCountry, addressLine1, addressLine2, addressState, addressZipCode,
+  latitude, longitude, workingHoursOpen, workingHoursClose, createdAt,
+  lastModifiedAt`.
+- Authorization on **every method**: `ADMIN`, `ACCOUNTANT`, `DISPATCHER`.
+  `DRIVER`, `PAYROLL`, `PAYROLL_MANAGER` and unknown authorities 403;
+  anonymous 401. There is no role hierarchy hint in the backend: no
+  SUPERADMIN/OWNER inheritance is configured, so do not assume one.
+- Errors: 400 `VALIDATION_FAILED` (bean validation / unknown sort), 404
+  `NOT_FOUND` (unknown id), 401/403 as above.
+- Pagination: 1-based `page`, `PagedResponse` with `currentPage` already
+  1-based and `totalItems`.
+- Tenant isolation: standard tenant-routed datasource; no cross-tenant ids are
+  accepted from the client.
+- Tests: `SecurityAccessControlTest.terminalsFollowTheOperationsMatrixExactly`
+  (GET) and the new `terminalCrudFollowsTheOperationsMatrixExactly`
+  (POST/PUT/DELETE for the three permitted roles, three forbidden roles,
+  anonymous 401); plus `RestApiStandardizationContractTest` (envelope, create,
+  list) and `TerminalServiceTest`.
+- Frontend dependencies: `src/providers/permissions/roleMatrix.ts` maps
+  `terminals` CRUD to `OPERATIONS` — matches this backend grant. No FE change
+  required.
+
+### BE-03 — Terminal containers — VERIFIED_FIXED
+
+`GET /api/containers?currentTerminalId&page&pageSize&orderBy&descending`
+(1-based `page`, default 20, sort whitelist `id`, `number`, `isoType`,
+`status`, `createdAt`) → `ApiResponse<PagedResponse<ContainerView>>`.
+Authorization `ADMIN`, `ACCOUNTANT`, `DISPATCHER`; 400 for an unknown
+`orderBy`, 404 for an unknown terminal; hidden tenant scoping. Full request,
+DTO, semantics and test evidence are in section BE-032. FE
+`TerminalContainersTab.tsx` sends exactly these parameters. No FE change.
+
+### BE-04 — Executive reports — VERIFIED_FIXED
+
+| Method | Path | Required | Optional |
+| --- | --- | --- | --- |
+| GET | `/api/reports/executive-summary` | `from`, `to` | — |
+| GET | `/api/reports/costs/by-category` | `from`, `to` | `currency` |
+| GET | `/api/reports/customers/concentration` | `from`, `to` | `currency`, `limit` (default 10) |
+| GET | `/api/reports/receivables/aging` | `asOf` | `from`, `to`, `currency` |
+| GET | `/api/reports/financials/monthly` | `year` (1..9999), `month` (1..12) | `currency` (default USD) |
+
+- Response DTOs: `ExecutiveSummaryReport`, `CostBreakdownReport`,
+  `CustomerConcentrationReport`, `ReceivablesAgingReport`,
+  `MonthlyFinancialSummary` (contains the additive `mileage` block, BE-033).
+  Field-by-field shapes, nullability and currency rules are in sections
+  BE-031a–BE-031d and BE-033.
+- Every metric is a `MetricDto` with an explicit `availability`
+  (`AVAILABLE`, `PARTIAL`, `UNAVAILABLE`, `NOT_APPLICABLE`); missing sources
+  are never zero-filled. Financial calculations were not altered for the FE.
+- Authorization: `ADMIN`, `ACCOUNTANT`, `PAYROLL`, `PAYROLL_MANAGER`;
+  `DISPATCHER`/`DRIVER` 403; anonymous 401.
+- Errors: 400 `VALIDATION_FAILED` (missing required date or out-of-range
+  year/month), 401, 403. No pagination on these reports.
+- Tests: `ReportControllerWebMvcTest`, `ExecutiveReportingPostgresTest`
+  (real PG + real rows + auth boundaries), `OpenApiContractTest`,
+  `SecurityAccessControlTest.reportsFollowTheFinanceMatrixExactly`.
+- Frontend dependencies: `src/features/executive/api/executive.queries.ts`
+  sends exactly `year`, `month`, `currency`. No FE change required.
+
+### BE-05 — Fleet health — VERIFIED_FIXED
+
+| Method | Path | Required | Optional |
+| --- | --- | --- | --- |
+| GET | `/api/reports/fleet/health` | `policyId` (UUID), `truckIds` (repeated UUID) | `from`, `to`, `firstDate`, `exclusiveLastDate`, `businessZoneId` |
+
+- Response DTO: `FleetHistory.Report(policyId, policyCode, policyVersion,
+  reportingPolicyCode, reportingPolicyVersion, period{from,to,businessZoneId},
+  truckIds[], coverage[].{truckId, scopeSeconds, membershipSeconds,
+  capacitySeconds, productiveSeconds, gapSeconds, conflictSeconds,
+  eventCount}, utilization, loadedMilesPercent, deadheadPercent, health[],
+  calculatedAt)`.
+- Missing `policyId`/`truckIds` → 400 `VALIDATION_FAILED` with
+  `errors[].field` naming the parameter. The backend never invents ids.
+- Authorization: `ADMIN`, `ACCOUNTANT`, `PAYROLL`, `PAYROLL_MANAGER`;
+  `DISPATCHER`/`DRIVER` 403.
+- Tests: `ReportControllerWebMvcTest` (shape and required-parameter
+  validation), plus the shared report security matrix.
+- Frontend dependency: none — the FE has no policy/truck selector and must
+  not call this route until it has real `policyId` + `truckIds`.
+
+### BE-06 — Document download / upload — STILL_BLOCKED
+
+- `GET /api/documents/{id}/download`: **does not exist**.
+- `POST /api/documents`: **does not exist**; `DocumentController` has only
+  `GET /api/documents`, `GET /api/documents/{id}` (metadata JSON) and
+  `DELETE /api/documents/{id}`.
+- `pom.xml` has no S3/MinIO/Azure/storage dependency and no storage
+  configuration or adapter exists. Section BE-020a/BE-020b records the
+  evidence.
+- Status: `BLOCKED_EXTERNAL_DEPENDENCY`. No `FakeStorage`, no hardcoded
+  credentials, no metadata-as-file download.
+- FE: keep `DOCUMENT_UPLOAD_CONTRACT_CONFIRMED = false` and
+  `DOCUMENT_DOWNLOAD_CONTRACT_CONFIRMED = false`
+  (`src/features/documents/api/documents.api.ts:8,15`); no current caller.
+- Required before READY: storage provider + credentials, bucket/prefix,
+  retention, content-type/filename policy, optional malware scanning, and
+  tenant + object-level authorization without exposing `blobPath`,
+  `blobContainer` or credentials. Upload must accept multipart and return the
+  created metadata; download must stream bytes with `Content-Type` and
+  `Content-Disposition`.
+
+### Verification evidence for this pass (2026-11-14)
+
+| Command | Exit | Result |
+| --- | --- | --- |
+| `python3 -m unittest discover -s scripts/tests -v` | 0 | 34 verifier tests, OK |
+| `./mvnw clean test` (JDK 21, no `TASK_DB_URL`) | 0 | 1259 tests, 0 failures, 0 errors, 226 skipped (222 environment-gated + 4 documented `@Disabled` NOT_RUN stubs) |
+| `python3 scripts/run_isolated_remediation.py` (JDK 21, disposable PostgreSQL 16, `clean verify`) | 0 | gate **PASS** — 1259 reported, 0 failures, 0 errors, 4 skipped (all `NOT_RUN:`), 1255 executed, 292 PostgreSQL methods, Flyway `V1…V62` validated, artifact manifest matched the source hash |
+| `git diff --check` | 0 | clean |
+
+The CI failure was investigated from the workflow YAML
+(`.github/workflows/backend-remediation.yml`), its scripts
+(`run_isolated_remediation.py`, `verify_backend_regression.py`,
+`remediation_artifact_identity.py`) and a local reproduction of the exact gate.
+The failing run `42030873548` (push to `main`) and PR runs `42030865536` /
+`42030645198` all ended at `head_sha cbf0568`; GitHub no longer serves a
+downloadable artifact for them, so the inner `-q` Maven log was not available
+from the service and the gate was reproduced locally instead. The same gate
+passes at this branch HEAD, which contains the remediation commits
+`7fce6a1` and `d7f1d2a` that changed the gate scripts and backend source.
+
+Root cause, reproduced at `cbf0568` in a disposable worktree with JDK 21 and
+the same gate:
+
+```
+MultiTenantStartupPostgresTest.startupMigratesPhysicalTenantsAndNeverMixesRegistryAndTenantChains:83
+expected: <1> but was: <2>
+```
+
+That test hard-coded `max(version) == 1` for the registry Flyway history while
+the registry already shipped `V1__create_tenant_registry.sql` **and**
+`V2__create_control_identity_membership_schema.sql`, so the second version made
+the assertion fail. The test is gated by `TASK_DB_URL`, which the CI gate
+supplies and a plain local `./mvnw test` does not — which is why the failure
+only appeared in CI. Commit `7fce6a1` replaced the brittle version assertion
+with schema assertions (`platform_users` present, `payments` absent) and moved
+the test to its own Testcontainers database. No production code was implicated,
+and no test was disabled or skipped to obtain a pass.
