@@ -44,9 +44,25 @@ public interface LoadOperationalReadRepository extends Repository<Load, UUID> {
             """)
     Page<Load> findAtRisk(@Param("now") OffsetDateTime now, Pageable pageable);
 
-    /** Assignment follows the existing dispatch definition: a load is unassigned when it has no truck. */
+    /**
+     * Active dispatch queue: a load is unassigned when it has no truck and has not
+     * reached a terminal state. Delivered, completed and cancelled loads no
+     * longer need a dispatcher assignment and must not occupy the operational queue.
+     */
     @EntityGraph(attributePaths = {"customer", "assignedTruck", "assignedDispatcher"})
-    @Query(value = "SELECT l FROM Load l WHERE l.assignedTruck IS NULL",
-            countQuery = "SELECT COUNT(l) FROM Load l WHERE l.assignedTruck IS NULL")
+    @Query(value = """
+            SELECT l FROM Load l
+            WHERE l.assignedTruck IS NULL
+              AND l.deliveredAt IS NULL
+              AND l.cancelledAt IS NULL
+              AND UPPER(l.status) NOT IN ('DELIVERED', 'CANCELLED', 'COMPLETED')
+            """,
+            countQuery = """
+            SELECT COUNT(l) FROM Load l
+            WHERE l.assignedTruck IS NULL
+              AND l.deliveredAt IS NULL
+              AND l.cancelledAt IS NULL
+              AND UPPER(l.status) NOT IN ('DELIVERED', 'CANCELLED', 'COMPLETED')
+            """)
     Page<Load> findUnassigned(Pageable pageable);
 }

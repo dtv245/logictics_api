@@ -56,6 +56,8 @@ class SecurityAccessControlTest {
                 "/api/employees",
                 "/api/roles",
                 "/api/documents",
+                "/api/terminals",
+                "/api/reports/financials/monthly",
                 "/api/notifications",
                 "/api/inspections"
         };
@@ -162,6 +164,57 @@ class SecurityAccessControlTest {
     }
 
     @Test
+    void terminalsFollowTheOperationsMatrixExactly() throws Exception {
+        mvc.perform(get("/api/terminals").with(user("dispatcher").roles("DISPATCHER")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/terminals").with(user("accountant").roles("ACCOUNTANT")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/terminals").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/terminals").with(user("driver").roles("DRIVER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/terminals").with(user("payroll").roles("PAYROLL")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void reportsFollowTheFinanceMatrixExactly() throws Exception {
+        mvc.perform(get("/api/reports/financials/monthly").with(user("accountant").roles("ACCOUNTANT")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/reports/financials/monthly").with(user("payroll").roles("PAYROLL")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/reports/financials/monthly").with(user("payroll-manager").roles("PAYROLL_MANAGER")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/reports/financials/monthly").with(user("dispatcher").roles("DISPATCHER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/reports/financials/monthly").with(user("driver").roles("DRIVER")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void documentsFollowTheOperationsMatrixExactly() throws Exception {
+        mvc.perform(get("/api/documents").with(user("dispatcher").roles("DISPATCHER")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/documents").with(user("accountant").roles("ACCOUNTANT")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/documents").with(user("driver").roles("DRIVER")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void sensitiveDriverProfileIsAdminOnlyWhileDriverCrudIsDispatcherScoped() throws Exception {
+        mvc.perform(get("/api/drivers/driver-1/profile/sensitive").with(user("dispatcher").roles("DISPATCHER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/drivers/driver-1/profile/sensitive").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/api/drivers").with(user("accountant").roles("ACCOUNTANT")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/drivers").with(user("dispatcher").roles("DISPATCHER")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void driverMeFallbackRequiresDriverRole() throws Exception {
         mvc.perform(get("/api/driver/me/custom-check").with(user("dispatcher").roles("DISPATCHER")))
                 .andExpect(status().isForbidden());
@@ -202,6 +255,9 @@ class SecurityAccessControlTest {
         @GetMapping("/api/loads") String loads() { return "ok"; }
         @GetMapping("/api/trips") String trips() { return "ok"; }
         @GetMapping("/api/documents") String documents() { return "ok"; }
+        @GetMapping("/api/terminals") String terminals() { return "ok"; }
+        @GetMapping("/api/reports/financials/monthly") String monthlyFinancials() { return "ok"; }
+        @GetMapping("/api/drivers/driver-1/profile/sensitive") String sensitiveDriverProfile() { return "ok"; }
         @GetMapping("/api/inspections") String inspections() { return "ok"; }
         @GetMapping("/api/payments") String payments() { return "ok"; }
         @GetMapping("/api/invoices") String invoices() { return "ok"; }

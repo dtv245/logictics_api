@@ -1,8 +1,10 @@
 package com.company.logicstic.controller;
 
+import com.company.logicstic.common.MetricDto;
 import com.company.logicstic.dto.report.*;
 import com.company.logicstic.exception.GlobalExceptionHandler;
 import com.company.logicstic.service.calculation.*;
+import com.company.logicstic.service.fleet.FleetHistory;
 import com.company.logicstic.service.fleet.FleetHistoryService;
 import com.company.logicstic.service.profitability.ProfitabilityService;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,9 +17,11 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.when;
@@ -165,6 +169,98 @@ class ReportControllerWebMvcTest {
                 .andExpect(jsonPath("$.data.month").value(6))
                 .andExpect(jsonPath("$.data.totalRevenue").value(0))
                 .andExpect(jsonPath("$.data.approvedExpenses").value(0))
-                .andExpect(jsonPath("$.data.maintenanceCost").value(0));
+                .andExpect(jsonPath("$.data.maintenanceCost").value(0))
+                // BE-03: the contract is one summary object, never a points[] series.
+                .andExpect(jsonPath("$.data.points").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("GET /api/reports/financials/monthly defaults to USD and keeps the documented summary shape")
+    void testMonthlyFinancialsDefaultsToUsd() throws Exception {
+        when(revenueCalculator.calculateRevenueForPeriod(any(), any(), eq("USD")))
+                .thenReturn(new BigDecimal("1200.00"));
+        when(operatingCostCalculator.calculateApprovedExpenses(any(java.time.OffsetDateTime.class), any(java.time.OffsetDateTime.class), eq("USD")))
+                .thenReturn(new ExpenseSummaryReport(new BigDecimal("400.00"), "USD", Map.of("FUEL", new BigDecimal("400.00")), 2));
+        when(operatingCostCalculator.calculateMaintenance(any(java.time.OffsetDateTime.class), any(java.time.OffsetDateTime.class), isNull(), eq("USD")))
+                .thenReturn(new MaintenanceSummaryReport(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, null, 0,
+                        com.company.logicstic.common.MetricAvailability.PARTIAL, "MAINTENANCE_CURRENCY_NOT_STORED_IN_LEGACY_SCHEMA"));
+
+        mockMvc.perform(get("/api/reports/financials/monthly")
+                        .param("year", "2026")
+                        .param("month", "6"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.currency").value("USD"))
+                .andExpect(jsonPath("$.data.knownOperatingCostAvailability").value("PARTIAL"))
+                .andExpect(jsonPath("$.data.points").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("GET /api/reports/financials/monthly rejects month outside 1..12 before calculators run")
+    void testMonthlyInvalidMonthReturns400() throws Exception {
+        mockMvc.perform(get("/api/reports/financials/monthly")
+                        .param("year", "2026")
+                        .param("month", "13"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REPORT_PERIOD"))
+                .andExpect(jsonPath("$.errors[0].field").value("month"));
+    }
+
+    @Test
+    @DisplayName("GET /api/reports/financials/monthly rejects year outside 1..9999 before calculators run")
+    void testMonthlyInvalidYearReturns400() throws Exception {
+        mockMvc.perform(get("/api/reports/financials/monthly")
+                        .param("year", "0")
+                        .param("month", "6"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REPORT_PERIOD"))
+                .andExpect(jsonPath("$.errors[0].field").value("year"));
+    }
+
+    @Test
+    @DisplayName("GET /api/reports/fleet/health returns the scoped FleetHistory.Report shape")
+    void testFleetHealthReturnsScopedReport() throws Exception {
+        UUID policyId = UUID.randomUUID();
+        UUID truckId = UUID.randomUUID();
+        var period = new FleetHistory.Period(
+                Instant.parse("2026-10-01T00:00:00Z"), Instant.parse("2026-10-02T00:00:00Z"), "Asia/Ho_Chi_Minh");
+        var report = new FleetHistory.Report(
+                policyId, "FLEET_REPORTING_V1", 1, "FLEET_REPORTING_V1", 1, period, List.of(truckId), List.of(),
+                MetricDto.unavailable("UTILIZATION", "ratio", "NO_AVAILABILITY_HISTORY"),
+                MetricDto.unavailable("LOADED_MILES_PERCENT", "ratio", "NO_ODOMETER_SOURCE"),
+                MetricDto.unavailable("DEADHEAD_PERCENT", "ratio", "NO_ODOMETER_SOURCE"),
+                List.of(MetricDto.unavailable("UNPLANNED_DOWNTIME_PERCENT", "ratio", "NO_DOWNTIME_INTERVALS")),
+                Instant.parse("2026-10-02T01:00:00Z"));
+        when(fleetHistory.report(any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(report);
+
+        mockMvc.perform(get("/api/reports/fleet/health")
+                        .param("policyId", policyId.toString())
+                        .param("truckIds", truckId.toString())
+                        .param("firstDate", "2026-10-01")
+                        .param("exclusiveLastDate", "2026-10-02")
+                        .param("businessZoneId", "Asia/Ho_Chi_Minh"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.policyId").value(policyId.toString()))
+                .andExpect(jsonPath("$.data.truckIds[0]").value(truckId.toString()))
+                .andExpect(jsonPath("$.data.period.businessZoneId").value("Asia/Ho_Chi_Minh"))
+                .andExpect(jsonPath("$.data.health[0].availability").value("UNAVAILABLE"));
+    }
+
+    @Test
+    @DisplayName("GET /api/reports/fleet/health requires policyId and truckIds")
+    void testFleetHealthRequiresBothScopeParameters() throws Exception {
+        UUID policyId = UUID.randomUUID();
+        UUID truckId = UUID.randomUUID();
+
+        mockMvc.perform(get("/api/reports/fleet/health")
+                        .param("policyId", policyId.toString()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("MISSING_REQUEST_PARAMETER"))
+                .andExpect(jsonPath("$.errors[0].field").value("truckIds"));
+
+        mockMvc.perform(get("/api/reports/fleet/health")
+                        .param("truckIds", truckId.toString()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("MISSING_REQUEST_PARAMETER"))
+                .andExpect(jsonPath("$.errors[0].field").value("policyId"));
     }
 }

@@ -84,7 +84,8 @@ class LoadOperationalReadPostgresTest {
         UUID delivered = load(customerId, "delivered", now.minusDays(3), now.minusDays(2), null, now.minusDays(1), null, null);
         UUID cancelled = load(customerId, "cancelled", now.minusDays(3), now.minusDays(2), null, null, now.minusDays(1), null);
         UUID assigned = load(customerId, "assigned", now.plusDays(1), now.plusDays(2), null, null, null, truckId);
-        ids.addAll(List.of(pickupOverdue, deliveryOverdue, openException, resolvedException, delivered, cancelled, assigned));
+        UUID completed = load(customerId, "completed", now.plusDays(1), now.plusDays(2), null, null, null, null, "COMPLETED");
+        ids.addAll(List.of(pickupOverdue, deliveryOverdue, openException, resolvedException, delivered, cancelled, assigned, completed));
 
         addException(openException, false);
         addException(resolvedException, true);
@@ -119,11 +120,15 @@ class LoadOperationalReadPostgresTest {
                 .andExpect(status().isOk())
                 .andReturn();
         var unassignedJson = json.readTree(unassignedResponse.getResponse().getContentAsString());
-        assertEquals(6, unassignedJson.path("data").path("totalItems").asInt());
+        assertEquals(4, unassignedJson.path("data").path("totalItems").asInt());
         var unassignedItems = unassignedJson.path("data").path("items");
         Set<UUID> actualUnassignedIds = new HashSet<>();
         for (var item : unassignedItems) actualUnassignedIds.add(UUID.fromString(item.path("id").asString()));
-        assertTrue(actualUnassignedIds.containsAll(ids.subList(0, 6)));
+        assertTrue(actualUnassignedIds.containsAll(
+                List.of(pickupOverdue, deliveryOverdue, openException, resolvedException)));
+        assertFalse(actualUnassignedIds.contains(delivered));
+        assertFalse(actualUnassignedIds.contains(cancelled));
+        assertFalse(actualUnassignedIds.contains(completed));
         assertFalse(actualUnassignedIds.contains(assigned));
     }
 
@@ -141,6 +146,12 @@ class LoadOperationalReadPostgresTest {
     private UUID load(UUID customerId, String name, OffsetDateTime pickup, OffsetDateTime delivery,
                       OffsetDateTime pickedUpAt, OffsetDateTime deliveredAt, OffsetDateTime cancelledAt,
                       UUID assignedTruckId) {
+        return load(customerId, name, pickup, delivery, pickedUpAt, deliveredAt, cancelledAt, assignedTruckId, "OPEN");
+    }
+
+    private UUID load(UUID customerId, String name, OffsetDateTime pickup, OffsetDateTime delivery,
+                      OffsetDateTime pickedUpAt, OffsetDateTime deliveredAt, OffsetDateTime cancelledAt,
+                      UUID assignedTruckId, String status) {
         UUID id = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO loads(
@@ -153,11 +164,11 @@ class LoadOperationalReadPostgresTest {
                     origin_location_latitude,origin_location_longitude,requested_pickup_date,
                     requested_delivery_date,picked_up_at,delivered_at,cancelled_at,assigned_truck_id
                 ) VALUES (
-                    ?,?,'FTL','OPEN',1,false,?,'MANUAL',false,0,'USD',
+                    ?,?,'FTL',?,1,false,?,'MANUAL',false,0,'USD',
                     'Dest','US','Destination','TX','00000',0,0,'Origin','US','Origin','TX','00000',0,0,
                     ?,?,?,?,?,?
                 )
-                """, id, name + "-" + id, customerId, pickup, delivery, pickedUpAt, deliveredAt, cancelledAt, assignedTruckId);
+                """, id, name + "-" + id, status, customerId, pickup, delivery, pickedUpAt, deliveredAt, cancelledAt, assignedTruckId);
         return id;
     }
 
