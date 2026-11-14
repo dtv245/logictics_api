@@ -39,11 +39,11 @@ public class TripService {
         this.tripStopRepository = tripStopRepository;
     }
 
-    public PagedResponse<TripView> search(String search, String status, UUID truckId,
+    public PagedResponse<TripView> search(String search, String status, UUID truckId, UUID loadId,
                                            int page, int pageSize, String orderBy, boolean descending) {
         Sort sort = com.company.logicstic.common.QuerySortPolicy.sort("trips", orderBy, descending);
         var pageable = com.company.logicstic.common.PaginationValidator.pageRequest(page, pageSize, sort);
-        return PagedResponse.from(tripRepository.search(search, status, truckId, pageable).map(tripMapper::toView));
+        return PagedResponse.from(tripRepository.search(search, status, truckId, loadId, pageable).map(tripMapper::toView));
     }
 
     public TripView getById(UUID id) {

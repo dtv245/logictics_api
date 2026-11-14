@@ -39,13 +39,14 @@ public class TripController {
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) UUID truckId,
+            @RequestParam(required = false) UUID loadId,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(defaultValue = "name") String orderBy,
             @RequestParam(defaultValue = "false") boolean descending,
             HttpServletRequest request
     ) {
-        PagedResponse<TripView> data = tripService.search(search, status, truckId, page, pageSize, orderBy, descending);
+        PagedResponse<TripView> data = tripService.search(search, status, truckId, loadId, page, pageSize, orderBy, descending);
         return ResponseEntity.ok(ApiResponse.success(data, request));
     }
 

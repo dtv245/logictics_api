@@ -22,11 +22,16 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
                    OR LOWER(t.name) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
               AND (:status IS NULL OR t.status = :status)
               AND (:truckId IS NULL OR t.truck.id = :truckId)
+              AND (:loadId IS NULL OR EXISTS (
+                    SELECT 1 FROM TripStop s
+                    WHERE s.trip = t AND s.load.id = :loadId
+              ))
             """)
     Page<Trip> search(
             @Param("search") String search,
             @Param("status") String status,
             @Param("truckId") UUID truckId,
+            @Param("loadId") UUID loadId,
             Pageable pageable
     );
 

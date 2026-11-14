@@ -52,7 +52,7 @@ class LoadTripPersistenceBoundaryTest {
         assertTrue(Arrays.asList(findByIdGraph.attributePaths()).contains("truck"));
 
         Method search = TripRepository.class.getMethod("search",
-                String.class, String.class, UUID.class, Pageable.class);
+                String.class, String.class, UUID.class, UUID.class, Pageable.class);
         EntityGraph searchGraph = search.getAnnotation(EntityGraph.class);
         assertNotNull(searchGraph, "TripRepository.search must have @EntityGraph");
         assertTrue(Arrays.asList(searchGraph.attributePaths()).contains("truck"));

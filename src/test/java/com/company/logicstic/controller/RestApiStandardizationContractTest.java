@@ -113,7 +113,7 @@ class RestApiStandardizationContractTest {
         PagedResponse<TripView> emptyTrips = new PagedResponse<>(List.of(), 0, 0, 1, 20, false);
         PagedResponse<TerminalView> emptyTerminals = new PagedResponse<>(List.of(), 0, 0, 1, 20, false);
         when(loadService.search(null, null, null, null, null, 1, 20, "name", false)).thenReturn(emptyLoads);
-        when(tripService.search(null, null, null, 1, 20, "name", false)).thenReturn(emptyTrips);
+        when(tripService.search(null, null, null, null, 1, 20, "name", false)).thenReturn(emptyTrips);
         when(terminalService.search(null, null, null, 1, 20, "name", false)).thenReturn(emptyTerminals);
 
         for (String path : List.of("/api/loads", "/api/trips", "/api/terminals")) {
@@ -214,6 +214,19 @@ class RestApiStandardizationContractTest {
 
         mockMvc.perform(get("/api/trips").param("descending", "sideways"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void tripsCollectionPassesTheLoadIdFilterToTheService() throws Exception {
+        UUID loadId = UUID.randomUUID();
+        when(tripService.search(null, null, null, loadId, 1, 20, "name", false))
+                .thenReturn(new PagedResponse<>(List.of(), 0, 0, 1, 20, false));
+
+        mockMvc.perform(get("/api/trips").param("loadId", loadId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items").isArray());
+
+        verify(tripService).search(null, null, null, loadId, 1, 20, "name", false);
     }
 
     private static final String LOAD_JSON = """

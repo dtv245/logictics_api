@@ -67,7 +67,7 @@ class PersistenceReadPostgresTest {
             assertFalse(TransactionSynchronizationManager.isActualTransactionActive());assertEquals(size,page.items().size());assertEquals(25,page.totalItems());
             assertEquals((25+size-1)/size,page.totalPages());assertEquals(f.prefix()+"-00",page.items().getFirst().name());
             long count=stats.getPrepareStatementCount();assertTrue(count<=2,"Load page select count: "+count);json.writeValueAsString(page);assertEquals(count,stats.getPrepareStatementCount());
-            stats.clear();var tripPage=trips.search(f.prefix(),null,null,1,size,"name",false);
+            stats.clear();var tripPage=trips.search(f.prefix(),null,null,null,1,size,"name",false);
             assertEquals(size,tripPage.items().size());assertEquals(25,tripPage.totalItems());assertEquals(f.prefix()+"-00",tripPage.items().getFirst().name());
             count=stats.getPrepareStatementCount();assertTrue(count<=2,"Trip page select count: "+count);json.writeValueAsString(tripPage);assertEquals(count,stats.getPrepareStatementCount());
         }
