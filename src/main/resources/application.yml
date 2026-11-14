@@ -75,6 +75,15 @@ app:
       invoice: ${INVOICE_ROUNDING_MODE:HALF_UP}
       report: ${REPORT_ROUNDING_MODE:HALF_UP}
       allocation: ${ALLOCATION_ROUNDING_MODE:HALF_UP}
+  routing:
+    # Operator configuration only; never accepted from an API request.
+    base-url: "${ROUTE_OPTIMIZATION_OSRM_BASE_URL:${AI_DISPATCH_ROUTING_BASE_URL:}}"
+    profile: ${ROUTE_OPTIMIZATION_OSRM_PROFILE:driving}
+    request-timeout: ${ROUTE_OPTIMIZATION_REQUEST_TIMEOUT:5s}
+    max-stops: ${ROUTE_OPTIMIZATION_MAX_STOPS:20}
+    max-matrix-points: ${ROUTE_OPTIMIZATION_MAX_MATRIX_POINTS:25}
+    exact-search-limit: ${ROUTE_OPTIMIZATION_EXACT_SEARCH_LIMIT:8}
+    solver-budget-millis: ${ROUTE_OPTIMIZATION_SOLVER_BUDGET_MILLIS:2000}
   tenancy:
     enabled: ${TENANCY_ENABLED:false}
     registry:

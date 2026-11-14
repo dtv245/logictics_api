@@ -207,6 +207,20 @@ class SecurityAccessControlTest {
     }
 
     @Test
+    void routePreviewFollowsTheTripOperationsRoles() throws Exception {
+        mvc.perform(post("/api/trips/trip-1/route-preview").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/trips/trip-1/route-preview").with(user("dispatcher").roles("DISPATCHER")))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/trips/trip-1/route-preview").with(user("accountant").roles("ACCOUNTANT")))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/trips/trip-1/route-preview").with(user("driver").roles("DRIVER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/trips/trip-1/route-preview"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void reportsFollowTheFinanceMatrixExactly() throws Exception {
         mvc.perform(get("/api/reports/financials/monthly").with(user("accountant").roles("ACCOUNTANT")))
                 .andExpect(status().isOk());
@@ -318,6 +332,7 @@ class SecurityAccessControlTest {
         @GetMapping("/api/trucks") String trucks() { return "ok"; }
         @GetMapping("/api/loads") String loads() { return "ok"; }
         @GetMapping("/api/trips") String trips() { return "ok"; }
+        @PostMapping("/api/trips/{tripId}/route-preview") String routePreview() { return "ok"; }
         @GetMapping("/api/documents") String documents() { return "ok"; }
         @GetMapping("/api/terminals") String terminals() { return "ok"; }
         @PostMapping("/api/terminals") String createTerminal() { return "ok"; }
