@@ -32,24 +32,24 @@ public class DriverSelfCredentialController {
     @GetMapping("/licenses")
     public ResponseEntity<ApiResponse<PagedResponse<DriverLicenseView>>> licenses(
             @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int pageSize,
-            @RequestParam(defaultValue = "expiryDate") String orderBy,
-            @RequestParam(defaultValue = "false") boolean descending, HttpServletRequest request) {
+            @RequestParam(defaultValue = "createdAt") String orderBy,
+            @RequestParam(defaultValue = "true") boolean descending, HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(licenses.listMine(page, pageSize, orderBy, descending), request));
     }
 
     @GetMapping("/health-checks")
     public ResponseEntity<ApiResponse<PagedResponse<DriverHealthCheckView>>> healthChecks(
             @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int pageSize,
-            @RequestParam(defaultValue = "expiryDate") String orderBy,
-            @RequestParam(defaultValue = "false") boolean descending, HttpServletRequest request) {
+            @RequestParam(defaultValue = "createdAt") String orderBy,
+            @RequestParam(defaultValue = "true") boolean descending, HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(healthChecks.listMine(page, pageSize, orderBy, descending), request));
     }
 
     @GetMapping("/certifications")
     public ResponseEntity<ApiResponse<PagedResponse<DriverCertificationView>>> certifications(
             @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int pageSize,
-            @RequestParam(defaultValue = "expiryDate") String orderBy,
-            @RequestParam(defaultValue = "false") boolean descending, HttpServletRequest request) {
+            @RequestParam(defaultValue = "createdAt") String orderBy,
+            @RequestParam(defaultValue = "true") boolean descending, HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(
                 certifications.listMine(page, pageSize, orderBy, descending), request));
     }

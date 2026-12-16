@@ -40,8 +40,8 @@ public class TerminalController {
             @RequestParam(required = false) String countryCode,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
-            @RequestParam(defaultValue = "name") String orderBy,
-            @RequestParam(defaultValue = "false") boolean descending,
+            @RequestParam(defaultValue = "createdAt") String orderBy,
+            @RequestParam(defaultValue = "true") boolean descending,
             HttpServletRequest request
     ) {
         PagedResponse<TerminalView> data = terminalService.search(search, type, countryCode, page, pageSize, orderBy, descending);

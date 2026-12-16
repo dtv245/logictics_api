@@ -80,7 +80,9 @@ public class PayrollPaymentSchedulingService {
  @Transactional(readOnly=true)
  public List<PayrollPaymentView> list(UUID itemId) {
   return list(itemId, org.springframework.data.domain.PageRequest.of(0, 100,
-   org.springframework.data.domain.Sort.by("attemptNumber").ascending().and(org.springframework.data.domain.Sort.by("id")))).getContent();
+   org.springframework.data.domain.Sort.by("scheduledAt").descending()
+    .and(org.springframework.data.domain.Sort.by("attemptNumber").descending())
+    .and(org.springframework.data.domain.Sort.by("id")))).getContent();
  }
  private void validate(SchedulePayrollPaymentRequest r) {
   if(r==null || r.idempotencyKey()==null || r.idempotencyKey().isBlank() || r.idempotencyKey().length()>120

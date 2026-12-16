@@ -41,8 +41,8 @@ public class TruckController {
             @RequestParam(required = false) String type,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
-            @RequestParam(defaultValue = "number") String orderBy,
-            @RequestParam(defaultValue = "false") boolean descending,
+            @RequestParam(defaultValue = "createdAt") String orderBy,
+            @RequestParam(defaultValue = "true") boolean descending,
             HttpServletRequest request
     ) {
         PagedResponse<TruckView> data = truckService.search(search, status, type, page, pageSize, orderBy, descending);

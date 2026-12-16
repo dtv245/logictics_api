@@ -50,7 +50,7 @@ public class DriverDependentService {
     public PagedResponse<DriverDependentView> list(UUID driverId, int page, int pageSize,
             String orderBy, boolean descending) {
         requireDriver(driverId);
-        String property = switch (orderBy == null ? "fullName" : orderBy) {
+        String property = switch (orderBy == null ? "createdAt" : orderBy) {
             case "fullName" -> "fullName";
             case "dateOfBirth" -> "dateOfBirth";
             case "deductionStartDate" -> "deductionStartDate";

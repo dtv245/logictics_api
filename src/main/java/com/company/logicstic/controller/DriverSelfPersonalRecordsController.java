@@ -29,8 +29,8 @@ public class DriverSelfPersonalRecordsController {
     public ResponseEntity<ApiResponse<PagedResponse<DriverDependentView>>> dependents(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
-            @RequestParam(defaultValue = "fullName") String orderBy,
-            @RequestParam(defaultValue = "false") boolean descending,
+            @RequestParam(defaultValue = "createdAt") String orderBy,
+            @RequestParam(defaultValue = "true") boolean descending,
             HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(dependents.listMine(page, pageSize, orderBy, descending), request));
     }

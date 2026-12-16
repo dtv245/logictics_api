@@ -158,6 +158,12 @@ public class SecurityConfig {
                         .hasAnyRole("ADMIN", "PAYROLL", "PAYROLL_MANAGER")
                         .requestMatchers("/api/drivers/*/dependents/**", "/api/drivers/*/bank-accounts/**")
                         .hasAnyRole("ADMIN", "PAYROLL", "PAYROLL_MANAGER")
+                        // Driver attendance: PAYROLL roles are read-only on timeline/summary/overview.
+                        .requestMatchers(HttpMethod.GET, "/api/drivers/attendance/overview",
+                                "/api/drivers/*/attendance/timeline", "/api/drivers/*/attendance/summary")
+                        .hasAnyRole("ADMIN", "DISPATCHER", "PAYROLL", "PAYROLL_MANAGER")
+                        .requestMatchers("/api/drivers/attendance/**", "/api/drivers/*/attendance/**")
+                        .hasAnyRole("ADMIN", "DISPATCHER")
                         .requestMatchers("/api/drivers/**").hasAnyRole("ADMIN", "DISPATCHER")
                         .requestMatchers("/api/customers/**").hasAnyRole("ADMIN", "ACCOUNTANT", "DISPATCHER")
                         .requestMatchers("/api/trucks/**").hasAnyRole("ADMIN", "ACCOUNTANT", "DISPATCHER")

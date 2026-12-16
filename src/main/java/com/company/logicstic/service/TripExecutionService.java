@@ -211,6 +211,8 @@ public class TripExecutionService {
                 s.getServiceCompletedAt(),
                 s.getDepartedAt(),
                 dwell,
+                s.getAddressLine1(),
+                s.getAddressLine2(),
                 s.getAddressCity(),
                 s.getAddressState(),
                 s.getLocationLatitude(),

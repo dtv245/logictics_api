@@ -36,6 +36,9 @@ app:
   timezone: ${APP_TIMEZONE:UTC}
   security:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+  attendance:
+    time-zone: ${ATTENDANCE_TIME_ZONE:Asia/Ho_Chi_Minh}
+    standard-shift-minutes: ${ATTENDANCE_STANDARD_SHIFT_MINUTES:480}
   driver-profile:
     expiry-warning-days: ${DRIVER_PROFILE_EXPIRY_WARNING_DAYS:30}
     expiry-thresholds: ${DRIVER_PROFILE_EXPIRY_THRESHOLDS:30,7}
@@ -145,3 +148,8 @@ app:
 ai:
   dispatch:
     approval-enabled: ${AI_DISPATCH_APPROVAL_ENABLED:false}
+    decision-ttl: ${AI_DISPATCH_DECISION_TTL:24h}
+    routing:
+      base-url: "${AI_DISPATCH_ROUTING_BASE_URL:}"
+    hos:
+      max-age: "${AI_DISPATCH_HOS_MAX_AGE:P30D}"

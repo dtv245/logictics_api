@@ -767,7 +767,7 @@ class OperationalDomainRulesIntegrationTest {
         void hosConstraintsCheckedDuringCandidateAssessment() {
             // Test DispatchEvidenceService HOS evaluation logic
             DispatchEvidenceService evidenceService = new DispatchEvidenceService(
-                    truckRepository, driverHosStatusRepository, driverPayPolicyRepository,
+                    truckRepository, driverHosStatusRepository, driverPayPolicyRepository, loadRepository,
                     new com.fasterxml.jackson.databind.ObjectMapper(),
                     org.springframework.web.client.RestClient.builder(),
                     "http://localhost:8089/routing",

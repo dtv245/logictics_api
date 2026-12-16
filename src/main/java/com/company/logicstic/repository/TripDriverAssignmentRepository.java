@@ -63,7 +63,7 @@ public interface TripDriverAssignmentRepository extends JpaRepository<TripDriver
             SELECT COUNT(a) > 0 FROM TripDriverAssignment a
             WHERE a.driver.id = :driverId
               AND (a.effectiveTo IS NULL OR a.effectiveTo > :from)
-              AND (:to IS NULL OR a.effectiveFrom < :to)
+              AND (CAST(:to AS string) IS NULL OR a.effectiveFrom < :to)
             """)
     boolean hasOverlappingAssignment(
             @Param("driverId") UUID driverId,

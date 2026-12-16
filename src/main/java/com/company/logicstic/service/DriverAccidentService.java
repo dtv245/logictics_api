@@ -249,6 +249,7 @@ public class DriverAccidentService {
             case "accidentType" -> "accidentType";
             case "severity" -> "severity";
             case "status" -> "status";
+            case "createdAt" -> "createdAt";
             default -> throw new BadRequestException("INVALID_SORT_FIELD", "Choose a supported accident sort field");
         };
     }

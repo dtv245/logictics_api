@@ -42,8 +42,8 @@ public class TripController {
             @RequestParam(required = false) UUID loadId,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
-            @RequestParam(defaultValue = "name") String orderBy,
-            @RequestParam(defaultValue = "false") boolean descending,
+            @RequestParam(defaultValue = "createdAt") String orderBy,
+            @RequestParam(defaultValue = "true") boolean descending,
             HttpServletRequest request
     ) {
         PagedResponse<TripView> data = tripService.search(search, status, truckId, loadId, page, pageSize, orderBy, descending);

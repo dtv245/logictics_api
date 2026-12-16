@@ -107,7 +107,7 @@ public class LoadTimelineService {
     @Transactional(readOnly = true)
     public LoadTimelineResponse getTimeline(UUID loadId) {
         Pageable firstPage = org.springframework.data.domain.PageRequest.of(0, 100,
-                org.springframework.data.domain.Sort.by("occurredAt").ascending().and(org.springframework.data.domain.Sort.by("id")));
+                org.springframework.data.domain.Sort.by("occurredAt").descending().and(org.springframework.data.domain.Sort.by("id")));
         return getTimeline(loadId, firstPage);
     }
 

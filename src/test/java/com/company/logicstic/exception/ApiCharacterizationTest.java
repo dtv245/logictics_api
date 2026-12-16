@@ -15,7 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ApiCharacterizationTest {
     @Test void realTruckListAndMissingDetailRetainEnvelope() throws Exception {
         var service=mock(TruckService.class);
-        when(service.search(null,null,null,1,20,"number",false)).thenReturn(new PagedResponse<>(List.of(),0,0,1,20));
+        when(service.search(null,null,null,1,20,"createdAt",true)).thenReturn(new PagedResponse<>(List.of(),0,0,1,20));
         UUID id=UUID.fromString("00000000-0000-0000-0000-000000000001");
         when(service.getById(id)).thenThrow(new ResourceNotFoundException("Truck not found: "+id));
         var mvc=MockMvcBuilders.standaloneSetup(new TruckController(service)).setControllerAdvice(new GlobalExceptionHandler()).build();

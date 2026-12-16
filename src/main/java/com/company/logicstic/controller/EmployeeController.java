@@ -40,8 +40,8 @@ public class EmployeeController {
             @RequestParam(required = false) UUID roleId,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
-            @RequestParam(defaultValue = "lastName") String orderBy,
-            @RequestParam(defaultValue = "false") boolean descending,
+            @RequestParam(defaultValue = "createdAt") String orderBy,
+            @RequestParam(defaultValue = "true") boolean descending,
             HttpServletRequest request
     ) {
         PagedResponse<EmployeeView> data = employeeService.search(search, status, roleId, page, pageSize, orderBy, descending);

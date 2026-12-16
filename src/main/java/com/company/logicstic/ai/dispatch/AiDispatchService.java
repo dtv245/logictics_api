@@ -209,7 +209,7 @@ public class AiDispatchService {
             decisionRepository.save(old);
         }
 
-        Duration ttl = dispatchProperties.decisionTtl() != null ? dispatchProperties.decisionTtl() : Duration.ofMinutes(30);
+        Duration ttl = dispatchProperties.decisionTtl() != null ? dispatchProperties.decisionTtl() : Duration.ofHours(24);
         OffsetDateTime expiresAt = OffsetDateTime.now().plus(ttl);
 
         List<AiDispatchDtos.Suggestion> suggestions = new ArrayList<>();
@@ -235,7 +235,7 @@ public class AiDispatchService {
             decision.setTruckId(truck.getId());
             AiDispatchDecision savedDecision = decisionRepository.save(decision);
             suggestions.add(new AiDispatchDtos.Suggestion(
-                savedDecision.getId(), rank, truck.getId(), truck.getNumber(),
+                savedDecision.getId(), load.getId(), rank, truck.getId(), truck.getNumber(),
                 truck.getMainDriver().getId(), (truck.getMainDriver().getFirstName() + " " + truck.getMainDriver().getLastName()).trim(),
                 candidate.score(), ranked.confidence(), ranked.reasoning(),
                 new AiDispatchDtos.SuggestionMetric(candidate.deadheadMiles(), null,
@@ -723,7 +723,7 @@ public class AiDispatchService {
             try {
                 var output = DECISION_OUTPUT_MAPPER.readTree(d.getToolOutput());
                 return new AiDispatchDtos.Suggestion(
-                    d.getId(), output.path("rank").isNumber() ? output.path("rank").asInt() : null,
+                    d.getId(), d.getLoadId(), output.path("rank").isNumber() ? output.path("rank").asInt() : null,
                     d.getTruckId(), truckNum, driverId, driverName,
                     output.path("score").isNumber() ? output.path("score").decimalValue() : null,
                     output.path("confidence").asText("DETERMINISTIC"), d.getReasoning(),
@@ -739,6 +739,7 @@ public class AiDispatchService {
 
         return new AiDispatchDtos.Suggestion(
             d.getId(),
+            d.getLoadId(),
             null,
             d.getTruckId(),
             truckNum,

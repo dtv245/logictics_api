@@ -6,9 +6,11 @@ import com.company.logicstic.entity.Load;
 import com.company.logicstic.entity.Truck;
 import com.company.logicstic.repository.DriverHosStatusRepository;
 import com.company.logicstic.repository.DriverPayPolicyRepository;
+import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.repository.TruckRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -45,19 +47,22 @@ public class DispatchEvidenceService {
     private final TruckRepository truckRepository;
     private final DriverHosStatusRepository hosRepository;
     private final DriverPayPolicyRepository payRepository;
+    private final LoadRepository loadRepository;
     private final ObjectMapper objectMapper;
     private final String routingBaseUrl;
     private final Duration hosMaxAge;
     private final RestClient restClient;
 
+    @Autowired
     public DispatchEvidenceService(TruckRepository truckRepository, DriverHosStatusRepository hosRepository,
-            DriverPayPolicyRepository payRepository, ObjectMapper objectMapper,
+            DriverPayPolicyRepository payRepository, LoadRepository loadRepository, ObjectMapper objectMapper,
             RestClient.Builder restClientBuilder,
             @Value("${ai.dispatch.routing.base-url:}") String routingBaseUrl,
             @Value("${ai.dispatch.hos.max-age:}") String hosMaxAge) {
         this.truckRepository = truckRepository;
         this.hosRepository = hosRepository;
         this.payRepository = payRepository;
+        this.loadRepository = loadRepository;
         this.objectMapper = objectMapper;
         this.routingBaseUrl = routingBaseUrl == null ? "" : routingBaseUrl.trim();
         this.hosMaxAge = parseDuration(hosMaxAge);
@@ -82,6 +87,7 @@ public class DispatchEvidenceService {
                 .filter(t -> "AVAILABLE".equalsIgnoreCase(t.getStatus()))
                 .filter(t -> t.getMainDriver() != null)
                 .filter(t -> !Boolean.TRUE.equals(load.getIsHazmat()) || Boolean.TRUE.equals(t.getIsHazmatPlacarded()))
+                .filter(t -> !loadRepository.existsActiveLoadForTruck(t.getId(), load.getId()))
                 .toList();
         if (trucks.isEmpty()) missing.add("Không có xe trạng thái AVAILABLE có tài xế chính phù hợp trong cơ sở dữ liệu.");
 
@@ -300,6 +306,9 @@ public class DispatchEvidenceService {
     private static String oneDecimal(double value) { return BigDecimal.valueOf(value).setScale(1, RoundingMode.HALF_UP).toPlainString(); }
     private static String safeMessage(Exception e) {
         String message = e.getMessage();
+        if (e.getCause() != null) {
+            message = (message == null ? "" : message + " -> ") + e.getCause().getMessage();
+        }
         if (message == null || message.isBlank()) return "lỗi không xác định";
         return message.replaceAll("https?://\\S+", "dịch vụ định tuyến");
     }

@@ -12,7 +12,7 @@ public interface PayrollPaymentEventRepository extends JpaRepository<PayrollPaym
  boolean hasAppliedResolution(@Param("eventId") UUID eventId,@Param("status") String status);
  @Lock(LockModeType.PESSIMISTIC_WRITE) @Query("SELECT e FROM PayrollPaymentEvent e WHERE e.id=:id")
  Optional<PayrollPaymentEvent> findByIdForUpdate(@Param("id") UUID id);
- @Query("SELECT e FROM PayrollPaymentEvent e WHERE e.status='RECONCILIATION_REQUIRED' AND NOT EXISTS(SELECT r FROM PayrollPaymentEvent r WHERE r.resolvesEvent=e AND r.status='APPLIED') ORDER BY e.occurredAt,e.id")
+ @Query("SELECT e FROM PayrollPaymentEvent e WHERE e.status='RECONCILIATION_REQUIRED' AND NOT EXISTS(SELECT r FROM PayrollPaymentEvent r WHERE r.resolvesEvent=e AND r.status='APPLIED') ORDER BY e.occurredAt DESC,e.id")
  Page<PayrollPaymentEvent> findOpenReconciliationCases(Pageable pageable);
  @Query(value="SELECT id FROM payroll_payment_events WHERE source_type='BANK' AND status='APPLIED' AND verification_json->>'transactionReference'=:reference",nativeQuery=true)
  Optional<UUID> findAppliedBankTransactionId(@Param("reference") String reference);

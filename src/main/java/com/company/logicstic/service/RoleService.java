@@ -26,7 +26,7 @@ public class RoleService {
     }
 
     public PagedResponse<RoleView> list(int page, int pageSize) {
-        var pageable = com.company.logicstic.common.PaginationValidator.pageRequest(page, pageSize, Sort.by("name").ascending());
+        var pageable = com.company.logicstic.common.PaginationValidator.pageRequest(page, pageSize, Sort.by("createdAt").descending());
         return PagedResponse.from(roleRepository.findAll(pageable).map(RoleView::from));
     }
 

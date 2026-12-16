@@ -211,12 +211,13 @@ public class DriverLicenseService {
     }
 
     private static String sortProperty(String field) {
-        return switch (field == null ? "expiryDate" : field) {
+        return switch (field == null ? "createdAt" : field) {
             case "id" -> "id";
             case "licenseClass" -> "licenseClass";
             case "issuedDate" -> "issuedDate";
             case "expiryDate" -> "expiresAt";
             case "active" -> "status";
+            case "createdAt" -> "createdAt";
             default -> throw new BadRequestException("INVALID_SORT_FIELD", "Choose a supported driving licence sort field");
         };
     }

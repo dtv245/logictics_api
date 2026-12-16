@@ -112,9 +112,9 @@ class RestApiStandardizationContractTest {
         PagedResponse<LoadView> emptyLoads = new PagedResponse<>(List.of(), 0, 0, 1, 20, false);
         PagedResponse<TripView> emptyTrips = new PagedResponse<>(List.of(), 0, 0, 1, 20, false);
         PagedResponse<TerminalView> emptyTerminals = new PagedResponse<>(List.of(), 0, 0, 1, 20, false);
-        when(loadService.search(null, null, null, null, null, 1, 20, "name", false)).thenReturn(emptyLoads);
-        when(tripService.search(null, null, null, null, 1, 20, "name", false)).thenReturn(emptyTrips);
-        when(terminalService.search(null, null, null, 1, 20, "name", false)).thenReturn(emptyTerminals);
+        when(loadService.search(null, null, null, null, null, 1, 20, "createdAt", true)).thenReturn(emptyLoads);
+        when(tripService.search(null, null, null, null, 1, 20, "createdAt", true)).thenReturn(emptyTrips);
+        when(terminalService.search(null, null, null, 1, 20, "createdAt", true)).thenReturn(emptyTerminals);
 
         for (String path : List.of("/api/loads", "/api/trips", "/api/terminals")) {
             mockMvc.perform(get(path))
@@ -160,11 +160,11 @@ class RestApiStandardizationContractTest {
 
     @Test
     void pagedDataKeepsItsExistingFieldsWithoutNewMetadata() throws Exception {
-        when(loadService.search(null, null, null, null, null, 2, 20, "name", false))
+        when(loadService.search(null, null, null, null, null, 2, 20, "createdAt", true))
                 .thenReturn(new PagedResponse<>(List.of(), 45, 3, 2, 20, true));
-        when(loadService.search(null, null, null, null, null, 3, 20, "name", false))
+        when(loadService.search(null, null, null, null, null, 3, 20, "createdAt", true))
                 .thenReturn(new PagedResponse<>(List.of(), 45, 3, 3, 20, false));
-        when(loadService.search(null, null, null, null, null, 4, 20, "name", false))
+        when(loadService.search(null, null, null, null, null, 4, 20, "createdAt", true))
                 .thenReturn(new PagedResponse<>(List.of(), 45, 3, 4, 20, false));
 
         mockMvc.perform(get("/api/loads").param("page", "2"))
@@ -201,7 +201,7 @@ class RestApiStandardizationContractTest {
         assertThrows(ApiException.class, () -> QuerySortPolicy.sort("loads", "name;DROP TABLE loads", false));
 
         for (String invalidSort : List.of("createdDate", "name;DROP TABLE loads")) {
-            when(loadService.search(null, null, null, null, null, 1, 20, invalidSort, false))
+            when(loadService.search(null, null, null, null, null, 1, 20, invalidSort, true))
                     .thenThrow(new ApiException(org.springframework.http.HttpStatus.BAD_REQUEST,
                             "INVALID_SORT_FIELD", "Sort field is not supported",
                             List.of(new com.company.logicstic.dto.ApiError("orderBy", "INVALID_SORT_FIELD",
@@ -219,14 +219,14 @@ class RestApiStandardizationContractTest {
     @Test
     void tripsCollectionPassesTheLoadIdFilterToTheService() throws Exception {
         UUID loadId = UUID.randomUUID();
-        when(tripService.search(null, null, null, loadId, 1, 20, "name", false))
+        when(tripService.search(null, null, null, loadId, 1, 20, "createdAt", true))
                 .thenReturn(new PagedResponse<>(List.of(), 0, 0, 1, 20, false));
 
         mockMvc.perform(get("/api/trips").param("loadId", loadId.toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.items").isArray());
 
-        verify(tripService).search(null, null, null, loadId, 1, 20, "name", false);
+        verify(tripService).search(null, null, null, loadId, 1, 20, "createdAt", true);
     }
 
     private static final String LOAD_JSON = """

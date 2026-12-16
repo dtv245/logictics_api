@@ -44,7 +44,7 @@ public class InvoiceController {
             @RequestParam(required = false) UUID employeeId,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
-            @RequestParam(defaultValue = "number") String orderBy,
+            @RequestParam(defaultValue = "createdAt") String orderBy,
             @RequestParam(defaultValue = "true") boolean descending,
             HttpServletRequest request
     ) {

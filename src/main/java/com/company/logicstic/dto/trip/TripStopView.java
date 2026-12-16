@@ -17,6 +17,8 @@ public record TripStopView(
         OffsetDateTime serviceCompletedAt,
         OffsetDateTime departedAt,
         Long dwellMinutes,
+        String addressLine1,
+        String addressLine2,
         String addressCity,
         String addressState,
         Double latitude,
