@@ -99,7 +99,6 @@ Các biến chính (xem đầy đủ trong `.env.example`):
 | `LARK_EVENT_VERIFICATION_TOKEN`, `LARK_EVENT_ENCRYPT_KEY` | Xác thực webhook Lark |
 | `LARK_BASE_ENABLED`, `LARK_BASE_ENVIRONMENT`, `LARK_BASE_APP_TOKEN`, `LARK_BASE_*_TABLE_ID` | Đồng bộ Lark Base (sandbox) |
 | `LARK_HTTP_CONNECT_TIMEOUT`, `LARK_HTTP_READ_TIMEOUT` | Timeout gọi HTTP Lark |
-| `DRIVER_PII_ACTIVE_KEY_ID`, `DRIVER_PII_ENCRYPTION_KEYS`, `DRIVER_PII_INDEX_KEY` | Khóa mã hóa PII tài xế |
 | `DRIVER_PROFILE_EXPIRY_THRESHOLDS` | Các mốc nhắc hạn, mặc định `30,7` |
 | `CORS_ALLOWED_ORIGINS` | Danh sách origin được phép, không dùng `*` |
 

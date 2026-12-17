@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-import com.company.logicstic.config.DriverPiiProperties;
 import com.company.logicstic.dto.driverprofile.CreateDriverInsuranceRequest;
 import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.TenantRole;
@@ -13,9 +12,7 @@ import com.company.logicstic.mapper.DriverInsuranceMapper;
 import com.company.logicstic.repository.DriverInsuranceRepository;
 import com.company.logicstic.repository.EmployeeRepository;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
-import java.util.Base64;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,13 +28,7 @@ class DriverInsuranceServiceTest {
     void setUp() {
         insurances = mock(DriverInsuranceRepository.class);
         var employees = mock(EmployeeRepository.class);
-        var properties = new DriverPiiProperties();
-        properties.setActiveKeyId("test");
-        properties.setEncryptionKeys("test:" + Base64.getEncoder().encodeToString(
-                "01234567890123456789012345678901".getBytes(StandardCharsets.UTF_8)));
-        properties.setIndexKey(Base64.getEncoder().encodeToString(
-                "index-key-0123456789012345678901".getBytes(StandardCharsets.UTF_8)));
-        cipher = new DriverPiiCipher(properties);
+        cipher = new DriverPiiCipher();
         service = new DriverInsuranceService(insurances, employees, cipher, new DriverInsuranceMapper(cipher),
                 mock(CurrentUserService.class));
         Employee driver = new Employee();
@@ -60,8 +51,8 @@ class DriverInsuranceServiceTest {
 
         var stored = org.mockito.ArgumentCaptor.forClass(com.company.logicstic.entity.DriverInsurance.class);
         verify(insurances).saveAndFlush(stored.capture());
-        assertTrue(stored.getValue().getSocialInsuranceNumber().startsWith("DLENC:v1:test:"));
-        assertTrue(stored.getValue().getHealthInsuranceCardNumber().startsWith("DLENC:v1:test:"));
+        assertEquals("1234567890", stored.getValue().getSocialInsuranceNumber());
+        assertEquals("ABC1234567", stored.getValue().getHealthInsuranceCardNumber());
         assertEquals("1234567890", cipher.decryptSensitiveValue(stored.getValue().getSocialInsuranceNumber(),
                 driverId, "driver-social-insurance-number"));
     }

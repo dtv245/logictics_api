@@ -6,7 +6,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.company.logicstic.entity.DriverLicense;
-import com.company.logicstic.service.DriverLicensePiiBackfill;
 import com.company.logicstic.service.DriverPiiCipher;
 import com.company.logicstic.integration.lark.auth.LarkAuthService;
 import java.nio.charset.StandardCharsets;
@@ -38,10 +37,6 @@ import tools.jackson.databind.json.JsonMapper;
         "app.tenancy.enabled=false", "app.lark.base.enabled=false",
         "app.driver-profile.expiry-scan.enabled=false",
         "app.lark.jwt-secret=driver-profile-test-signing-key-012345678901234567890",
-        "app.driver-profile.pii.active-key-id=test-v1",
-        "app.driver-profile.pii.encryption-keys=test-v1:"
-                + "MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=",
-        "app.driver-profile.pii.index-key=MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE="
 })
 class DriverProfileCredentialsPostgresTest {
     private static final PostgreSQLContainer DATABASE = new PostgreSQLContainer("postgres:16-alpine")
@@ -60,7 +55,6 @@ class DriverProfileCredentialsPostgresTest {
     @Autowired javax.sql.DataSource dataSource;
     @Autowired LarkAuthService tokens;
     @Autowired DriverPiiCipher piiCipher;
-    @Autowired DriverLicensePiiBackfill piiBackfill;
     @Autowired Flyway flyway;
     private final JsonMapper json = JsonMapper.builder().build();
 
@@ -87,9 +81,7 @@ class DriverProfileCredentialsPostgresTest {
 
         Map<String, Object> stored = jdbc.queryForMap(
                 "select license_number, license_number_hmac from driver_licenses where id = ?", licenseId);
-        String ciphertext = (String) stored.get("license_number");
-        assertTrue(ciphertext.startsWith("DLENC:v1:test-v1:"));
-        assertFalse(ciphertext.contains(licenseNumber));
+        assertEquals(licenseNumber, stored.get("license_number"));
         assertEquals(64, ((String) stored.get("license_number_hmac")).length());
 
         mvc().perform(get(path).param("page", "1").param("pageSize", "1")
@@ -186,8 +178,7 @@ class DriverProfileCredentialsPostgresTest {
         UUID healthId = UUID.fromString(json.readTree(healthResponse.getContentAsString()).path("data").path("id").asString());
         String storedConclusion = jdbc.queryForObject(
                 "select conclusion from driver_health_checks where id = ?", String.class, healthId);
-        assertNotEquals("FIT", storedConclusion);
-        assertTrue(storedConclusion.startsWith("DLENC:v1:test-v1:"));
+        assertEquals("FIT", storedConclusion);
 
         mvc().perform(get("/api/driver/me/health-checks").header("Authorization", tokenFor(driver, "DRIVER")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.items[0].conclusion").value("FIT"));
@@ -254,11 +245,10 @@ class DriverProfileCredentialsPostgresTest {
         assertFalse(response.contains(nationalId));
         assertFalse(response.contains(taxCode));
 
-        Map<String, Object> encrypted = jdbc.queryForMap(
+        Map<String, Object> storedProfile = jdbc.queryForMap(
                 "select national_id_number, personal_tax_code from driver_profiles where employee_id = ?", driverA.id());
-        assertTrue(((String) encrypted.get("national_id_number")).startsWith("DLENC:v1:test-v1:"));
-        assertTrue(((String) encrypted.get("personal_tax_code")).startsWith("DLENC:v1:test-v1:"));
-        assertFalse(((String) encrypted.get("national_id_number")).contains(nationalId));
+        assertEquals(nationalId, storedProfile.get("national_id_number"));
+        assertEquals(taxCode, storedProfile.get("personal_tax_code"));
 
         mvc().perform(get(path).header("Authorization", token("DISPATCHER", "dispatcher@example.test")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.nationalIdNumber").value("****6789"));
@@ -407,8 +397,8 @@ class DriverProfileCredentialsPostgresTest {
 
         Map<String, Object> stored = jdbc.queryForMap(
                 "select social_insurance_number, health_insurance_card_number from driver_insurances where id = ?", insuranceId);
-        assertTrue(((String) stored.get("social_insurance_number")).startsWith("DLENC:v1:test-v1:"));
-        assertTrue(((String) stored.get("health_insurance_card_number")).startsWith("DLENC:v1:test-v1:"));
+        assertEquals(socialNumber, stored.get("social_insurance_number"));
+        assertEquals(healthNumber, stored.get("health_insurance_card_number"));
         mvc().perform(get(path + "/" + insuranceId + "/sensitive").header("Authorization", admin))
                 .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.data.socialInsuranceNumber").value(socialNumber))
@@ -461,8 +451,8 @@ class DriverProfileCredentialsPostgresTest {
         UUID dependentId = UUID.fromString(json.readTree(response).path("data").path("id").asString());
         Map<String, Object> stored = jdbc.queryForMap(
                 "select national_id_number, tax_code from driver_dependents where id = ?", dependentId);
-        assertTrue(((String) stored.get("national_id_number")).startsWith("DLENC:v1:test-v1:"));
-        assertTrue(((String) stored.get("tax_code")).startsWith("DLENC:v1:test-v1:"));
+        assertEquals(nationalId, stored.get("national_id_number"));
+        assertEquals(taxCode, stored.get("tax_code"));
 
         mvc().perform(get(path).header("Authorization", token("PAYROLL", "payroll@example.test")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalItems").value(1))
@@ -518,9 +508,8 @@ class DriverProfileCredentialsPostgresTest {
         UUID secondId = UUID.fromString(json.readTree(secondResponse.getContentAsString()).path("data").path("id").asString());
         assertFalse(jdbc.queryForObject("select is_primary from driver_bank_accounts where id = ?", Boolean.class, firstId));
         assertTrue(jdbc.queryForObject("select is_primary from driver_bank_accounts where id = ?", Boolean.class, secondId));
-        String encryptedAccount = jdbc.queryForObject("select account_number from driver_bank_accounts where id = ?", String.class, firstId);
-        assertTrue(encryptedAccount.startsWith("DLENC:v1:test-v1:"));
-        assertFalse(encryptedAccount.contains(firstNumber));
+        assertEquals(firstNumber, jdbc.queryForObject(
+                "select account_number from driver_bank_accounts where id = ?", String.class, firstId));
 
         mvc().perform(put(path + "/" + firstId).header("Authorization", admin).contentType("application/json")
                         .content(bankAccountUpdateBody("****1111", true)))
@@ -629,7 +618,7 @@ class DriverProfileCredentialsPostgresTest {
     }
 
     @Test
-    void legacyCleartextLicenseRowsAreBackfilledAndTenantForeignKeyRestrictsDeletion() {
+    void cleartextLicenseRowsStayReadableAndTenantForeignKeyRestrictsDeletion() {
         Fixture driver = employee("DRIVER");
         UUID id = UUID.randomUUID();
         jdbc.update("""
@@ -638,11 +627,8 @@ class DriverProfileCredentialsPostgresTest {
                 values (?,?,?,'C','', 'VN', now(), now() + interval '3 years', 'active')
                 """, id, driver.id(), "LEGACY-1234");
 
-        assertEquals(1, piiBackfill.backfill(dataSource));
         String stored = jdbc.queryForObject("select license_number from driver_licenses where id = ?", String.class, id);
-        assertTrue(stored.startsWith("DLENC:v1:test-v1:"));
         assertEquals("LEGACY-1234", piiCipher.decryptLicenseNumber(stored, driver.id(), "VN"));
-        assertEquals(64, jdbc.queryForObject("select length(license_number_hmac) from driver_licenses where id = ?", Integer.class, id));
         assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
                 () -> jdbc.update("delete from employees where id = ?", driver.id()));
     }

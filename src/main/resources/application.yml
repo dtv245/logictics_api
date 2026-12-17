@@ -46,10 +46,6 @@ app:
     expiry-scan:
       enabled: ${DRIVER_PROFILE_EXPIRY_SCAN_ENABLED:true}
     expiry-scan-cron: ${DRIVER_PROFILE_EXPIRY_SCAN_CRON:0 0 8 * * *}
-    pii:
-      active-key-id: ${DRIVER_PII_ACTIVE_KEY_ID:}
-      encryption-keys: ${DRIVER_PII_ENCRYPTION_KEYS:}
-      index-key: ${DRIVER_PII_INDEX_KEY:}
   ai:
     gap-enabled: ${AI_GAP_ENABLED:true}
     dispatch-enabled: ${AI_DISPATCH_ENABLED:true}
