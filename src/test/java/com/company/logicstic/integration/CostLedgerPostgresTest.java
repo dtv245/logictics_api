@@ -62,7 +62,8 @@ class CostLedgerPostgresTest {
     private com.company.logicstic.dto.payroll.PayrollPaymentView scheduledProviderPayment(UUID item,UUID actor) {
         var p=paymentScheduling.schedule(item,new com.company.logicstic.dto.payroll.SchedulePayrollPaymentRequest(
                 UUID.randomUUID().toString(),"BANK_TRANSFER","TEST_ONLY_ASYNC","fixture-account"),actor);
-        paymentDispatch.dispatch(p.id());return paymentScheduling.list(item).getLast();
+        paymentDispatch.dispatch(p.id());
+        return paymentScheduling.list(item).stream().filter(v -> v.id().equals(p.id())).findFirst().orElseThrow();
     }
 
     @Test void concurrentVerifiedSuccessPaysOnlyItsItemAndRunWaitsForEveryRequiredItem() throws Exception {

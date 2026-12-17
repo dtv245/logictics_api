@@ -318,6 +318,7 @@ class ExecutiveReportingPostgresTest {
         var response = mvc().perform(get("/api/containers")
                         .param("currentTerminalId", terminalA.toString())
                         .param("page", "1").param("pageSize", "1")
+                        .param("orderBy", "number").param("descending", "false")
                         .with(user("dispatcher").roles("DISPATCHER")))
                 .andExpect(status().isOk())
                 .andReturn();
