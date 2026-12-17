@@ -1,3 +1,0 @@
-Hãy khôi phục tiến độ của LogisticsX: đọc WORKFLOW.md, TASKS.json và evidence/ liên quan; kiểm tra validate_backlog.py.
-Báo rõ: DONE đã được phê duyệt; READY_FOR_REVIEW; BLOCKED; TODO; task hợp lệ tiếp theo (đã đủ dependencies); thay đổi/code decisions đã có.
-Chỉ đề xuất task tiếp theo và kế hoạch; KHÔNG tự sửa code hoặc chạy một loạt task.
