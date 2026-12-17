@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-import com.company.logicstic.config.DriverPiiProperties;
 import com.company.logicstic.dto.driverprofile.CreateDriverBankAccountRequest;
 import com.company.logicstic.entity.DriverBankAccount;
 import com.company.logicstic.entity.Employee;
@@ -12,8 +11,6 @@ import com.company.logicstic.entity.TenantRole;
 import com.company.logicstic.mapper.DriverBankAccountMapper;
 import com.company.logicstic.repository.DriverBankAccountRepository;
 import com.company.logicstic.repository.EmployeeRepository;
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,13 +26,7 @@ class DriverBankAccountServiceTest {
     void setUp() {
         accounts = mock(DriverBankAccountRepository.class);
         var employees = mock(EmployeeRepository.class);
-        var properties = new DriverPiiProperties();
-        properties.setActiveKeyId("test");
-        properties.setEncryptionKeys("test:" + Base64.getEncoder().encodeToString(
-                "01234567890123456789012345678901".getBytes(StandardCharsets.UTF_8)));
-        properties.setIndexKey(Base64.getEncoder().encodeToString(
-                "index-key-0123456789012345678901".getBytes(StandardCharsets.UTF_8)));
-        var cipher = new DriverPiiCipher(properties);
+        var cipher = new DriverPiiCipher();
         service = new DriverBankAccountService(accounts, employees, cipher, new DriverBankAccountMapper(cipher),
                 mock(CurrentUserService.class));
         Employee driver = new Employee();

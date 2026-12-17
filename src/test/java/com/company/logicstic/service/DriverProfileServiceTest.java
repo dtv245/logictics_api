@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-import com.company.logicstic.config.DriverPiiProperties;
 import com.company.logicstic.dto.driverprofile.UpsertDriverProfileRequest;
 import com.company.logicstic.entity.DriverProfile;
 import com.company.logicstic.entity.Employee;
@@ -13,9 +12,7 @@ import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.mapper.DriverProfileMapper;
 import com.company.logicstic.repository.DriverProfileRepository;
 import com.company.logicstic.repository.EmployeeRepository;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
-import java.util.Base64;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,13 +28,7 @@ class DriverProfileServiceTest {
     void setUp() {
         profiles = mock(DriverProfileRepository.class);
         var employees = mock(EmployeeRepository.class);
-        var properties = new DriverPiiProperties();
-        properties.setActiveKeyId("test");
-        properties.setEncryptionKeys("test:" + Base64.getEncoder().encodeToString(
-                "01234567890123456789012345678901".getBytes(StandardCharsets.UTF_8)));
-        properties.setIndexKey(Base64.getEncoder().encodeToString(
-                "index-key-0123456789012345678901".getBytes(StandardCharsets.UTF_8)));
-        cipher = new DriverPiiCipher(properties);
+        cipher = new DriverPiiCipher();
         service = new DriverProfileService(profiles, employees, cipher, new DriverProfileMapper(cipher),
                 mock(CurrentUserService.class));
         var driver = new Employee();
@@ -58,8 +49,8 @@ class DriverProfileServiceTest {
         assertEquals("****7890", view.personalTaxCode());
         var stored = org.mockito.ArgumentCaptor.forClass(DriverProfile.class);
         verify(profiles).saveAndFlush(stored.capture());
-        assertTrue(stored.getValue().getNationalIdNumber().startsWith("DLENC:v1:test:"));
-        assertTrue(stored.getValue().getPersonalTaxCode().startsWith("DLENC:v1:test:"));
+        assertEquals("123456789012", stored.getValue().getNationalIdNumber());
+        assertEquals("1234567890", stored.getValue().getPersonalTaxCode());
         assertEquals("123456789012", cipher.decryptSensitiveValue(
                 stored.getValue().getNationalIdNumber(), driverId, "driver-national-id"));
         assertEquals("1234567890", cipher.decryptSensitiveValue(

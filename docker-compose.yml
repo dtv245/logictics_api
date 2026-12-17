@@ -43,9 +43,6 @@ services:
       - DB_URL=jdbc:postgresql://logistics-postgres:5432/${POSTGRES_DB:?missing}
       - DB_USERNAME=${POSTGRES_USER:?missing}
       - DB_PASSWORD=${POSTGRES_PASSWORD:?missing}
-      - DRIVER_PII_ACTIVE_KEY_ID=${DRIVER_PII_ACTIVE_KEY_ID:-}
-      - DRIVER_PII_ENCRYPTION_KEYS=${DRIVER_PII_ENCRYPTION_KEYS:-}
-      - DRIVER_PII_INDEX_KEY=${DRIVER_PII_INDEX_KEY:-}
       - SPRING_DATASOURCE_URL=jdbc:postgresql://logistics-postgres:5432/${POSTGRES_DB:?missing}
       - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:?missing}
       - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:?missing}

@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import com.company.logicstic.config.DriverPiiProperties;
 import com.company.logicstic.dto.driverlicense.CreateDriverLicenseRequest;
 import com.company.logicstic.entity.DriverLicense;
 import com.company.logicstic.entity.Employee;
@@ -14,9 +13,7 @@ import com.company.logicstic.mapper.DriverLicenseMapper;
 import com.company.logicstic.repository.DocumentRepository;
 import com.company.logicstic.repository.DriverLicenseRepository;
 import com.company.logicstic.repository.EmployeeRepository;
-import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
-import java.util.Base64;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,11 +31,7 @@ class DriverLicenseServiceTest {
         licenses = mock(DriverLicenseRepository.class);
         employees = mock(EmployeeRepository.class);
         var documents = mock(DocumentRepository.class);
-        var properties = new DriverPiiProperties();
-        properties.setActiveKeyId("test");
-        properties.setEncryptionKeys("test:" + Base64.getEncoder().encodeToString("01234567890123456789012345678901".getBytes(StandardCharsets.UTF_8)));
-        properties.setIndexKey(Base64.getEncoder().encodeToString("index-key-0123456789012345678901".getBytes(StandardCharsets.UTF_8)));
-        cipher = new DriverPiiCipher(properties);
+        cipher = new DriverPiiCipher();
         service = new DriverLicenseService(licenses, employees, documents, cipher,
                 new DriverLicenseMapper(cipher), mock(CurrentUserService.class));
         Employee driver = new Employee();
@@ -59,8 +52,7 @@ class DriverLicenseServiceTest {
         assertEquals("****4567", view.licenseNumber());
         var stored = org.mockito.ArgumentCaptor.forClass(DriverLicense.class);
         verify(licenses).saveAndFlush(stored.capture());
-        assertTrue(stored.getValue().getLicenseNumber().startsWith("DLENC:v1:test:"));
-        assertNotEquals("VN1234567", stored.getValue().getLicenseNumber());
+        assertEquals("VN1234567", stored.getValue().getLicenseNumber());
         assertEquals(64, stored.getValue().getLicenseNumberHmac().length());
         assertEquals("VN1234567", cipher.decryptLicenseNumber(
                 stored.getValue().getLicenseNumber(), driverId, stored.getValue().getIssuingCountry()));
