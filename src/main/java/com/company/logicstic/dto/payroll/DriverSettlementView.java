@@ -11,7 +11,9 @@ public record DriverSettlementView(UUID id, String settlementNumber, UUID driver
         BigDecimal reimbursementAmount, BigDecimal deductionAmount, BigDecimal settlementNet,
         OffsetDateTime calculatedAt, OffsetDateTime approvedAt, OffsetDateTime lockedAt,
         List<SettlementLineView> lines, UUID parentSettlementId, Integer sequenceNumber, UUID policyId,
-        Integer policyVersion, String validationReason, String driverName, String payPeriodCode) {
+        Integer policyVersion, String validationReason, String driverName, String payPeriodCode,
+        /** Settlement commands accepted in the current status; see SettlementActions. */
+        List<String> allowedActions) {
     public static DriverSettlementView from(DriverSettlement s, List<SettlementLineView> lines) {
         String driverName = s.getDriver() != null
                 ? (s.getDriver().getFirstName() + " " + s.getDriver().getLastName()).trim()
@@ -22,6 +24,7 @@ public record DriverSettlementView(UUID id, String settlementNumber, UUID driver
                 SettlementLineView.displayMoney(s.getReimbursementAmount(),s.getCurrency()), SettlementLineView.displayMoney(s.getDeductionAmount(),s.getCurrency()),
                 SettlementLineView.displayMoney(s.getSettlementNet(),s.getCurrency()), s.getCalculatedAt(), s.getApprovedAt(), s.getLockedAt(), lines,
                 s.getParentSettlement()==null?null:s.getParentSettlement().getId(),s.getSequenceNumber(),s.getPayPolicy().getId(),s.getPayPolicyVersion(),s.getValidationReason(),
-                driverName, payPeriodCode);
+                driverName, payPeriodCode,
+                com.company.logicstic.service.payroll.SettlementActions.allowedFor(s.getStatus()));
     }
 }

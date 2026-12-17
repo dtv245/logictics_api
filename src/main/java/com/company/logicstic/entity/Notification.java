@@ -48,4 +48,12 @@ public class Notification {
     /** Stable idempotency key for generated notifications; nullable for ad-hoc rows. */
     @Column(name = "dedupe_key", columnDefinition = "text")
     private String dedupeKey;
+
+    /** {@link com.company.logicstic.common.enums.NotificationSeverity} name. */
+    @Column(name = "severity", nullable = false, columnDefinition = "text")
+    private String severity = "INFO";
+
+    /** {@link com.company.logicstic.common.enums.NotificationEventType} name. */
+    @Column(name = "event_type", nullable = false, columnDefinition = "text")
+    private String eventType = "GENERAL";
 }

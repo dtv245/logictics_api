@@ -20,8 +20,10 @@ public record CreateInvoiceRequest(
         @NotBlank String subtotalCurrency,
         @NotNull BigDecimal taxTotalAmount,
         @NotBlank String taxTotalCurrency,
-        @NotNull BigDecimal totalAmount,
-        @NotBlank String totalCurrency,
+        /** Optional: the server computes subtotal + tax; a supplied value must match it. */
+        BigDecimal totalAmount,
+        /** Optional: defaults to the subtotal currency; a supplied value must match it. */
+        String totalCurrency,
         @Deprecated(forRemoval = false) OffsetDateTime periodStart,
         @Deprecated(forRemoval = false) OffsetDateTime periodEnd,
         @Deprecated(forRemoval = false) Double totalDistanceDriven

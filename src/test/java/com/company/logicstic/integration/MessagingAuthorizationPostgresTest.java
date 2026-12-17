@@ -1,6 +1,7 @@
 package com.company.logicstic.integration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -110,7 +111,9 @@ class MessagingAuthorizationPostgresTest {
         mvc().perform(get("/api/notifications").with(user("dispatcher").roles("DISPATCHER")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.totalItems").value(2))
-                .andExpect(jsonPath("$.data.items.length()").value(2));
+                .andExpect(jsonPath("$.data.items.length()").value(2))
+                .andExpect(jsonPath("$.data.items[0].severity").value("INFO"))
+                .andExpect(jsonPath("$.data.items[0].eventType").value("GENERAL"));
     }
 
     @Test
@@ -181,6 +184,23 @@ class MessagingAuthorizationPostgresTest {
 
         assertEquals(1, jdbc.queryForObject(
                 "select count(*) from notifications where dedupe_key=?", Integer.class, dedupe));
+        assertEquals("INFO/GENERAL", jdbc.queryForObject(
+                "select severity || '/' || event_type from notifications where dedupe_key=?", String.class, dedupe));
+    }
+
+    @Test
+    void classifiedNotificationStoresSeverityAndEventType() {
+        UUID employee = employee("classified@example.test");
+        String dedupe = "driver-expiry:LICENSE:" + UUID.randomUUID() + ":2026-12-01:7";
+
+        assertTrue(notificationWriter.create(namedJdbc, employee, "Title", "Message", dedupe,
+                com.company.logicstic.common.enums.NotificationSeverity.HIGH,
+                com.company.logicstic.common.enums.NotificationEventType.DRIVER_DOCUMENT_EXPIRY));
+
+        assertEquals("HIGH/DRIVER_DOCUMENT_EXPIRY", jdbc.queryForObject(
+                "select severity || '/' || event_type from notifications where dedupe_key=?", String.class, dedupe));
+        assertThrows(org.springframework.dao.DataIntegrityViolationException.class, () -> jdbc.update(
+                "update notifications set severity='SEVERE' where dedupe_key=?", dedupe));
     }
 
     private UUID employee(String email) {

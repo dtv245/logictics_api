@@ -912,18 +912,19 @@ def build():
     # ---------------- notifications ----------------
     out.append("-- notifications")
     notes = [
-        ("admin", "Lô hàng quá hạn cần xử lý", "Lô 1035 đã trễ hẹn giao 6 giờ. Điều phối cần liên hệ khách hàng.", False, "overdue-1035"),
-        ("dispatcher", "Cảnh báo giao hàng trong 4 giờ", "Hai lô 1033 và 1034 sẽ đến hạn giao trong hôm nay.", False, "risk-1033-1034"),
-        ("accountant", "Hóa đơn chờ đối soát", "Có 8 hóa đơn nháp tháng 11 cần hoàn tất trước khi phát hành.", True, "draft-invoices-nov"),
-        ("ops", "Báo cáo điều hành tháng 10", "Báo cáo doanh thu và chi phí tháng 10 đã sẵn sàng để xem.", True, "monthly-report-oct"),
-        ("payroll", "Chốt bảng lương tháng 11", "Kỳ lương tháng 11 sẽ chốt vào ngày 25. Vui lòng kiểm tra giờ chạy.", True, "payroll-nov-reminder"),
+        ("admin", "Lô hàng quá hạn cần xử lý", "Lô 1035 đã trễ hẹn giao 6 giờ. Điều phối cần liên hệ khách hàng.", False, "overdue-1035", "CRITICAL", "LOAD_OVERDUE"),
+        ("dispatcher", "Cảnh báo giao hàng trong 4 giờ", "Hai lô 1033 và 1034 sẽ đến hạn giao trong hôm nay.", False, "risk-1033-1034", "HIGH", "LOAD_DELIVERY_RISK"),
+        ("accountant", "Hóa đơn chờ đối soát", "Có 8 hóa đơn nháp tháng 11 cần hoàn tất trước khi phát hành.", True, "draft-invoices-nov", "MEDIUM", "INVOICE_DRAFT_PENDING"),
+        ("ops", "Báo cáo điều hành tháng 10", "Báo cáo doanh thu và chi phí tháng 10 đã sẵn sàng để xem.", True, "monthly-report-oct", "INFO", "REPORT_READY"),
+        ("payroll", "Chốt bảng lương tháng 11", "Kỳ lương tháng 11 sẽ chốt vào ngày 25. Vui lòng kiểm tra giờ chạy.", True, "payroll-nov-reminder", "MEDIUM", "PAYROLL_REMINDER"),
     ]
-    for idx, (who, title, message, read, dedupe) in enumerate(notes, start=1):
+    for idx, (who, title, message, read, dedupe, severity, event_type) in enumerate(notes, start=1):
         stmt("notifications",
-             ["id", "title", "message", "is_read", "created_date", "recipient_employee_id", "dedupe_key"],
+             ["id", "title", "message", "is_read", "created_date", "recipient_employee_id", "dedupe_key",
+              "severity", "event_type"],
              [q(uid("notification", idx)), q(title), q(message), q(read),
               q(ts(2026, 11, 12 + (idx % 3), 8 + idx)), q(uid("employee", who)),
-              q(f"{SEED_TAG}-{dedupe}")])
+              q(f"{SEED_TAG}-{dedupe}"), q(severity), q(event_type)])
 
     # ---------------- sequence alignment ----------------
     out.append("-- keep identity sequences ahead of the explicit demo numbers")
