@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate JPA entities from the PostgreSQL DDL in sql.md."""
+"""Generate JPA entities from the canonical PostgreSQL DDL reference."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DDL_FILE = ROOT / "sql.md"
+DDL_FILE = ROOT / "docs/03-data/04-sql-reference.md"
 OUTPUT_DIR = ROOT / "src/main/java/com/company/logicstic/entity"
 RELATIONSHIP_REPORT = ROOT / "docs/entity-relationships.md"
 
@@ -435,6 +435,8 @@ def render_relationship_report(tables: dict[str, Table]) -> str:
 
 def main() -> None:
     tables = parse_ddl(DDL_FILE.read_text(encoding="utf-8"))
+    # The source snapshot predates V59 in some checkouts; never recreate the removed field.
+    tables["payments"].columns = [column for column in tables["payments"].columns if column.name != "tenant_id"]
     actual_tables = set(tables) - {"__EFMigrationsHistory"}
     expected_tables = set(TABLE_TO_CLASS)
     if actual_tables != expected_tables:

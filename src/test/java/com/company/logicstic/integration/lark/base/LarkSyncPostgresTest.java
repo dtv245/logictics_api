@@ -26,7 +26,8 @@ class LarkSyncPostgresTest {
     source.setUser(System.getenv("TASK_DB_USER"));source.setPassword(System.getenv("TASK_DB_PASSWORD"));
     String schema="lark_sync_"+UUID.randomUUID().toString().replace("-","");
     new JdbcTemplate(source).execute("CREATE SCHEMA "+schema);source.setCurrentSchema(schema);
-    new ResourceDatabasePopulator(new ClassPathResource("db/migration/tenant/V43__track_lark_base_sync.sql")).execute(source);
+    new ResourceDatabasePopulator(new ClassPathResource("db/migration/tenant/V43__track_lark_base_sync.sql"),
+        new ClassPathResource("db/migration/tenant/V61__add_lark_sync_lease.sql")).execute(source);
     store=new LarkSyncStore(source,new DataSourceTransactionManager(source));
     mapping=new LarkSyncMapping(LarkSyncMappingTest.environment());
     gateway=mock(LarkSyncGateway.class);loads=mock(LoadRepository.class);employees=mock(EmployeeRepository.class);

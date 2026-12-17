@@ -10,8 +10,10 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.mock.web.MockServletContext;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
@@ -19,8 +21,10 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import static org.mockito.Mockito.mock;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class SecurityAccessControlTest {
@@ -56,6 +60,10 @@ class SecurityAccessControlTest {
                 "/api/employees",
                 "/api/roles",
                 "/api/documents",
+                "/api/terminals",
+                "/api/containers",
+                "/api/reports/financials/monthly",
+                "/api/reports/operations/on-time-delivery",
                 "/api/notifications",
                 "/api/inspections"
         };
@@ -96,7 +104,7 @@ class SecurityAccessControlTest {
     @Test void corsPreflightDoesNotAuthorizeTheActualBusinessRequest() throws Exception {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options("/api/payments")
                 .header("Origin", "https://client.example.test").header("Access-Control-Request-Method", "POST")
-                .header("Access-Control-Request-Headers", "Authorization,Content-Type"))
+                .header("Access-Control-Request-Headers", "Authorization,Content-Type,cache-control"))
                 .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
                         .string("Access-Control-Allow-Origin", "https://client.example.test"));
         mvc.perform(post("/api/payments").header("Origin", "https://client.example.test"))
@@ -143,6 +151,155 @@ class SecurityAccessControlTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void enforcesSecurityHeadersIncludingFrameOptionsDeny() throws Exception {
+        mvc.perform(get("/api/health"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("X-Frame-Options", "DENY"));
+    }
+
+    @Test
+    void expensesFallbackRequiresAdminOrAccountant() throws Exception {
+        mvc.perform(get("/api/expenses/test-expense").with(user("driver").roles("DRIVER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/expenses/test-expense").with(user("dispatcher").roles("DISPATCHER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/expenses/test-expense").with(user("accountant").roles("ACCOUNTANT")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void terminalsFollowTheOperationsMatrixExactly() throws Exception {
+        mvc.perform(get("/api/terminals").with(user("dispatcher").roles("DISPATCHER")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/terminals").with(user("accountant").roles("ACCOUNTANT")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/terminals").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/terminals").with(user("driver").roles("DRIVER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/terminals").with(user("payroll").roles("PAYROLL")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void terminalCrudFollowsTheOperationsMatrixExactly() throws Exception {
+        for (String role : new String[]{"ADMIN", "ACCOUNTANT", "DISPATCHER"}) {
+            mvc.perform(post("/api/terminals").with(user(role.toLowerCase()).roles(role)))
+                    .andExpect(status().isOk());
+            mvc.perform(put("/api/terminals/terminal-1").with(user(role.toLowerCase()).roles(role)))
+                    .andExpect(status().isOk());
+            mvc.perform(delete("/api/terminals/terminal-1").with(user(role.toLowerCase()).roles(role)))
+                    .andExpect(status().isOk());
+        }
+        for (String role : new String[]{"DRIVER", "PAYROLL", "PAYROLL_MANAGER"}) {
+            mvc.perform(post("/api/terminals").with(user(role.toLowerCase()).roles(role)))
+                    .andExpect(status().isForbidden());
+            mvc.perform(put("/api/terminals/terminal-1").with(user(role.toLowerCase()).roles(role)))
+                    .andExpect(status().isForbidden());
+            mvc.perform(delete("/api/terminals/terminal-1").with(user(role.toLowerCase()).roles(role)))
+                    .andExpect(status().isForbidden());
+        }
+        mvc.perform(post("/api/terminals")).andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/terminals/terminal-1")).andExpect(status().isUnauthorized());
+        mvc.perform(delete("/api/terminals/terminal-1")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void routePreviewFollowsTheTripOperationsRoles() throws Exception {
+        mvc.perform(post("/api/trips/trip-1/route-preview").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/trips/trip-1/route-preview").with(user("dispatcher").roles("DISPATCHER")))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/trips/trip-1/route-preview").with(user("accountant").roles("ACCOUNTANT")))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/trips/trip-1/route-preview").with(user("driver").roles("DRIVER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/trips/trip-1/route-preview"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void reportsFollowTheFinanceMatrixExactly() throws Exception {
+        mvc.perform(get("/api/reports/financials/monthly").with(user("accountant").roles("ACCOUNTANT")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/reports/financials/monthly").with(user("payroll").roles("PAYROLL")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/reports/financials/monthly").with(user("payroll-manager").roles("PAYROLL_MANAGER")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/reports/financials/monthly").with(user("dispatcher").roles("DISPATCHER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/reports/financials/monthly").with(user("driver").roles("DRIVER")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void documentsFollowTheOperationsMatrixExactly() throws Exception {
+        mvc.perform(get("/api/documents").with(user("dispatcher").roles("DISPATCHER")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/documents").with(user("accountant").roles("ACCOUNTANT")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/documents").with(user("driver").roles("DRIVER")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void sensitiveDriverProfileIsAdminOnlyWhileDriverCrudIsDispatcherScoped() throws Exception {
+        mvc.perform(get("/api/drivers/driver-1/profile/sensitive").with(user("dispatcher").roles("DISPATCHER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/drivers/driver-1/profile/sensitive").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/api/drivers").with(user("accountant").roles("ACCOUNTANT")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/drivers").with(user("dispatcher").roles("DISPATCHER")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void dispatcherCanReadOperationalReportsButNotFinancialReports() throws Exception {
+        mvc.perform(get("/api/reports/operations/on-time-delivery").with(user("dispatcher").roles("DISPATCHER")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/reports/operations/on-time-delivery").with(user("accountant").roles("ACCOUNTANT")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/reports/operations/on-time-delivery").with(user("payroll").roles("PAYROLL")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/reports/operations/on-time-delivery").with(user("driver").roles("DRIVER")))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(get("/api/reports/financials/monthly").with(user("dispatcher").roles("DISPATCHER")))
+                .andExpect(status().isForbidden());
+
+        // Only GET is widened. A write on an operations path stays finance-only.
+        mvc.perform(post("/api/reports/operations/on-time-delivery").with(user("dispatcher").roles("DISPATCHER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/reports/operations/on-time-delivery").with(user("accountant").roles("ACCOUNTANT")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void containersFollowTheOperationsMatrixExactly() throws Exception {
+        mvc.perform(get("/api/containers").with(user("dispatcher").roles("DISPATCHER")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/containers").with(user("accountant").roles("ACCOUNTANT")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/containers").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/containers").with(user("driver").roles("DRIVER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/containers").with(user("payroll").roles("PAYROLL")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void driverMeFallbackRequiresDriverRole() throws Exception {
+        mvc.perform(get("/api/driver/me/custom-check").with(user("dispatcher").roles("DISPATCHER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/driver/me/custom-check").with(user("driver").roles("DRIVER")))
+                .andExpect(status().isOk());
+    }
+
     @Configuration
     @EnableWebMvc
     static class Fixtures {
@@ -175,10 +332,22 @@ class SecurityAccessControlTest {
         @GetMapping("/api/trucks") String trucks() { return "ok"; }
         @GetMapping("/api/loads") String loads() { return "ok"; }
         @GetMapping("/api/trips") String trips() { return "ok"; }
+        @PostMapping("/api/trips/{tripId}/route-preview") String routePreview() { return "ok"; }
         @GetMapping("/api/documents") String documents() { return "ok"; }
+        @GetMapping("/api/terminals") String terminals() { return "ok"; }
+        @PostMapping("/api/terminals") String createTerminal() { return "ok"; }
+        @PutMapping("/api/terminals/{id}") String updateTerminal() { return "ok"; }
+        @DeleteMapping("/api/terminals/{id}") String deleteTerminal() { return "ok"; }
+        @GetMapping("/api/containers") String containers() { return "ok"; }
+        @GetMapping("/api/reports/financials/monthly") String monthlyFinancials() { return "ok"; }
+        @GetMapping("/api/reports/operations/on-time-delivery") String operationalReports() { return "ok"; }
+        @PostMapping("/api/reports/operations/on-time-delivery") String operationalReportWrite() { return "ok"; }
+        @GetMapping("/api/drivers/driver-1/profile/sensitive") String sensitiveDriverProfile() { return "ok"; }
         @GetMapping("/api/inspections") String inspections() { return "ok"; }
         @GetMapping("/api/payments") String payments() { return "ok"; }
         @GetMapping("/api/invoices") String invoices() { return "ok"; }
         @GetMapping("/api/notifications") String notifications() { return "ok"; }
+        @GetMapping("/api/expenses/test-expense") String testExpense() { return "ok"; }
+        @GetMapping("/api/driver/me/custom-check") String customCheck() { return "ok"; }
     }
 }

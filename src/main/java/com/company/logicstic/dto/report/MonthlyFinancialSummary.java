@@ -15,5 +15,6 @@ public record MonthlyFinancialSummary(
         String knownOperatingCostAvailabilityReason,
         String maintenanceCurrency,
         MetricAvailability maintenanceCurrencyAvailability,
-        String maintenanceCurrencyReason
+        String maintenanceCurrencyReason,
+        MonthlyMileageSummary mileage
 ) {}

@@ -99,8 +99,8 @@ class DatabaseExceptionContractTest {
             "23505,ix_invoices_load_id,/api/invoices/invoice-id,DUPLICATE_VALUE",
             "23505,ux_legacy_invoice_load,/api/invoices/invoice-id,DUPLICATE_VALUE",
             "23505,uq_payroll_jurisdiction,/api/payroll/configuration/policy-versions,DUPLICATE_VALUE",
-            "23503,fk_trucks_employees_main_driver_id,/api/trucks/truck-id,DATA_INTEGRITY_VIOLATION",
-            "23503,fk_trucks_employees_main_driver_id,/api/employees/employee-id,DATA_INTEGRITY_VIOLATION"
+            "23503,fk_trucks_employees_main_driver_id,/api/trucks/truck-id,RESOURCE_IN_USE",
+            "23503,fk_trucks_employees_main_driver_id,/api/employees/employee-id,RESOURCE_IN_USE"
     })
     void deleteNeverReportsAFormField(String state,String constraint,String path,String code) {
         var response=new GlobalExceptionHandler().handleDataIntegrityViolation(

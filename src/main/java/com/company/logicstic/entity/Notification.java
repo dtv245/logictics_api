@@ -1,15 +1,15 @@
 package com.company.logicstic.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.UuidGenerator;
 
-import java.math.BigDecimal;
-import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -37,4 +37,15 @@ public class Notification {
 
     @Column(name = "created_date", nullable = false)
     private OffsetDateTime createdDate;
+
+    /**
+     * Recipient employee. {@code null} means a legacy tenant-wide broadcast that
+     * is visible to every authenticated user in the tenant.
+     */
+    @Column(name = "recipient_employee_id")
+    private UUID recipientEmployeeId;
+
+    /** Stable idempotency key for generated notifications; nullable for ad-hoc rows. */
+    @Column(name = "dedupe_key", columnDefinition = "text")
+    private String dedupeKey;
 }

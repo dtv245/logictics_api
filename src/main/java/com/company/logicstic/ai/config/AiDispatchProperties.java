@@ -1,29 +1,36 @@
 package com.company.logicstic.ai.config;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.validation.annotation.Validated;
 
 /** Configuration boundary for the v1 dispatcher; absent operational limits stay unset. */
 @ConfigurationProperties(prefix = "ai.dispatch")
+@Validated
 public record AiDispatchProperties(
         boolean autoEnabled,
         /** Explicit opt-in before an AI suggestion may be executed. Defaults to off. */
         boolean approvalEnabled,
-        Integer maxSteps,
-        Integer maxToolCalls,
-        Integer maxToolOutputChars,
+        @Positive Integer maxSteps,
+        @Positive Integer maxToolCalls,
+        @Positive Integer maxToolOutputChars,
         Duration sessionTimeout,
         Duration decisionTtl,
         Duration llmTimeout,
-        Integer maxTokens,
-        BigDecimal temperature,
+        @Positive Integer maxTokens,
+        @DecimalMin("0.0") @DecimalMax("2.0") BigDecimal temperature,
         String defaultProvider,
-        List<String> fallbackOrder,
-        Map<String, ProviderProperties> providers,
-        Map<String, Object> pricing) {
+        @NotNull List<String> fallbackOrder,
+        @NotNull Map<String, @Valid ProviderProperties> providers,
+        @NotNull Map<String, Object> pricing) {
 
     public AiDispatchProperties {
         fallbackOrder = fallbackOrder == null ? List.of() : List.copyOf(fallbackOrder);

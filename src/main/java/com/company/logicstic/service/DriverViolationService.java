@@ -156,6 +156,7 @@ public class DriverViolationService {
             case "violationDate" -> "violationDate";
             case "violationType", "type" -> "violationType";
             case "resolutionStatus" -> "resolutionStatus";
+            case "createdAt" -> "createdAt";
             default -> throw new BadRequestException("INVALID_SORT_FIELD", "Choose a supported violation sort field");
         };
     }

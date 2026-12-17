@@ -1,329 +1,129 @@
-# LogisticsX TMS — Backend API
+# LogisticsX TMS Backend
 
-> Hệ thống quản lý vận tải (Transportation Management System) xây dựng trên Spring Boot 4, hỗ trợ multi-tenancy, tích hợp Lark/Feishu và cung cấp đầy đủ các engine tính toán tài chính vận tải.
+Backend quản lý vận tải (TMS) cho đội xe, tài xế, chuyến hàng, hóa đơn,
+bảng lương và tích hợp Lark. Ứng dụng là Spring Boot REST API, xác thực bằng
+JWT stateless, dữ liệu lưu trên PostgreSQL theo mô hình **mỗi tenant một
+database**.
+
+> Tài liệu kiến trúc, dữ liệu, bảo mật và vận hành: [docs/README.md](docs/README.md).
 
 ## Công nghệ
 
-| Layer | Stack |
-|---|---|
-| Runtime | Java 21, Spring Boot 4.1.0, Spring Web MVC |
-| Persistence | Spring Data JPA / Hibernate, PostgreSQL, Flyway |
-| Security | Spring Security OAuth2 Resource Server, JWT (JJWT 0.12.6) |
-| API Docs | SpringDoc OpenAPI 3.1.1 (Swagger UI) |
-| Mapping | MapStruct 1.6.3, Lombok |
-| PDF | Apache PDFBox 3.0.8 |
-| Integration | Lark/Feishu (Base, Auth, OAuth) |
-| Testing | JUnit 5, REST Assured 6.0.1, H2, Spring Boot Test |
-| Build | Maven Wrapper |
+| Thành phần | Phiên bản / ghi chú |
+| --- | --- |
+| Java | 21 (target của Maven build) |
+| Spring Boot | 4.1.1 (`spring-boot-starter-parent`) |
+| Web | Spring MVC, springdoc OpenAPI 3.1.1 |
+| Persistence | Spring Data JPA / Hibernate, PostgreSQL 16 |
+| Migration | Flyway, location `classpath:db/migration/tenant` và `.../registry` |
+| Bảo mật | Spring Security, JWT (JJWT 0.12.6), method security theo role |
+| Tiện ích | Lombok, MapStruct 1.6.3, PDFBox (payslip PDF) |
+| Test | JUnit 5, Mockito, Spring Boot Test, Testcontainers PostgreSQL, REST Assured |
+| Build | Maven Wrapper (`./mvnw`), Docker multi-stage |
 
-## Cấu trúc dự án
+## Chức năng hiện có
 
-```text
-logictics_api/
-├── pom.xml
-├── mvnw / mvnw.cmd
-├── .env.example
-├── README.md
-├── sql.md                          # Baseline DDL schema
-├── plan.md                         # Roadmap triển khai 9 Phase
-├── plan-convention-v3-implementation-ready.md
-├── docs/
-│   ├── entity-relationships.md
-│   ├── adr/                        # Architecture Decision Records
-│   ├── cost-ledger-contracts.md
-│   ├── accessorial-contracts.md
-│   ├── profitability-contracts.md
-│   └── reporting-contracts.md
-├── scripts/
-│   └── generate_entities.py
-└── src/
-    ├── main/
-    │   ├── java/com/company/logicstic/
-    │   │   ├── LogisticApplication.java
-    │   │   ├── common/              # Shared enums & utilities
-    │   │   │   └── enums/
-    │   │   ├── config/              # Spring, Security, Multi-tenancy, OpenAPI
-    │   │   ├── controller/          # REST endpoints
-    │   │   ├── dto/                 # Request/Response models (17 sub-packages)
-    │   │   ├── entity/              # 50+ JPA entities
-    │   │   ├── exception/           # Domain exceptions & global handler
-    │   │   ├── integration/lark/    # Lark/Feishu integration (auth, base, config)
-    │   │   ├── mapper/              # Entity ↔ DTO mapping
-    │   │   ├── repository/          # JPA repositories
-    │   │   └── service/             # Business logic (xem chi tiết bên dưới)
-    │   └── resources/
-    │       ├── application.yml
-    │       └── db/migration/tenant/ # Flyway migrations
-    └── test/
-        └── java/                    # 47 test classes
-```
+- Quản lý nhân viên, hồ sơ tài xế, giấy phép, chứng chỉ, bảo hiểm và tài liệu
+  hết hạn (dữ liệu định danh nhạy cảm được mã hóa AES-GCM khi cấu hình khóa).
+- Quản lý khách hàng, load, chuyến, đội xe, sự cố và nhiên liệu.
+- Hóa đơn, thanh toán, callback từ nhà cung cấp thanh toán (có xác thực chữ ký).
+- Bảng lương, payslip và xuất PDF.
+- Tối ưu hóa tuyến đường và gợi ý điều phối AI (chỉ tư vấn trừ khi bật
+  `ai.dispatch.approval-enabled`).
+- Tích hợp Lark: OAuth đăng nhập, đồng bộ Bitable (Lark Base) và nhận sự kiện
+  webhook. Lark mặc định tắt; Lark Base chỉ cho phép môi trường sandbox.
+- Thông báo trong ứng dụng, có phân quyền theo người nhận và trạng thái đã đọc
+  riêng cho từng người dùng.
+- Nhắc hạn hồ sơ tài xế theo lịch (mốc ngày cấu hình được), chống gửi trùng.
 
-## Kiến trúc Multi-Tenancy
+## Yêu cầu môi trường
 
-Hệ thống triển khai **database-per-tenant** với routing động:
+- JDK 21 (`JAVA_HOME` trỏ tới JDK 21 khi build).
+- Docker + Docker Compose (cho PostgreSQL cục bộ và Testcontainers).
+- Không cần cài Maven riêng; dùng `./mvnw`.
 
-```text
-JWT Request → TenantJwtClaimFilter → TenantContext
-                                         ↓
-                              TenantRoutingDataSource
-                                    ↓          ↓
-                              [Tenant A DB] [Tenant B DB]
-```
-
-| Component | Vai trò |
-|---|---|
-| `TenancyProperties` | Cấu hình tenant từ YAML/env |
-| `TenantJwtClaimFilter` | Trích tenant ID từ JWT claim |
-| `TenantContext` | ThreadLocal lưu tenant hiện tại |
-| `TenantRoutingDataSource` | Chọn DataSource theo tenant |
-| `TenantDataSourceConfiguration` | Khởi tạo pool cho từng tenant |
-| `TenantMigrationService` | Chạy Flyway migration cho từng tenant |
-| `TenantProvisioningService` | Tự động tạo schema/DB cho tenant mới |
-| `TenantCredentialCipher` | Mã hóa thông tin kết nối tenant |
-
-## Vai trò các package
-
-| Package | Trách nhiệm |
-|---|---|
-| `common.enums` | Enum dùng chung: trạng thái, loại chi phí, phương thức thanh toán |
-| `config` | Security, JPA Auditing, CORS, OpenAPI, Multi-tenancy beans |
-| `controller` | REST API endpoints, request validation |
-| `dto` | Request/Response models — 17 domain packages (accessorial, cost, profitability, payroll…) |
-| `entity` | 50+ JPA entities ánh xạ PostgreSQL |
-| `exception` | Domain exceptions (`CurrencyMismatchException`, `FinancialAggregateLockedException`…) |
-| `integration.lark` | Tích hợp Lark/Feishu: OAuth, Base (Bitable) data sync |
-| `mapper` | MapStruct converters entity ↔ DTO |
-| `repository` | Spring Data JPA repositories |
-| `service` | Business logic, calculation engines, workflows |
-
-### Service Layer chi tiết
-
-```text
-service/
-├── Core CRUD
-│   ├── CustomerService          LoadService           TripService
-│   ├── EmployeeService          TruckService          InspectionService
-│   ├── InvoiceService           PaymentService        DocumentService
-│   ├── RoleService              MessageService        NotificationService
-│   └── ConversationService
-│
-├── Trip Execution
-│   ├── TripExecutionService     # Workflow điểm dừng (arrive → depart)
-│   └── LoadTimelineService      # Event audit timeline
-│
-├── calculation/                 # Phase 1–2 Metrics & Calculations
-│   ├── RevenueCalculator                InvoiceReconciliationService
-│   ├── CustomerBalanceCalculator        OnTimeCalculator
-│   ├── TransitTimeCalculator            DelayCalculator
-│   ├── ExceptionMetricsService          ExpenseReportService
-│   ├── MaintenanceReportService         OperatingCostCalculator
-│   ├── OperationsMetricsService         TripMileageRatioCalculator
-│   ├── ShipmentCostEngine               CalculationSnapshotService
-│   └── CostAllocator (→ cost/)
-│
-├── cost/                        # Phase 3 — Cost Ledger
-│   ├── CostAllocator            # Phân bổ chi phí theo dặm
-│   ├── ExpenseApprovalService   # Duyệt chi phí + RBAC
-│   └── ShipmentCostEngine       # Sổ cái chi phí canonical
-│
-├── accessorial/                 # Phase 3 — Phụ phí
-│   ├── AccessorialService       # CRUD + approval workflow
-│   └── DetentionCalculator      # Tính phí lưu bãi (block/hourly)
-│
-├── profitability/               # Phase 3 — Lợi nhuận
-│   ├── ProfitabilityService     # API reports: by-load, by-lane, by-truck
-│   ├── ProfitabilityCalculator  # Revenue - Cost, unit economics
-│   ├── CostClassificationPolicy # Variable vs Fixed interface
-│   ├── DefaultCostClassificationPolicyV1
-│   └── CostBehavior             # Enum: VARIABLE, FIXED, UNCLASSIFIED
-│
-└── payroll/                     # Phase 4–5 — Settlement & Payroll
-    ├── DriverPayEngine                  DriverPayPolicyService
-    ├── DriverPayPolicyResolver          MileagePayCalculator
-    ├── WorkPayCalculator                PercentagePayCalculator
-    ├── AccessorialDriverPayCalculator   PayrollGrossCalculator
-    ├── PayrollCalculationService        PayrollReconciliationService
-    ├── SettlementReconciliationService  PayrollWorkflow(Service)
-    ├── PayPeriodService                 PayslipService
-    ├── PayslipPdfRenderer
-    ├── domain/                  # Domain models
-    ├── payment/                 # Payment orchestration
-    ├── policy/                  # Pay policy resolution
-    └── tax/                     # Tax calculation
-```
-
-## Luồng xử lý
-
-```text
-HTTP Request
-     ↓
-Controller (validation, auth check)
-     ↓
-Service (business logic, state machine, calculation)
-     ↓
-Repository → PostgreSQL
-     ↓
-DTO/Mapper → HTTP Response
-```
-
-Với financial workflows:
-
-```text
-Business Command → Service validates state transition
-     ↓
-Persist aggregate + Append audit event
-     ↓
-Create CalculationSnapshot (nếu là persisted business decision)
-     ↓
-Response DTO (with MetricAvailability nếu là report)
-```
-
-## Entity và Database
-
-- **50+ JPA entities** ánh xạ từ baseline schema (`sql.md`)
-- UUID primary key dùng Hibernate `@UuidGenerator`
-- Quan hệ FK dùng `FetchType.LAZY`
-- Hibernate chỉ validate schema: `ddl-auto: validate`
-- Aggregate tài chính có `@Version` (optimistic locking)
-- Money/Rate dùng `BigDecimal` — **cấm** `double`/`float`
-- Chi tiết quan hệ: [`docs/entity-relationships.md`](docs/entity-relationships.md)
-
-Sinh lại entity sau khi thay đổi `sql.md`:
-
-```bash
-python3 scripts/generate_entities.py
-./mvnw test
-```
-
-## Flyway Migrations
-
-Migrations nằm tại `src/main/resources/db/migration/tenant/` và được chạy per-tenant bởi `TenantMigrationService`.
-
-| Version | Nội dung |
-|:---:|---|
-| V1 | Baseline business schema (50+ bảng) |
-| V2 | `trip_driver_assignments` — lịch sử phân công tài xế |
-| V3 | Trip mileage breakdown (planned/actual/loaded/empty) |
-| V4 | Trip stops execution timestamps & status |
-| V5 | Expenses attribution FKs (load, trip, employee, maintenance) |
-| V6 | `load_events` — event timeline audit |
-| V7 | `calculation_snapshots` — bản chụp tính toán bất biến |
-| V8 | Forward-fix assignment history |
-| V9 | `shipment_costs` + `accessorial_charges` |
-| V10 | `driver_pay_policies` + `settlements` + `settlement_lines` |
-| V11 | `payroll_runs` + `payroll_run_items` + `payslips` + `payroll_payments` |
-| V12 | Forward-fix audit column alignment |
-
-> **Lưu ý:** Flyway mặc định `enabled: false` trong `application.yml`. Bật khi cần chạy migrations.
-
-## Security
-
-- **OAuth2 Resource Server** xác thực JWT
-- **Lark/Feishu OAuth** cho đăng nhập và đồng bộ dữ liệu
-- RBAC theo capability: `COST_APPROVE`, `SETTLEMENT_LOCK`, `PAYROLL_APPROVE`…
-- Tenant isolation qua JWT claim
-- Financial endpoints có audit `actor_id`
-
-## Tích hợp Lark/Feishu
-
-| Module | Chức năng |
-|---|---|
-| `lark.auth` | OAuth2 login flow, JWT token exchange |
-| `lark.base` | Đồng bộ dữ liệu từ Lark Base (Bitable) — loads, drivers |
-| `lark.config` | Cấu hình app credentials, redirect URI |
-
-## Cấu hình
-
-### Biến môi trường
-
-| Biến | Mô tả | Ví dụ |
-|---|---|---|
-| `SPRING_PROFILES_ACTIVE` | Profile Spring Boot | `nodb` (không cần DB) |
-| `SERVER_PORT` | Port HTTP | `8080` |
-| `DB_URL` | JDBC URL PostgreSQL | `jdbc:postgresql://localhost:5433/us_logisticsx` |
-| `DB_USERNAME` | DB user | `postgres` |
-| `DB_PASSWORD` | DB password | `change-me` |
-| `LARK_APP_ID` | Lark App ID | `cli_xxxxxxxxxxxx` |
-| `LARK_APP_SECRET` | Lark App Secret | `xxxxxxxxxxxxxxxxxxxxxxxx` |
-| `LARK_REDIRECT_URI` | OAuth callback | `http://localhost:5173/auth/callback` |
-| `LARK_BASE_URL` | Lark API endpoint | `https://open.larksuite.com` |
-| `LARK_JWT_SECRET` | JWT signing key | (≥256 bits) |
-| `LARK_BASE_ENABLED` | Bật đồng bộ Bitable | `true` |
-| `LARK_BASE_APP_TOKEN` | Bitable app token | `bascnxxxxxxxxxxxx` |
-| `LARK_BASE_*_TABLE_ID` | Table IDs cho loads, drivers | `tblxxxxxxxxxxxx` |
-
-### Setup local
+## Chạy cục bộ bằng Docker Compose
 
 ```bash
 cp .env.example .env
-# Sửa giá trị trong .env theo môi trường local
+# Sửa POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, DB_URL... trong .env
+docker compose --env-file .env up --build
 ```
 
-`.env` đã nằm trong `.gitignore` — **không commit mật khẩu hoặc secret**.
+- API: <http://localhost:8080>
+- Liveness: `GET /health` (không truy vấn database)
+- Readiness: `GET /api/health` (kiểm tra kết nối database, trả 503 khi lỗi)
+- OpenAPI: <http://localhost:8080/swagger-ui.html>, JSON tại `/v3/api-docs`
 
-## Chạy ứng dụng
+Compose chạy Flyway mặc định (`SPRING_FLYWAY_ENABLED=true`). Không chạy
+`flyway clean` trên database thật. Mọi thay đổi schema phải là migration
+phiên bản mới, chỉ tiến về trước.
 
-### Chế độ không cần DB (kiểm tra Web/Tomcat):
+Lark mặc định **tắt** trong `.env.example`. Nếu bật (`LARK_ENABLED=true`),
+ứng dụng yêu cầu `LARK_APP_ID`, `LARK_APP_SECRET` và `LARK_JWT_SECRET` mạnh
+(tối thiểu 32 byte UTF-8, không dùng giá trị mặc định). Lark Base còn yêu cầu
+`LARK_BASE_ENABLED=true`, `LARK_BASE_ENVIRONMENT=sandbox`, app token và table ID.
+
+## Chạy test
 
 ```bash
-./mvnw spring-boot:run
-# .env mặc định SPRING_PROFILES_ACTIVE=nodb
+# Unit tests + integration tests dùng Testcontainers PostgreSQL
+./mvnw -B -ntp clean verify
+
+# Chỉ test script Python (không cần database)
+python3 -m unittest discover -s scripts/tests -v
 ```
 
-### Chế độ đầy đủ với PostgreSQL:
+Một số test PostgreSQL chỉ chạy khi có biến `TASK_DB_URL` trỏ tới database
+PostgreSQL dùng một lần (disposable). CI chạy toàn bộ qua script:
 
 ```bash
-# Sửa .env: bỏ SPRING_PROFILES_ACTIVE=nodb, cung cấp DB_URL/DB_USERNAME/DB_PASSWORD
-./mvnw spring-boot:run
+python3 scripts/run_isolated_remediation.py
 ```
 
-### Windows:
+Script này tạo container PostgreSQL 16 tạm, chạy Flyway, toàn bộ Maven verify,
+chặn mọi test bị skip do môi trường, kiểm tra baseline PostgreSQL theo từng
+domain và xuất manifest. Bốn placeholder `@Disabled("NOT_RUN: …")` có sẵn
+(kịch bản concurrency chưa triển khai) được báo cáo riêng trong
+`documented_not_run`, không tính là coverage. Không dùng database production.
 
-```bat
-set SPRING_PROFILES_ACTIVE=nodb
-set SERVER_PORT=8080
-mvnw.cmd spring-boot:run
-```
+## Cấu hình
 
-Ứng dụng chạy tại: `http://localhost:8080`
+Các biến chính (xem đầy đủ trong `.env.example`):
 
-API Docs (Swagger UI): `http://localhost:8080/swagger-ui.html`
+| Biến | Mục đích |
+| --- | --- |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Kết nối PostgreSQL |
+| `SPRING_FLYWAY_ENABLED`, `SPRING_FLYWAY_LOCATIONS` | Bật và vị trí migration |
+| `LARK_ENABLED`, `LARK_APP_ID`, `LARK_APP_SECRET`, `LARK_JWT_SECRET` | OAuth Lark |
+| `LARK_EVENT_VERIFICATION_TOKEN`, `LARK_EVENT_ENCRYPT_KEY` | Xác thực webhook Lark |
+| `LARK_BASE_ENABLED`, `LARK_BASE_ENVIRONMENT`, `LARK_BASE_APP_TOKEN`, `LARK_BASE_*_TABLE_ID` | Đồng bộ Lark Base (sandbox) |
+| `LARK_HTTP_CONNECT_TIMEOUT`, `LARK_HTTP_READ_TIMEOUT` | Timeout gọi HTTP Lark |
+| `DRIVER_PII_ACTIVE_KEY_ID`, `DRIVER_PII_ENCRYPTION_KEYS`, `DRIVER_PII_INDEX_KEY` | Khóa mã hóa PII tài xế |
+| `DRIVER_PROFILE_EXPIRY_THRESHOLDS` | Các mốc nhắc hạn, mặc định `30,7` |
+| `CORS_ALLOWED_ORIGINS` | Danh sách origin được phép, không dùng `*` |
 
-## Build và Test
+Không commit giá trị thật của khóa/bí mật. Ứng dụng không log token, mật khẩu,
+chuỗi kết nối database hay dữ liệu định danh tài xế.
 
-```bash
-# Chạy tests (47 test classes)
-./mvnw test
+## Bảo mật và vận hành
 
-# Build JAR
-./mvnw clean package
+- Mọi API nghiệp vụ yêu cầu JWT hợp lệ; role được kiểm tra ở cả
+  `SecurityConfig` và method security.
+- Quyền của nhân viên được kiểm tra lại từ database khi mỗi request có
+  `employee_id`; tài khoản bị vô hiệu hóa hoặc đổi role bị từ chối ngay cả khi
+  JWT chưa hết hạn.
+- OAuth state dùng một lần và được lưu trong database dùng chung giữa các
+  instance (registry DB, hoặc database chính ở chế độ một tenant).
+- Notification được giới hạn theo người nhận; người dùng không thể đọc thông
+  báo của người khác hoặc dùng tham số truy vấn để thay đổi danh tính.
+- Healthcheck tách liveness (`/health`) và readiness (`/api/health`).
 
-# Chạy JAR
-java -jar target/logicstic-1.0.0.jar
-```
+## CI
 
-### Test Coverage
+Workflow `.github/workflows/backend-remediation.yml` chạy:
 
-| Nhóm | Số lượng | Mô tả |
-|---|:---:|---|
-| Core / Integration | 7 | App startup, API response, security, tenant routing, entity mapping, cost ledger Postgres |
-| Lark Integration | 4 | Auth controller, auth service, base service, token provider |
-| Domain / Calculation | 36 | Execution timeline, payroll, settlement, profitability, mileage, taxes, detention |
-| **Tổng** | **47** | |
-
-## Tài liệu tham khảo
-
-| File | Nội dung |
-|---|---|
-| [`docs/nghiep-vu-logisticsx.vi.md`](docs/nghiep-vu-logisticsx.vi.md) | Giải thích nghiệp vụ bằng tiếng Việt: vận hành, cước, hóa đơn, chi phí, lương, lợi nhuận và giới hạn hiện tại |
-| [`docs/entity-relationships.md`](docs/entity-relationships.md) | Quan hệ JPA entities, LAZY fetch, schema mapping |
-| [`docs/adr/`](docs/adr/) | Architecture Decision Records (tenant, migration) |
-| [`docs/cost-ledger-contracts.md`](docs/cost-ledger-contracts.md) | API contracts cho shipment cost ledger |
-| [`docs/accessorial-contracts.md`](docs/accessorial-contracts.md) | API contracts cho phụ phí/detention |
-| [`docs/profitability-contracts.md`](docs/profitability-contracts.md) | API contracts cho báo cáo lợi nhuận |
-| [`docs/reporting-contracts.md`](docs/reporting-contracts.md) | API contracts cho reporting Phase 1 |
-| [`plan-convention-v3-implementation-ready.md`](plan-convention-v3-implementation-ready.md) | Spec đầy đủ V3 — conventions, migrations, formulas, test matrix |
-
-## License
-
-Private — Internal use only.
+1. Unit test Python cho các script kiểm chứng.
+2. Regression PostgreSQL 16 cô lập, không bỏ qua test.
+3. Báo cáo Checkstyle/PMD/SpotBugs ở chế độ baseline (chưa chặn merge, nhưng
+   được lưu và làm sạch thông tin nhạy cảm trước khi upload).

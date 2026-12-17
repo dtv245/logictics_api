@@ -39,8 +39,8 @@ public class DriverController {
             @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
-            @RequestParam(defaultValue = "lastName") String orderBy,
-            @RequestParam(defaultValue = "false") boolean descending,
+            @RequestParam(defaultValue = "createdAt") String orderBy,
+            @RequestParam(defaultValue = "true") boolean descending,
             @RequestParam(required = false) String availability,
             HttpServletRequest request
     ) {

@@ -20,16 +20,9 @@ public class LarkSyncGateway {
   private final String baseUrl;
   private final RestTemplate http;
   @Autowired
-  public LarkSyncGateway(LarkSyncMapping mapping,LarkBaseTokenProvider tokens,LarkProperties properties,LarkFailurePolicy failures) {
-    this(mapping,tokens,properties,failures,boundedHttp());
-  }
-  public LarkSyncGateway(LarkSyncMapping mapping,LarkBaseTokenProvider tokens,LarkProperties properties,LarkFailurePolicy failures,RestTemplate http) {
+  public LarkSyncGateway(LarkSyncMapping mapping,LarkBaseTokenProvider tokens,LarkProperties properties,
+      LarkFailurePolicy failures,RestTemplate http) {
     this.mapping=mapping;this.tokens=tokens;this.failures=failures;this.baseUrl=properties.baseUrl();this.http=http;
-  }
-  private static RestTemplate boundedHttp() {
-    var factory=new org.springframework.http.client.SimpleClientHttpRequestFactory();
-    factory.setConnectTimeout(5000);factory.setReadTimeout(10000);
-    return new RestTemplate(factory);
   }
   private Map<String,Object> request(String domain,String suffix,HttpMethod method,Object body) {
     mapping.validate(domain);

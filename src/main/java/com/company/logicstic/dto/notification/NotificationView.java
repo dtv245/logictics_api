@@ -13,6 +13,10 @@ public record NotificationView(
         OffsetDateTime createdDate
 ) {
     public static NotificationView from(Notification n) {
-        return new NotificationView(n.getId(), n.getTitle(), n.getMessage(), n.getIsRead(), n.getCreatedDate());
+        return from(n, Boolean.TRUE.equals(n.getIsRead()));
+    }
+
+    public static NotificationView from(Notification n, boolean isRead) {
+        return new NotificationView(n.getId(), n.getTitle(), n.getMessage(), isRead, n.getCreatedDate());
     }
 }

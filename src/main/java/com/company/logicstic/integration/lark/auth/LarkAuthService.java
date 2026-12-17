@@ -1,6 +1,7 @@
 package com.company.logicstic.integration.lark.auth;
 
 import com.company.logicstic.entity.Employee;
+import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.entity.LarkUserMapping;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.integration.lark.config.LarkProperties;
@@ -22,8 +23,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.net.URI;
 import java.net.URLDecoder;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
 import javax.crypto.Mac;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -51,13 +50,13 @@ public class LarkAuthService {
   private final byte[] secretKeyBytes;
   private final SecretKey jwtSecretKey;
   private final ObjectProvider<TenantDataSourceService> tenantDataSources;
-  private final ConcurrentMap<String, Long> consumedStates = new ConcurrentHashMap<>();
+  private final OAuthStateStore stateStore;
 
   public LarkAuthService(
       LarkProperties properties,
       LarkAuthClient authClient,
       EmployeeRepository employeeRepository) {
-    this(properties, authClient, employeeRepository, null, null);
+    this(properties, authClient, employeeRepository, null, null, null);
   }
 
   public LarkAuthService(
@@ -65,7 +64,7 @@ public class LarkAuthService {
       LarkAuthClient authClient,
       EmployeeRepository employeeRepository,
       LarkUserMappingRepository larkUserMappingRepository) {
-    this(properties, authClient, employeeRepository, larkUserMappingRepository, null);
+    this(properties, authClient, employeeRepository, larkUserMappingRepository, null, null);
   }
 
   public LarkAuthService(
@@ -73,7 +72,16 @@ public class LarkAuthService {
       LarkAuthClient authClient,
       EmployeeRepository employeeRepository,
       ObjectProvider<TenantDataSourceService> tenantDataSources) {
-    this(properties, authClient, employeeRepository, null, tenantDataSources);
+    this(properties, authClient, employeeRepository, null, tenantDataSources, null);
+  }
+
+  public LarkAuthService(
+      LarkProperties properties,
+      LarkAuthClient authClient,
+      EmployeeRepository employeeRepository,
+      LarkUserMappingRepository larkUserMappingRepository,
+      ObjectProvider<TenantDataSourceService> tenantDataSources) {
+    this(properties, authClient, employeeRepository, larkUserMappingRepository, tenantDataSources, null);
   }
 
   @Autowired
@@ -82,12 +90,15 @@ public class LarkAuthService {
       LarkAuthClient authClient,
       @Autowired(required = false) EmployeeRepository employeeRepository,
       @Autowired(required = false) LarkUserMappingRepository larkUserMappingRepository,
-      ObjectProvider<TenantDataSourceService> tenantDataSources) {
+      ObjectProvider<TenantDataSourceService> tenantDataSources,
+      ObjectProvider<OAuthStateStore> stateStoreProvider) {
     this.properties = properties;
     this.authClient = authClient;
     this.employeeRepository = employeeRepository;
     this.larkUserMappingRepository = larkUserMappingRepository;
     this.tenantDataSources = tenantDataSources;
+    OAuthStateStore configuredStore = stateStoreProvider == null ? null : stateStoreProvider.getIfAvailable();
+    this.stateStore = configuredStore == null ? new InMemoryOAuthStateStore() : configuredStore;
     this.secretKeyBytes = properties.enabled() ? deriveKeyBytes(properties.jwtSecret()) : null;
     this.jwtSecretKey = properties.enabled() ? Keys.hmacShaKeyFor(this.secretKeyBytes) : null;
   }
@@ -100,7 +111,7 @@ public class LarkAuthService {
 
   public String createState(String returnTo) {
     long now = System.currentTimeMillis();
-    discardExpiredStates(now);
+    stateStore().purge(now);
     String nonce = UUID.randomUUID().toString();
     long timestamp = now;
     String safeReturnTo = validateReturnTo(returnTo);
@@ -155,8 +166,7 @@ public class LarkAuthService {
 
       byte[] decodedBytes = Base64.getUrlDecoder().decode(encodedReturnTo);
       String validatedReturnTo = validateReturnTo(new String(decodedBytes, StandardCharsets.UTF_8));
-      discardExpiredStates(nowMillis);
-      if (consumedStates.putIfAbsent(nonce, timestamp + properties.stateTtl().toMillis()) != null) {
+      if (!stateStore().consume(nonce, timestamp + properties.stateTtl().toMillis(), nowMillis)) {
         throw new ApiException(HttpStatus.BAD_REQUEST, "BAD_REQUEST", "State parameter has already been used");
       }
       return validatedReturnTo;
@@ -235,108 +245,162 @@ public class LarkAuthService {
         employee.getId());
   }
 
-  private Employee resolveEmployee(LarkUserResponse larkUser) {
-    if (larkUser == null) {
-      log.warn("Lark authentication failed: empty user profile received");
-      throw new ApiException(
-          HttpStatus.FORBIDDEN,
-          "LARK_EMPLOYEE_NOT_LINKED",
-          "No active employee is linked to this Lark account");
+  /**
+   * Revalidates the authoritative employee state on every request. A token minted
+   * while the employee was active therefore stops working immediately after the
+   * employee is disabled, deleted, or has its role removed.
+   *
+   * <p>Tokens without an {@code employee_id} claim are legacy or synthetic
+   * identities and have no server-side record to revalidate.
+   */
+  public void validateCurrentIdentity(Claims claims, List<String> tokenRoles) {
+    String rawEmployeeId = claims.get("employee_id", String.class);
+    if (!StringUtils.hasText(rawEmployeeId) || employeeRepository == null) {
+      return;
+    }
+    final UUID employeeId;
+    try {
+      employeeId = UUID.fromString(rawEmployeeId.trim());
+    } catch (IllegalArgumentException invalid) {
+      throw new ApiException(HttpStatus.UNAUTHORIZED, "IDENTITY_EMPLOYEE_INVALID",
+          "Authenticated employee claim is invalid");
+    }
+    Employee employee = employeeRepository.findByIdWithRole(employeeId).orElse(null);
+    if (employee == null) {
+      throw new ApiException(HttpStatus.UNAUTHORIZED, "IDENTITY_EMPLOYEE_NOT_FOUND",
+          "Authenticated employee no longer exists");
+    }
+    if (!"ACTIVE".equalsIgnoreCase(employee.getStatus())) {
+      throw new ApiException(HttpStatus.UNAUTHORIZED, "IDENTITY_EMPLOYEE_INACTIVE",
+          "Authenticated employee is not active");
+    }
+    String email = claims.get("email", String.class);
+    if (StringUtils.hasText(email) && StringUtils.hasText(employee.getEmail())
+        && !employee.getEmail().trim().equalsIgnoreCase(email.trim())) {
+      throw new ApiException(HttpStatus.UNAUTHORIZED, "IDENTITY_EMPLOYEE_CHANGED",
+          "Authenticated employee identity no longer matches");
+    }
+    if (employee.getRole() != null && StringUtils.hasText(employee.getRole().getName())) {
+      String currentRole = employee.getRole().getName().trim().toUpperCase(Locale.ROOT);
+      boolean stillGranted = tokenRoles != null && tokenRoles.stream()
+          .filter(StringUtils::hasText)
+          .map(role -> role.trim().toUpperCase(Locale.ROOT))
+          .map(role -> role.startsWith("ROLE_") ? role.substring("ROLE_".length()) : role)
+          .anyMatch(currentRole::equals);
+      if (!stillGranted) {
+        throw new ApiException(HttpStatus.UNAUTHORIZED, "IDENTITY_ROLE_CHANGED",
+            "Authenticated employee permissions have changed; sign in again");
+      }
+    }
+  }
+
+  private Employee resolveEmployee(LarkUserResponse larkUser) {    if (larkUser == null || larkUserMappingRepository == null) {
+      throw employeeNotLinked();
     }
 
-    // Token helpers remain available without persistence, but a login must create
-    // or resolve a durable identity rather than silently fall back to email.
-    if (employeeRepository == null || larkUserMappingRepository == null) {
-      throw new ApiException(HttpStatus.FORBIDDEN, "LARK_EMPLOYEE_NOT_LINKED",
-          "No active employee is linked to this Lark account");
-    }
-
-    // 1. Prefer existing mapping by openId or unionId
     Optional<LarkUserMapping> existingMapping = findExistingMapping(larkUser);
     if (existingMapping.isPresent()) {
       LarkUserMapping mapping = existingMapping.get();
-      Employee mappedEmployee = mapping.getEmployee();
-      if (mappedEmployee == null || !"ACTIVE".equalsIgnoreCase(mappedEmployee.getStatus())) {
-        log.warn("Lark user [openId={}] is mapped to missing or inactive employee", sanitize(larkUser.openId()));
-        throw new ApiException(
-            HttpStatus.FORBIDDEN,
-            "LARK_EMPLOYEE_NOT_LINKED",
-            "No active employee is linked to this Lark account");
+      Employee employee = requireLoginEmployee(mapping);
+      if (!StringUtils.hasText(mapping.getOpenId()) && StringUtils.hasText(larkUser.openId())) {
+        return bindFirstOpenId(mapping, larkUser, employee, normalizeEmail(mapping.getEmail()));
       }
-      return mappedEmployee;
+      return employee;
     }
 
-    // 2. Auto-link fallback via email
     String email = larkUser.effectiveEmail();
     if (!StringUtils.hasText(email)) {
-      log.warn("Lark user [openId={}] has no verified email address; auto-linking aborted", sanitize(larkUser.openId()));
-      throw new ApiException(
-          HttpStatus.FORBIDDEN,
-          "LARK_EMPLOYEE_NOT_LINKED",
-          "No active employee is linked to this Lark account");
+      throw employeeNotLinked();
+    }
+    String normalizedEmail = normalizeEmail(email);
+    List<LarkUserMapping> emailMappings = larkUserMappingRepository.findAllByEmailWithEmployee(normalizedEmail);
+    if (emailMappings == null || emailMappings.size() != 1) {
+      log.warn("Lark user has no unique pre-created email mapping");
+      throw employeeNotLinked();
     }
 
-    String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
-    List<Employee> matchingEmployees = employeeRepository.findAllByEmailForLarkLogin(normalizedEmail);
-
-    if (matchingEmployees == null || matchingEmployees.isEmpty()) {
-      log.warn("Lark user [openId={}] attempted login but email is not registered in system", sanitize(larkUser.openId()));
-      throw new ApiException(
-          HttpStatus.FORBIDDEN,
-          "LARK_EMPLOYEE_NOT_LINKED",
-          "No active employee is linked to this Lark account");
+    LarkUserMapping mapping = emailMappings.getFirst();
+    Employee employee = requireLoginEmployee(mapping);
+    if (StringUtils.hasText(mapping.getOpenId())) {
+      // Another first-login request can bind this pre-created row between the
+      // identity lookup above and the email lookup. Accept only if the stable
+      // identity now resolves to the same employee.
+      return requireSameEmployeeMapping(larkUser, employee);
     }
+    return bindFirstOpenId(mapping, larkUser, employee, normalizedEmail);
+  }
 
-    if (matchingEmployees.size() > 1) {
-      log.warn("Multiple employees found matching email; auto-linking rejected to prevent ambiguous association");
-      throw new ApiException(
-          HttpStatus.FORBIDDEN,
-          "LARK_EMPLOYEE_NOT_LINKED",
-          "No active employee is linked to this Lark account");
+  private Employee bindFirstOpenId(
+      LarkUserMapping mapping,
+      LarkUserResponse larkUser,
+      Employee employee,
+      String email
+  ) {
+    String openId = normalizeIdentifier(larkUser.openId());
+    String unionId = normalizeIdentifier(larkUser.unionId());
+    String larkUserId = normalizeIdentifier(larkUser.userId());
+    if (!StringUtils.hasText(openId)) {
+      throw employeeNotLinked();
     }
-
-    Employee matchedEmployee = matchingEmployees.get(0);
-    if (!"ACTIVE".equalsIgnoreCase(matchedEmployee.getStatus())) {
-      log.warn("Employee matching email is not active (status=[{}])", matchedEmployee.getStatus());
-      throw new ApiException(
-          HttpStatus.FORBIDDEN,
-          "LARK_EMPLOYEE_NOT_LINKED",
-          "No active employee is linked to this Lark account");
+    if (StringUtils.hasText(mapping.getOpenId()) && !openId.equals(mapping.getOpenId().trim())) {
+      throw employeeNotLinked();
     }
-
-    // 3. Persist stable mapping for subsequent logins (handling race conditions)
-    if (!StringUtils.hasText(larkUser.openId()) && !StringUtils.hasText(larkUser.unionId())) {
-      throw new ApiException(HttpStatus.FORBIDDEN, "LARK_EMPLOYEE_NOT_LINKED",
-          "No active employee is linked to this Lark account");
+    if (StringUtils.hasText(mapping.getUnionId()) && StringUtils.hasText(unionId)
+        && !unionId.equals(mapping.getUnionId().trim())) {
+      throw employeeNotLinked();
     }
-
-    LarkUserMapping newMapping = new LarkUserMapping();
-    newMapping.setEmployee(matchedEmployee);
-    newMapping.setOpenId(StringUtils.hasText(larkUser.openId()) ? larkUser.openId().trim() : null);
-    newMapping.setUnionId(StringUtils.hasText(larkUser.unionId()) ? larkUser.unionId().trim() : null);
-    newMapping.setLarkUserId(StringUtils.hasText(larkUser.userId()) ? larkUser.userId().trim() : null);
-    newMapping.setEmail(normalizedEmail);
+    if (StringUtils.hasText(mapping.getLarkUserId()) && StringUtils.hasText(larkUserId)
+        && !larkUserId.equals(mapping.getLarkUserId().trim())) {
+      throw employeeNotLinked();
+    }
 
     try {
-      larkUserMappingRepository.saveAndFlush(newMapping);
-      log.info("Successfully linked Lark account [openId={}] to employee [{}]",
-          sanitize(larkUser.openId()), matchedEmployee.getId());
-    } catch (DataIntegrityViolationException ex) {
-      log.info("Concurrent Lark user mapping insert detected for openId [{}], reloading existing mapping",
-          sanitize(larkUser.openId()));
-      Optional<LarkUserMapping> concurrent = findExistingMapping(larkUser);
-      if (concurrent.isPresent()) {
-        Employee concurrentEmp = concurrent.get().getEmployee();
-        if (concurrentEmp != null && "ACTIVE".equalsIgnoreCase(concurrentEmp.getStatus())) {
-          return concurrentEmp;
-        }
+      int updated = larkUserMappingRepository.bindFirstOpenIdIfMissing(
+          mapping.getId(), openId, unionId, larkUserId, email);
+      if (updated == 1) {
+        return employee;
       }
-      throw new ApiException(
-          HttpStatus.FORBIDDEN,
-          "LARK_EMPLOYEE_NOT_LINKED",
-          "No active employee is linked to this Lark account");
+    } catch (DataIntegrityViolationException conflict) {
+      log.info("Concurrent Lark identity binding detected");
     }
-    return matchedEmployee;
+
+    return requireSameEmployeeMapping(larkUser, employee);
+  }
+
+  private Employee requireSameEmployeeMapping(LarkUserResponse larkUser, Employee employee) {
+    Optional<LarkUserMapping> concurrent = findExistingMapping(larkUser);
+    if (concurrent.isPresent()
+        && concurrent.get().getEmployee() != null
+        && employee.getId().equals(concurrent.get().getEmployee().getId())) {
+      return requireLoginEmployee(concurrent.get());
+    }
+    throw employeeNotLinked();
+  }
+
+  private Employee requireLoginEmployee(LarkUserMapping mapping) {
+    Employee employee = mapping.getEmployee();
+    if (employee == null || !"ACTIVE".equalsIgnoreCase(employee.getStatus())) {
+      log.warn("Lark mapping refers to a missing or inactive employee");
+      throw employeeNotLinked();
+    }
+    if (employee.getEmployeeType() == EmployeeType.DRIVER) {
+      throw new ApiException(HttpStatus.FORBIDDEN, "DRIVER_LOGIN_NOT_ALLOWED",
+          "Driver records cannot sign in through Lark; only office staff accounts may sign in");
+    }
+    return employee;
+  }
+
+  private ApiException employeeNotLinked() {
+    return new ApiException(HttpStatus.FORBIDDEN, "LARK_EMPLOYEE_NOT_LINKED",
+        "No active employee is linked to this Lark account");
+  }
+
+  private String normalizeEmail(String email) {
+    return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
+  }
+
+  private String normalizeIdentifier(String value) {
+    return StringUtils.hasText(value) ? value.trim() : null;
   }
 
   private Optional<LarkUserMapping> findExistingMapping(LarkUserResponse larkUser) {
@@ -356,13 +420,6 @@ public class LarkAuthService {
       }
     }
     return Optional.empty();
-  }
-
-  private String sanitize(String value) {
-    if (value == null) {
-      return "";
-    }
-    return value.replaceAll("[\\r\\n]", "").trim();
   }
 
   private String resolveLoginTenant() {
@@ -417,11 +474,16 @@ public class LarkAuthService {
 
   public Claims validateInternalToken(String token) {
     requireEnabled();
-    return Jwts.parser()
+    Claims claims = Jwts.parser()
         .verifyWith(jwtSecretKey)
+        .requireIssuer(properties.jwtIssuer())
         .build()
         .parseSignedClaims(token)
         .getPayload();
+    if (claims.getExpiration() == null) {
+      throw new io.jsonwebtoken.MalformedJwtException("JWT expiration is required");
+    }
+    return claims;
   }
 
   private String computeHmac(String data) {
@@ -436,8 +498,8 @@ public class LarkAuthService {
     }
   }
 
-  private void discardExpiredStates(long nowMillis) {
-    consumedStates.entrySet().removeIf(entry -> entry.getValue() < nowMillis);
+  private OAuthStateStore stateStore() {
+    return stateStore;
   }
 
   private String validateReturnTo(String returnTo) {

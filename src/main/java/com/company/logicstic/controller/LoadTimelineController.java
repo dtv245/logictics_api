@@ -32,7 +32,7 @@ public class LoadTimelineController {
             @RequestParam(defaultValue = "20") Integer pageSize,
             HttpServletRequest request
     ) {
-        var pageable = PaginationValidator.pageRequest(page, pageSize, Sort.by("occurredAt").ascending());
+        var pageable = PaginationValidator.pageRequest(page, pageSize, Sort.by("occurredAt").descending());
         LoadTimelineResponse data = loadTimelineService.getTimeline(loadId, pageable);
         return ResponseEntity.ok(ApiResponse.success(data, request));
     }

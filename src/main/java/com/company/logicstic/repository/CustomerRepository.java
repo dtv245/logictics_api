@@ -25,4 +25,6 @@ public interface CustomerRepository extends JpaRepository<Customer, UUID> {
             @Param("status") String status,
             Pageable pageable
     );
+
+    long countByStatusIgnoreCase(String status);
 }

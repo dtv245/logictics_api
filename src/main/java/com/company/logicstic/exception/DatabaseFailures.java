@@ -74,6 +74,13 @@ public final class DatabaseFailures {
             return new Failure(503,"DATABASE_UNAVAILABLE","Database is temporarily unavailable",List.of(),Map.of(),state,constraint);
         if(!"23505".equals(state)&&!"23503".equals(state))
             return new Failure(500,"INTERNAL_ERROR","An unexpected error occurred",List.of(),Map.of(),state,constraint);
+        if ("DELETE".equals(request.getMethod()) && "23503".equals(state))
+            return new Failure(409,"RESOURCE_IN_USE","Cannot delete this resource while dependent business records exist",
+                    List.of(),Map.of(),state,constraint);
+        if ("23505".equals(state) && "uq_shipment_costs_source".equals(constraint))
+            return new Failure(409,"SHIPMENT_COST_SOURCE_CONFLICT",
+                    "A shipment cost already exists for this source with different cost details",
+                    List.of(),Map.of(),state,constraint);
         List<ApiError> errors=List.of();
         String code="23505".equals(state)?"DUPLICATE_VALUE":"DATA_INTEGRITY_VIOLATION";
         var mapping=constraint==null?null:FIELDS.get(constraint);

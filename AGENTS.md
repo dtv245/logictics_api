@@ -32,7 +32,7 @@ This project is indexed by GitNexus as **logictics_api** (9446 symbols, 21311 re
 
 ## Skills
 
-Skills are installed globally in `~/.claude/skills/` (shared with `logictics-app`); invoke them by name. Do not duplicate them under `.claude/skills/` in this repo.
+Skills are installed globally in `~/.Codex/skills/` (shared with `logictics-app`); invoke them by name. Do not duplicate them under `.Codex/skills/` in this repo.
 
 | Task | Skill |
 | --- | --- |

@@ -9,16 +9,17 @@ import org.springframework.http.HttpStatus;
 /** Maps public sort fields to explicit entity paths, never to arbitrary query expressions. */
 public final class QuerySortPolicy {
     private static final Map<String,Map<String,String>> FIELDS = Map.ofEntries(
-            Map.entry("customers", fields("id","name","email","status")),
-            Map.entry("employees", fields("id","firstName","lastName","email","status")),
-            Map.entry("trucks", fields("id","number","type","status","licensePlate")),
-            Map.entry("loads", Map.of("id","id","number","number","name","name","status","status","customerId","customer.id")),
-            Map.entry("trips", fields("id","number","name","status","totalDistance")),
-            Map.entry("invoices", fields("id","number","type","status","dueDate")),
-            Map.entry("payments", fields("id","recordedAt","status","referenceNumber")),
-            Map.entry("documents", fields("id","fileName","type","status")),
-            Map.entry("inspections", fields("id","inspectedAt","type")),
-            Map.entry("terminals", fields("id","name","code","countryCode","type","addressCity")));
+            Map.entry("customers", fields("id","name","email","status","createdAt")),
+            Map.entry("employees", fields("id","firstName","lastName","email","status","createdAt")),
+            Map.entry("trucks", fields("id","number","type","status","licensePlate","createdAt")),
+            Map.entry("loads", Map.of("id","id","number","number","name","name","status","status","customerId","customer.id","createdAt","createdAt")),
+            Map.entry("trips", fields("id","number","name","status","totalDistance","createdAt")),
+            Map.entry("invoices", fields("id","number","type","status","dueDate","createdAt")),
+            Map.entry("payments", fields("id","recordedAt","status","referenceNumber","createdAt")),
+            Map.entry("documents", fields("id","fileName","type","status","createdAt")),
+            Map.entry("inspections", fields("id","inspectedAt","type","createdAt")),
+            Map.entry("containers", fields("id","number","isoType","status","createdAt")),
+            Map.entry("terminals", fields("id","name","code","countryCode","type","addressCity","createdAt")));
     private QuerySortPolicy() {}
     private static Map<String,String> fields(String... names) {
         Map<String,String> map=new LinkedHashMap<>(); for(String name:names)map.put(name,name); return Map.copyOf(map);

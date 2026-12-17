@@ -50,12 +50,14 @@ class CustomerSearchPostgresTest {
         mvc().perform(get("/api/customers").header("Authorization", bearer("identity-a")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalItems").value(total));
         mvc().perform(get("/api/customers").header("Authorization", bearer("identity-a"))
-                        .param("status", status).param("pageSize", "2"))
+                        .param("status", status).param("pageSize", "2")
+                        .param("orderBy", "name").param("descending", "false"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalItems").value(5))
                 .andExpect(jsonPath("$.data.totalPages").value(3)).andExpect(jsonPath("$.data.currentPage").value(1))
                 .andExpect(jsonPath("$.data.items.length()").value(2)).andExpect(jsonPath("$.data.items[0].name").value("Customer 0"));
         mvc().perform(get("/api/customers").header("Authorization", bearer("identity-a"))
-                        .param("status", status).param("pageSize", "2").param("page", "3"))
+                        .param("status", status).param("pageSize", "2")
+                        .param("orderBy", "name").param("descending", "false").param("page", "3"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalItems").value(5))
                 .andExpect(jsonPath("$.data.items.length()").value(1)).andExpect(jsonPath("$.data.items[0].name").value("Customer 4"));
     }

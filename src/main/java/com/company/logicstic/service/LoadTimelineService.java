@@ -11,6 +11,7 @@ import com.company.logicstic.entity.Load;
 import com.company.logicstic.entity.LoadEvent;
 import com.company.logicstic.entity.Trip;
 import com.company.logicstic.entity.TripStop;
+import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.LoadEventRepository;
 import com.company.logicstic.repository.LoadRepository;
@@ -33,6 +34,7 @@ public class LoadTimelineService {
 
     @Transactional
     public LoadEventView recordEvent(UUID loadId, RecordLoadEventRequest req) {
+        validateRecordEventRequest(req);
         Load load = loadRepository.findById(loadId)
                 .orElseThrow(() -> new ResourceNotFoundException("Load not found: " + loadId));
 
@@ -69,6 +71,23 @@ public class LoadTimelineService {
         return toEventView(saved);
     }
 
+    private static void validateRecordEventRequest(RecordLoadEventRequest request) {
+        if (request == null || request.eventType() == null || request.eventType().isBlank()) {
+            throw new BadRequestException("LOAD_EVENT_INPUT_REQUIRED", "eventType is required");
+        }
+        requireMaxLength("eventType", request.eventType(), 60);
+        requireMaxLength("previousStatus", request.previousStatus(), 40);
+        requireMaxLength("newStatus", request.newStatus(), 40);
+        requireMaxLength("source", request.source(), 30);
+        requireMaxLength("note", request.note(), 2000);
+    }
+
+    private static void requireMaxLength(String field, String value, int maximum) {
+        if (value != null && value.length() > maximum) {
+            throw new BadRequestException("LOAD_EVENT_FIELD_TOO_LONG", field + " must be at most " + maximum + " characters");
+        }
+    }
+
     @Transactional(readOnly = true)
     public LoadTimelineResponse getTimeline(UUID loadId, Pageable pageable) {
         Load load = loadRepository.findById(loadId)
@@ -88,7 +107,7 @@ public class LoadTimelineService {
     @Transactional(readOnly = true)
     public LoadTimelineResponse getTimeline(UUID loadId) {
         Pageable firstPage = org.springframework.data.domain.PageRequest.of(0, 100,
-                org.springframework.data.domain.Sort.by("occurredAt").ascending().and(org.springframework.data.domain.Sort.by("id")));
+                org.springframework.data.domain.Sort.by("occurredAt").descending().and(org.springframework.data.domain.Sort.by("id")));
         return getTimeline(loadId, firstPage);
     }
 

@@ -1,22 +1,26 @@
 package com.company.logicstic.integration.lark.config;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.validation.annotation.Validated;
 
 @ConfigurationProperties(prefix = "app.lark")
+@Validated
 public record LarkProperties(
     boolean enabled,
     String appId,
     String appSecret,
     String redirectUri,
-    String baseUrl,
+    @NotBlank String baseUrl,
     String jwtSecret,
-    String jwtIssuer,
-    Duration jwtTtl,
-    Duration stateTtl,
-    String defaultTenantId,
-    String verificationToken,
-    String encryptKey) {
+    @NotBlank String jwtIssuer,
+    @NotNull Duration jwtTtl,
+    @NotNull Duration stateTtl,
+    @NotBlank String defaultTenantId,
+    @NotNull String verificationToken,
+    @NotNull String encryptKey) {
 
   /** Preserve existing authentication and Base client construction. */
   public LarkProperties(boolean enabled, String appId, String appSecret, String redirectUri,

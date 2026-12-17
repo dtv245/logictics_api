@@ -6,23 +6,36 @@ import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LoadRepository;
+import java.time.Duration;
 import java.util.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import static com.company.logicstic.integration.lark.base.LarkSyncMapping.*;
 
 @Service
 public class LarkSyncService {
   private static final Logger log=LoggerFactory.getLogger(LarkSyncService.class);
+  private static final Duration LEASE_WAIT = Duration.ofSeconds(2);
   private final LarkSyncMapping mapping;
   private final LarkSyncStore store;
   private final LarkSyncGateway gateway;
   private final LoadRepository loads;
   private final EmployeeRepository employees;
+  private final int leaseSeconds;
   public LarkSyncService(LarkSyncMapping mapping,LarkSyncStore store,LarkSyncGateway gateway,
       LoadRepository loads,EmployeeRepository employees) {
+    this(mapping,store,gateway,loads,employees,120);
+  }
+  @Autowired
+  public LarkSyncService(LarkSyncMapping mapping,LarkSyncStore store,LarkSyncGateway gateway,
+      LoadRepository loads,EmployeeRepository employees,
+      @Value("${app.lark.base.sync-lease-seconds:120}") int leaseSeconds) {
     this.mapping=mapping;this.store=store;this.gateway=gateway;this.loads=loads;this.employees=employees;
+    if (leaseSeconds < 30) throw new IllegalArgumentException("app.lark.base.sync-lease-seconds must be at least 30");
+    this.leaseSeconds=leaseSeconds;
   }
   private LarkSyncStore.Key key(String domain,UUID id) {
     return new LarkSyncStore.Key(TenantContext.getTenantId().orElse("single-tenant"),
@@ -69,9 +82,15 @@ public class LarkSyncService {
         store.failure(k,"CONFLICT","LARK_BASE_BACKFILL_REQUIRED");return store.view(k,false);
       }
     }
-    if(recreateMissing) store.resetMissing(k,payload,mapping.fingerprint(domain));
-    return store.transaction.execute(s -> {
-      var link=store.find(k,true).orElseThrow();
+    // All provider calls below happen while holding only a lease, never a database
+    // row lock or an open transaction. Concurrent commands observe the winner.
+    UUID leaseOwner=UUID.randomUUID();
+    if(store.acquire(k,leaseOwner,leaseSeconds,LEASE_WAIT).isEmpty()) {
+      throw error("LARK_SYNC_IN_PROGRESS");
+    }
+    try {
+      if(recreateMissing) store.resetMissing(k,leaseOwner,payload,mapping.fingerprint(domain));
+      var link=store.find(k,false).orElseThrow();
       if("MISSING".equals(link.state()) || ("CONFLICT".equals(link.state()) && link.recordId()==null)) return store.view(k,false);
       try {
         if(!mapping.fingerprint(domain).equals(link.mappingHash())) throw error("LARK_BASE_MAPPING_CHANGED");
@@ -91,7 +110,7 @@ public class LarkSyncService {
             if(mapping.unknown(domain,remote.fields()) || !wantedHash.equals(hash(mapping.normalize(domain,remote.fields()))))
               throw error("LARK_BASE_CREATE_RECOVERY_CONFLICT");
           }
-          store.success(k,remote.recordId(),wantedHash,json(payload),mapping.fingerprint(domain));
+          storeSuccess(k,leaseOwner,remote.recordId(),wantedHash,payload);
           return store.view(k,false);
         }
         var remote=gateway.retry(()->gateway.get(domain,link.recordId()));
@@ -106,17 +125,29 @@ public class LarkSyncService {
           store.audit(k,overwritten); // Tenant database audit, never application logs.
           gateway.retry(()->gateway.update(domain,link.recordId(),payload));
         }
-        store.success(k,link.recordId(),wantedHash,json(payload),mapping.fingerprint(domain));
+        storeSuccess(k,leaseOwner,link.recordId(),wantedHash,payload);
         return store.view(k,false);
       } catch(ApiException failure) {
         String code=failure.getCode();
         boolean missing=code.equals("LARK_BASE_RECORD_MISSING");
         boolean conflict=code.contains("CONFLICT")||code.contains("UNOWNED")||code.contains("MAPPING_CHANGED")||code.contains("INTENT_CHANGED")||code.contains("DUPLICATE");
-        store.failure(k,missing?"MISSING":conflict?"CONFLICT":"ERROR",code);
+        if(store.failure(k,leaseOwner,missing?"MISSING":conflict?"CONFLICT":"ERROR",code)==0) {
+          log.warn("Lark sync lease was lost before failure state could be recorded domain={} entity_id={}",domain,id);
+        }
         log.warn("Lark sync domain={} entity_id={} state={}",domain,id,missing?"MISSING":conflict?"CONFLICT":"ERROR");
         return store.view(k,false);
       }
-    });
+    } finally {
+      store.release(k,leaseOwner);
+    }
+  }
+
+  private void storeSuccess(LarkSyncStore.Key k, UUID leaseOwner, String recordId,
+                            String wantedHash, Map<String,Object> payload) {
+    if(store.success(k,leaseOwner,recordId,wantedHash,json(payload),mapping.fingerprint(k.domain()))==0) {
+      // A newer worker owns the row; never overwrite its result with a stale write.
+      throw error("LARK_SYNC_LEASE_LOST");
+    }
   }
   public record Backfill(UUID entityId,String recordId,boolean dryRun,boolean eligible,String reason) {}
   public Backfill backfill(String domain,UUID id,String recordId,boolean dryRun) {

@@ -26,6 +26,8 @@ spring:
   flyway:
     enabled: ${SPRING_FLYWAY_ENABLED:true}
     locations: ${SPRING_FLYWAY_LOCATIONS:classpath:db/migration/tenant}
+    baseline-on-migrate: false
+    validate-on-migrate: true
 
 server:
   port: ${SERVER_PORT:8080}
@@ -34,8 +36,12 @@ app:
   timezone: ${APP_TIMEZONE:UTC}
   security:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+  attendance:
+    time-zone: ${ATTENDANCE_TIME_ZONE:Asia/Ho_Chi_Minh}
+    standard-shift-minutes: ${ATTENDANCE_STANDARD_SHIFT_MINUTES:480}
   driver-profile:
     expiry-warning-days: ${DRIVER_PROFILE_EXPIRY_WARNING_DAYS:30}
+    expiry-thresholds: ${DRIVER_PROFILE_EXPIRY_THRESHOLDS:30,7}
     time-zone: ${DRIVER_PROFILE_TIME_ZONE:Asia/Ho_Chi_Minh}
     expiry-scan:
       enabled: ${DRIVER_PROFILE_EXPIRY_SCAN_ENABLED:true}
@@ -72,6 +78,15 @@ app:
       invoice: ${INVOICE_ROUNDING_MODE:HALF_UP}
       report: ${REPORT_ROUNDING_MODE:HALF_UP}
       allocation: ${ALLOCATION_ROUNDING_MODE:HALF_UP}
+  routing:
+    # Operator configuration only; never accepted from an API request.
+    base-url: "${ROUTE_OPTIMIZATION_OSRM_BASE_URL:${AI_DISPATCH_ROUTING_BASE_URL:}}"
+    profile: ${ROUTE_OPTIMIZATION_OSRM_PROFILE:driving}
+    request-timeout: ${ROUTE_OPTIMIZATION_REQUEST_TIMEOUT:5s}
+    max-stops: ${ROUTE_OPTIMIZATION_MAX_STOPS:20}
+    max-matrix-points: ${ROUTE_OPTIMIZATION_MAX_MATRIX_POINTS:25}
+    exact-search-limit: ${ROUTE_OPTIMIZATION_EXACT_SEARCH_LIMIT:8}
+    solver-budget-millis: ${ROUTE_OPTIMIZATION_SOLVER_BUDGET_MILLIS:2000}
   tenancy:
     enabled: ${TENANCY_ENABLED:false}
     registry:
@@ -87,7 +102,7 @@ app:
       maximum-pool-size: ${TENANT_POOL_MAX_SIZE:10}
       minimum-idle: ${TENANT_POOL_MIN_IDLE:1}
     migration:
-      locations: ${TENANT_MIGRATION_LOCATIONS:classpath:db/migration/tenant}
+      locations: ${spring.flyway.locations}
     provisioning:
       admin-url: ${TENANT_PROVISIONING_ADMIN_DB_URL:}
       admin-username: ${TENANT_PROVISIONING_ADMIN_DB_USERNAME:}
@@ -107,6 +122,9 @@ app:
     default-tenant-id: ${LARK_DEFAULT_TENANT_ID:local-development}
     verification-token: ${LARK_EVENT_VERIFICATION_TOKEN:}
     encrypt-key: ${LARK_EVENT_ENCRYPT_KEY:}
+    http:
+      connect-timeout: ${LARK_HTTP_CONNECT_TIMEOUT:5s}
+      read-timeout: ${LARK_HTTP_READ_TIMEOUT:15s}
     events:
       signature-max-age: ${LARK_EVENT_SIGNATURE_MAX_AGE:8h}
       future-clock-skew: ${LARK_EVENT_FUTURE_CLOCK_SKEW:5m}
@@ -123,9 +141,15 @@ app:
       app-token: ${LARK_BASE_APP_TOKEN:}
       loads-table-id: ${LARK_BASE_LOADS_TABLE_ID:}
       drivers-table-id: ${LARK_BASE_DRIVERS_TABLE_ID:}
+      sync-lease-seconds: ${LARK_BASE_SYNC_LEASE_SECONDS:120}
 
 # AI dispatcher execution gate. Off by default: AI suggestions stay advisory
 # until an operator explicitly enables execution for the environment.
 ai:
   dispatch:
     approval-enabled: ${AI_DISPATCH_APPROVAL_ENABLED:false}
+    decision-ttl: ${AI_DISPATCH_DECISION_TTL:24h}
+    routing:
+      base-url: "${AI_DISPATCH_ROUTING_BASE_URL:}"
+    hos:
+      max-age: "${AI_DISPATCH_HOS_MAX_AGE:P30D}"

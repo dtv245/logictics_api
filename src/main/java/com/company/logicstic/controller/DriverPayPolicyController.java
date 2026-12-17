@@ -28,7 +28,7 @@ public class DriverPayPolicyController {
             HttpServletRequest request
     ) {
         var pageable = PaginationValidator.lookupPageRequest(page, pageSize,
-                Sort.by("policyCode").ascending().and(Sort.by("policyVersion").descending()));
+                Sort.by("effectiveFrom").descending().and(Sort.by("policyVersion").descending()));
         var data = service.list(pageable).map(DriverPayPolicyView::from);
         return ResponseEntity.ok(ApiResponse.successPage(data, request));
     }

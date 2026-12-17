@@ -1,6 +1,7 @@
 package com.company.logicstic.integration.lark.base;
 
 import java.sql.*;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.*;
 import javax.sql.DataSource;
@@ -35,19 +36,79 @@ public class LarkSyncStore {
         VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING
         """, k.tenant(),k.app(),k.table(),k.domain(),k.id(),UUID.randomUUID(),LarkSyncMapping.json(payload),mappingHash,state));
   }
-  public void failure(Key k,String state,String error) {
-    var p = new ArrayList<Object>(List.of(state,error)); p.addAll(Arrays.asList(args(k)));
-    jdbc.update("UPDATE lark_base_sync_links SET state=?,last_error=? WHERE"+WHERE,p.toArray());
+
+  /**
+   * Acquires a time-bounded lease without holding a transaction open while the
+   * caller performs provider HTTP calls. Waits briefly so a concurrent command
+   * observes the winner's result instead of failing spuriously.
+   */
+  public Optional<Link> acquire(Key k, UUID owner, int ttlSeconds, Duration wait) {
+    long deadline = System.nanoTime() + wait.toNanos();
+    while (true) {
+      Optional<Link> acquired = transaction.execute(s -> {
+        var p = new ArrayList<Object>(List.of(owner, ttlSeconds));
+        p.addAll(Arrays.asList(args(k)));
+        int updated = jdbc.update("""
+            UPDATE lark_base_sync_links
+               SET lease_owner=?, lease_expires_at=now() + (? * interval '1 second')
+             WHERE""" + WHERE + " AND (lease_owner IS NULL OR lease_expires_at < now())", p.toArray());
+        return updated == 0 ? Optional.<Link>empty() : find(k, false);
+      });
+      if (acquired != null && acquired.isPresent()) return acquired;
+      if (System.nanoTime() >= deadline) return Optional.empty();
+      try {
+        Thread.sleep(25);
+      } catch (InterruptedException interrupted) {
+        Thread.currentThread().interrupt();
+        return Optional.empty();
+      }
+    }
   }
+
+  public void release(Key k, UUID owner) {
+    var p = new ArrayList<Object>();
+    p.addAll(Arrays.asList(args(k)));
+    p.add(owner);
+    jdbc.update("UPDATE lark_base_sync_links SET lease_owner=NULL,lease_expires_at=NULL WHERE"
+        + WHERE + " AND lease_owner=?", p.toArray());
+  }
+
+  /** @return rows updated; zero means the lease was lost and the write was rejected */
+  public int success(Key k, UUID owner, String recordId, String hash, String payload, String mappingHash) {
+    var p = new ArrayList<Object>(List.of(recordId, hash, payload, mappingHash));
+    p.addAll(Arrays.asList(args(k)));
+    p.add(owner);
+    return jdbc.update("""
+        UPDATE lark_base_sync_links
+           SET record_id=?,content_hash=?,pending_payload=?,mapping_hash=?,state='SYNCED',
+               last_error=NULL,last_synced_at=CURRENT_TIMESTAMP,lease_owner=NULL,lease_expires_at=NULL
+         WHERE""" + WHERE + " AND lease_owner=?", p.toArray());
+  }
+
   public void success(Key k,String recordId,String hash,String payload,String mappingHash) {
     var p = new ArrayList<Object>(List.of(recordId,hash,payload,mappingHash)); p.addAll(Arrays.asList(args(k)));
     jdbc.update("UPDATE lark_base_sync_links SET record_id=?,content_hash=?,pending_payload=?,mapping_hash=?,state='SYNCED',last_error=NULL,last_synced_at=CURRENT_TIMESTAMP WHERE"+WHERE,p.toArray());
   }
-  public void resetMissing(Key k, Map<String,Object> payload,String mappingHash) {
-    transaction.executeWithoutResult(s -> {
+
+  public int failure(Key k, UUID owner, String state, String error) {
+    var p = new ArrayList<Object>(List.of(state, error));
+    p.addAll(Arrays.asList(args(k)));
+    p.add(owner);
+    return jdbc.update("UPDATE lark_base_sync_links SET state=?,last_error=?,lease_owner=NULL,lease_expires_at=NULL WHERE"
+        + WHERE + " AND lease_owner=?", p.toArray());
+  }
+
+  public void failure(Key k,String state,String error) {
+    var p = new ArrayList<Object>(List.of(state,error)); p.addAll(Arrays.asList(args(k)));
+    jdbc.update("UPDATE lark_base_sync_links SET state=?,last_error=? WHERE"+WHERE,p.toArray());
+  }
+
+  public int resetMissing(Key k, UUID owner, Map<String,Object> payload,String mappingHash) {
+    return transaction.execute(s -> {
       var p = new ArrayList<Object>(List.of(UUID.randomUUID(),LarkSyncMapping.json(payload),mappingHash));
       p.addAll(Arrays.asList(args(k)));
-      jdbc.update("UPDATE lark_base_sync_links SET record_id=NULL,client_token=?,pending_payload=?,mapping_hash=?,content_hash=NULL,state='PENDING',last_error=NULL WHERE"+WHERE+" AND state='MISSING'",p.toArray());
+      p.add(owner);
+      return jdbc.update("UPDATE lark_base_sync_links SET record_id=NULL,client_token=?,pending_payload=?,mapping_hash=?,content_hash=NULL,state='PENDING',last_error=NULL WHERE"+WHERE+" AND state='MISSING' AND lease_owner=?",p.toArray());
     });
   }
   public void audit(Key k,Map<String,Object> previous) {

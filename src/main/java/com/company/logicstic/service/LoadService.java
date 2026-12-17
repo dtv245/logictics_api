@@ -13,11 +13,14 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
+import jakarta.validation.Valid;
 
 import java.util.UUID;
 
 @Service
 @Transactional(readOnly = true)
+@Validated
 public class LoadService {
 
     private final LoadRepository loadRepository;
@@ -72,7 +75,7 @@ public class LoadService {
     }
 
     @Transactional
-    public LoadView create(CreateLoadRequest request) {
+    public LoadView create(@Valid CreateLoadRequest request) {
         LoadRequestValidator.validate(request);
         Load load = loadMapper.toEntity(request);
         resolveRelations(load, request);
@@ -86,9 +89,17 @@ public class LoadService {
     }
 
     @Transactional
-    public LoadView update(UUID id, UpdateLoadRequest command) {
+    public LoadView update(UUID id, @Valid UpdateLoadRequest command) {
         Load load = loadRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Load not found: " + id));
+        if (load.getStatus() != null && java.util.Set.of("DELIVERED", "CANCELLED", "COMPLETED")
+                .contains(load.getStatus().toUpperCase(java.util.Locale.ROOT))) {
+            throw new com.company.logicstic.exception.ApiException(
+                    org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,
+                    com.company.logicstic.exception.ErrorCode.LOAD_IMMUTABLE_STATUS.code(),
+                    "Cannot update load in final status: " + load.getStatus(),
+                    java.util.Map.of("status", load.getStatus()));
+        }
         ExpectedVersionGuard.require(command == null ? null : command.expectedVersion(), load.getVersion());
         CreateLoadRequest request = command.toCreateRequest();
         LoadRequestValidator.validate(request);
@@ -106,11 +117,56 @@ public class LoadService {
                 .orElseThrow(() -> new ResourceNotFoundException("Load not found: " + id));
         Truck truck = truckRepository.findById(truckId)
                 .orElseThrow(() -> new ResourceNotFoundException("Truck not found: " + truckId));
+        validateTruckAssignment(load, truck);
         load.setAssignedTruck(truck);
         load.setStatus("ASSIGNED");
         Load saved = loadRepository.saveAndFlush(load);
         publishLoadChanged(saved.getId(), java.util.Set.of("assignedTruckId", "status"));
         return loadMapper.toView(saved);
+    }
+
+    private void validateTruckAssignment(Load load, Truck truck) {
+        if (load.getStatus() != null && java.util.Set.of("DELIVERED", "CANCELLED", "COMPLETED")
+                .contains(load.getStatus().toUpperCase(java.util.Locale.ROOT))) {
+            throw new com.company.logicstic.exception.ApiException(
+                    org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,
+                    com.company.logicstic.exception.ErrorCode.LOAD_IMMUTABLE_STATUS.code(),
+                    "Cannot assign truck to a completed or cancelled load",
+                    java.util.Map.of("status", load.getStatus()));
+        }
+
+        if (truck.getStatus() != null && java.util.Set.of("MAINTENANCE", "OUT_OF_SERVICE")
+                .contains(truck.getStatus().toUpperCase(java.util.Locale.ROOT))) {
+            throw new com.company.logicstic.exception.ApiException(
+                    org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,
+                    com.company.logicstic.exception.ErrorCode.TRUCK_UNAVAILABLE.code(),
+                    "Truck is not available: " + truck.getStatus(),
+                    java.util.Map.of("truckStatus", truck.getStatus()));
+        }
+
+        if (loadRepository != null && loadRepository.existsActiveLoadForTruck(truck.getId(), load.getId() != null ? load.getId() : UUID.randomUUID())) {
+            throw new com.company.logicstic.exception.ApiException(
+                    org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,
+                    com.company.logicstic.exception.ErrorCode.TRUCK_SCHEDULE_CONFLICT.code(),
+                    "Truck is already assigned to another active load",
+                    java.util.Map.of("truckId", truck.getId()));
+        }
+
+        if (load.getWeightLbs() != null && truck.getVehicleCapacity() != null && load.getWeightLbs() > truck.getVehicleCapacity()) {
+            throw new com.company.logicstic.exception.ApiException(
+                    org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,
+                    com.company.logicstic.exception.ErrorCode.TRUCK_CAPACITY_EXCEEDED.code(),
+                    "Load weight (" + load.getWeightLbs() + " lbs) exceeds truck capacity (" + truck.getVehicleCapacity() + " lbs)",
+                    java.util.Map.of("weightLbs", load.getWeightLbs(), "capacity", truck.getVehicleCapacity()));
+        }
+
+        if (Boolean.TRUE.equals(load.getIsHazmat()) && !Boolean.TRUE.equals(truck.getIsHazmatPlacarded())) {
+            throw new com.company.logicstic.exception.ApiException(
+                    org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,
+                    com.company.logicstic.exception.ErrorCode.TRUCK_HAZMAT_INCOMPATIBLE.code(),
+                    "Hazmat cargo requires a hazmat placarded truck",
+                    java.util.Map.of("isHazmat", load.getIsHazmat()));
+        }
     }
 
     private void publishLoadChanged(UUID loadId, java.util.Set<String> fields) {
@@ -142,8 +198,10 @@ public class LoadService {
                 .orElseThrow(() -> new ResourceNotFoundException("Customer not found: " + req.customerId())));
 
         if (req.assignedTruckId() != null) {
-            load.setAssignedTruck(truckRepository.findById(req.assignedTruckId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Truck not found: " + req.assignedTruckId())));
+            Truck truck = truckRepository.findById(req.assignedTruckId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Truck not found: " + req.assignedTruckId()));
+            validateTruckAssignment(load, truck);
+            load.setAssignedTruck(truck);
         } else {
             load.setAssignedTruck(null);
         }

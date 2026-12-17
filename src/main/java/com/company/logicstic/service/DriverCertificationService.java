@@ -140,13 +140,14 @@ public class DriverCertificationService {
     }
 
     private static String sortProperty(String field) {
-        return switch (field == null ? "expiryDate" : field) {
+        return switch (field == null ? "createdAt" : field) {
             case "id" -> "id";
             case "type" -> "type";
             case "name" -> "name";
             case "issuedDate" -> "issuedDate";
             case "expiryDate" -> "expiryDate";
             case "active" -> "status";
+            case "createdAt" -> "createdAt";
             default -> throw new BadRequestException("INVALID_SORT_FIELD", "Choose a supported certification sort field");
         };
     }

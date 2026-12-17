@@ -2,7 +2,7 @@ package com.company.logicstic.exception;
 
 import com.company.logicstic.config.RequestIds;
 import com.company.logicstic.dto.ApiError;
-import com.company.logicstic.dto.ApiResponse;
+import com.company.logicstic.dto.ApiProblemResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.util.*;
@@ -26,20 +26,36 @@ public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
-    public ResponseEntity<ApiResponse<Void>> handleAccessDenied(Exception exception, HttpServletRequest request) {
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "The authenticated principal is not authorized for this operation.",
+            content = @io.swagger.v3.oas.annotations.media.Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                    schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = ApiProblemResponse.class)))
+    public ResponseEntity<ApiProblemResponse> handleAccessDenied(Exception exception, HttpServletRequest request) {
         return failure(403, "FORBIDDEN", "Access is forbidden", List.of(), Map.of(), new HttpHeaders(), exception, request);
     }
     @ExceptionHandler(org.springframework.security.core.AuthenticationException.class)
-    public ResponseEntity<ApiResponse<Void>> handleAuthentication(Exception exception, HttpServletRequest request) {
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authentication is missing or invalid.",
+            content = @io.swagger.v3.oas.annotations.media.Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                    schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = ApiProblemResponse.class)))
+    public ResponseEntity<ApiProblemResponse> handleAuthentication(Exception exception, HttpServletRequest request) {
         return failure(401, "UNAUTHORIZED", "Authentication is required", List.of(), Map.of(), new HttpHeaders(), exception, request);
     }
     @ExceptionHandler(ApiException.class)
-    public ResponseEntity<ApiResponse<Void>> handleApiException(ApiException exception, HttpServletRequest request) {
+    @io.swagger.v3.oas.annotations.responses.ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Malformed or invalid request.",
+                    content = @io.swagger.v3.oas.annotations.media.Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = ApiProblemResponse.class),
+                            examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "validationError", value = "{\"type\":\"about:blank\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Request validation failed\",\"instance\":\"/api/pay-periods\",\"success\":false,\"code\":\"VALIDATION_FAILED\",\"message\":\"Request validation failed\",\"data\":null,\"errors\":[{\"field\":\"periodCode\",\"code\":\"NotBlank\",\"message\":\"must not be blank\"}],\"meta\":{\"timestamp\":\"2026-11-07T06:30:00Z\",\"path\":\"/api/pay-periods\",\"requestId\":\"93c9b64a-45db-4074-9f2f-7e84f4e6fb6d\"},\"params\":{}}"))),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "The requested resource does not exist.", content = @io.swagger.v3.oas.annotations.media.Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = ApiProblemResponse.class))),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "The operation conflicts with current resource state or version.", content = @io.swagger.v3.oas.annotations.media.Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = ApiProblemResponse.class))),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422", description = "The request is syntactically valid but violates a domain rule.", content = @io.swagger.v3.oas.annotations.media.Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = ApiProblemResponse.class))),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "default", description = "Other domain failures retain the actual HTTP status and use this error envelope.", content = @io.swagger.v3.oas.annotations.media.Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = ApiProblemResponse.class)))
+    })
+    public ResponseEntity<ApiProblemResponse> handleApiException(ApiException exception, HttpServletRequest request) {
         return failure(exception.getStatus().value(), exception.getCode(), exception.getMessage(), exception.getErrors(),
                 exception.getParams(), exception.getHeaders(), exception, request);
     }
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ApiResponse<Void>> handleMethodArgumentNotValid(MethodArgumentNotValidException exception, HttpServletRequest request) {
+    public ResponseEntity<ApiProblemResponse> handleMethodArgumentNotValid(MethodArgumentNotValidException exception, HttpServletRequest request) {
         var errors = exception.getBindingResult().getAllErrors().stream().map(error -> {
             Map<String,Object> params = Map.of();
             if (error.contains(jakarta.validation.ConstraintViolation.class)) {
@@ -52,7 +68,7 @@ public class GlobalExceptionHandler {
         return validation(errors, exception, request);
     }
     @ExceptionHandler(ConstraintViolationException.class)
-    public ResponseEntity<ApiResponse<Void>> handleConstraintViolation(ConstraintViolationException exception, HttpServletRequest request) {
+    public ResponseEntity<ApiProblemResponse> handleConstraintViolation(ConstraintViolationException exception, HttpServletRequest request) {
         // A constraint on a service/controller return value indicates a server defect.
         if (exception.getConstraintViolations().stream().anyMatch(v -> {
             for (var node : v.getPropertyPath()) if (node.getKind() == jakarta.validation.ElementKind.RETURN_VALUE) return true;
@@ -64,7 +80,7 @@ public class GlobalExceptionHandler {
         return validation(errors, exception, request);
     }
     @ExceptionHandler({HandlerMethodValidationException.class, org.springframework.validation.method.MethodValidationException.class})
-    public ResponseEntity<ApiResponse<Void>> handleMethodValidation(Exception exception, HttpServletRequest request) {
+    public ResponseEntity<ApiProblemResponse> handleMethodValidation(Exception exception, HttpServletRequest request) {
         var result = (MethodValidationResult) exception;
         if (result.isForReturnValue()) return internal(exception, request);
         List<ApiError> errors = new ArrayList<>();
@@ -100,11 +116,19 @@ public class GlobalExceptionHandler {
         return result;
     }
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public ResponseEntity<ApiResponse<Void>> handleMethodArgumentTypeMismatch(MethodArgumentTypeMismatchException exception, HttpServletRequest request) {
+    public ResponseEntity<ApiProblemResponse> handleMethodArgumentTypeMismatch(MethodArgumentTypeMismatchException exception, HttpServletRequest request) {
         String name = exception.getName();
         Object value = exception.getValue();
         String expectedType = exception.getRequiredType() != null ? exception.getRequiredType().getSimpleName() : "unknown";
-        String message = String.format("Request parameter '%s' with value '%s' is invalid; expected type '%s'", name, value, expectedType);
+        PathVariable pathVariable = exception.getParameter().getParameterAnnotation(PathVariable.class);
+        RequestParam requestParam = exception.getParameter().getParameterAnnotation(RequestParam.class);
+        String location = pathVariable != null ? "path variable"
+                : requestParam != null ? "request parameter" : "request value";
+        String message = exception.getRequiredType() == UUID.class
+                ? String.format("Invalid %s '%s': expected UUID format.", location, name)
+                : pathVariable != null
+                        ? String.format("Path variable '%s' with value '%s' is invalid; expected type '%s'", name, value, expectedType)
+                        : String.format("Request parameter '%s' with value '%s' is invalid; expected type '%s'", name, value, expectedType);
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("parameter", name);
         params.put("value", value != null ? value.toString() : null);
@@ -113,7 +137,7 @@ public class GlobalExceptionHandler {
         return failure(400, "MALFORMED_REQUEST", message, List.of(error), Map.of(), new HttpHeaders(), exception, request);
     }
     @ExceptionHandler(TypeMismatchException.class)
-    public ResponseEntity<ApiResponse<Void>> handleTypeMismatch(TypeMismatchException exception, HttpServletRequest request) {
+    public ResponseEntity<ApiProblemResponse> handleTypeMismatch(TypeMismatchException exception, HttpServletRequest request) {
         if (exception instanceof org.springframework.beans.ConversionNotSupportedException) return internal(exception, request);
         String field = exception instanceof MethodArgumentTypeMismatchException argument ? argument.getName() : exception.getPropertyName();
         var params = exception.getRequiredType() == null ? Map.<String,Object>of() : Map.<String,Object>of("expectedType", exception.getRequiredType().getSimpleName());
@@ -121,7 +145,7 @@ public class GlobalExceptionHandler {
                 List.of(new ApiError(field, "TYPE_MISMATCH", "Value has an invalid type", params)), Map.of(), new HttpHeaders(), exception, request);
     }
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ApiResponse<Void>> handleUnreadableMessage(HttpMessageNotReadableException exception, HttpServletRequest request) {
+    public ResponseEntity<ApiProblemResponse> handleUnreadableMessage(HttpMessageNotReadableException exception, HttpServletRequest request) {
         Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<>());
         String field = null;
         for (Throwable cause = exception.getCause(); cause != null && seen.add(cause); cause = cause.getCause()) {
@@ -142,11 +166,11 @@ public class GlobalExceptionHandler {
         return failure(400, "MALFORMED_REQUEST", detail, errors, Map.of(), new HttpHeaders(), exception, request);
     }
     @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
-    public ResponseEntity<ApiResponse<Void>> handleDataIntegrityViolation(org.springframework.dao.DataIntegrityViolationException exception, HttpServletRequest request) {
+    public ResponseEntity<ApiProblemResponse> handleDataIntegrityViolation(org.springframework.dao.DataIntegrityViolationException exception, HttpServletRequest request) {
         return handleDatabaseFailure(exception, request);
     }
     @ExceptionHandler(org.springframework.dao.DataAccessException.class)
-    public ResponseEntity<ApiResponse<Void>> handleDatabaseFailure(Exception exception, HttpServletRequest request) {
+    public ResponseEntity<ApiProblemResponse> handleDatabaseFailure(Exception exception, HttpServletRequest request) {
         var result = DatabaseFailures.classify(exception, request);
         // Structured identifiers are internal diagnostics, never response fields or rejected row text.
         log.atLevel(result.status() >= 500 ? org.slf4j.event.Level.ERROR : org.slf4j.event.Level.INFO)
@@ -154,13 +178,33 @@ public class GlobalExceptionHandler {
         return failure(result.status(), result.code(), result.message(), result.errors(), result.params(), new HttpHeaders(), exception, request);
     }
     @ExceptionHandler({jakarta.persistence.OptimisticLockException.class, org.springframework.orm.ObjectOptimisticLockingFailureException.class})
-    public ResponseEntity<ApiResponse<Void>> handleOptimisticLockException(Exception exception, HttpServletRequest request) {
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "The resource was concurrently modified.",
+            content = @io.swagger.v3.oas.annotations.media.Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                    schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = ApiProblemResponse.class)))
+    public ResponseEntity<ApiProblemResponse> handleOptimisticLockException(Exception exception, HttpServletRequest request) {
         return failure(409, "VERSION_CONFLICT", "The resource has been updated by another transaction. Please reload and retry.",
                 List.of(), Map.of("conflictType", "VERSION", "legacyCode", "CONCURRENT_MODIFICATION_CONFLICT"),
                 new HttpHeaders(), exception, request);
     }
+    @ExceptionHandler({
+            org.springframework.dao.PessimisticLockingFailureException.class,
+            jakarta.persistence.PessimisticLockException.class,
+            jakarta.persistence.LockTimeoutException.class,
+            org.springframework.dao.CannotAcquireLockException.class
+    })
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "The resource could not be locked due to concurrent modification.",
+            content = @io.swagger.v3.oas.annotations.media.Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                    schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = ApiProblemResponse.class)))
+    public ResponseEntity<ApiProblemResponse> handlePessimisticLockException(Exception exception, HttpServletRequest request) {
+        return failure(409, "CONCURRENT_MODIFICATION", "Dữ liệu vừa được người khác thay đổi, vui lòng tải lại",
+                List.of(), Map.of("conflictType", "LOCK", "legacyCode", "CONCURRENT_MODIFICATION_CONFLICT"),
+                new HttpHeaders(), exception, request);
+    }
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiResponse<Void>> handleUnexpectedException(Exception exception, HttpServletRequest request) {
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "500", description = "An unexpected server error occurred.",
+            content = @io.swagger.v3.oas.annotations.media.Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                    schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = ApiProblemResponse.class)))
+    public ResponseEntity<ApiProblemResponse> handleUnexpectedException(Exception exception, HttpServletRequest request) {
         log.error("Unhandled exception for {} {}: {}", request.getMethod(), request.getRequestURI(), exception.getMessage(), exception);
         if (exception instanceof org.springframework.dao.DataAccessException || DatabaseFailures.hasSqlCause(exception))
             return handleDatabaseFailure(exception, request);
@@ -194,16 +238,18 @@ public class GlobalExceptionHandler {
         }
         return internal(exception, request);
     }
-    private ResponseEntity<ApiResponse<Void>> validation(List<ApiError> errors, Exception exception, HttpServletRequest request) {
+    private ResponseEntity<ApiProblemResponse> validation(List<ApiError> errors, Exception exception, HttpServletRequest request) {
         return failure(400, "VALIDATION_FAILED", "Request validation failed", errors, Map.of(), new HttpHeaders(), exception, request);
     }
-    private ResponseEntity<ApiResponse<Void>> internal(Exception exception, HttpServletRequest request) {
+    private ResponseEntity<ApiProblemResponse> internal(Exception exception, HttpServletRequest request) {
         return failure(500, "INTERNAL_ERROR", "An unexpected error occurred", List.of(), Map.of(), new HttpHeaders(), exception, request);
     }
-    private ResponseEntity<ApiResponse<Void>> failure(int status, String code, String message, List<ApiError> errors,
+    private ResponseEntity<ApiProblemResponse> failure(int status, String code, String message, List<ApiError> errors,
             Map<String,Object> params, HttpHeaders headers, Exception exception, HttpServletRequest request) {
         ErrorLog.write(log, status, code, exception, request);
-        return ResponseEntity.status(status).headers(headers).header(RequestIds.HEADER, RequestIds.getOrCreate(request))
-                .header("Cache-Control", "no-store").body(ApiResponse.failure(code, message, errors, params, request));
+        return ResponseEntity.status(status).headers(headers).contentType(MediaType.APPLICATION_JSON)
+                .header(RequestIds.HEADER, RequestIds.getOrCreate(request))
+                .header("Cache-Control", "no-store")
+                .body(ApiProblemResponse.failure(status, code, message, errors, params, request));
     }
 }

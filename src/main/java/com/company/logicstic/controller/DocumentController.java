@@ -36,8 +36,8 @@ public class DocumentController {
             @RequestParam(required = false) UUID employeeId,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
-            @RequestParam(defaultValue = "fileName") String orderBy,
-            @RequestParam(defaultValue = "false") boolean descending,
+            @RequestParam(defaultValue = "createdAt") String orderBy,
+            @RequestParam(defaultValue = "true") boolean descending,
             HttpServletRequest request
     ) {
         PagedResponse<DocumentView> data = documentService.search(type, status, loadId, truckId, employeeId, page, pageSize, orderBy, descending);

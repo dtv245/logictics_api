@@ -425,7 +425,173 @@ class AiDispatchServiceTest {
             service.approveDecision(decisionId, "Note", UUID.randomUUID(), tenantId)
         );
         assertEquals("DECISION_NOT_PENDING", ex.getCode());
+        assertEquals(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
+        assertEquals("Executed", ex.getParams().get("currentStatus"));
+        assertEquals("Suggested", ex.getParams().get("expectedStatus"));
         verify(loadService, never()).assignTruck(any(), any());
+    }
+
+    @Test
+    @DisplayName("rejectDecision on non-Suggested decision throws 422 DECISION_NOT_PENDING with params")
+    void rejectDecision_nonSuggested_throwsDecisionNotPending() {
+        UUID decisionId = UUID.randomUUID();
+        String tenantId = "tenant-1";
+
+        AiDispatchDecision decision = new AiDispatchDecision();
+        decision.setId(decisionId);
+        decision.setTenantId(tenantId);
+        decision.setStatus("Rejected");
+
+        when(decisionRepository.findByIdAndTenantId(decisionId, tenantId)).thenReturn(Optional.of(decision));
+
+        ApiException ex = assertThrows(ApiException.class, () ->
+            service.rejectDecision(decisionId, "Another reason", UUID.randomUUID(), tenantId)
+        );
+        assertEquals("DECISION_NOT_PENDING", ex.getCode());
+        assertEquals(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
+        assertEquals("Rejected", ex.getParams().get("currentStatus"));
+        assertEquals("Suggested", ex.getParams().get("expectedStatus"));
+    }
+
+    @Test
+    @DisplayName("approveDecision fails if truck is OUT_OF_SERVICE")
+    void approveDecision_revalidationFailsOutOfService() {
+        UUID decisionId = UUID.randomUUID();
+        UUID loadId = UUID.randomUUID();
+        UUID truckId = UUID.randomUUID();
+        String tenantId = "tenant-1";
+
+        AiDispatchDecision decision = new AiDispatchDecision();
+        decision.setId(decisionId);
+        decision.setTenantId(tenantId);
+        decision.setStatus("Suggested");
+        decision.setLoadId(loadId);
+        decision.setTruckId(truckId);
+
+        Load load = new Load();
+        load.setId(loadId);
+
+        Truck truck = new Truck();
+        truck.setId(truckId);
+        truck.setStatus("OUT_OF_SERVICE");
+
+        when(decisionRepository.findByIdAndTenantId(decisionId, tenantId)).thenReturn(Optional.of(decision));
+        when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
+        when(truckRepository.findById(truckId)).thenReturn(Optional.of(truck));
+
+        ApiException ex = assertThrows(ApiException.class, () ->
+            service.approveDecision(decisionId, "Approve note", UUID.randomUUID(), tenantId)
+        );
+        assertEquals("FEASIBILITY_FAILED", ex.getCode());
+        assertEquals("Failed", decision.getStatus());
+        verify(decisionRepository).save(decision);
+    }
+
+    @Test
+    @DisplayName("approveDecision fails if load weight exceeds truck capacity")
+    void approveDecision_revalidationFailsWeightCapacity() {
+        UUID decisionId = UUID.randomUUID();
+        UUID loadId = UUID.randomUUID();
+        UUID truckId = UUID.randomUUID();
+        String tenantId = "tenant-1";
+
+        AiDispatchDecision decision = new AiDispatchDecision();
+        decision.setId(decisionId);
+        decision.setTenantId(tenantId);
+        decision.setStatus("Suggested");
+        decision.setLoadId(loadId);
+        decision.setTruckId(truckId);
+
+        Load load = new Load();
+        load.setId(loadId);
+        load.setWeightLbs(45000.0);
+
+        Truck truck = new Truck();
+        truck.setId(truckId);
+        truck.setStatus("AVAILABLE");
+        truck.setVehicleCapacity(40000);
+
+        when(decisionRepository.findByIdAndTenantId(decisionId, tenantId)).thenReturn(Optional.of(decision));
+        when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
+        when(truckRepository.findById(truckId)).thenReturn(Optional.of(truck));
+
+        ApiException ex = assertThrows(ApiException.class, () ->
+            service.approveDecision(decisionId, "Approve note", UUID.randomUUID(), tenantId)
+        );
+        assertEquals("FEASIBILITY_FAILED", ex.getCode());
+        assertEquals("Failed", decision.getStatus());
+        verify(decisionRepository).save(decision);
+    }
+
+    @Test
+    @DisplayName("approveDecision fails if cargo is hazmat but truck lacks hazmat placarding")
+    void approveDecision_revalidationFailsHazmat() {
+        UUID decisionId = UUID.randomUUID();
+        UUID loadId = UUID.randomUUID();
+        UUID truckId = UUID.randomUUID();
+        String tenantId = "tenant-1";
+
+        AiDispatchDecision decision = new AiDispatchDecision();
+        decision.setId(decisionId);
+        decision.setTenantId(tenantId);
+        decision.setStatus("Suggested");
+        decision.setLoadId(loadId);
+        decision.setTruckId(truckId);
+
+        Load load = new Load();
+        load.setId(loadId);
+        load.setIsHazmat(true);
+
+        Truck truck = new Truck();
+        truck.setId(truckId);
+        truck.setStatus("AVAILABLE");
+        truck.setIsHazmatPlacarded(false);
+
+        when(decisionRepository.findByIdAndTenantId(decisionId, tenantId)).thenReturn(Optional.of(decision));
+        when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
+        when(truckRepository.findById(truckId)).thenReturn(Optional.of(truck));
+
+        ApiException ex = assertThrows(ApiException.class, () ->
+            service.approveDecision(decisionId, "Approve note", UUID.randomUUID(), tenantId)
+        );
+        assertEquals("FEASIBILITY_FAILED", ex.getCode());
+        assertEquals("Failed", decision.getStatus());
+        verify(decisionRepository).save(decision);
+    }
+
+    @Test
+    @DisplayName("approveDecision fails if load is already DELIVERED or CANCELLED")
+    void approveDecision_revalidationFailsDeliveredLoad() {
+        UUID decisionId = UUID.randomUUID();
+        UUID loadId = UUID.randomUUID();
+        UUID truckId = UUID.randomUUID();
+        String tenantId = "tenant-1";
+
+        AiDispatchDecision decision = new AiDispatchDecision();
+        decision.setId(decisionId);
+        decision.setTenantId(tenantId);
+        decision.setStatus("Suggested");
+        decision.setLoadId(loadId);
+        decision.setTruckId(truckId);
+
+        Load load = new Load();
+        load.setId(loadId);
+        load.setStatus("DELIVERED");
+
+        Truck truck = new Truck();
+        truck.setId(truckId);
+        truck.setStatus("AVAILABLE");
+
+        when(decisionRepository.findByIdAndTenantId(decisionId, tenantId)).thenReturn(Optional.of(decision));
+        when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
+        when(truckRepository.findById(truckId)).thenReturn(Optional.of(truck));
+
+        ApiException ex = assertThrows(ApiException.class, () ->
+            service.approveDecision(decisionId, "Approve note", UUID.randomUUID(), tenantId)
+        );
+        assertEquals("FEASIBILITY_FAILED", ex.getCode());
+        assertEquals("Failed", decision.getStatus());
+        verify(decisionRepository).save(decision);
     }
 
     @Test

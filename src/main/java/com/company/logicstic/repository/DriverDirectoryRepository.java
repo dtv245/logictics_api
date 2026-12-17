@@ -25,7 +25,7 @@ public interface DriverDirectoryRepository extends Repository<Employee, UUID> {
             countQuery = """
             SELECT COUNT(e) FROM Employee e
             LEFT JOIN DriverOperationalStatus operational ON operational.employee.id = e.id
-            WHERE e.role.normalizedName = 'DRIVER'
+            WHERE e.employeeType = :employeeType
               AND (:search = ''
                    OR LOWER(e.firstName) LIKE LOWER(CONCAT('%', :search, '%'))
                    OR LOWER(e.lastName) LIKE LOWER(CONCAT('%', :search, '%'))

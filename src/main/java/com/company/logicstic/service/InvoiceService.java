@@ -111,9 +111,13 @@ public class InvoiceService {
     }
 
     private void requireEditable(Invoice invoice) {
-        if(invoice.getInvoicePurpose()!=null || com.company.logicstic.common.enums.InvoiceStatus.fromString(invoice.getStatus()).countsAsRevenue())
+        com.company.logicstic.common.enums.InvoiceStatus status = com.company.logicstic.common.enums.InvoiceStatus.fromString(invoice.getStatus());
+        if (invoice.getInvoicePurpose() != null || status != com.company.logicstic.common.enums.InvoiceStatus.DRAFT) {
             throw new com.company.logicstic.exception.ApiException(org.springframework.http.HttpStatus.CONFLICT,
-                    "INVOICE_HISTORY_IMMUTABLE","Rated documents require billing commands; issued financial history cannot be edited/deleted");
+                    com.company.logicstic.exception.ErrorCode.INVOICE_HISTORY_IMMUTABLE.code(),
+                    "Rated documents require billing commands; only draft invoices can be edited or deleted",
+                    java.util.Map.of("status", invoice.getStatus() != null ? invoice.getStatus() : "null"));
+        }
     }
 
     private void rejectLegacyPayrollFields(CreateInvoiceRequest request) {

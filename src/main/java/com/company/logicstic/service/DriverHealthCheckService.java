@@ -140,12 +140,13 @@ public class DriverHealthCheckService {
     }
 
     private static String sortProperty(String field) {
-        return switch (field == null ? "expiryDate" : field) {
+        return switch (field == null ? "createdAt" : field) {
             case "id" -> "id";
             case "checkedDate" -> "checkedDate";
             case "expiryDate" -> "expiryDate";
             case "facility" -> "facility";
             case "active" -> "status";
+            case "createdAt" -> "createdAt";
             default -> throw new BadRequestException("INVALID_SORT_FIELD", "Choose a supported health check sort field");
         };
     }

@@ -20,9 +20,9 @@ public class FleetHistoryRepository {
     public boolean trucksExist(List<UUID> ids){return jdbc.queryForObject("select count(*) from trucks where id in (select value::uuid from jsonb_array_elements_text(?::jsonb))",Long.class,json.writeValueAsString(ids))==ids.size();}
     public Optional<Policy> policy(UUID id){return policies("id=?",id).stream().findFirst();}
     public Optional<Policy> policy(String code,int version){return policies("policy_code=? and policy_version=?",code,version).stream().findFirst();}
-    public List<Policy> policies(){return policies("true order by policy_code asc, policy_version desc, id asc");}
+    public List<Policy> policies(){return policies("true order by published_at desc, policy_version desc, id asc");}
     public Page<Policy> policyPage(Pageable pageable) {
-        List<Policy> rows = jdbc.query("select * from fleet_policy_versions order by policy_code asc, policy_version desc, id asc limit ? offset ?",
+        List<Policy> rows = jdbc.query("select * from fleet_policy_versions order by published_at desc, policy_version desc, id asc limit ? offset ?",
             this::readPolicy, pageable.getPageSize(), pageable.getOffset());
         Long total = jdbc.queryForObject("select count(*) from fleet_policy_versions", Long.class);
         return new PageImpl<>(rows, pageable, total == null ? 0 : total);

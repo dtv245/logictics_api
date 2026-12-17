@@ -1,0 +1,528 @@
+{
+  "version": "2026-11-07-v53-db-v2",
+  "schema_sha256": "a37d13e0c074b01fc1e3599a57d958fee2831692d32efa1004dd10259bb69740",
+  "workflow": "ReadOnlyAudit -> ProposedPlan -> ApprovedImplementation -> Evidence -> Review -> DONE",
+  "tasks": [
+    {
+      "id": "TASK-01",
+      "title": "Audit database và source code",
+      "priority": "P0",
+      "group": "A",
+      "status": "DONE",
+      "approved": true,
+      "dependencies": [],
+      "scope": "schema; entity; migrations; services",
+      "goal": "Xác định vấn đề thực tế, không sửa theo giả định",
+      "steps": "Đọc schema v53; so với migrations, entities, API và routes; lập discrepancy register; chạy SQL chỉ đọc nếu được cấp quyền",
+      "validation": "Đối chiếu tên bảng, FK, index/trigger bằng catalog, không chạy DDL",
+      "acceptance": "Danh sách verified/assumption/needs-data, sơ đồ phân hệ, evidence; không thay đổi schema",
+      "evidence": "evidence/TASK-01.md"
+    },
+    {
+      "id": "TASK-02",
+      "title": "Chuẩn hóa quan hệ Load – Trip – Stop",
+      "priority": "P0",
+      "group": "A",
+      "status": "BLOCKED",
+      "approved": false,
+      "dependencies": [
+        "TASK-01"
+      ],
+      "scope": "loads, trips, trip_stops",
+      "goal": "Nhiều Load/Trip/Stop và chia chặng có ngữ nghĩa rõ",
+      "steps": "Mô tả cardinality, hành vi split/merge, stop lifecycle; rà soát unique order theo trip",
+      "validation": "Integration test 2 loads/1 trip, 1 load/2 trips, đảo stop",
+      "acceptance": "Đặc tả + test chứng minh mapping không mất Load hay nhân đôi stop",
+      "evidence": "evidence/TASK-02.md"
+    },
+    {
+      "id": "TASK-03",
+      "title": "Thiết lập state machine cho Load, Trip, Stop",
+      "priority": "P0",
+      "group": "A",
+      "status": "TODO",
+      "approved": false,
+      "dependencies": [
+        "TASK-02"
+      ],
+      "scope": "loads, trips, trip_stops, load_events",
+      "goal": "Chuyển trạng thái nhất quán có audit",
+      "steps": "Khảo sát status literals code và DB; định nghĩa transition, guard, actor và error codes; không bịa enum",
+      "validation": "Unit test chuyển hợp lệ/bất hợp lệ + concurrency",
+      "acceptance": "Không có chuyển trạng thái trái quy tắc; audit đầy đủ",
+      "evidence": "evidence/TASK-03.md"
+    },
+    {
+      "id": "TASK-04",
+      "title": "Audit xóa cascade và lifecycle dữ liệu",
+      "priority": "P0",
+      "group": "A",
+      "status": "READY_FOR_REVIEW",
+      "approved": false,
+      "dependencies": [
+        "TASK-01"
+      ],
+      "scope": "customers, loads, invoices, payments, documents",
+      "goal": "Không mất tài chính và chứng từ",
+      "steps": "Lập graph FK cascade và triggers; đề xuất archive/restrict; migration chỉ sau phê duyệt",
+      "validation": "DB integration test delete affected/non-affected + rollback",
+      "acceptance": "Không xóa được dữ liệu đã phát sinh tài chính; migration được review",
+      "evidence": "evidence/TASK-04.md"
+    },
+    {
+      "id": "TASK-05",
+      "title": "Toàn vẹn transaction, idempotency, optimistic locking",
+      "priority": "P0",
+      "group": "A",
+      "status": "BLOCKED",
+      "approved": false,
+      "blocker": "Owner selected DB-V2 as the sole active execution task; preserve prior TASK-05 work/evidence and resume only after DB-V2 scheduling is resolved.",
+      "dependencies": [
+        "TASK-01"
+      ],
+      "scope": "loads, trips, payments, version fields",
+      "goal": "Không double-write hay partial update",
+      "steps": "Lập mutation matrix, idempotency scope, isolation, lock order; sửa tối thiểu",
+      "validation": "Retry duplicate command, simultaneous update, rollback failure",
+      "acceptance": "Không duplicate command hoặc cập nhật một phần; conflict rõ ràng",
+      "evidence": "evidence/TASK-05.md"
+    },
+    {
+      "id": "TASK-06",
+      "title": "Chuẩn hóa tạo và xác thực Load",
+      "priority": "P0",
+      "group": "B",
+      "status": "TODO",
+      "approved": false,
+      "dependencies": [
+        "TASK-02",
+        "TASK-03",
+        "TASK-05"
+      ],
+      "scope": "loads, customers, containers, terminals",
+      "goal": "Đơn hợp lệ trước khi điều phối",
+      "steps": "Review form→DTO→service→DB; validation nguồn/tải trọng/địa chỉ/giờ; phân biệt WARNING/BLOCKING",
+      "validation": "API tests missing/invalid/duplicate load",
+      "acceptance": "Đơn không hợp lệ bị chặn kèm message rõ; không sinh duplicate",
+      "evidence": "evidence/TASK-06.md"
+    },
+    {
+      "id": "TASK-07",
+      "title": "Lập kế hoạch Trip và sắp xếp Stop",
+      "priority": "P0",
+      "group": "B",
+      "status": "TODO",
+      "approved": false,
+      "dependencies": [
+        "TASK-02",
+        "TASK-03",
+        "TASK-06"
+      ],
+      "scope": "trips, trip_stops, loads",
+      "goal": "Lập chuyến/ghép đơn, reorder ổn định",
+      "steps": "Thiết kế plan service, sequencing deterministic, replan and conflict semantics",
+      "validation": "Test create/merge/reorder/concurrent reorder",
+      "acceptance": "Stop order nhất quán, không orphan hoặc lost update",
+      "evidence": "evidence/TASK-07.md"
+    },
+    {
+      "id": "TASK-08",
+      "title": "Ngăn xung đột lịch xe",
+      "priority": "P0",
+      "group": "B",
+      "status": "TODO",
+      "approved": false,
+      "dependencies": [
+        "TASK-05",
+        "TASK-07"
+      ],
+      "scope": "trips, trucks; proposed resource_reservations",
+      "goal": "Một xe không giữ 2 chuyến xung đột",
+      "steps": "Audit scheduling schema; propose time-window source; compare advisory lock/exclusion; implement after approval",
+      "validation": "Parallel assignments same truck overlapping and adjacent windows",
+      "acceptance": "1 giao dịch thành công, 1 conflict; lịch không bị mất",
+      "evidence": "evidence/TASK-08.md"
+    },
+    {
+      "id": "TASK-09",
+      "title": "Ngăn xung đột lịch tài xế",
+      "priority": "P0",
+      "group": "B",
+      "status": "TODO",
+      "approved": false,
+      "dependencies": [
+        "TASK-05",
+        "TASK-07",
+        "TASK-08"
+      ],
+      "scope": "trip_driver_assignments, driver_operational_statuses",
+      "goal": "Một tài xế không nhận 2 chuyến trùng lịch",
+      "steps": "Reuse schedule locking strategy; handle off-duty and accepted optimization claim",
+      "validation": "Concurrent assign; null effective_to; driver switch",
+      "acceptance": "Không có hai assignment hoạt động overlap; trả 409 có lý do",
+      "evidence": "evidence/TASK-09.md"
+    },
+    {
+      "id": "TASK-10",
+      "title": "Nguồn dữ liệu chuẩn xe đang thực hiện",
+      "priority": "P1",
+      "group": "B",
+      "status": "TODO",
+      "approved": false,
+      "dependencies": [
+        "TASK-02",
+        "TASK-08"
+      ],
+      "scope": "loads.assigned_truck_id, trips.truck_id, trucks.main_driver_id",
+      "goal": "Tránh sai xe sau điều phối lại",
+      "steps": "Quy định trips.truck_id là xe thực hiện, loads là projection nếu giữ; cập nhật đồng bộ",
+      "validation": "Reassign driver/truck and split trip tests",
+      "acceptance": "Đọc từ Load/Trip/UI cùng kết quả đúng bối cảnh",
+      "evidence": "evidence/TASK-10.md"
+    },
+    {
+      "id": "TASK-11",
+      "title": "Chuẩn hóa theo dõi vận chuyển",
+      "priority": "P1",
+      "group": "B",
+      "status": "TODO",
+      "approved": false,
+      "dependencies": [
+        "TASK-03",
+        "TASK-07",
+        "TASK-10"
+      ],
+      "scope": "load_events, trip_stops, trips, loads",
+      "goal": "Theo dõi trạng thái từ sự kiện, không bỏ bước",
+      "steps": "Idempotent events; event order/out-of-order rules; computed state vs mutable status",
+      "validation": "Out-of-order GPS/stop events, duplicates, retry",
+      "acceptance": "Timeline deterministic, status không trái thực tế",
+      "evidence": "evidence/TASK-11.md"
+    },
+    {
+      "id": "TASK-12",
+      "title": "POD và exception workflow",
+      "priority": "P1",
+      "group": "B",
+      "status": "TODO",
+      "approved": false,
+      "dependencies": [
+        "TASK-03",
+        "TASK-11"
+      ],
+      "scope": "documents, load_exceptions, load_condition_reports",
+      "goal": "Delivered ≠ POD verified",
+      "steps": "Xác định documents types, reviewer action, exceptions and required proof",
+      "validation": "Missing POD, reject/reupload, resolve exception",
+      "acceptance": "Không hoàn tất chứng từ nếu thiếu bằng chứng bắt buộc",
+      "evidence": "evidence/TASK-12.md"
+    },
+    {
+      "id": "TASK-13",
+      "title": "Chuẩn hóa hồ sơ tài xế",
+      "priority": "P1",
+      "group": "C",
+      "status": "DONE",
+      "approved": true,
+      "dependencies": [
+        "TASK-01"
+      ],
+      "scope": "employees, driver_profiles, driver_certifications, employment_contracts",
+      "goal": "Thông tin hồ sơ có ownership rõ",
+      "steps": "Mapping 1:1/n, dữ liệu hồ sơ & hợp đồng; không tự copy thông tin nhạy cảm",
+      "validation": "Profile update, expired docs, uniqueness",
+      "acceptance": "Không tạo hồ sơ trùng; phân quyền thông tin nhạy cảm",
+      "evidence": "evidence/TASK-13.md"
+    },
+    {
+      "id": "TASK-14",
+      "title": "Availability tài xế thực tế",
+      "priority": "P1",
+      "group": "C",
+      "status": "TODO",
+      "approved": false,
+      "dependencies": [
+        "TASK-09",
+        "TASK-13"
+      ],
+      "scope": "driver_operational_statuses, hos_logs, trips",
+      "goal": "Chỉ chọn tài xế thực sự đủ điều kiện",
+      "steps": "Tổng hợp lịch, trạng thái, năng lực, HOS; source freshness",
+      "validation": "Unavailable/expired HOS/leave + boundary times",
+      "acceptance": "Không gợi ý tài xế không đủ điều kiện; giải thích lý do",
+      "evidence": "evidence/TASK-14.md"
+    },
+    {
+      "id": "TASK-15",
+      "title": "Tối ưu điều kiện đội xe",
+      "priority": "P1",
+      "group": "C",
+      "status": "TODO",
+      "approved": false,
+      "dependencies": [
+        "TASK-08"
+      ],
+      "scope": "trucks, maintenance_schedules, maintenance_records",
+      "goal": "Xe được điều phối phải khả dụng và phù hợp tải",
+      "steps": "Check capacity, maintenance, ADR, location freshness",
+      "validation": "Over capacity, maintenance overlap, status mismatch",
+      "acceptance": "Xe không hợp lệ được loại khỏi candidate",
+      "evidence": "evidence/TASK-15.md"
+    },
+    {
+      "id": "TASK-16",
+      "title": "Lịch sử đổi xe/đổi tài xế",
+      "priority": "P1",
+      "group": "C",
+      "status": "TODO",
+      "approved": false,
+      "dependencies": [
+        "TASK-09",
+        "TASK-10"
+      ],
+      "scope": "trips, trip_driver_assignments, load_events",
+      "goal": "Truy vết đầy đủ người/xe thực tế",
+      "steps": "Giữ audit actor, timestamp, reason; đóng assignment cũ",
+      "validation": "Reassign trip while running + reversal",
+      "acceptance": "Trace lịch sử không bị rewrite",
+      "evidence": "evidence/TASK-16.md"
+    },
+    {
+      "id": "TASK-17",
+      "title": "Nguồn giá vận chuyển thống nhất",
+      "priority": "P1",
+      "group": "D",
+      "status": "TODO",
+      "approved": false,
+      "dependencies": [
+        "TASK-06"
+      ],
+      "scope": "customer_rate_rule_versions, accepted_rating_snapshots",
+      "goal": "Giá dự kiến, giá được duyệt rõ ràng",
+      "steps": "Audit policy version/date, rounding, accepted snapshots",
+      "validation": "Retariff after policy change; source mismatch",
+      "acceptance": "Snapshot bất biến, tiền đối soát chính xác",
+      "evidence": "evidence/TASK-17.md"
+    },
+    {
+      "id": "TASK-18",
+      "title": "Vòng đời hóa đơn và adjustment",
+      "priority": "P1",
+      "group": "D",
+      "status": "TODO",
+      "approved": false,
+      "dependencies": [
+        "TASK-17",
+        "TASK-04"
+      ],
+      "scope": "invoices, invoice_line_items, invoice_billing_commands",
+      "goal": "PRIMARY/SUPPLEMENTAL/CREDIT/REBILL đúng chuỗi",
+      "steps": "Giữ triggers; audit billing parent/chain; tránh duplicate claim",
+      "validation": "Issue, credit, supplemental, rebill, over-credit tests",
+      "acceptance": "Issued amounts immutable, correction auditable",
+      "evidence": "evidence/TASK-18.md"
+    },
+    {
+      "id": "TASK-19",
+      "title": "Thanh toán & đối soát khách hàng",
+      "priority": "P1",
+      "group": "D",
+      "status": "TODO",
+      "approved": false,
+      "dependencies": [
+        "TASK-18",
+        "TASK-05"
+      ],
+      "scope": "payments, payment_command_events, invoices",
+      "goal": "Thanh toán một phần, retry không ghi trùng",
+      "steps": "Idempotency payment command, cancel, provider reconcile, invoice balance",
+      "validation": "Duplicate callback, partial payment, conflict",
+      "acceptance": "Không ghi nhận kép khoản thu, audit nguyên vẹn",
+      "evidence": "evidence/TASK-19.md"
+    },
+    {
+      "id": "TASK-20",
+      "title": "Quyết toán tài xế & source cost",
+      "priority": "P1",
+      "group": "D",
+      "status": "TODO",
+      "approved": false,
+      "dependencies": [
+        "TASK-11",
+        "TASK-17"
+      ],
+      "scope": "shipment_costs, settlements, settlement_lines",
+      "goal": "Không tính trùng ESTIMATE/ACTUAL, có snapshot",
+      "steps": "Review expense basis, settlement policy, source claims",
+      "validation": "Duplicate cost source, original+adjustment, lock",
+      "acceptance": "Số tiền đúng, snapshot/line lineage đầy đủ",
+      "evidence": "evidence/TASK-20.md"
+    },
+    {
+      "id": "TASK-21",
+      "title": "Payroll không trả lặp",
+      "priority": "P1",
+      "group": "D",
+      "status": "TODO",
+      "approved": false,
+      "dependencies": [
+        "TASK-20",
+        "TASK-19"
+      ],
+      "scope": "payroll_runs, payroll_run_items, payroll_payments",
+      "goal": "Mỗi obligation được thanh toán có kiểm soát",
+      "steps": "Giữ immutable triggers, audit retry/status, reconciliation",
+      "validation": "Parallel pay, failed retry, no payment required",
+      "acceptance": "Không double pay; completed chỉ khi item settled",
+      "evidence": "evidence/TASK-21.md"
+    },
+    {
+      "id": "TASK-22",
+      "title": "Benchmark và tối ưu SQL",
+      "priority": "P1",
+      "group": "E",
+      "status": "BLOCKED",
+      "approved": false,
+      "dependencies": [
+        "TASK-01"
+      ],
+      "scope": "pg_stat_statements; hot SQL APIs",
+      "goal": "Giảm tổng CPU/IO và độ trễ theo đo đạc",
+      "steps": "Thu baseline, EXPLAIN ANALYZE trên staging, review index",
+      "validation": "Compare before/after query plans + p95",
+      "acceptance": "Có baseline, improvement đo được, không tăng write cost không kiểm soát",
+      "evidence": "evidence/TASK-22.md"
+    },
+    {
+      "id": "TASK-23",
+      "title": "Pagination và read model cho các danh sách",
+      "priority": "P1",
+      "group": "E",
+      "status": "TODO",
+      "approved": false,
+      "dependencies": [
+        "TASK-22"
+      ],
+      "scope": "loads/trips/invoices/trucks API",
+      "goal": "List response nhanh, không N+1",
+      "steps": "Projection list vs detail; keyset với ordering ổn định",
+      "validation": "1st/last page, concurrent inserts, large dataset",
+      "acceptance": "Không bỏ/lặp item; giảm query count và latency",
+      "evidence": "evidence/TASK-23.md"
+    },
+    {
+      "id": "TASK-24",
+      "title": "AI Dispatch lọc trước, chấm điểm sau",
+      "priority": "P2",
+      "group": "E",
+      "status": "TODO",
+      "approved": false,
+      "dependencies": [
+        "TASK-08",
+        "TASK-09",
+        "TASK-14",
+        "TASK-15",
+        "TASK-17"
+      ],
+      "scope": "optimization_runs, optimization_assignments, optimization_acceptances",
+      "goal": "Đề xuất Top-K khả thi không brute-force",
+      "steps": "Hard filters, candidate search, scoring policy giữ nguyên, revalidation",
+      "validation": "Deterministic scoring, stale candidate, concurrency",
+      "acceptance": "Giữ policy v53, không chấp nhận impossible candidate",
+      "evidence": "evidence/TASK-24.md"
+    },
+    {
+      "id": "TASK-25",
+      "title": "AI bổ sung dữ liệu Load còn thiếu",
+      "priority": "P2",
+      "group": "E",
+      "status": "TODO",
+      "approved": false,
+      "dependencies": [
+        "TASK-06"
+      ],
+      "scope": "ai_runs, ai_load_gaps, ai_load_gap_history",
+      "goal": "Cảnh báo/gợi ý đúng, người dùng kiểm soát",
+      "steps": "Rule ownership, question lifecycle, manual approval, AI failure fallback",
+      "validation": "Blocking vs warning, dismiss, retry caps",
+      "acceptance": "Không AI tự sửa field nhạy cảm; lưu lịch sử",
+      "evidence": "evidence/TASK-25.md"
+    },
+    {
+      "id": "TASK-26",
+      "title": "SaaS tenant isolation và connection routing",
+      "priority": "P1",
+      "group": "E",
+      "status": "TODO",
+      "approved": false,
+      "dependencies": [
+        "TASK-01",
+        "TASK-05"
+      ],
+      "scope": "tenant routing, auth filters, tenant data",
+      "goal": "Không truy cập chéo tenant, an toàn pool",
+      "steps": "Xác định tenant model trong source; JWT claims, context clear, no default fallback",
+      "validation": "Cross-tenant ID guessing + async context leak",
+      "acceptance": "Không rò dữ liệu; tenant inactive bị chặn",
+      "evidence": "evidence/TASK-26.md"
+    },
+    {
+      "id": "TASK-27",
+      "title": "Flow màn hình thống nhất end-to-end",
+      "priority": "P2",
+      "group": "F",
+      "status": "TODO",
+      "approved": false,
+      "dependencies": [
+        "TASK-03",
+        "TASK-07",
+        "TASK-11",
+        "TASK-12",
+        "TASK-18",
+        "TASK-20"
+      ],
+      "scope": "React route/pages/UX",
+      "goal": "Từ Load list → Trip plan → Dispatch → POD → finance",
+      "steps": "Review routes permissions, UI flow, role-based actions, 4 badges",
+      "validation": "E2E dispatcher, driver, finance scenarios",
+      "acceptance": "Không dead end, không action trái state, dễ truy vết",
+      "evidence": "evidence/TASK-27.md"
+    },
+    {
+      "id": "TASK-28",
+      "title": "Thiết lập test harness & migration safety",
+      "priority": "P0",
+      "group": "F",
+      "status": "BLOCKED",
+      "approved": false,
+      "dependencies": [
+        "TASK-01"
+      ],
+      "scope": "test suite, Flyway, staging",
+      "goal": "Mọi thay đổi đều có bằng chứng và đường lui",
+      "steps": "Viết smoke/regression/concurrency/perf template; dry-run migration in staging",
+      "validation": "Test/build + migration simulation + rollback review",
+      "acceptance": "Không triển khai nếu chưa có evidence; hoàn tất checklist staging",
+      "evidence": "evidence/TASK-28.md"
+    },
+    {
+      "id": "TASK-29",
+      "title": "Database V2 redesign and implementation",
+      "priority": "P0",
+      "group": "F",
+      "status": "IN_PROGRESS",
+      "approved": false,
+      "execution_approved": true,
+      "dependencies": [
+        "TASK-01",
+        "TASK-13"
+      ],
+      "scope": "isolated V2 baseline; staff/driver identity; logistics core; invoice/customer cash collection; cash-basis driver settlements/payroll; tenant security; deterministic seed; integration and benchmark evidence",
+      "goal": "Build a new isolated DEV/TEST database and compatible backend implementation while preserving Control Plane, real Lark identity data, legacy databases, and applied migration histories.",
+      "steps": "Audit schema/source/tenant/frontend contracts; approve table map and migration recovery plan; create a guarded isolated DEV target and V2 baseline; implement domain/API/security changes test-first; seed multiple tenants; validate cash-basis finance and benchmark; independent review.",
+      "validation": "Fresh-database Flyway initialization; Spring Boot build/startup; PostgreSQL integration tests; authentication/RBAC and cross-tenant denial; deterministic synthetic seed; end-to-end freight, collection, settlement and payroll reconciliation; measured query/latency plans; backlog and evidence validation.",
+      "acceptance": "Clean V2 database starts from its approved baseline; no legacy table references remain in the V2 runtime; tenant isolation and Lark staff authentication/RBAC work; core logistics and cash-basis settlement/payroll are exact, idempotent, auditable and immutable; required tests pass; seed and benchmark reports are reproducible; independent review has no unresolved blocking findings.",
+      "evidence": "evidence/TASK-29.md"
+    }
+  ]
+}

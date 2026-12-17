@@ -1,6 +1,7 @@
 package com.company.logicstic.service.rating;
 
 import com.company.logicstic.exception.BadRequestException;
+import com.company.logicstic.exception.CurrencyMismatchException;
 import com.company.logicstic.service.rating.domain.*;
 import java.math.BigDecimal;
 import java.time.*;
@@ -43,5 +44,20 @@ class RatingEngineTest {
     }
     @Test void missingPerMileSourceIsValidationNotZero(){
         assertEquals("RATING_VALIDATION_REQUIRED",assertThrows(BadRequestException.class,()->engine.calculate(inputs(RatingMethod.PER_MILE,"2",null,null,null,List.of()),List.of(),"trace")).getCode());
+    }
+    @Test void perMileZeroMilesReturnsZeroOrMinimumCharge() {
+        var rZero = engine.calculate(inputs(RatingMethod.PER_MILE, "2.50", "0", null, null, List.of()), List.of(), "trace");
+        assertEquals(new BigDecimal("0.00"), rZero.subtotal());
+
+        var rMin = engine.calculate(inputs(RatingMethod.PER_MILE, "2.50", "0", "75.00", null, List.of()), List.of(), "trace");
+        assertEquals(new BigDecimal("75.00"), rMin.subtotal());
+        assertEquals(new BigDecimal("75.00"), rMin.boundedLinehaul());
+    }
+    @Test void accessorialCurrencyMismatchThrowsCurrencyMismatchException() {
+        var foreignCharge = new RatingAccessorialInput(UUID.randomUUID(), load, "DETENTION", "APPROVED",
+                BigDecimal.ONE, "HOUR", new BigDecimal("50.00"), new BigDecimal("50.00"), "EUR",
+                UUID.randomUUID(), OffsetDateTime.now(), 1L);
+        var input = inputs(RatingMethod.FLAT, "100.00", null, null, null, List.of(foreignCharge));
+        assertThrows(CurrencyMismatchException.class, () -> engine.calculate(input, List.of(), "trace"));
     }
 }

@@ -8,9 +8,9 @@ import com.company.logicstic.integration.lark.auth.LarkUserResponse;
 import com.company.logicstic.service.*;
 import java.util.*;
 import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.postgresql.ds.PGSimpleDataSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -20,6 +20,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -32,14 +33,15 @@ import static org.mockito.ArgumentMatchers.*;
 @SpringBootTest(properties={"spring.config.import=","spring.flyway.enabled=true","app.tenancy.enabled=true",
         "app.tenancy.registry.auto-initialize=false","app.tenancy.pool.minimum-idle=0","app.tenancy.pool.maximum-pool-size=4",
         "app.tenancy.pool.connection-timeout-ms=300","app.lark.base.enabled=false","app.lark.default-tenant-id=startup-b"})
-@EnabledIfEnvironmentVariable(named="TASK_DB_URL",matches="jdbc:postgresql:.*codex_.*")
 class MultiTenantStartupPostgresTest {
     private static final String KEY=Base64.getEncoder().encodeToString("fixture-registry-key-32-bytes!!!".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    private static final PostgreSQLContainer DATABASE = new PostgreSQLContainer("postgres:16-alpine")
+            .withDatabaseName("multitenant_test");
     private static PGSimpleDataSource registry,a,b,future;
-    private static PGSimpleDataSource source(String database){var s=new PGSimpleDataSource();s.setURL(System.getenv("TASK_DB_URL"));s.setUser(System.getenv("TASK_DB_USER"));s.setPassword(System.getenv("TASK_DB_PASSWORD"));if(database!=null)s.setDatabaseName(database);return s;}
+    static { DATABASE.start(); }
+    private static PGSimpleDataSource source(String database){var s=new PGSimpleDataSource();s.setURL(DATABASE.getJdbcUrl());s.setUser(DATABASE.getUsername());s.setPassword(DATABASE.getPassword());if(database!=null)s.setDatabaseName(database);return s;}
     private static String jdbcUrl(PGSimpleDataSource source){return "jdbc:postgresql://"+source.getServerNames()[0]+":"+source.getPortNumbers()[0]+"/"+source.getDatabaseName();}
     @DynamicPropertySource static void properties(DynamicPropertyRegistry p){
-        if(!System.getenv("TASK_DB_URL").matches("jdbc:postgresql://[^/]+/codex_[a-z0-9_]+"))throw new IllegalStateException("Disposable database required");
         var admin=new JdbcTemplate(source(null));String suffix=UUID.randomUUID().toString().replace("-","");
         String registryName="codex_registry_"+suffix,aName="codex_startup_a_"+suffix,bName="codex_startup_b_"+suffix,futureName="codex_future_"+suffix;
         admin.execute("""
@@ -64,7 +66,7 @@ class MultiTenantStartupPostgresTest {
         Flyway.configure().dataSource(migrationSource).locations("classpath:db/migration/registry").load().migrate();
         var props=new TenancyProperties();props.getRegistry().setEncryptionKey(KEY);var cipher=new TenantCredentialCipher(props);
         var jdbc=new JdbcTemplate(registry);
-        for(var tenant:Map.of("startup-a",a,"startup-b",b).entrySet())jdbc.update("insert into tenant_registry(tenant_id,db_url,db_username,db_password,status) values (?,?,?,?,'ACTIVE')",tenant.getKey(),jdbcUrl(tenant.getValue()),tenant.getValue().getUser(),cipher.encrypt(System.getenv("TASK_DB_PASSWORD")));
+        for(var tenant:Map.of("startup-a",a,"startup-b",b).entrySet())jdbc.update("insert into tenant_registry(tenant_id,db_url,db_username,db_password,status) values (?,?,?,?,'ACTIVE')",tenant.getKey(),jdbcUrl(tenant.getValue()),tenant.getValue().getUser(),cipher.encrypt(DATABASE.getPassword()));
         p.add("app.tenancy.registry.url",()->jdbcUrl(registry));p.add("app.tenancy.registry.username",registry::getUser);p.add("app.tenancy.registry.password",registry::getPassword);p.add("app.tenancy.registry.encryption-key",()->KEY);
         // This unbound router is the primary bean; a default Boot migration would fail.
         p.add("spring.datasource.url",()->"jdbc:postgresql://localhost:1/codex_must_not_be_used");
@@ -76,11 +78,12 @@ class MultiTenantStartupPostgresTest {
     @Autowired WebApplicationContext web;
     @Autowired TenantDataSourceService dataSources;
     @MockitoBean LarkAuthClient provider;
+    @AfterAll static void stopDatabase(){DATABASE.stop();}
     @AfterEach void clear(){TenantContext.clear();}
     @Test void startupMigratesPhysicalTenantsAndNeverMixesRegistryAndTenantChains(){
         int latest=new JdbcTemplate(a).queryForObject("select max(version::int) from flyway_schema_history where success",Integer.class);
         assertTrue(latest>=38);assertEquals(latest,new JdbcTemplate(b).queryForObject("select max(version::int) from flyway_schema_history where success",Integer.class));
-        assertEquals(1,new JdbcTemplate(registry).queryForObject("select max(version::int) from flyway_schema_history where success",Integer.class));
+        assertNotNull(new JdbcTemplate(registry).queryForObject("select to_regclass('public.platform_users')",String.class));
         assertNull(new JdbcTemplate(registry).queryForObject("select to_regclass('public.payments')",String.class));
         assertNull(new JdbcTemplate(a).queryForObject("select to_regclass('public.tenant_registry')",String.class));
         assertTrue(TenantContext.getTenantId().isEmpty());
@@ -105,8 +108,8 @@ class MultiTenantStartupPostgresTest {
     }
     @Test void failedTenantStopsBatchAndReportsPendingTenantsWithoutMigratingLaterDatabase(){
         String missing="codex_deliberately_missing_"+UUID.randomUUID().toString().replace("-","");
-        var bad=source(missing);tenants.registerActiveTenant("z-broken",jdbcUrl(bad),bad.getUser(),System.getenv("TASK_DB_PASSWORD"));
-        tenants.registerActiveTenant("z-future",jdbcUrl(future),future.getUser(),System.getenv("TASK_DB_PASSWORD"));
+        var bad=source(missing);tenants.registerActiveTenant("z-broken",jdbcUrl(bad),bad.getUser(),DATABASE.getPassword());
+        tenants.registerActiveTenant("z-future",jdbcUrl(future),future.getUser(),DATABASE.getPassword());
         try{
             var report=migrations.migrateAllActiveTenants();assertFalse(report.success());assertEquals(List.of("startup-a","startup-b"),report.migratedTenants());
             assertEquals("z-broken",report.failedTenant());assertEquals(List.of("z-broken","z-future"),report.pendingTenants());
@@ -122,6 +125,7 @@ class MultiTenantStartupPostgresTest {
             String roleName=tenant.getKey().equals("startup-a")?"ADMIN":"DRIVER";
             jdbc.update("insert into tenant_roles(id,name,normalized_name) values (?,?,?)",role,roleName,roleName);
             jdbc.update("insert into employees(id,email,first_name,last_name,salary_type,status,joined_date,salary_amount,salary_currency,role_id) values (?,?,'Login','Fixture','HOURLY','ACTIVE',now(),0,'USD',?)",employee,email,role);
+            if(tenant.getKey().equals("startup-b"))jdbc.update("insert into lark_user_mappings(id,employee_id,open_id,email,updated_at) values (?,?,?, ?,now())",UUID.randomUUID(),employee,"fixture-subject",email);
             if(tenant.getKey().equals("startup-b"))targetEmployee=employee;
         }
         var response=new LarkTokenResponse(0,"success",null);

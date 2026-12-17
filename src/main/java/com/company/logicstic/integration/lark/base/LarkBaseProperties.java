@@ -1,13 +1,16 @@
 package com.company.logicstic.integration.lark.base;
 
+import jakarta.validation.constraints.NotNull;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.validation.annotation.Validated;
 
 @ConfigurationProperties(prefix = "app.lark.base")
+@Validated
 public record LarkBaseProperties(
     boolean enabled,
-    String appToken,
-    String loadsTableId,
-    String driversTableId) {
+    @NotNull String appToken,
+    @NotNull String loadsTableId,
+    @NotNull String driversTableId) {
 
   public LarkBaseProperties {
     if (appToken == null) {

@@ -5,14 +5,24 @@ import java.util.List;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.data.domain.Page;
 
+@io.swagger.v3.oas.annotations.media.Schema(
+        description = "Stable JSON envelope for successful operations. Paginated list items remain in data; pagination is in meta.pagination."
+)
 public record ApiResponse<T>(
+        @io.swagger.v3.oas.annotations.media.Schema(description = "True when the request completed successfully.", example = "true")
         boolean success,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Stable application response code.", example = "OK")
         String code,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Human-readable response message.", example = "Request completed successfully")
         String message,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Resource, resource list, or command result returned by the operation.")
         T data,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Empty for successful responses; field-level details are used for errors.")
         List<ApiError> errors,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Timestamp, request path, request ID and optional pagination metadata.")
         ResponseMeta meta,
         @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Optional extension parameters; omitted for successful responses.", nullable = true)
         java.util.Map<String, Object> params
 ) {
     public ApiResponse {

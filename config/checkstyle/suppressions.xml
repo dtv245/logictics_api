@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<!DOCTYPE suppressions PUBLIC
+    "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN"
+    "https://checkstyle.org/dtds/suppressions_1_2.dtd">
+<!-- Baseline suppressions for legacy code. Suppressions must name the file and
+     the carried-over rule; new code is checked without a blanket exclusion.
+     Intentionally empty in the baseline phase: reports are generated but do not
+     fail the build yet, so existing debt stays visible instead of hidden. -->
+<suppressions/>

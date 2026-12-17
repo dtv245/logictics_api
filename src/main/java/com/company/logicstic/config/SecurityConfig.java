@@ -6,6 +6,10 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.factory.PasswordEncoderFactories;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -35,6 +39,8 @@ public class SecurityConfig {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
+                .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::deny))
                 .addFilterBefore(larkAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint((request, response, exception) ->
@@ -43,7 +49,8 @@ public class SecurityConfig {
                                 com.company.logicstic.config.SecurityResponses.write(request, response, 403, "FORBIDDEN", "Access is forbidden")))
                 .authorizeHttpRequests(auth -> auth
                         // Public endpoints
-                        .requestMatchers(HttpMethod.GET, "/actuator/health", "/health", "/api/health").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/actuator/health", "/health", "/health/live", "/health/ready",
+                                "/api/health", "/api/health/live", "/api/health/ready").permitAll()
                         .requestMatchers(HttpMethod.GET, "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/lark/authorize", "/api/auth/lark/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/lark/callback", "/api/payroll/provider-callbacks/{provider}").permitAll()
@@ -54,6 +61,7 @@ public class SecurityConfig {
 
                         // General authenticated user endpoints
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/me").authenticated()
+                        .requestMatchers("/api/driver/me/payslips", "/api/payslips/**").authenticated()
                         .requestMatchers("/api/driver/me/licenses", "/api/driver/me/health-checks", "/api/driver/me/certifications")
                         .hasRole("DRIVER")
                         .requestMatchers("/api/driver/me/profile", "/api/driver/me/emergency-contacts")
@@ -63,7 +71,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/driver/me/dependents", "/api/driver/me/bank-accounts")
                         .hasRole("DRIVER")
                         .requestMatchers("/api/driver/me/operational-status").hasRole("DRIVER")
-                        .requestMatchers("/api/driver/me/payslips", "/api/payslips/**").authenticated()
+                        .requestMatchers("/api/driver/me/**").hasRole("DRIVER")
                         .requestMatchers("/api/notifications/**").authenticated()
 
                         // Admin-only management
@@ -110,12 +118,19 @@ public class SecurityConfig {
                         // Expenses & Accessorials
                         .requestMatchers("/api/expenses/*/approve", "/api/expenses/*/reject")
                         .hasAnyRole("ADMIN", "ACCOUNTANT")
+                        .requestMatchers("/api/expenses/**")
+                        .hasAnyRole("ADMIN", "ACCOUNTANT")
                         .requestMatchers("/api/accessorial-charges/*/approve")
                         .hasAnyRole("ADMIN", "ACCOUNTANT")
                         .requestMatchers("/api/loads/*/accessorials", "/api/trip-stops/*/calculate-detention", "/api/accessorial-charges/**")
                         .hasAnyRole("ADMIN", "ACCOUNTANT", "DISPATCHER")
 
                         // Reports
+                        // Operational reports contain no financial fields and are part of
+                        // dispatch work. Only GET is widened; every other method still
+                        // falls through to the finance-only report policy below.
+                        .requestMatchers(HttpMethod.GET, "/api/reports/operations/**")
+                        .hasAnyRole("ADMIN", "ACCOUNTANT", "DISPATCHER", "PAYROLL", "PAYROLL_MANAGER")
                         .requestMatchers("/api/reports/revenue", "/api/reports/financials/**",
                                 "/api/customers/*/balance", "/api/reports/expenses",
                                 "/api/reports/fleet/**", "/api/reports/costs/**",
@@ -143,6 +158,12 @@ public class SecurityConfig {
                         .hasAnyRole("ADMIN", "PAYROLL", "PAYROLL_MANAGER")
                         .requestMatchers("/api/drivers/*/dependents/**", "/api/drivers/*/bank-accounts/**")
                         .hasAnyRole("ADMIN", "PAYROLL", "PAYROLL_MANAGER")
+                        // Driver attendance: PAYROLL roles are read-only on timeline/summary/overview.
+                        .requestMatchers(HttpMethod.GET, "/api/drivers/attendance/overview",
+                                "/api/drivers/*/attendance/timeline", "/api/drivers/*/attendance/summary")
+                        .hasAnyRole("ADMIN", "DISPATCHER", "PAYROLL", "PAYROLL_MANAGER")
+                        .requestMatchers("/api/drivers/attendance/**", "/api/drivers/*/attendance/**")
+                        .hasAnyRole("ADMIN", "DISPATCHER")
                         .requestMatchers("/api/drivers/**").hasAnyRole("ADMIN", "DISPATCHER")
                         .requestMatchers("/api/customers/**").hasAnyRole("ADMIN", "ACCOUNTANT", "DISPATCHER")
                         .requestMatchers("/api/trucks/**").hasAnyRole("ADMIN", "ACCOUNTANT", "DISPATCHER")
@@ -150,6 +171,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/trips/**", "/api/trip-stops/**").hasAnyRole("ADMIN", "DISPATCHER")
                         .requestMatchers("/api/documents/**").hasAnyRole("ADMIN", "ACCOUNTANT", "DISPATCHER")
                         .requestMatchers("/api/terminals/**").hasAnyRole("ADMIN", "ACCOUNTANT", "DISPATCHER")
+                        .requestMatchers("/api/containers/**").hasAnyRole("ADMIN", "ACCOUNTANT", "DISPATCHER")
                         .requestMatchers("/api/inspections/**").hasAnyRole("ADMIN", "DISPATCHER")
 
                         // Fallback: All other requests require authentication
@@ -160,6 +182,11 @@ public class SecurityConfig {
     }
 
     @Bean
+    public PasswordEncoder passwordEncoder() {
+        return PasswordEncoderFactories.createDelegatingPasswordEncoder();
+    }
+
+    @Bean
     public CorsConfigurationSource corsConfigurationSource(@Value("${app.security.allowed-origins:}") String origins) {
         var configuration = new CorsConfiguration();
         var allowed = java.util.Arrays.stream(origins.split(",")).map(String::trim).filter(value -> !value.isEmpty()).toList();
@@ -167,7 +194,10 @@ public class SecurityConfig {
             throw new IllegalArgumentException("CORS origins must be an explicit allowlist");
         configuration.setAllowedOrigins(allowed);
         configuration.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(java.util.List.of("Authorization", "Content-Type", "X-Request-Id"));
+        configuration.setAllowedHeaders(java.util.List.of(
+                "Authorization", "Content-Type", "X-Request-Id",
+                "Cache-Control", "Pragma", "X-Requested-With", "Accept", "Origin"
+        ));
         configuration.setExposedHeaders(java.util.List.of("X-Request-Id", "Retry-After"));
         configuration.setAllowCredentials(false);
         var source = new UrlBasedCorsConfigurationSource();

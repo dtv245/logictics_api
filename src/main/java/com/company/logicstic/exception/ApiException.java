@@ -13,6 +13,10 @@ public class ApiException extends RuntimeException {
         this(status, code, message, java.util.List.of(), java.util.Map.of());
     }
 
+    public ApiException(HttpStatus status, String code, String message, java.util.Map<String, Object> params) {
+        this(status, code, message, java.util.List.of(), params);
+    }
+
     public ApiException(HttpStatus status, String code, String message,
             java.util.List<com.company.logicstic.dto.ApiError> errors, java.util.Map<String, Object> params) {
         super(message);

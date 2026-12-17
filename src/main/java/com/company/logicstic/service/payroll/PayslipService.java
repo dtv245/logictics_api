@@ -72,7 +72,7 @@ public class PayslipService {
  }
  private Payslip authorized(UUID id,UUID employee,boolean payrollRole) {
   var slip=payslips.findById(id).orElseThrow(() -> new ResourceNotFoundException("Payslip not found"));
-  if(!payrollRole && !slip.getDriver().getId().equals(employee)) throw new ForbiddenException("Payslip belongs to another employee");
+  if(!payrollRole && !slip.getDriver().getId().equals(employee)) throw new ResourceNotFoundException("Payslip not found");
   return slip;
  }
  private PayslipView view(Payslip slip) {

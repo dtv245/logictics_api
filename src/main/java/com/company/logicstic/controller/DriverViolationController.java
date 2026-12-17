@@ -35,7 +35,7 @@ public class DriverViolationController {
             @PathVariable UUID driverId, @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(defaultValue = "violationDate") String orderBy,
-            @RequestParam(defaultValue = "false") boolean descending, HttpServletRequest request) {
+            @RequestParam(defaultValue = "true") boolean descending, HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(service.list(driverId, page, pageSize, orderBy, descending), request));
     }
 

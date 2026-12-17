@@ -42,7 +42,7 @@ class SettledPaymentReportPostgresTest {
         return "Bearer " + tokens.createInternalToken("report-reader", "reader@r.test", fixture.tenant(), List.of(role), "Report reader", null);
     }
     private List<Map<String, Object>> history(JdbcTemplate jdbc) {
-        return jdbc.queryForList("select id,status,tenant_id,invoice_id,amount_amount,amount_currency,idempotency_key,input_hash,recorded_at,recorded_by_user_id,version from payments order by id");
+        return jdbc.queryForList("select id,status,invoice_id,amount_amount,amount_currency,idempotency_key,input_hash,recorded_at,recorded_by_user_id,version from payments order by id");
     }
     private Fixture fixture(List<LegacyPayment> payments) {
         String database = "codex_report_" + UUID.randomUUID().toString().replace("-", "");

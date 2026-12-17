@@ -14,6 +14,13 @@ import java.util.UUID;
 
 public interface TruckRepository extends JpaRepository<Truck, UUID> {
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.QueryHints({
+            @jakarta.persistence.QueryHint(name = "jakarta.persistence.lock.timeout", value = "3000")
+    })
+    @Query("SELECT t FROM Truck t WHERE t.id = :id")
+    java.util.Optional<Truck> findByIdForUpdate(@Param("id") UUID id);
+
     @EntityGraph(attributePaths = "mainDriver")
     @Query("SELECT t FROM Truck t WHERE t.id IN :ids")
     List<Truck> findAllWithMainDriverByIdIn(@Param("ids") Collection<UUID> ids);

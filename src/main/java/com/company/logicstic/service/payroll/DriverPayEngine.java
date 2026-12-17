@@ -269,11 +269,15 @@ public class DriverPayEngine {
 
     @Transactional
     public DriverSettlementView createAdjustment(UUID parentId, SettlementAdjustmentRequest request) {
+        if (request == null || request.idempotencyKey()==null || request.idempotencyKey().isBlank() || request.idempotencyKey().length()>120
+                || request.reason()==null || request.reason().isBlank() || request.reason().length()>300
+                || request.lines()==null || request.lines().isEmpty())
+            throw new BadRequestException("ADJUSTMENT_INPUT_REQUIRED", "Idempotency key, reason and explicit lines required");
+        if (request.lines().stream().anyMatch(Objects::isNull))
+            throw new BadRequestException("ADJUSTMENT_LINE_INVALID", "Adjustment lines must not contain null entries");
+
         DriverSettlement parent = settlementRepository.findByIdForUpdate(parentId).orElseThrow(() -> new BadRequestException("Parent settlement not found"));
         requireFinalizedParent(parent);
-        if (request.idempotencyKey()==null || request.idempotencyKey().isBlank() || request.idempotencyKey().length()>120
-                || request.reason()==null || request.reason().isBlank() || request.reason().length()>300 || request.lines()==null || request.lines().isEmpty())
-            throw new BadRequestException("ADJUSTMENT_INPUT_REQUIRED", "Idempotency key, reason and explicit lines required");
         var prior = settlementRepository.findByParentSettlementIdAndRequestKey(parentId,request.idempotencyKey());
         if (prior.isPresent()) {
             var old = prior.get();

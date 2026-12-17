@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "skills": {
+    "022-root-cause-analysis": {
+      "source": "jabrena/plinth",
+      "sourceType": "github",
+      "skillPath": "skills/022-root-cause-analysis/SKILL.md",
+      "computedHash": "9bceb65f93699f8bb2513e978939c86d559b91495a64b2731cc5f0c069171b25"
+    },
+    "121-java-object-oriented-design": {
+      "source": "jabrena/plinth",
+      "sourceType": "github",
+      "skillPath": "skills/121-java-object-oriented-design/SKILL.md",
+      "computedHash": "7d4dd3f3a51bd1b349e5bd07e6d4bb3ead744cfd19326df11154419b1b364e59"
+    },
+    "124-java-secure-coding": {
+      "source": "jabrena/plinth",
+      "sourceType": "github",
+      "skillPath": "skills/124-java-secure-coding/SKILL.md",
+      "computedHash": "55164dc552f6713a7ac63a8555e9367d2ac6dc20500e191578f10dcdc99cd65d"
+    },
+    "126-java-exception-handling": {
+      "source": "jabrena/plinth",
+      "sourceType": "github",
+      "skillPath": "skills/126-java-exception-handling/SKILL.md",
+      "computedHash": "80657ffcc3c1305096cd259e028619f5c8880686df840f0808ae504e5f4a4f1e"
+    },
+    "301-frameworks-spring-boot-core": {
+      "source": "jabrena/plinth",
+      "sourceType": "github",
+      "skillPath": "skills/301-frameworks-spring-boot-core/SKILL.md",
+      "computedHash": "c952baf24b67a80b5ab73d2513d136e77f1185979a27d943ad645862286acd1e"
+    },
+    "302-frameworks-spring-boot-rest": {
+      "source": "jabrena/plinth",
+      "sourceType": "github",
+      "skillPath": "skills/302-frameworks-spring-boot-rest/SKILL.md",
+      "computedHash": "8a9924d18cb1d3d3dfb63abef90d06189a4a07afc57d5671dc3488986b59052f"
+    },
+    "303-frameworks-spring-boot-validation": {
+      "source": "jabrena/plinth",
+      "sourceType": "github",
+      "skillPath": "skills/303-frameworks-spring-boot-validation/SKILL.md",
+      "computedHash": "f9733a5aac7d6174509cbc6209ce8541a90e42fa8d77d99ad15adedc64ed728e"
+    },
+    "304-frameworks-spring-boot-security": {
+      "source": "jabrena/plinth",
+      "sourceType": "github",
+      "skillPath": "skills/304-frameworks-spring-boot-security/SKILL.md",
+      "computedHash": "196d7e6a846f8f135a734eb81eb2db21c012414c0cb8510af194b74bbb5db214"
+    },
+    "313-frameworks-spring-db-migrations-flyway": {
+      "source": "jabrena/plinth",
+      "sourceType": "github",
+      "skillPath": "skills/313-frameworks-spring-db-migrations-flyway/SKILL.md",
+      "computedHash": "9f312801cda62353504c4d261190f66d30e4555a794d02c66a816b8fd7ec97bf"
+    },
+    "321-frameworks-spring-boot-testing-unit-tests": {
+      "source": "jabrena/plinth",
+      "sourceType": "github",
+      "skillPath": "skills/321-frameworks-spring-boot-testing-unit-tests/SKILL.md",
+      "computedHash": "b30807a3b5faeb61062cfc6cb60f2954a31baddb0c972b2c8335549979e400cc"
+    },
+    "322-frameworks-spring-boot-testing-integration-tests": {
+      "source": "jabrena/plinth",
+      "sourceType": "github",
+      "skillPath": "skills/322-frameworks-spring-boot-testing-integration-tests/SKILL.md",
+      "computedHash": "0f16e97c72432b0e0adb5e3154260b0db29a6bac7995d3701423b3b0b3d593eb"
+    },
+    "701-technologies-openapi": {
+      "source": "jabrena/plinth",
+      "sourceType": "github",
+      "skillPath": "skills/701-technologies-openapi/SKILL.md",
+      "computedHash": "d2c6fef40827942ddce85c5aba9385bea99d2d31fa5644e551346925c6a54a52"
+    },
+    "706-technologies-containers-docker": {
+      "source": "jabrena/plinth",
+      "sourceType": "github",
+      "skillPath": "skills/706-technologies-containers-docker/SKILL.md",
+      "computedHash": "5dfe8b8615e0cdff61a6f665aed511edd0841dbaf7ad032aebc657fc97e22a13"
+    }
+  }
+}

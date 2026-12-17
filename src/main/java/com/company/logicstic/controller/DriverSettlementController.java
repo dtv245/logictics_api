@@ -11,6 +11,7 @@ import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.service.payroll.DriverPayEngine;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -47,8 +48,13 @@ public class DriverSettlementController {
     public ResponseEntity<ApiResponse<List<DriverSettlementView>>> list(
             @RequestParam(required = false) UUID payPeriodId,
             @RequestParam(required = false) UUID driverId,
-            @RequestParam(required = false) String status,
-            @RequestParam(required = false) String settlementType,
+            @RequestParam(required = false)
+            @Pattern(regexp = "DRAFT|CALCULATED|VALIDATION_REQUIRED|IN_REVIEW|APPROVED|LOCKED|"
+                            + "PAYMENT_SCHEDULED|PAID|REVERSED|CANCELLED",
+                    message = "status must be a recognized settlement status") String status,
+            @RequestParam(required = false)
+            @Pattern(regexp = "ORIGINAL|ADJUSTMENT|REVERSAL",
+                    message = "settlementType must be ORIGINAL, ADJUSTMENT, or REVERSAL") String settlementType,
             @RequestParam(defaultValue = "1") Integer page,
             @RequestParam(defaultValue = "20") Integer pageSize,
             HttpServletRequest request

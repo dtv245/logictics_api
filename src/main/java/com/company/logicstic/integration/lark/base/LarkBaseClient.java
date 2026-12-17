@@ -4,6 +4,8 @@ import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.integration.lark.config.LarkProperties;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -18,6 +20,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriUtils;
 
 @Component
 public class LarkBaseClient {
@@ -132,27 +135,30 @@ public class LarkBaseClient {
 
   public List<LarkBaseRecord> listRecords(String appToken, String tableId, Integer pageSize, String pageToken) {
     validateParams(appToken, tableId);
-    String base = properties.baseUrl().replaceAll("/+$", "");
-    StringBuilder urlBuilder = new StringBuilder(base)
+    // Build the URI by hand: page tokens are opaque and may contain '+', '/', '=', '&',
+    // '?' or '#'; UriComponentsBuilder#encode leaves some of those unencoded in queries.
+    StringBuilder raw = new StringBuilder(properties.baseUrl().replaceAll("/+$", ""))
         .append("/open-apis/bitable/v1/apps/")
-        .append(appToken)
+        .append(UriUtils.encodePathSegment(appToken, StandardCharsets.UTF_8))
         .append("/tables/")
-        .append(tableId)
-        .append("/records?");
-
+        .append(UriUtils.encodePathSegment(tableId, StandardCharsets.UTF_8))
+        .append("/records");
     if (pageSize != null && pageSize > 0) {
-      urlBuilder.append("page_size=").append(pageSize).append("&");
+      raw.append("?page_size=").append(pageSize);
     }
     if (StringUtils.hasText(pageToken)) {
-      urlBuilder.append("page_token=").append(pageToken).append("&");
+      raw.append(pageSize != null && pageSize > 0 ? '&' : '?')
+          .append("page_token=")
+          .append(UriUtils.encode(pageToken, StandardCharsets.UTF_8));
     }
+    var uri = URI.create(raw.toString());
 
     HttpHeaders headers = createAuthorizedHeaders();
     HttpEntity<Void> entity = new HttpEntity<>(headers);
 
     try {
       ResponseEntity<LarkRecordListResponse> response =
-          restTemplate.exchange(urlBuilder.toString(), HttpMethod.GET, entity, LarkRecordListResponse.class);
+          restTemplate.exchange(uri, HttpMethod.GET, entity, LarkRecordListResponse.class);
       LarkRecordListResponse body = response.getBody();
 
       if (body != null && body.code() == 0 && body.data() != null && body.data().items() != null) {

@@ -58,6 +58,8 @@ public class TenantMigrationService {
             Flyway.configure()
                     .dataSource(dataSource)
                     .locations(properties.getMigration().getLocations().toArray(String[]::new))
+                    .baselineOnMigrate(false)
+                    .validateOnMigrate(true)
                     .cleanDisabled(true)
                     .load()
                     .migrate();

@@ -25,7 +25,7 @@ public class PayrollPaymentController {
    @PathVariable UUID id,
    @RequestParam(defaultValue="1") Integer page,
    @RequestParam(defaultValue="20") Integer pageSize) {
-  var pageable=PaginationValidator.pageRequest(page,pageSize,Sort.by("attemptNumber").ascending());
+  var pageable=PaginationValidator.pageRequest(page,pageSize,Sort.by("scheduledAt").descending().and(Sort.by("attemptNumber").descending()));
   var result=scheduling.list(id,pageable);
   return ResponseEntity.ok().headers(PaginationHeaders.from(result)).body(result.getContent());
  }

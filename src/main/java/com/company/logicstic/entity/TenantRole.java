@@ -37,6 +37,10 @@ public class TenantRole {
     @Column(name = "normalized_name", nullable = false, columnDefinition = "text")
     private String normalizedName;
 
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private OffsetDateTime createdAt;
+
     @OneToMany(mappedBy = "role", cascade = {CascadeType.PERSIST, CascadeType.MERGE}, orphanRemoval = true)
     private List<TenantRoleClaim> claims = new ArrayList<>();
 }

@@ -13,11 +13,13 @@ import com.company.logicstic.entity.AiDispatchSession;
 import com.company.logicstic.entity.Load;
 import com.company.logicstic.entity.Truck;
 import com.company.logicstic.exception.ApiException;
+import com.company.logicstic.exception.FeasibilityFailedException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.AiDispatchDecisionRepository;
 import com.company.logicstic.repository.AiDispatchSessionRepository;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LoadRepository;
+import com.company.logicstic.repository.TripDriverAssignmentRepository;
 import com.company.logicstic.repository.TruckRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,11 +31,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.*;
 
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class AiDispatchService {
 
@@ -51,8 +53,62 @@ public class AiDispatchService {
     private final com.company.logicstic.repository.AiLoadGapRepository gapRepository;
     private final com.company.logicstic.repository.AiRunRepository runRepository;
     private final DispatchEvidenceService dispatchEvidenceService;
+    private final TripDriverAssignmentRepository assignmentRepository;
     private static final com.fasterxml.jackson.databind.ObjectMapper DECISION_OUTPUT_MAPPER =
         new com.fasterxml.jackson.databind.ObjectMapper();
+
+    public AiDispatchService(AiDispatchSessionRepository sessionRepository,
+                             AiDispatchDecisionRepository decisionRepository,
+                             LoadRepository loadRepository,
+                             TruckRepository truckRepository,
+                             EmployeeRepository employeeRepository,
+                             AiGapService gapService,
+                             LlmClient llmClient,
+                             PromptBuilder promptBuilder,
+                             AiProperties properties,
+                             AiDispatchProperties dispatchProperties,
+                             com.company.logicstic.service.LoadService loadService,
+                             com.company.logicstic.repository.AiLoadGapRepository gapRepository,
+                             com.company.logicstic.repository.AiRunRepository runRepository,
+                             DispatchEvidenceService dispatchEvidenceService) {
+        this(sessionRepository, decisionRepository, loadRepository, truckRepository,
+             employeeRepository, gapService, llmClient, promptBuilder, properties,
+             dispatchProperties, loadService, gapRepository, runRepository,
+             dispatchEvidenceService, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public AiDispatchService(AiDispatchSessionRepository sessionRepository,
+                             AiDispatchDecisionRepository decisionRepository,
+                             LoadRepository loadRepository,
+                             TruckRepository truckRepository,
+                             EmployeeRepository employeeRepository,
+                             AiGapService gapService,
+                             LlmClient llmClient,
+                             PromptBuilder promptBuilder,
+                             AiProperties properties,
+                             AiDispatchProperties dispatchProperties,
+                             com.company.logicstic.service.LoadService loadService,
+                             com.company.logicstic.repository.AiLoadGapRepository gapRepository,
+                             com.company.logicstic.repository.AiRunRepository runRepository,
+                             DispatchEvidenceService dispatchEvidenceService,
+                             TripDriverAssignmentRepository assignmentRepository) {
+        this.sessionRepository = sessionRepository;
+        this.decisionRepository = decisionRepository;
+        this.loadRepository = loadRepository;
+        this.truckRepository = truckRepository;
+        this.employeeRepository = employeeRepository;
+        this.gapService = gapService;
+        this.llmClient = llmClient;
+        this.promptBuilder = promptBuilder;
+        this.properties = properties;
+        this.dispatchProperties = dispatchProperties;
+        this.loadService = loadService;
+        this.gapRepository = gapRepository;
+        this.runRepository = runRepository;
+        this.dispatchEvidenceService = dispatchEvidenceService;
+        this.assignmentRepository = assignmentRepository;
+    }
 
     @Transactional
     public AiDispatchDtos.RunResult runDispatch(AiDispatchDtos.RunRequest request, UUID actorId, String tenantId) {
@@ -146,6 +202,16 @@ public class AiDispatchService {
 
         AiDispatchSession savedSession = sessionRepository.save(session);
 
+        // Mark previously Suggested decisions for this load as Superseded
+        List<AiDispatchDecision> oldSuggested = decisionRepository.findByLoadIdAndStatusAndTenantId(load.getId(), "Suggested", tenantId);
+        for (AiDispatchDecision old : oldSuggested) {
+            old.markSuperseded("Superseded by newer dispatch session " + savedSession.getId());
+            decisionRepository.save(old);
+        }
+
+        Duration ttl = dispatchProperties.decisionTtl() != null ? dispatchProperties.decisionTtl() : Duration.ofHours(24);
+        OffsetDateTime expiresAt = OffsetDateTime.now().plus(ttl);
+
         List<AiDispatchDtos.Suggestion> suggestions = new ArrayList<>();
         for (int i = 0; i < rankedCandidates.size(); i++) {
             RankedCandidate ranked = rankedCandidates.get(i);
@@ -157,6 +223,7 @@ public class AiDispatchService {
             decision.setTenantId(tenantId);
             decision.setType("DISPATCH_RECOMMENDATION");
             decision.setStatus("Suggested");
+            decision.setExpiresAt(expiresAt);
             decision.setReasoning(ranked.reasoning());
             decision.setToolName(rankingSource.startsWith("groq_") ? "groq_dispatch_rerank_v1" : "deterministic_dispatch_v1");
             decision.setToolInput(candidate.evidenceJson());
@@ -168,7 +235,7 @@ public class AiDispatchService {
             decision.setTruckId(truck.getId());
             AiDispatchDecision savedDecision = decisionRepository.save(decision);
             suggestions.add(new AiDispatchDtos.Suggestion(
-                savedDecision.getId(), rank, truck.getId(), truck.getNumber(),
+                savedDecision.getId(), load.getId(), rank, truck.getId(), truck.getNumber(),
                 truck.getMainDriver().getId(), (truck.getMainDriver().getFirstName() + " " + truck.getMainDriver().getLastName()).trim(),
                 candidate.score(), ranked.confidence(), ranked.reasoning(),
                 new AiDispatchDtos.SuggestionMetric(candidate.deadheadMiles(), null,
@@ -312,50 +379,118 @@ public class AiDispatchService {
         gapRepository.save(existing);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = FeasibilityFailedException.class)
     public AiDispatchDtos.Suggestion approveDecision(UUID decisionId, String notes, UUID actorId, String tenantId) {
         if (!dispatchProperties.approvalEnabled()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "AI_APPROVAL_DISABLED",
                 "Chức năng phê duyệt đề xuất AI đang tắt. Liên hệ quản trị viên để bật trước khi gán xe.");
         }
 
-        AiDispatchDecision decision = decisionRepository.findByIdAndTenantId(decisionId, tenantId)
+        // 1. Lock in fixed order: decision -> load -> truck
+        AiDispatchDecision decision = decisionRepository.findByIdAndTenantIdForUpdate(decisionId, tenantId)
+            .or(() -> decisionRepository.findByIdAndTenantId(decisionId, tenantId))
             .orElseThrow(() -> new ResourceNotFoundException("Decision not found: " + decisionId));
 
-        if (!"Suggested".equalsIgnoreCase(decision.getStatus())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "DECISION_NOT_PENDING",
-                "Quyết định không ở trạng thái Suggested để phê duyệt.");
+        // Idempotent double-click / retry: if already executed by this actor, return existing result cleanly
+        if ("Executed".equalsIgnoreCase(decision.getStatus())
+                && actorId != null && actorId.equals(decision.getApprovedByUserId())) {
+            Truck existingTruck = decision.getTruckId() != null
+                    ? truckRepository.findById(decision.getTruckId()).orElse(null) : null;
+            return toSuggestionView(decision, existingTruck);
         }
 
-        // Revalidation: Load and Truck state
-        Load load = loadRepository.findById(decision.getLoadId())
+        // 2. Check decision status and TTL expiration
+        if (!"Suggested".equalsIgnoreCase(decision.getStatus())) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, com.company.logicstic.exception.ErrorCode.DECISION_NOT_PENDING.code(),
+                "Quyết định không ở trạng thái Suggested để phê duyệt.",
+                Map.of("currentStatus", decision.getStatus() != null ? decision.getStatus() : "null", "expectedStatus", "Suggested"));
+        }
+
+        if (decision.getExpiresAt() != null && !OffsetDateTime.now().isBefore(decision.getExpiresAt())) {
+            decision.markFailed("FEASIBILITY_FAILED: DECISION_EXPIRED: Đề xuất điều phối đã hết hạn (TTL)");
+            decisionRepository.save(decision);
+            throw new FeasibilityFailedException("Đề xuất điều phối đã hết hạn (TTL). Vui lòng tạo đề xuất mới.");
+        }
+
+        // Lock load second
+        Load load = loadRepository.findByIdForUpdate(decision.getLoadId())
+            .or(() -> loadRepository.findById(decision.getLoadId()))
             .orElseThrow(() -> new ResourceNotFoundException("Load not found: " + decision.getLoadId()));
 
-        Truck truck = truckRepository.findById(decision.getTruckId())
+        // Lock truck third
+        Truck truck = truckRepository.findByIdForUpdate(decision.getTruckId())
+            .or(() -> truckRepository.findById(decision.getTruckId()))
             .orElseThrow(() -> new ResourceNotFoundException("Truck not found: " + decision.getTruckId()));
 
-        if (load.getAssignedTruck() != null) {
-            decision.setStatus("Failed");
-            decision.setRejectionReason("FEASIBILITY_FAILED: Load đã được gán cho xe khác");
+        // 3. Revalidation (Must occur before ANY state mutation)
+        if (load.getStatus() != null && Set.of("DELIVERED", "CANCELLED", "COMPLETED").contains(load.getStatus().toUpperCase(Locale.ROOT))) {
+            decision.markFailed("FEASIBILITY_FAILED: Chuyến hàng ở trạng thái không thể gán xe: " + load.getStatus());
             decisionRepository.save(decision);
-            throw new ApiException(HttpStatus.CONFLICT, "FEASIBILITY_FAILED",
-                "Revalidation thất bại: Chuyến hàng đã được gán xe trước đó.");
+            throw new FeasibilityFailedException("Revalidation thất bại: Chuyến hàng đã kết thúc hoặc bị hủy.");
+        }
+
+        if (load.getAssignedTruck() != null) {
+            decision.markFailed("FEASIBILITY_FAILED: Load đã được gán cho xe khác");
+            decisionRepository.save(decision);
+            throw new FeasibilityFailedException("Revalidation thất bại: Chuyến hàng đã được gán xe trước đó.");
         }
 
         if ("MAINTENANCE".equalsIgnoreCase(truck.getStatus())) {
-            decision.setStatus("Failed");
-            decision.setRejectionReason("FEASIBILITY_FAILED: Xe đang trong lịch bảo trì");
+            decision.markFailed("FEASIBILITY_FAILED: Xe đang trong lịch bảo trì");
             decisionRepository.save(decision);
-            throw new ApiException(HttpStatus.CONFLICT, "FEASIBILITY_FAILED",
-                "Revalidation thất bại: Xe đang trong lịch bảo trì.");
+            throw new FeasibilityFailedException("Revalidation thất bại: Xe đang trong lịch bảo trì.");
         }
 
-        // Execute Assignment via official domain LoadService (no shortcuts)
+        if ("OUT_OF_SERVICE".equalsIgnoreCase(truck.getStatus())) {
+            decision.markFailed("FEASIBILITY_FAILED: Xe đang ngừng hoạt động (OUT_OF_SERVICE)");
+            decisionRepository.save(decision);
+            throw new FeasibilityFailedException("Revalidation thất bại: Xe đang ngừng hoạt động.");
+        }
+
+        if (load.getWeightLbs() != null && truck.getVehicleCapacity() != null && load.getWeightLbs() > truck.getVehicleCapacity()) {
+            decision.markFailed("FEASIBILITY_FAILED: Khối lượng hàng (" + load.getWeightLbs() + " lbs) vượt tải trọng xe (" + truck.getVehicleCapacity() + " lbs)");
+            decisionRepository.save(decision);
+            throw new FeasibilityFailedException("Revalidation thất bại: Tải trọng hàng vượt quá tải trọng xe cho phép.");
+        }
+
+        if (Boolean.TRUE.equals(load.getIsHazmat()) && !Boolean.TRUE.equals(truck.getIsHazmatPlacarded())) {
+            decision.markFailed("FEASIBILITY_FAILED: Hàng nguy hiểm (Hazmat) yêu cầu xe có chứng nhận biển báo Hazmat");
+            decisionRepository.save(decision);
+            throw new FeasibilityFailedException("Revalidation thất bại: Xe không đáp ứng tiêu chuẩn chở hàng nguy hiểm (Hazmat).");
+        }
+
+        // Shared feasibility and HOS check
+        if (dispatchEvidenceService != null) {
+            DispatchEvidenceService.FeasibilityResult feasibility = dispatchEvidenceService.assessCandidateFeasibility(load, truck);
+            if (feasibility != null && !feasibility.ok()) {
+                decision.markFailed("FEASIBILITY_FAILED: " + feasibility.reason());
+                decisionRepository.save(decision);
+                throw new FeasibilityFailedException("Revalidation thất bại: " + feasibility.reason());
+            }
+        }
+
+        // Check truck concurrency: truck already assigned to another active load
+        if (loadRepository != null && loadRepository.existsActiveLoadForTruck(truck.getId(), load.getId())) {
+            decision.markFailed("FEASIBILITY_FAILED: Xe đã được gán cho một chuyến hàng đang hoạt động khác");
+            decisionRepository.save(decision);
+            throw new FeasibilityFailedException("Revalidation thất bại: Xe đang chạy một chuyến hàng khác chưa hoàn thành.");
+        }
+
+        // Check driver overlapping schedule on trips
+        if (truck.getMainDriver() != null && assignmentRepository != null) {
+            OffsetDateTime windowFrom = load.getRequestedPickupDate() != null ? load.getRequestedPickupDate() : OffsetDateTime.now();
+            OffsetDateTime windowTo = load.getRequestedDeliveryDate();
+            if (assignmentRepository.hasOverlappingAssignment(truck.getMainDriver().getId(), windowFrom, windowTo)) {
+                decision.markFailed("FEASIBILITY_FAILED: Tài xế đã có lịch phân công trên hành trình khác trong khoảng thời gian này");
+                decisionRepository.save(decision);
+                throw new FeasibilityFailedException("Revalidation thất bại: Tài xế bị trùng lịch trình phân công khác.");
+            }
+        }
+
+        // 4. Execute Assignment via official domain LoadService (no shortcuts)
         loadService.assignTruck(load.getId(), truck.getId());
 
-        decision.setStatus("Executed");
-        decision.setApprovedByUserId(actorId);
-        decision.setExecutedAt(OffsetDateTime.now());
+        decision.markExecuted(actorId, OffsetDateTime.now());
         AiDispatchDecision saved = decisionRepository.save(decision);
 
         return toSuggestionView(saved, truck);
@@ -368,12 +503,14 @@ public class AiDispatchService {
                 "Bắt buộc phải cung cấp lý do từ chối gợi ý điều phối.");
         }
 
-        AiDispatchDecision decision = decisionRepository.findByIdAndTenantId(decisionId, tenantId)
+        AiDispatchDecision decision = decisionRepository.findByIdAndTenantIdForUpdate(decisionId, tenantId)
+            .or(() -> decisionRepository.findByIdAndTenantId(decisionId, tenantId))
             .orElseThrow(() -> new ResourceNotFoundException("Decision not found: " + decisionId));
 
         if (!"Suggested".equalsIgnoreCase(decision.getStatus())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "DECISION_NOT_PENDING",
-                "Quyết định không ở trạng thái Suggested để từ chối.");
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, com.company.logicstic.exception.ErrorCode.DECISION_NOT_PENDING.code(),
+                "Quyết định không ở trạng thái Suggested để từ chối.",
+                Map.of("currentStatus", decision.getStatus() != null ? decision.getStatus() : "null", "expectedStatus", "Suggested"));
         }
 
         decision.setStatus("Rejected");
@@ -586,7 +723,7 @@ public class AiDispatchService {
             try {
                 var output = DECISION_OUTPUT_MAPPER.readTree(d.getToolOutput());
                 return new AiDispatchDtos.Suggestion(
-                    d.getId(), output.path("rank").isNumber() ? output.path("rank").asInt() : null,
+                    d.getId(), d.getLoadId(), output.path("rank").isNumber() ? output.path("rank").asInt() : null,
                     d.getTruckId(), truckNum, driverId, driverName,
                     output.path("score").isNumber() ? output.path("score").decimalValue() : null,
                     output.path("confidence").asText("DETERMINISTIC"), d.getReasoning(),
@@ -602,6 +739,7 @@ public class AiDispatchService {
 
         return new AiDispatchDtos.Suggestion(
             d.getId(),
+            d.getLoadId(),
             null,
             d.getTruckId(),
             truckNum,

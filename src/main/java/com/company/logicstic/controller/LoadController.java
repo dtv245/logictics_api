@@ -43,8 +43,8 @@ public class LoadController {
             @RequestParam(required = false) UUID dispatcherId,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
-            @RequestParam(defaultValue = "name") String orderBy,
-            @RequestParam(defaultValue = "false") boolean descending,
+            @RequestParam(defaultValue = "createdAt") String orderBy,
+            @RequestParam(defaultValue = "true") boolean descending,
             HttpServletRequest request
     ) {
         PagedResponse<LoadView> data = loadService.search(search, status, customerId, truckId, dispatcherId, page, pageSize, orderBy, descending);

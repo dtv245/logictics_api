@@ -24,7 +24,7 @@ public class FleetHistoryController {
             @RequestParam(defaultValue="1") Integer page,
             @RequestParam(defaultValue="20") Integer pageSize,
             HttpServletRequest request){
-        var pageable=PaginationValidator.lookupPageRequest(page,pageSize,Sort.by("policyCode").ascending()
+        var pageable=PaginationValidator.lookupPageRequest(page,pageSize,Sort.by("publishedAt").descending()
                 .and(Sort.by("policyVersion").descending()));
         return ResponseEntity.ok(ApiResponse.successPage(fleet.policies(pageable),request));
     }

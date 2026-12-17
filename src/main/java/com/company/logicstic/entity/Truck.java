@@ -113,4 +113,8 @@ public class Truck {
 
     @Column(name = "current_location_longitude")
     private Double currentLocationLongitude;
+
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private OffsetDateTime createdAt;
 }

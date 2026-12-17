@@ -1,0 +1,10 @@
+Thực hiện DUY NHẤT TASK-XX trong LogisticsX. Thay TASK-XX bằng mã cụ thể, ví dụ TASK-02.
+
+Đọc .codex-handoff/WORKFLOW.md, TASKS.json, reference/BASELINE.md, tasks/TASK-XX.md và evidence/TASK-XX.md.
+1. Xác nhận tất cả dependencies đã DONE và approved=true; nếu chưa, BLOCKED.
+2. Mô tả current source (file:line), expected vs actual, kế hoạch sửa nhỏ nhất, acceptance và test.
+3. Chỉ implement trong phạm vi đã duyệt. DDL/breaking/production hoặc quyết định nghiệp vụ chưa chốt: STOP, đề xuất trước.
+4. Chạy test thực tế, không giả kết quả. Kiểm tra regression, concurrency, idempotency nếu liên quan.
+5. Ghi đầy đủ evidence; cập nhật TASKS.json sang READY_FOR_REVIEW (không tự approved, không tự DONE).
+6. Chạy python3 .codex-handoff/scripts/validate_backlog.py và báo số lượng task theo trạng thái + những rủi ro.
+7. Không làm TASK tiếp theo khi chưa được duyệt. Không git commands; không GitHub.

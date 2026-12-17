@@ -1,8 +1,10 @@
 spring:
   datasource:
-    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5433/us_logisticsx_test}
-    username: ${TEST_DB_USERNAME:postgres}
-    password: ${TEST_DB_PASSWORD:postgres}
+    # Fail closed: test profile requires an explicitly selected disposable database.
+    # Never fall back to a persistent local database when TEST_DB_URL is unset.
+    url: ${TEST_DB_URL}
+    username: ${TEST_DB_USERNAME}
+    password: ${TEST_DB_PASSWORD}
   jpa:
     hibernate:
       ddl-auto: validate

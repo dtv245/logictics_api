@@ -28,6 +28,9 @@ RUN ./mvnw -B -ntp -q -DskipTests \
     "-Dremediation.build.id=${BUILD_ID}" package \
     && mv target/*.jar app.jar
 
+# Extract layers for cache-efficient container builds (Spring Boot layered jar)
+RUN java -Djarmode=tools -jar app.jar extract --layers --launcher --destination /build/extracted
+
 # ── Stage 2: runtime ─────────────────────────────────────────────────────────
 # JRE only: no compiler, no Maven, no build cache, and a much smaller attack
 # surface than carrying the JDK into production.
@@ -55,19 +58,26 @@ RUN groupadd --system --gid 1001 logistics \
     && useradd --system --uid 1001 --gid logistics --home /app logistics
 
 WORKDIR /app
-COPY --from=build --chown=logistics:logistics /build/app.jar app.jar
 
 # Document storage default from FileSystemDocumentStorage (app.documents.storage-root).
 RUN mkdir -p /app/data/documents && chown -R logistics:logistics /app/data
 
-USER logistics
+# Copy extracted layers in increasing order of change frequency
+COPY --from=build --chown=1001:1001 /build/extracted/dependencies/ ./
+COPY --from=build --chown=1001:1001 /build/extracted/spring-boot-loader/ ./
+COPY --from=build --chown=1001:1001 /build/extracted/snapshot-dependencies/ ./
+COPY --from=build --chown=1001:1001 /build/extracted/application/ ./
+
+USER 1001:1001
 
 EXPOSE 8080
 
-# MaxRAMPercentage instead of a fixed -Xmx: the JVM then respects whatever
-# memory limit the container is given, so the same image is correct on a laptop
-# and on a memory-capped host.
-ENV JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:+UseContainerSupport"
+# JVM container ergonomics:
+# - UseContainerSupport: respects cgroup memory & cpu limits
+# - MaxRAMPercentage=75: allocates up to 75% container RAM to heap, leaving 25% for OS/native/metaspace
+# - ExitOnOutOfMemoryError: fails fast on OOM so orchestrator restarts the container
+# - java.security.egd: non-blocking entropy source for high throughput crypto/UUID generation
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+UseContainerSupport -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom"
 ENV SERVER_PORT=8080
 
 # Uses the app's own liveness endpoint, which is permitAll in SecurityConfiguration.
@@ -75,4 +85,4 @@ ENV SERVER_PORT=8080
 HEALTHCHECK --interval=15s --timeout=5s --start-period=90s --retries=5 \
   CMD curl -fsS "http://localhost:${SERVER_PORT}/actuator/health" || exit 1
 
-ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]
+ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]

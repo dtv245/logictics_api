@@ -6,9 +6,11 @@ import com.company.logicstic.entity.Load;
 import com.company.logicstic.entity.Truck;
 import com.company.logicstic.repository.DriverHosStatusRepository;
 import com.company.logicstic.repository.DriverPayPolicyRepository;
+import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.repository.TruckRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -36,24 +38,31 @@ public class DispatchEvidenceService {
     public record Assessment(List<Candidate> candidates, List<String> missingEvidence) {
         public Assessment { candidates = List.copyOf(candidates); missingEvidence = List.copyOf(missingEvidence); }
     }
+    public record FeasibilityResult(boolean ok, String reason) {
+        public static FeasibilityResult success() { return new FeasibilityResult(true, null); }
+        public static FeasibilityResult failure(String reason) { return new FeasibilityResult(false, reason); }
+    }
     private record Route(double miles, Duration duration) { }
 
     private final TruckRepository truckRepository;
     private final DriverHosStatusRepository hosRepository;
     private final DriverPayPolicyRepository payRepository;
+    private final LoadRepository loadRepository;
     private final ObjectMapper objectMapper;
     private final String routingBaseUrl;
     private final Duration hosMaxAge;
     private final RestClient restClient;
 
+    @Autowired
     public DispatchEvidenceService(TruckRepository truckRepository, DriverHosStatusRepository hosRepository,
-            DriverPayPolicyRepository payRepository, ObjectMapper objectMapper,
+            DriverPayPolicyRepository payRepository, LoadRepository loadRepository, ObjectMapper objectMapper,
             RestClient.Builder restClientBuilder,
             @Value("${ai.dispatch.routing.base-url:}") String routingBaseUrl,
             @Value("${ai.dispatch.hos.max-age:}") String hosMaxAge) {
         this.truckRepository = truckRepository;
         this.hosRepository = hosRepository;
         this.payRepository = payRepository;
+        this.loadRepository = loadRepository;
         this.objectMapper = objectMapper;
         this.routingBaseUrl = routingBaseUrl == null ? "" : routingBaseUrl.trim();
         this.hosMaxAge = parseDuration(hosMaxAge);
@@ -78,6 +87,7 @@ public class DispatchEvidenceService {
                 .filter(t -> "AVAILABLE".equalsIgnoreCase(t.getStatus()))
                 .filter(t -> t.getMainDriver() != null)
                 .filter(t -> !Boolean.TRUE.equals(load.getIsHazmat()) || Boolean.TRUE.equals(t.getIsHazmatPlacarded()))
+                .filter(t -> !loadRepository.existsActiveLoadForTruck(t.getId(), load.getId()))
                 .toList();
         if (trucks.isEmpty()) missing.add("Không có xe trạng thái AVAILABLE có tài xế chính phù hợp trong cơ sở dữ liệu.");
 
@@ -247,6 +257,41 @@ public class DispatchEvidenceService {
         }).sorted(Comparator.comparing(Candidate::score).reversed().thenComparing(c -> c.truck().getNumber())).toList();
     }
 
+    public FeasibilityResult assessCandidateFeasibility(Load load, Truck truck) {
+        if (truck == null) {
+            return FeasibilityResult.failure("Xe không tồn tại");
+        }
+        if ("MAINTENANCE".equalsIgnoreCase(truck.getStatus())) {
+            return FeasibilityResult.failure("Xe đang trong lịch bảo trì");
+        }
+        if (!"AVAILABLE".equalsIgnoreCase(truck.getStatus())) {
+            return FeasibilityResult.failure("Xe không ở trạng thái AVAILABLE (hiện tại: " + truck.getStatus() + ")");
+        }
+        var driver = truck.getMainDriver();
+        if (driver == null) {
+            return FeasibilityResult.failure("Xe chưa có tài xế chính");
+        }
+        if (!"ACTIVE".equalsIgnoreCase(driver.getStatus())) {
+            return FeasibilityResult.failure("Tài xế " + driverName(driver) + " không ở trạng thái ACTIVE");
+        }
+        OffsetDateTime now = OffsetDateTime.now();
+        Optional<DriverHosStatus> hosOptional = hosRepository.findByEmployee_Id(driver.getId());
+        DriverHosStatus hos = hosOptional.orElse(null);
+        if (hos == null) {
+            return FeasibilityResult.failure("Tài xế " + driverName(driver) + " chưa có bản ghi HOS");
+        }
+        if (hos.getLastUpdatedAt() == null || (hosMaxAge != null && hos.getLastUpdatedAt().isBefore(now.minus(hosMaxAge)))) {
+            return FeasibilityResult.failure("Bản ghi HOS của tài xế " + driverName(driver) + " đã quá hạn");
+        }
+        if (Boolean.TRUE.equals(hos.getIsInViolation())) {
+            return FeasibilityResult.failure("Tài xế " + driverName(driver) + " đang có vi phạm HOS");
+        }
+        if (hos.getDrivingMinutesRemaining() != null && hos.getDrivingMinutesRemaining() <= 0) {
+            return FeasibilityResult.failure("Tài xế " + driverName(driver) + " không còn giờ lái khả dụng");
+        }
+        return FeasibilityResult.success();
+    }
+
     private static double ratio(double best, double value) {
         if (best <= 0) return value <= 0 ? 1 : 0;
         return value <= 0 ? 0 : best / value;
@@ -261,6 +306,9 @@ public class DispatchEvidenceService {
     private static String oneDecimal(double value) { return BigDecimal.valueOf(value).setScale(1, RoundingMode.HALF_UP).toPlainString(); }
     private static String safeMessage(Exception e) {
         String message = e.getMessage();
+        if (e.getCause() != null) {
+            message = (message == null ? "" : message + " -> ") + e.getCause().getMessage();
+        }
         if (message == null || message.isBlank()) return "lỗi không xác định";
         return message.replaceAll("https?://\\S+", "dịch vụ định tuyến");
     }

@@ -36,6 +36,7 @@ public class AiDispatchDtos {
 
     public record Suggestion(
         UUID decisionId,
+        UUID loadId,
         Integer rank,
         UUID truckId,
         String truckNumber,
@@ -46,7 +47,13 @@ public class AiDispatchDtos {
         String reasoning,
         SuggestionMetric metrics,
         String status
-    ) {}
+    ) {
+        public Suggestion(UUID decisionId, Integer rank, UUID truckId, String truckNumber,
+                          UUID driverId, String driverName, BigDecimal score, String confidence,
+                          String reasoning, SuggestionMetric metrics, String status) {
+            this(decisionId, null, rank, truckId, truckNumber, driverId, driverName, score, confidence, reasoning, metrics, status);
+        }
+    }
 
     public record RunResult(
         UUID sessionId,
@@ -64,7 +71,7 @@ public class AiDispatchDtos {
     ) {}
 
     public record ApproveRequest(
-        String notes
+        @Size(max = 2000) String notes
     ) {}
 
     public record RejectRequest(

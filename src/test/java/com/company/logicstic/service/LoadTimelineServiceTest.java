@@ -98,7 +98,7 @@ class LoadTimelineServiceTest {
     }
 
     @Test
-    @DisplayName("getTimeline returns chronological event history for a load")
+    @DisplayName("getTimeline returns newest-first event history for a load")
     void testGetTimeline() {
         when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
 
@@ -114,17 +114,21 @@ class LoadTimelineServiceTest {
         e2.setEventType("DISPATCHED");
         e2.setOccurredAt(OffsetDateTime.now().minusHours(1));
 
+        var pageableCaptor = org.mockito.ArgumentCaptor.forClass(Pageable.class);
         when(loadEventRepository.findPageByLoadId(org.mockito.ArgumentMatchers.eq(loadId), any(Pageable.class)))
-                .thenAnswer(invocation -> new PageImpl<>(List.of(e1, e2), PageRequest.of(0, 100), 2));
+                .thenAnswer(invocation -> new PageImpl<>(List.of(e2, e1), PageRequest.of(0, 100), 2));
 
         LoadTimelineResponse response = loadTimelineService.getTimeline(loadId);
 
+        verify(loadEventRepository).findPageByLoadId(org.mockito.ArgumentMatchers.eq(loadId), pageableCaptor.capture());
+        assertEquals(org.springframework.data.domain.Sort.Direction.DESC,
+                pageableCaptor.getValue().getSort().getOrderFor("occurredAt").getDirection());
         assertNotNull(response);
         assertEquals(loadId, response.loadId());
         assertEquals("1001", response.loadNumber());
         assertEquals(2, response.events().size());
-        assertEquals("CREATED", response.events().get(0).eventType());
-        assertEquals("DISPATCHED", response.events().get(1).eventType());
+        assertEquals("DISPATCHED", response.events().get(0).eventType());
+        assertEquals("CREATED", response.events().get(1).eventType());
     }
 
     @Test

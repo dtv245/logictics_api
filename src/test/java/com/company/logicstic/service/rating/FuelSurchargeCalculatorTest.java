@@ -1,6 +1,7 @@
 package com.company.logicstic.service.rating;
 
 import com.company.logicstic.exception.BadRequestException;
+import com.company.logicstic.exception.CurrencyMismatchException;
 import com.company.logicstic.service.rating.domain.*;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -73,5 +74,13 @@ class FuelSurchargeCalculatorTest {
         var after=calculator.calculate(policy(),date,miles("10"),"USD",List.of(observation(date,"4","US")));
         assertEquals(new BigDecimal("3.33"),before.total()); assertEquals(new BigDecimal("6.67"),after.total());
         assertEquals(new BigDecimal("3"),before.index().value());
+    }
+    @Test void nonUsdCurrencyThrowsCurrencyMismatchException() {
+        assertThrows(CurrencyMismatchException.class,
+                () -> calculator.calculate(policy(), date, miles("100"), "EUR", List.of(observation(date, "3", "US"))));
+    }
+    @Test void regionMismatchNeverFallsBackToAnotherRegionAndThrowsUnavailableNotZero() {
+        var padd1Policy = new IndexBasedFscPolicy(RatingMileageBasis.CONTRACT_MILES, "EIA", "PADD1", 7, new BigDecimal("3"), new BigDecimal("2"), "USD", "GALLON");
+        assertEquals("FUEL_INDEX_UNAVAILABLE", error(() -> calculator.calculate(padd1Policy, date, miles("100"), "USD", List.of(observation(date, "3", "US")))));
     }
 }

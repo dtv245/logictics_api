@@ -7,6 +7,7 @@ import com.company.logicstic.entity.Load;
 import com.company.logicstic.entity.Truck;
 import com.company.logicstic.repository.DriverHosStatusRepository;
 import com.company.logicstic.repository.DriverPayPolicyRepository;
+import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.repository.TruckRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -29,6 +30,7 @@ class DispatchEvidenceServiceTest {
     private final TruckRepository trucks = mock(TruckRepository.class);
     private final DriverHosStatusRepository hos = mock(DriverHosStatusRepository.class);
     private final DriverPayPolicyRepository pay = mock(DriverPayPolicyRepository.class);
+    private final LoadRepository loads = mock(LoadRepository.class);
 
     @Test
     void reportsRoutingAndHosFreshnessConfigurationAsMissing() {
@@ -98,7 +100,7 @@ class DispatchEvidenceServiceTest {
     }
 
     private DispatchEvidenceService service(String routingUrl, Duration hosAge, RestClient.Builder builder) {
-        return new DispatchEvidenceService(trucks, hos, pay, new ObjectMapper(), builder, routingUrl,
+        return new DispatchEvidenceService(trucks, hos, pay, loads, new ObjectMapper(), builder, routingUrl,
                 hosAge == null ? "" : hosAge.toString());
     }
 

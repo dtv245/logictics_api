@@ -19,17 +19,19 @@ class ReportGateTest(unittest.TestCase):
         self.addCleanup(self.directory.cleanup)
         self.reports = Path(self.directory.name)
 
-    def report(self, name, count, skipped=0, failures=0, errors=0, skipped_name="contextLoads"):
+    def report(self, name, count, skipped=0, failures=0, errors=0, skipped_name="contextLoads",
+               skip_message="fixture"):
         suite = ET.Element("testsuite", name=name, tests=str(count), skipped=str(skipped),
                            failures=str(failures), errors=str(errors))
         for index in range(skipped):
             case = ET.SubElement(suite, "testcase", classname=name, name=skipped_name)
-            ET.SubElement(case, "skipped", message="fixture")
+            ET.SubElement(case, "skipped", message=skip_message)
         ET.ElementTree(suite).write(self.reports / ("TEST-" + name + ".xml"))
 
-    def baseline(self, units=334, pg=40, pg_skips=0):
+    def baseline(self, units=334, pg=40, pg_skips=0, skip_message="fixture"):
         self.report("fixture.UnitTests", units)
-        self.report(runner.POSTGRES_SUITE, pg, skipped=pg_skips, skipped_name="postgresMethod")
+        self.report(runner.POSTGRES_SUITE, pg, skipped=pg_skips, skipped_name="postgresMethod",
+                    skip_message=skip_message)
         for name, count in runner.POSTGRES_BASELINES.items():
             if name != runner.POSTGRES_SUITE:
                 self.report(name, count)
@@ -62,6 +64,18 @@ class ReportGateTest(unittest.TestCase):
         self.baseline()
         self.report("fixture.OtherTest", 1, skipped=1)
         with self.assertRaisesRegex(runner.VerificationFailure, "skip gate"):
+            runner.verify_reports(self.reports)
+
+    def test_documented_not_run_placeholder_is_reported_but_not_a_coverage_skip(self):
+        self.baseline()
+        self.report("fixture.DisabledPlaceholderTest", 1, skipped=1,
+                    skip_message="NOT_RUN: documented manual concurrency scenario")
+        result = runner.verify_reports(self.reports)
+        self.assertEqual(1, result["documented_not_run"])
+
+    def test_not_run_placeholder_inside_postgres_suite_is_still_rejected(self):
+        self.baseline(pg_skips=1, skip_message="NOT_RUN: documented manual scenario")
+        with self.assertRaisesRegex(runner.VerificationFailure, "PostgreSQL baseline"):
             runner.verify_reports(self.reports)
 
     def test_failures_and_errors_are_not_hidden_by_counts(self):

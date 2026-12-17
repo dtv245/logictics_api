@@ -4,9 +4,12 @@ import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.customer.CreateCustomerRequest;
 import com.company.logicstic.dto.customer.CustomerView;
 import com.company.logicstic.entity.Customer;
+import com.company.logicstic.exception.ConflictException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.CustomerMapper;
 import com.company.logicstic.repository.CustomerRepository;
+import com.company.logicstic.repository.InvoiceRepository;
+import com.company.logicstic.repository.LoadRepository;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -20,10 +23,15 @@ public class CustomerService {
 
     private final CustomerRepository customerRepository;
     private final CustomerMapper customerMapper;
+    private final LoadRepository loadRepository;
+    private final InvoiceRepository invoiceRepository;
 
-    public CustomerService(CustomerRepository customerRepository, CustomerMapper customerMapper) {
+    public CustomerService(CustomerRepository customerRepository, CustomerMapper customerMapper,
+                           LoadRepository loadRepository, InvoiceRepository invoiceRepository) {
         this.customerRepository = customerRepository;
         this.customerMapper = customerMapper;
+        this.loadRepository = loadRepository;
+        this.invoiceRepository = invoiceRepository;
     }
 
     public PagedResponse<CustomerView> search(String search, String status, int page, int pageSize, String orderBy, boolean descending) {
@@ -56,6 +64,10 @@ public class CustomerService {
     public void delete(UUID id) {
         if (!customerRepository.existsById(id)) {
             throw new ResourceNotFoundException("Customer not found: " + id);
+        }
+        if (loadRepository.existsByCustomerId(id) || invoiceRepository.existsByCustomerId(id)) {
+            throw new ConflictException("CUSTOMER_HAS_BUSINESS_HISTORY",
+                    "Customer cannot be deleted while loads or invoices refer to it");
         }
         customerRepository.deleteById(id);
     }

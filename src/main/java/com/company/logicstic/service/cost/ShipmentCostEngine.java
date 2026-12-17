@@ -20,6 +20,7 @@ import com.company.logicstic.entity.Trip;
 import com.company.logicstic.entity.Truck;
 import com.company.logicstic.entity.Employee;
 import com.company.logicstic.exception.ResourceNotFoundException;
+import com.company.logicstic.exception.ConflictException;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.repository.ExpenseRepository;
 import com.company.logicstic.repository.EmployeeRepository;
@@ -90,8 +91,17 @@ public class ShipmentCostEngine {
         if (req.amount() == null || req.amount().signum() < 0) {
             throw new BadRequestException("New shipment costs must include a non-negative amount");
         }
-        if (req.sourceId() != null && shipmentCostRepository.existsBySourceTypeAndSourceId(cost.getSourceType(), req.sourceId())) {
-            throw new BadRequestException("Shipment cost already exists for this source");
+        if (req.sourceId() != null) {
+            var existing = shipmentCostRepository.findBySourceTypeAndSourceId(cost.getSourceType(), req.sourceId());
+            if (existing.isPresent()) {
+                ShipmentCost persisted = existing.get();
+                if (sameManualSourceRequest(persisted, load, trip, truck,
+                        req, cost.getCategory(), cost.getCostBasis())) {
+                    return toView(persisted);
+                }
+                throw new ConflictException("SHIPMENT_COST_SOURCE_CONFLICT",
+                        "A shipment cost already exists for this source with different cost details");
+            }
         }
         cost.setSourceId(req.sourceId());
         cost.setAllocationMethod(req.allocationMethod());
@@ -105,6 +115,33 @@ public class ShipmentCostEngine {
 
         ShipmentCost saved = shipmentCostRepository.save(cost);
         return toView(saved);
+    }
+
+    private boolean sameManualSourceRequest(ShipmentCost existing, Load load, Trip trip, Truck truck,
+                                            CreateShipmentCostRequest request, String category, String costBasis) {
+        return existing.getLoad() != null && load.getId().equals(existing.getLoad().getId())
+                && sameId(existing.getTrip() == null ? null : existing.getTrip().getId(), trip == null ? null : trip.getId())
+                && sameId(existing.getTruck() == null ? null : existing.getTruck().getId(), truck == null ? null : truck.getId())
+                && sameId(existing.getDriver() == null ? null : existing.getDriver().getId(), request.driverId())
+                && java.util.Objects.equals(existing.getCategory(), category)
+                && java.util.Objects.equals(existing.getCostBasis(), costBasis)
+                && java.util.Objects.equals(existing.getSourceType(), CostSourceType.MANUAL.name())
+                && sameDecimal(existing.getAmount(), request.amount())
+                && java.util.Objects.equals(existing.getCurrency(), CurrencyGuard.canonical(request.currency()))
+                && java.util.Objects.equals(existing.getAllocationMethod(), request.allocationMethod())
+                && sameDecimal(existing.getQuantity(), request.quantity())
+                && java.util.Objects.equals(existing.getUnit(), request.unit())
+                && sameDecimal(existing.getUnitRate(), request.unitRate())
+                && (request.incurredAt() == null || java.util.Objects.equals(existing.getIncurredAt(), request.incurredAt()))
+                && java.util.Objects.equals(existing.getNote(), request.note());
+    }
+
+    private boolean sameId(UUID actualId, UUID expectedId) {
+        return java.util.Objects.equals(actualId, expectedId);
+    }
+
+    private boolean sameDecimal(BigDecimal actual, BigDecimal expected) {
+        return actual == null ? expected == null : expected != null && actual.compareTo(expected) == 0;
     }
 
     /** DRAFT -> VERIFIED. Repeating the command on a VERIFIED cost is a no-op that preserves its audit. */

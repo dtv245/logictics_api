@@ -73,13 +73,14 @@ public class PaymentService {
                 reserved=reserved.add(existing.getAmountAmount());
             }
         }
-        if(invoice.getTotalAmount()==null || request.amountAmount().compareTo(invoice.getTotalAmount().subtract(reserved))>0)
-            throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT,"PAYMENT_EXCEEDS_INVOICE_BALANCE","Payment exceeds remaining invoice balance");
+        BigDecimal remaining = invoice.getTotalAmount() != null ? invoice.getTotalAmount().subtract(reserved) : BigDecimal.ZERO;
+        if(invoice.getTotalAmount()==null || request.amountAmount().compareTo(remaining)>0)
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "PAYMENT_EXCEEDS_INVOICE_BALANCE", "Payment exceeds remaining invoice balance",
+                    Map.of("outstanding", remaining, "attempted", request.amountAmount(), "currency", currency));
         Payment payment=paymentMapper.toEntity(request);
         payment.setStatus("PENDING");payment.setAmountCurrency(currency);payment.setInvoice(invoice);
         payment.setIdempotencyKey(key);payment.setInputHash(hash);payment.setInputHashVersion((short)1);
-        // Opaque legacy field retained. Physical datasource routing remains the tenant boundary.
-        payment.setTenantId(UUID.randomUUID());payment.setRecordedByUserId(actor);payment.setRecordedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        payment.setRecordedByUserId(actor);payment.setRecordedAt(OffsetDateTime.now(ZoneOffset.UTC));
         payment=paymentRepository.saveAndFlush(payment);
         commands.audit(payment,"CREATE",null,null,null,actor,null);
         return paymentMapper.toView(payment);

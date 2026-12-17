@@ -7,6 +7,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+import org.junit.jupiter.api.AfterAll;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.util.UUID;
 
@@ -25,16 +29,31 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * through to the authenticated-only default rule.</p>
  */
 @SpringBootTest(properties = {
-    "spring.datasource.url=jdbc:h2:mem:ai_security_test;DB_CLOSE_DELAY=-1;MODE=PostgreSQL",
-    "spring.datasource.driver-class-name=org.h2.Driver",
-    "spring.datasource.username=sa",
-    "spring.datasource.password=",
     "spring.jpa.hibernate.ddl-auto=none",
     "spring.flyway.enabled=false",
     "app.tenancy.enabled=false",
     "app.lark.base.enabled=false"
 })
 class AiSecurityContractTest {
+    private static final PostgreSQLContainer DATABASE = new PostgreSQLContainer("postgres:16-alpine")
+        .withDatabaseName("ai_security_test");
+
+    static {
+        DATABASE.start();
+    }
+
+    @DynamicPropertySource
+    static void database(DynamicPropertyRegistry properties) {
+        properties.add("spring.datasource.url", DATABASE::getJdbcUrl);
+        properties.add("spring.datasource.username", DATABASE::getUsername);
+        properties.add("spring.datasource.password", DATABASE::getPassword);
+    }
+
+    @AfterAll
+    static void stopDatabase() {
+        DATABASE.stop();
+    }
+
 
     @Autowired
     private WebApplicationContext context;

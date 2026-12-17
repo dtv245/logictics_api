@@ -146,6 +146,9 @@ class PaymentIntegrityTest {
         ApiException ex = assertThrows(ApiException.class, () -> paymentService.create(req));
         assertEquals("PAYMENT_EXCEEDS_INVOICE_BALANCE", ex.getCode());
         assertEquals(422, ex.getStatus().value());
+        assertEquals(new BigDecimal("1000.00"), ex.getParams().get("outstanding"));
+        assertEquals(new BigDecimal("1500.00"), ex.getParams().get("attempted"));
+        assertEquals("USD", ex.getParams().get("currency"));
     }
 
     @Test

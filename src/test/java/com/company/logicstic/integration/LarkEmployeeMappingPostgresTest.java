@@ -9,13 +9,12 @@ import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LarkUserMappingRepository;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -32,6 +31,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.WebApplicationContext;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.json.JsonMapper;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -44,13 +44,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {"spring.config.import=", "app.tenancy.enabled=false",
         "app.lark.base.enabled=false", "app.lark.default-tenant-id=lark-mapping-test",
         "spring.flyway.enabled=true", "spring.jpa.hibernate.ddl-auto=validate"})
-@EnabledIfEnvironmentVariable(named = "TASK_DB_URL", matches = "jdbc:postgresql:.*codex_.*")
 class LarkEmployeeMappingPostgresTest {
-    @DynamicPropertySource static void database(DynamicPropertyRegistry properties) {
-        properties.add("spring.datasource.url", () -> System.getenv("TASK_DB_URL"));
-        properties.add("spring.datasource.username", () -> System.getenv("TASK_DB_USER"));
-        properties.add("spring.datasource.password", () -> System.getenv("TASK_DB_PASSWORD"));
+    private static final PostgreSQLContainer DATABASE = new PostgreSQLContainer("postgres:16-alpine")
+            .withDatabaseName("lark_mapping_test");
+
+    static {
+        DATABASE.start();
     }
+
+    @DynamicPropertySource static void database(DynamicPropertyRegistry properties) {
+        properties.add("spring.datasource.url", DATABASE::getJdbcUrl);
+        properties.add("spring.datasource.username", DATABASE::getUsername);
+        properties.add("spring.datasource.password", DATABASE::getPassword);
+    }
+
+    @AfterAll static void stopDatabase() { DATABASE.stop(); }
 
     @Autowired WebApplicationContext web;
     @Autowired LarkAuthService login;
@@ -67,11 +75,11 @@ class LarkEmployeeMappingPostgresTest {
     private String id() { return UUID.randomUUID().toString(); }
     private UUID employee(String email, String status) {
         UUID employee = UUID.randomUUID(), role = UUID.randomUUID();
-        jdbc.update("insert into tenant_roles(id,name,normalized_name) values (?,'DRIVER','DRIVER')", role);
+        jdbc.update("insert into tenant_roles(id,name,normalized_name) values (?,'DISPATCHER','DISPATCHER')", role);
         jdbc.update("""
                 insert into employees(id,email,first_name,last_name,salary_type,status,joined_date,
-                    salary_amount,salary_currency,role_id)
-                values (?,?,'Lark','Fixture','HOURLY',?,now(),0,'USD',?)
+                    salary_amount,salary_currency,employee_type,role_id)
+                values (?,?,'Lark','Fixture','HOURLY',?,now(),0,'USD','OFFICE_STAFF',?)
                 """, employee, email, status, role);
         return employee;
     }
@@ -92,13 +100,14 @@ class LarkEmployeeMappingPostgresTest {
                 """, UUID.randomUUID(), employee, open, union, email);
     }
 
-    @Test void normalizedEmailCreatesPersistentMappingAndTokenWorksThroughFilter() throws Exception {
+    @Test void precreatedEmailMappingReceivesIdentifiersAndTokenWorksThroughFilter() throws Exception {
         String email = id() + "@company.test", open = id(), union = id();
         UUID employee = employee("  " + email.toUpperCase(java.util.Locale.ROOT) + "  ", "ACTIVE");
+        mapping(employee, null, null, email);
         profile(" " + open + " ", " " + union + " ", " " + email.toUpperCase(java.util.Locale.ROOT) + " ", null);
         var response = callback().andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.employeeId").value(employee.toString()))
-                .andExpect(jsonPath("$.data.roles[0]").value("DRIVER")).andReturn().getResponse();
+                .andExpect(jsonPath("$.data.roles[0]").value("DISPATCHER")).andReturn().getResponse();
         var row = jdbc.queryForMap("select * from lark_user_mappings where open_id=?", open);
         assertEquals(employee, row.get("employee_id")); assertEquals(email, row.get("email"));
         assertEquals(union, row.get("union_id")); assertEquals("lark-user-id", row.get("lark_user_id"));
@@ -132,6 +141,25 @@ class LarkEmployeeMappingPostgresTest {
         forbiddenWithoutMapping(open);
     }
 
+    @Test void matchingEmployeeEmailWithoutMappingIsHttp403() throws Exception {
+        String email = id() + "@company.test", open = id();
+        employee(email, "ACTIVE");
+        profile(open, null, email, null);
+        forbiddenWithoutMapping(open);
+        assertEquals(0, jdbc.queryForObject("select count(*) from lark_user_mappings where email=?", Integer.class, email));
+    }
+
+    @Test void mappedDriverIsHttp403WithDriverSpecificCode() throws Exception {
+        String email = id() + "@company.test", open = id();
+        UUID driver = employee(email, "ACTIVE");
+        jdbc.update("update employees set employee_type='DRIVER' where id=?", driver);
+        mapping(driver, open, null, email);
+        profile(open, null, email, null);
+        callback().andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("DRIVER_LOGIN_NOT_ALLOWED"))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("Driver records cannot sign in through Lark")));
+    }
+
     @Test void duplicateNormalizedEmailsIncludingInactiveEmployeeAreHttp403() throws Exception {
         String email = id() + "@company.test", open = id();
         employee(email, "ACTIVE"); employee(" " + email.toUpperCase(java.util.Locale.ROOT) + " ", "INACTIVE");
@@ -152,8 +180,9 @@ class LarkEmployeeMappingPostgresTest {
         verify(employees, never()).findAllByEmailForLarkLogin(anyString());
     }
 
-    @Test void enterpriseEmailCanLinkWhenPersonalEmailIsBlank() throws Exception {
+    @Test void enterpriseEmailCanBindPrecreatedMappingWhenPersonalEmailIsBlank() throws Exception {
         String email = id() + "@company.test", open = id(); UUID employee = employee(email, "ACTIVE");
+        mapping(employee, null, null, email);
         profile(open, null, " ", " " + email.toUpperCase(java.util.Locale.ROOT) + " ");
         callback().andExpect(status().isOk()).andExpect(jsonPath("$.data.employeeId").value(employee.toString()));
         assertEquals(email, jdbc.queryForObject("select email from lark_user_mappings where open_id=?", String.class, open));
@@ -161,16 +190,11 @@ class LarkEmployeeMappingPostgresTest {
 
     @ParameterizedTest @ValueSource(strings = {"open_id", "union_id"})
     void concurrentFirstLoginsPersistOneMappingAndOuterTransactionsStillCommit(String identity) throws Exception {
-        String stable = id(), email = id() + "@company.test"; UUID employee = employee(email, "ACTIVE");
-        profile(identity.equals("open_id") ? stable : null, identity.equals("union_id") ? stable : null, email, null);
-        var barrier = new CyclicBarrier(2);
-        doAnswer(invocation -> {
-            // Spring Data's interface proxy has no Java method body for
-            // callRealMethod(); load this single fixture through a real JPA query.
-            Object result = List.of(employees.findByEmailForLarkLogin(email).orElseThrow());
-            barrier.await(10, TimeUnit.SECONDS); // Both lookups missed before either insert.
-            return result;
-        }).when(employees).findAllByEmailForLarkLogin(email);
+        String openId = id(), unionId = id(), email = id() + "@company.test";
+        String stable = identity.equals("open_id") ? openId : unionId;
+        UUID employee = employee(email, "ACTIVE");
+        mapping(employee, null, identity.equals("union_id") ? unionId : null, email);
+        profile(openId, unionId, email, null);
         String firstState = login.createState("/");
         String secondState = login.createState("/");
         try (var pool = Executors.newFixedThreadPool(2)) {
@@ -194,8 +218,8 @@ class LarkEmployeeMappingPostgresTest {
 
     @Test void v38UpgradeCreatesMappingConstraintsAndPreservesEmployeeAndMigrationChecksums() {
         String database = "codex_lark_upgrade_" + id().replace("-", ""); jdbc.execute("create database " + database);
-        var source = new PGSimpleDataSource(); source.setURL(System.getenv("TASK_DB_URL")); source.setDatabaseName(database);
-        source.setUser(System.getenv("TASK_DB_USER")); source.setPassword(System.getenv("TASK_DB_PASSWORD"));
+        var source = new PGSimpleDataSource(); source.setURL(DATABASE.getJdbcUrl()); source.setDatabaseName(database);
+        source.setUser(DATABASE.getUsername()); source.setPassword(DATABASE.getPassword());
         Flyway.configure().dataSource(source).locations("classpath:db/migration/tenant").target("38").load().migrate();
         var upgrade = new JdbcTemplate(source);
         var before = upgrade.queryForList("select version,checksum from flyway_schema_history order by installed_rank");
