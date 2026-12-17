@@ -16,9 +16,9 @@ public interface DriverDirectoryRepository extends Repository<Employee, UUID> {
             LEFT JOIN DriverOperationalStatus operational ON operational.employee.id = e.id
             WHERE e.employeeType = :employeeType
               AND (:search = ''
-                   OR LOWER(e.firstName) LIKE LOWER(CONCAT('%', :search, '%'))
-                   OR LOWER(e.lastName) LIKE LOWER(CONCAT('%', :search, '%'))
-                   OR LOWER(e.email) LIKE LOWER(CONCAT('%', :search, '%')))
+                   OR LOWER(e.firstName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                   OR LOWER(e.lastName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                   OR LOWER(e.email) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
               AND (:employeeStatus IS NULL OR e.status = :employeeStatus)
               AND operational.availability = :availability
             """,
@@ -27,9 +27,9 @@ public interface DriverDirectoryRepository extends Repository<Employee, UUID> {
             LEFT JOIN DriverOperationalStatus operational ON operational.employee.id = e.id
             WHERE e.employeeType = :employeeType
               AND (:search = ''
-                   OR LOWER(e.firstName) LIKE LOWER(CONCAT('%', :search, '%'))
-                   OR LOWER(e.lastName) LIKE LOWER(CONCAT('%', :search, '%'))
-                   OR LOWER(e.email) LIKE LOWER(CONCAT('%', :search, '%')))
+                   OR LOWER(e.firstName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                   OR LOWER(e.lastName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                   OR LOWER(e.email) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
               AND (:employeeStatus IS NULL OR e.status = :employeeStatus)
               AND operational.availability = :availability
             """)
