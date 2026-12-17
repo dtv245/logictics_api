@@ -36,9 +36,9 @@ public interface EmployeeRepository extends JpaRepository<Employee, UUID> {
     @Query("""
             SELECT e FROM Employee e
             WHERE (:search IS NULL OR :search = ''
-                   OR LOWER(e.firstName) LIKE LOWER(CONCAT('%', :search, '%'))
-                   OR LOWER(e.lastName) LIKE LOWER(CONCAT('%', :search, '%'))
-                   OR LOWER(e.email) LIKE LOWER(CONCAT('%', :search, '%')))
+                   OR LOWER(e.firstName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                   OR LOWER(e.lastName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                   OR LOWER(e.email) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
               AND (:status IS NULL OR e.status = :status)
               AND e.employeeType = :employeeType
             """)
@@ -54,9 +54,9 @@ public interface EmployeeRepository extends JpaRepository<Employee, UUID> {
     @Query("""
             SELECT e FROM Employee e
             WHERE (:search IS NULL
-                   OR LOWER(e.firstName) LIKE LOWER(CONCAT('%', :search, '%'))
-                   OR LOWER(e.lastName) LIKE LOWER(CONCAT('%', :search, '%'))
-                   OR LOWER(e.email) LIKE LOWER(CONCAT('%', :search, '%')))
+                   OR LOWER(e.firstName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                   OR LOWER(e.lastName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                   OR LOWER(e.email) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
               AND (:status IS NULL OR e.status = :status)
               AND (:roleId IS NULL OR e.role.id = :roleId)
             """)
