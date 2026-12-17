@@ -1,52 +1,98 @@
-HELP.md
+# =============================================================================
+# Build output
+# =============================================================================
 target/
-.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+/bin/
+/dist/
+.mvn/wrapper/maven-wrapper.jar
+HELP.md
 
-### STS ###
+# =============================================================================
+# IDEs and editors
+# =============================================================================
+### IntelliJ IDEA ###
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+
+### Eclipse / STS ###
 .apt_generated
 .classpath
 .factorypath
 .project
-.settings
+.settings/
 .springBeans
 .sts4-cache
-
-### IntelliJ IDEA ###
-.idea
-*.iws
-*.iml
-*.ipr
 
 ### NetBeans ###
 /nbproject/private/
 /nbbuild/
-/dist/
 /nbdist/
 /.nb-gradle/
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
 
 ### VS Code ###
 .vscode/
 
-### Build server / Metals ###
+### Metals / Bloop ###
 .bloop/
 .metals/
 
-### Local environment ###
+### OS files ###
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# =============================================================================
+# AI agents and coding assistants
+# Local agent state, handoffs, skills and code-intelligence indexes.
+# Project-wide agent instructions (CLAUDE.md, AGENTS.md) stay tracked.
+# =============================================================================
+.claude/
+.codex/
+.codex-handoff/
+.agents/
+.ai-workflow/
+.cursor/
+.windsurf/
+.continue/
+.aider*
+.gitnexus/
+.refactor-tmp/
+skills-lock.json
+CLAUDE.local.md
+.github/modernize/
+
+# =============================================================================
+# Secrets and local environment (never commit)
+# =============================================================================
 .env
-/.env.db-v2
-
-### Python cache ###
-__pycache__/
-*.py[cod]
-
-### Secrets & Postman Runs ###
+.env.*
+!.env.example
+.aws/
+*.pem
+*.key
+*.p12
+*.jks
 scripts/dev_token.txt
+
+# =============================================================================
+# Runtime data, logs and tool output
+# =============================================================================
+logs/
+*.log
+data/documents/
 postman/runs/
 
-# Local IDE/build copy of the project
-/bin/
+### Python ###
+__pycache__/
+*.py[cod]
+.venv/
+venv/
