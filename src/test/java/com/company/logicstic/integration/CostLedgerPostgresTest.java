@@ -1056,7 +1056,8 @@ class CostLedgerPostgresTest {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path+"/require-validation").contentType("application/json").content("{\"reason\":\"Receipt required\"}")
                 .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(fixture.email()).roles("ACCOUNTANT")))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.status").value("VALIDATION_REQUIRED"));
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.status").value("VALIDATION_REQUIRED"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.allowedActions").value(org.hamcrest.Matchers.contains("resolveValidation","requireValidation")));
         assertThrows(com.company.logicstic.exception.BadRequestException.class, () -> driverPay.transition(original.id(),"APPROVED",fixture.actor()));
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path+"/resolve-validation")
                 .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("driver").roles("DRIVER")))
@@ -1064,7 +1065,8 @@ class CostLedgerPostgresTest {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path+"/resolve-validation")
                 .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(fixture.email()).roles("ACCOUNTANT")))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.status").value("CALCULATED"));
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.status").value("CALCULATED"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.allowedActions").value(org.hamcrest.Matchers.contains("submitReview","requireValidation")));
         finalizeSettlement(original.id(),fixture.actor());
         assertThrows(com.company.logicstic.exception.BadRequestException.class, () -> driverPay.requireValidation(original.id(),"Reopen",fixture.actor()));
     }

@@ -66,7 +66,19 @@ class DriverProfileExpiryReminderJobTest {
         job.scanDaily();
 
         verify(writer).create(eq(jdbc), eq(item.driverId()), eq("Driver document expiry reminder"),
-                contains("GPLX"), eq("driver-expiry:LICENSE:" + item.itemId() + ":2026-11-29:30"));
+                contains("GPLX"), eq("driver-expiry:LICENSE:" + item.itemId() + ":2026-11-29:30"),
+                eq(com.company.logicstic.common.enums.NotificationSeverity.MEDIUM),
+                eq(com.company.logicstic.common.enums.NotificationEventType.DRIVER_DOCUMENT_EXPIRY));
+    }
+
+    @Test
+    void expiryReminderSeverityRisesInTheLastWeek() {
+        assertEquals(com.company.logicstic.common.enums.NotificationSeverity.MEDIUM,
+                DriverProfileExpiryReminderJob.expirySeverity(30));
+        assertEquals(com.company.logicstic.common.enums.NotificationSeverity.HIGH,
+                DriverProfileExpiryReminderJob.expirySeverity(7));
+        assertEquals(com.company.logicstic.common.enums.NotificationSeverity.HIGH,
+                DriverProfileExpiryReminderJob.expirySeverity(0));
     }
 
     @Test

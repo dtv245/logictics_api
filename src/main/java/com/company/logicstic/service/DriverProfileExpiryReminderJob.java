@@ -1,5 +1,7 @@
 package com.company.logicstic.service;
 
+import com.company.logicstic.common.enums.NotificationEventType;
+import com.company.logicstic.common.enums.NotificationSeverity;
 import com.company.logicstic.dto.TenantRegistryRecord;
 import com.company.logicstic.repository.DriverExpiringItemRepository;
 import com.company.logicstic.repository.DriverExpiringItemRepository.DriverExpiringItemRow;
@@ -118,6 +120,11 @@ public class DriverProfileExpiryReminderJob {
         }
     }
 
+    /** One week or less before expiry needs action now; earlier reminders are for planning. */
+    static NotificationSeverity expirySeverity(int daysRemaining) {
+        return daysRemaining <= 7 ? NotificationSeverity.HIGH : NotificationSeverity.MEDIUM;
+    }
+
     private void createReminder(NamedParameterJdbcTemplate targetJdbc, DriverExpiringItemRow item,
                                 int threshold, String tenantId) {
         String dedupeKey = "driver-expiry:" + item.type() + ":" + item.itemId()
@@ -126,7 +133,8 @@ public class DriverProfileExpiryReminderJob {
         String message = String.format("%s expires on %s (%d days remaining).",
                 item.itemName(), item.expiryDate(), threshold);
         try {
-            boolean created = notificationWriter.create(targetJdbc, item.driverId(), title, message, dedupeKey);
+            boolean created = notificationWriter.create(targetJdbc, item.driverId(), title, message, dedupeKey,
+                    expirySeverity(threshold), NotificationEventType.DRIVER_DOCUMENT_EXPIRY);
             if (created) {
                 log.info("Driver compliance expiry notification created: tenantId={}, type={}, daysUntilExpiry={}",
                         tenantId, item.type(), threshold);

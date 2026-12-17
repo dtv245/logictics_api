@@ -70,7 +70,9 @@ public class InvoiceService {
     public InvoiceView create(CreateInvoiceRequest request) {
         rejectLegacyPayrollFields(request);
         requireValidStatus(request);
+        InvoiceTotal total = computeTotal(request);
         Invoice invoice = invoiceMapper.toEntity(request);
+        applyTotal(invoice, total);
         resolveRelations(invoice, request);
         return invoiceMapper.toView(invoiceRepository.save(invoice));
     }
@@ -79,10 +81,12 @@ public class InvoiceService {
     public InvoiceView update(UUID id, CreateInvoiceRequest request) {
         rejectLegacyPayrollFields(request);
         requireValidStatus(request);
+        InvoiceTotal total = computeTotal(request);
         Invoice invoice = invoiceRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Invoice not found: " + id));
         requireEditable(invoice);
         invoiceMapper.updateEntity(request, invoice);
+        applyTotal(invoice, total);
         resolveRelations(invoice, request);
         return invoiceMapper.toView(invoiceRepository.save(invoice));
     }
@@ -118,6 +122,34 @@ public class InvoiceService {
                     "Rated documents require billing commands; only draft invoices can be edited or deleted",
                     java.util.Map.of("status", invoice.getStatus() != null ? invoice.getStatus() : "null"));
         }
+    }
+
+    private record InvoiceTotal(java.math.BigDecimal amount, String currency) {}
+
+    /**
+     * The invoice total is owned by the server: total = subtotal + tax, in one currency.
+     * Clients may omit totalAmount/totalCurrency; a supplied value must agree with the
+     * computed one so a stale client cannot store an inconsistent total.
+     */
+    private InvoiceTotal computeTotal(CreateInvoiceRequest request) {
+        String currency = com.company.logicstic.common.CurrencyGuard.normalize(request.subtotalCurrency());
+        com.company.logicstic.common.CurrencyGuard.requireSameCurrency(currency, request.taxTotalCurrency());
+        if (request.totalCurrency() != null && !request.totalCurrency().isBlank()) {
+            com.company.logicstic.common.CurrencyGuard.requireSameCurrency(currency, request.totalCurrency());
+        }
+        java.math.BigDecimal total = request.subtotalAmount().add(request.taxTotalAmount());
+        if (request.totalAmount() != null && request.totalAmount().compareTo(total) != 0) {
+            throw new BadRequestException("INVOICE_TOTAL_MISMATCH",
+                    "Invoice total must equal subtotal plus tax (" + total.toPlainString() + " " + currency + ")");
+        }
+        return new InvoiceTotal(total, currency);
+    }
+
+    private static void applyTotal(Invoice invoice, InvoiceTotal total) {
+        invoice.setSubtotalCurrency(total.currency());
+        invoice.setTaxTotalCurrency(total.currency());
+        invoice.setTotalAmount(total.amount());
+        invoice.setTotalCurrency(total.currency());
     }
 
     private void rejectLegacyPayrollFields(CreateInvoiceRequest request) {

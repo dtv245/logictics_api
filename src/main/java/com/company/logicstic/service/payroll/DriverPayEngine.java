@@ -249,7 +249,7 @@ public class DriverPayEngine {
         if (actor==null || !employeeRepository.existsById(actor) || reason==null || reason.isBlank() || reason.length()>1000)
             throw new BadRequestException("SETTLEMENT_VALIDATION_INPUT_REQUIRED", "Persisted actor and validation reason required");
         var s=settlementRepository.findByIdForUpdate(id).orElseThrow(() -> new BadRequestException("Settlement not found"));
-        if (!Set.of("CALCULATED","VALIDATION_REQUIRED","IN_REVIEW","APPROVED").contains(s.getStatus()))
+        if (!SettlementActions.OPEN_STATUSES.contains(s.getStatus()))
             throw new BadRequestException("INVALID_SETTLEMENT_TRANSITION", "Finalized settlements cannot be reopened for validation");
         s.setStatus("VALIDATION_REQUIRED"); s.setValidationReason(reason); s.setReviewedAt(null); s.setReviewedBy(null); s.setApprovedAt(null); s.setApprovedBy(null);
         return view(settlementRepository.save(s));
@@ -337,7 +337,7 @@ public class DriverPayEngine {
     }
 
     private void requireFinalizedParent(DriverSettlement parent) {
-        if (!Set.of("LOCKED","PAYMENT_SCHEDULED","PAID").contains(parent.getStatus()))
+        if (!SettlementActions.FINALIZED_STATUSES.contains(parent.getStatus()))
             throw new BadRequestException("SETTLEMENT_NOT_FINALIZED", "Corrections require a finalized parent; never unlock history");
     }
 
