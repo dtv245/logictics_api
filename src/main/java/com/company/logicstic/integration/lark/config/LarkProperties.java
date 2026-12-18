@@ -22,6 +22,9 @@ public record LarkProperties(
     @NotNull String verificationToken,
     @NotNull String encryptKey) {
 
+  /** Tenant used when none is configured (single-tenant / local development). */
+  public static final String DEFAULT_TENANT_ID = "local-development";
+
   /** Preserve existing authentication and Base client construction. */
   public LarkProperties(boolean enabled, String appId, String appSecret, String redirectUri,
       String baseUrl, String jwtSecret, String jwtIssuer, Duration jwtTtl, Duration stateTtl,
@@ -52,8 +55,18 @@ public record LarkProperties(
       stateTtl = Duration.ofMinutes(15);
     }
     if (defaultTenantId == null || defaultTenantId.isBlank()) {
-      defaultTenantId = "local-development";
+      defaultTenantId = DEFAULT_TENANT_ID;
     }
+  }
+
+  /**
+   * The single place that resolves "the current tenant, or the configured default".
+   * Request threads carry the JWT tenant in TenantContext; background work and
+   * single-tenant mode fall back to {@code app.lark.default-tenant-id}, the same
+   * tenant LarkAuthService writes into issued tokens.
+   */
+  public String currentTenantOrDefault() {
+    return com.company.logicstic.config.TenantContext.getTenantId().orElse(defaultTenantId);
   }
 
   @Override

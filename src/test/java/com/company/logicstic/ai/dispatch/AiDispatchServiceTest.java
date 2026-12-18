@@ -653,6 +653,61 @@ class AiDispatchServiceTest {
     }
 
     @Test
+    @DisplayName("BUG-06: a Groq-reranked decision keeps rank, score, confidence and metrics when read back")
+    void groqRerankedDecision_isParsedWhenReadBack() {
+        String tenantId = "tenant-1";
+        AiDispatchDecision decision = new AiDispatchDecision();
+        decision.setId(UUID.randomUUID());
+        decision.setTenantId(tenantId);
+        decision.setLoadId(UUID.randomUUID());
+        decision.setStatus("Suggested");
+        decision.setTruckId(UUID.randomUUID());
+        decision.setToolName("groq_dispatch_rerank_v1");
+        decision.setToolOutput("{\"rank\":2,\"score\":81.5,\"deadheadMiles\":12.5,\"hosRemainingHours\":7.5,\"confidence\":\"HIGH\"}");
+        when(decisionRepository.findPageByTenantIdAndStatus(eq(tenantId), eq("Suggested"), any()))
+            .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(decision)));
+        when(truckRepository.findAllWithMainDriverByIdIn(List.of(decision.getTruckId()))).thenReturn(List.of());
+
+        var suggestion = service.getPendingDecisions(tenantId, org.springframework.data.domain.PageRequest.of(0, 10))
+            .getContent().getFirst();
+
+        assertEquals(2, suggestion.rank());
+        assertEquals(0, new BigDecimal("81.5").compareTo(suggestion.score()));
+        assertEquals("HIGH", suggestion.confidence());
+        assertEquals(12.5, suggestion.metrics().deadheadMiles());
+        assertEquals(7.5, suggestion.metrics().hosRemainingHours());
+    }
+
+    @Test
+    @DisplayName("BUG-06: load status reports GROQ_RERANKED for a Groq run, like the run result does")
+    void getLoadStatus_reportsGroqRerankedRun() {
+        UUID loadId = UUID.randomUUID();
+        String tenantId = "tenant-1";
+        Load load = new Load();
+        load.setId(loadId);
+        when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
+        when(gapRepository.findByTenantIdAndLoadId(tenantId, loadId)).thenReturn(List.of());
+        when(decisionRepository.findByLoadIdAndStatusAndTenantId(loadId, "Suggested", tenantId)).thenReturn(List.of());
+        var latestRun = new AiRun();
+        latestRun.setId(UUID.randomUUID());
+        latestRun.setStatus("SUCCESS");
+        latestRun.setPromptVersion("groq_llm_evidence_rerank_v1");
+        when(runRepository.searchRuns(eq(tenantId), eq(loadId), eq("DISPATCH_OPTIMIZATION"), isNull(), any()))
+            .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(latestRun)));
+
+        assertEquals("GROQ_RERANKED", service.getLoadStatus(loadId, tenantId).latestRunResultCode());
+    }
+
+    @Test
+    void resultCodeForCoversEveryRankingSource() {
+        assertEquals("EVIDENCE_UNAVAILABLE", AiDispatchService.resultCodeFor("evidence_unavailable"));
+        assertEquals("GROQ_RERANKED", AiDispatchService.resultCodeFor("groq_llm_evidence_rerank_v1"));
+        assertEquals("LLM_UNAVAILABLE", AiDispatchService.resultCodeFor("deterministic_evidence_v1"));
+        assertNull(AiDispatchService.resultCodeFor(null));
+        assertNull(AiDispatchService.resultCodeFor("something_else"));
+    }
+
+    @Test
     @DisplayName("rejectDecision marks status as Rejected with reason")
     void rejectDecision_success() {
         UUID decisionId = UUID.randomUUID();

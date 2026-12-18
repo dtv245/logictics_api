@@ -2,7 +2,6 @@ package com.company.logicstic.ai.dispatch;
 
 import com.company.logicstic.ai.config.AiProperties;
 import com.company.logicstic.ai.dispatch.dto.AiDispatchDtos;
-import com.company.logicstic.config.TenantContext;
 import com.company.logicstic.common.PaginationValidator;
 import com.company.logicstic.dto.ApiResponse;
 import com.company.logicstic.dto.PagedResponse;
@@ -216,7 +215,7 @@ public class AiDispatchController {
     }
 
     private String resolveTenantId() {
-        return TenantContext.getTenantId().orElse(larkProperties.defaultTenantId());
+        return larkProperties.currentTenantOrDefault();
     }
 
     private UUID resolveActorId(Authentication auth) {

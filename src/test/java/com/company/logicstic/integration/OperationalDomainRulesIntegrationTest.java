@@ -649,7 +649,7 @@ class OperationalDomainRulesIntegrationTest {
 
             when(aiDecisionRepository.findByIdAndTenantId(decisionId, tenantId)).thenReturn(Optional.of(decision));
             when(loadRepository.findByIdForUpdate(loadId)).thenReturn(Optional.of(load));
-            when(truckRepository.findById(truckId)).thenReturn(Optional.of(truck));
+            when(truckRepository.findByIdForUpdate(truckId)).thenReturn(Optional.of(truck));
             when(loadRepository.saveAndFlush(any(Load.class))).thenAnswer(inv -> inv.getArgument(0));
             when(aiDecisionRepository.save(any(AiDispatchDecision.class))).thenAnswer(inv -> inv.getArgument(0));
 
