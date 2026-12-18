@@ -16,7 +16,6 @@ import java.util.UUID;
 @Entity
 @Table(
     name = "payment_links",
-    schema = "public",
     indexes = {
         @Index(name = "ix_payment_links_expires_at", columnList = "expires_at"),
         @Index(name = "ix_payment_links_invoice_id", columnList = "invoice_id")

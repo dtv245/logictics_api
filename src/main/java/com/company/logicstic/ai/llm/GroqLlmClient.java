@@ -2,11 +2,13 @@ package com.company.logicstic.ai.llm;
 
 import com.company.logicstic.ai.config.AiProperties;
 import com.company.logicstic.exception.ApiException;
-import com.fasterxml.jackson.databind.JsonNode;
+import java.time.Duration;
+import tools.jackson.databind.JsonNode;
 import java.util.List;
 import java.util.Map;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
@@ -22,7 +24,12 @@ public class GroqLlmClient implements LlmClient {
     private final RestClient restClient;
     public GroqLlmClient(AiProperties properties) {
         this.properties = properties;
-        this.restClient = RestClient.create();
+        // Bounded by app.ai.timeout-seconds: dispatch falls back to its deterministic ranking on timeout.
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        Duration timeout = Duration.ofSeconds(properties.timeoutSeconds());
+        factory.setConnectTimeout(timeout);
+        factory.setReadTimeout(timeout);
+        this.restClient = RestClient.builder().requestFactory(factory).build();
     }
 
     @Override
@@ -62,13 +69,13 @@ public class GroqLlmClient implements LlmClient {
         }
 
         JsonNode choice = response == null ? null : response.path("choices").path(0);
-        String content = choice == null ? "" : choice.path("message").path("content").asText("");
+        String content = choice == null ? "" : choice.path("message").path("content").asString("");
         if (content.isBlank()) {
             throw new ApiException(HttpStatus.BAD_GATEWAY, "GROQ_EMPTY_RESPONSE",
                     "Groq trả về kết quả điều phối rỗng.");
         }
         JsonNode usage = response.path("usage");
-        String returnedModel = response.path("model").asText(model);
+        String returnedModel = response.path("model").asString(model);
         return new Response(content, List.of(), usage.path("prompt_tokens").asInt(0),
                 usage.path("completion_tokens").asInt(0), returnedModel);
     }

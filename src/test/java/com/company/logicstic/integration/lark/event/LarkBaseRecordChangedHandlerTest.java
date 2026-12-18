@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class LarkBaseRecordChangedHandlerTest {
   @Test void publishesEachSupportedChangeAndKeepsFieldValueJsonStringsUnparsed() {
     var published = new ArrayList<Object>();
-    var handler = new LarkBaseRecordChangedHandler(new LarkBaseProperties(true, "base-fixture", "", ""),
+    var handler = new LarkBaseRecordChangedHandler(new LarkBaseProperties(true, "base-fixture", "", "", List.of()),
         published::add);
     var payload = JSON.createObjectNode().put("file_token", "base-fixture").put("table_id", "table-one");
     var actions = payload.putArray("action_list");
@@ -33,7 +33,7 @@ class LarkBaseRecordChangedHandlerTest {
 
   @Test void ignoresAnotherBaseMissingOrMalformedProviderKeysAndUnsupportedActions() {
     var published = new ArrayList<Object>();
-    var handler = new LarkBaseRecordChangedHandler(new LarkBaseProperties(true, "base-fixture", "", ""), published::add);
+    var handler = new LarkBaseRecordChangedHandler(new LarkBaseProperties(true, "base-fixture", "", "", List.of()), published::add);
     for (String raw : List.of("{}", "[]", "null", "{\"file_token\":42}",
         "{\"file_token\":\"other-base\",\"table_id\":\"table-one\",\"action_list\":[]}",
         "{\"file_token\":\"base-fixture\",\"table_id\":\"table-one\",\"action_list\":{}}",

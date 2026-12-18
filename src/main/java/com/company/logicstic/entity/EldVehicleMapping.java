@@ -16,7 +16,6 @@ import java.util.UUID;
 @Entity
 @Table(
     name = "eld_vehicle_mappings",
-    schema = "public",
     uniqueConstraints = {
         @UniqueConstraint(name = "ix_eld_vehicle_mappings_provider_type_external_vehicle_id", columnNames = {"provider_type", "external_vehicle_id"}),
         @UniqueConstraint(name = "ix_eld_vehicle_mappings_provider_type_truck_id", columnNames = {"provider_type", "truck_id"})

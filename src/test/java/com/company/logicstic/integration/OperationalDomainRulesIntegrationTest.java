@@ -28,7 +28,8 @@ import com.company.logicstic.service.LoadService;
 import com.company.logicstic.service.LoadTimelineService;
 import com.company.logicstic.service.TripExecutionService;
 import com.company.logicstic.service.TripService;
-import com.company.logicstic.service.calculation.DetentionCalculator;
+import com.company.logicstic.service.accessorial.DetentionCalculator;
+import com.company.logicstic.dto.accessorial.DetentionCalculationRequest;
 import com.company.logicstic.common.FinancialRoundingPolicy;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
@@ -342,17 +343,19 @@ class OperationalDomainRulesIntegrationTest {
         @Test
         @DisplayName("2.2 Duplicate event detention calculation: DetentionCalculator computes deterministic billable amount from dwell")
         void detentionCalculationDeterministicAndNotDoubled() {
-            // Free time: 120 minutes (2 hrs), block: 15 minutes, rate: $25.00/block
+            // Free time: 120 minutes (2 hrs), block: 15 minutes, rate: $100.00/hour ($25.00/block)
             // Dwell: 180 minutes (3 hrs) -> 60 minutes excess -> 4 blocks -> $100.00
-            BigDecimal rate = BigDecimal.valueOf(25.00);
-            BigDecimal detention1 = detentionCalculator.calculate(180, 120, 15, rate, "USD");
-            BigDecimal detention2 = detentionCalculator.calculate(180, 120, 15, rate, "USD");
+            var policy = new DetentionCalculationRequest(120, 15, new BigDecimal("100.00"), null, "USD");
+            UUID stopId = UUID.randomUUID();
+            OffsetDateTime arrived = OffsetDateTime.parse("2026-01-05T08:00:00Z");
+            BigDecimal detention1 = detentionCalculator.calculate(stopId, arrived, arrived.plusMinutes(180), policy).customerAmount();
+            BigDecimal detention2 = detentionCalculator.calculate(stopId, arrived, arrived.plusMinutes(180), policy).customerAmount();
 
             assertEquals(new BigDecimal("100.00"), detention1);
             assertEquals(detention1, detention2, "Repeated calculation from single stop dwell produces exact same billable detention");
 
             // Zero excess dwell (e.g. 90 minutes dwell with 120 free minutes) results in $0.00
-            BigDecimal zeroDetention = detentionCalculator.calculate(90, 120, 15, rate, "USD");
+            BigDecimal zeroDetention = detentionCalculator.calculate(stopId, arrived, arrived.plusMinutes(90), policy).customerAmount();
             assertEquals(new BigDecimal("0.00"), zeroDetention);
         }
 
@@ -579,7 +582,7 @@ class OperationalDomainRulesIntegrationTest {
                     "{\"deadhead\":15}", "Good candidate"
             );
 
-            when(dispatchEvidenceService.assess(eq(load), any()))
+            when(dispatchEvidenceService.evaluate(eq(load), any(), any()))
                     .thenReturn(new DispatchEvidenceService.Assessment(List.of(candidate), List.of()));
 
             when(aiSessionRepository.saveAndFlush(any(AiDispatchSession.class))).thenAnswer(inv -> {
@@ -763,7 +766,7 @@ class OperationalDomainRulesIntegrationTest {
             // Test DispatchEvidenceService HOS evaluation logic
             DispatchEvidenceService evidenceService = new DispatchEvidenceService(
                     truckRepository, driverHosStatusRepository, driverPayPolicyRepository, loadRepository,
-                    new com.fasterxml.jackson.databind.ObjectMapper(),
+                    tools.jackson.databind.json.JsonMapper.builder().build(),
                     org.springframework.web.client.RestClient.builder(),
                     "http://localhost:8089/routing",
                     "PT2H" // max age 2 hours
@@ -782,7 +785,7 @@ class OperationalDomainRulesIntegrationTest {
             truck.setCurrentLocationLongitude(-97.0);
             truck.setMainDriver(driver);
 
-            when(truckRepository.findAll()).thenReturn(List.of(truck));
+            when(truckRepository.findAvailableWithMainDriver()).thenReturn(List.of(truck));
 
             Load load = new Load();
             load.setNumber(999L);
@@ -794,7 +797,7 @@ class OperationalDomainRulesIntegrationTest {
             load.setRequestedDeliveryDate(OffsetDateTime.now().plusHours(8));
 
             // Case A: Driver has no HOS record -> must be rejected
-            when(driverHosStatusRepository.findByEmployee_Id(driverId)).thenReturn(Optional.empty());
+            when(driverHosStatusRepository.findByEmployee_IdIn(any())).thenReturn(List.of());
             var assessmentNoHos = evidenceService.assess(load, 5);
             assertTrue(assessmentNoHos.candidates().isEmpty());
             assertTrue(assessmentNoHos.missingEvidence().stream().anyMatch(m -> m.contains("chưa có bản ghi HOS")));
@@ -803,7 +806,8 @@ class OperationalDomainRulesIntegrationTest {
             DriverHosStatus expiredHos = new DriverHosStatus();
             expiredHos.setLastUpdatedAt(OffsetDateTime.now().minusHours(3)); // 3h ago > 2h limit
             expiredHos.setIsInViolation(false);
-            when(driverHosStatusRepository.findByEmployee_Id(driverId)).thenReturn(Optional.of(expiredHos));
+            expiredHos.setEmployee(driver);
+            when(driverHosStatusRepository.findByEmployee_IdIn(any())).thenReturn(List.of(expiredHos));
 
             var assessmentExpired = evidenceService.assess(load, 5);
             assertTrue(assessmentExpired.candidates().isEmpty());
@@ -813,7 +817,8 @@ class OperationalDomainRulesIntegrationTest {
             DriverHosStatus violatingHos = new DriverHosStatus();
             violatingHos.setLastUpdatedAt(OffsetDateTime.now().minusMinutes(30));
             violatingHos.setIsInViolation(true); // Active violation!
-            when(driverHosStatusRepository.findByEmployee_Id(driverId)).thenReturn(Optional.of(violatingHos));
+            violatingHos.setEmployee(driver);
+            when(driverHosStatusRepository.findByEmployee_IdIn(any())).thenReturn(List.of(violatingHos));
 
             var assessmentViolation = evidenceService.assess(load, 5);
             assertTrue(assessmentViolation.candidates().isEmpty());

@@ -16,7 +16,6 @@ import java.util.UUID;
 @Entity
 @Table(
     name = "load_board_listings",
-    schema = "public",
     uniqueConstraints = {
         @UniqueConstraint(name = "ix_load_board_listings_external_listing_id_provider_type", columnNames = {"external_listing_id", "provider_type"})
     },

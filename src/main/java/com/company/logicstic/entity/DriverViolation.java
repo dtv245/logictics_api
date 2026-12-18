@@ -18,7 +18,7 @@ import lombok.Setter;
 import org.hibernate.annotations.UuidGenerator;
 
 @Entity
-@Table(name = "driver_violations", schema = "public", indexes = {
+@Table(name = "driver_violations", indexes = {
         @Index(name = "ix_driver_violations_employee_date", columnList = "employee_id, violation_date, id"),
         @Index(name = "ix_driver_violations_trip_id", columnList = "trip_id"),
         @Index(name = "ix_driver_violations_document_id", columnList = "document_id")

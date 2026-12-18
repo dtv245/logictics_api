@@ -8,8 +8,8 @@ import com.company.logicstic.repository.DriverHosStatusRepository;
 import com.company.logicstic.repository.DriverPayPolicyRepository;
 import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.repository.TruckRepository;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -23,12 +23,23 @@ import java.time.OffsetDateTime;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
-/** Builds deterministic, source-backed dispatch evidence. It never uses Load.distance as road distance. */
+/**
+ * Builds deterministic, source-backed dispatch evidence. It never uses Load.distance as road distance.
+ *
+ * <p>An assessment has two phases so callers can keep the database connection out of the HTTP calls:
+ * {@link #prepare} reads everything it needs (inside the caller's transaction) and {@link #evaluate}
+ * only calls the routing service on that snapshot. {@link #assess} runs both.</p>
+ */
 @Service
 public class DispatchEvidenceService {
     public record Candidate(Truck truck, double deadheadMiles, double totalRouteMiles,
@@ -41,6 +52,12 @@ public class DispatchEvidenceService {
     public record FeasibilityResult(boolean ok, String reason) {
         public static FeasibilityResult success() { return new FeasibilityResult(true, null); }
         public static FeasibilityResult failure(String reason) { return new FeasibilityResult(false, reason); }
+    }
+    /** A truck whose driver, HOS and pay data passed every database check; only routing remains. */
+    public record ReadyTruck(Truck truck, DriverHosStatus hos, DriverPayPolicy pay) { }
+    /** Database snapshot of an assessment; fully loaded, so it stays usable after its transaction ended. */
+    public record Preparation(List<ReadyTruck> trucks, List<String> missingEvidence, boolean routable) {
+        public Preparation { trucks = List.copyOf(trucks); missingEvidence = List.copyOf(missingEvidence); }
     }
     private record Route(double miles, Duration duration) { }
 
@@ -70,8 +87,12 @@ public class DispatchEvidenceService {
     }
 
     public Assessment assess(Load load, Integer requestedLimit) {
+        return evaluate(load, prepare(load), requestedLimit);
+    }
+
+    /** Database phase: candidate trucks with their driver, HOS and pay policy, read in a fixed number of queries. */
+    public Preparation prepare(Load load) {
         Set<String> missing = new LinkedHashSet<>();
-        List<Candidate> eligible = new ArrayList<>();
         if (!hasCoordinates(load.getOriginLocationLatitude(), load.getOriginLocationLongitude(),
                 load.getDestinationLocationLatitude(), load.getDestinationLocationLongitude())) {
             missing.add("Load " + load.getNumber() + " thiếu tọa độ lấy hàng hoặc giao hàng.");
@@ -83,24 +104,37 @@ public class DispatchEvidenceService {
             missing.add("Chưa cấu hình AI_DISPATCH_HOS_MAX_AGE để xác định HOS còn mới.");
         }
 
-        List<Truck> trucks = truckRepository.findAll().stream()
-                .filter(t -> "AVAILABLE".equalsIgnoreCase(t.getStatus()))
-                .filter(t -> t.getMainDriver() != null)
+        // One query with the main driver fetched, instead of findAll() plus a lazy load per truck.
+        List<Truck> trucks = truckRepository.findAvailableWithMainDriver().stream()
                 .filter(t -> !Boolean.TRUE.equals(load.getIsHazmat()) || Boolean.TRUE.equals(t.getIsHazmatPlacarded()))
-                .filter(t -> !loadRepository.existsActiveLoadForTruck(t.getId(), load.getId()))
                 .toList();
+        if (!trucks.isEmpty()) {
+            Set<UUID> busy = new HashSet<>(loadRepository.findTruckIdsWithActiveLoad(
+                    trucks.stream().map(Truck::getId).toList(), load.getId()));
+            trucks = trucks.stream().filter(t -> !busy.contains(t.getId())).toList();
+        }
         if (trucks.isEmpty()) missing.add("Không có xe trạng thái AVAILABLE có tài xế chính phù hợp trong cơ sở dữ liệu.");
 
         if (!hasCoordinates(load.getOriginLocationLatitude(), load.getOriginLocationLongitude(),
                 load.getDestinationLocationLatitude(), load.getDestinationLocationLongitude())
                 || load.getRequestedPickupDate() == null || load.getRequestedDeliveryDate() == null
                 || routingBaseUrl.isBlank() || hosMaxAge == null || hosMaxAge.isZero() || hosMaxAge.isNegative()) {
-            return new Assessment(List.of(), List.copyOf(missing));
+            return new Preparation(List.of(), List.copyOf(missing), false);
         }
 
         OffsetDateTime now = OffsetDateTime.now();
         LocalDate payDate = load.getRequestedPickupBusinessDate() != null
                 ? load.getRequestedPickupBusinessDate() : load.getRequestedPickupDate().toLocalDate();
+        List<UUID> driverIds = trucks.stream().map(t -> t.getMainDriver().getId()).distinct().toList();
+        Map<UUID, DriverHosStatus> hosByDriver = driverIds.isEmpty() ? Map.of()
+                : hosRepository.findByEmployee_IdIn(driverIds).stream()
+                        .collect(Collectors.toMap(h -> h.getEmployee().getId(), h -> h, (first, second) -> first));
+        Map<UUID, List<DriverPayPolicy>> policiesByDriver = driverIds.isEmpty() ? Map.of()
+                : payRepository.findDriverPoliciesAtForDrivers(driverIds, payDate).stream()
+                        .collect(Collectors.groupingBy(p -> p.getDriver().getId(), LinkedHashMap::new, Collectors.toList()));
+        DefaultPolicy defaultPolicy = new DefaultPolicy(payDate);
+
+        List<ReadyTruck> ready = new ArrayList<>();
         for (Truck truck : trucks) {
             var driver = truck.getMainDriver();
             List<String> candidateMissing = new ArrayList<>();
@@ -110,8 +144,7 @@ public class DispatchEvidenceService {
             if (!hasCoordinates(truck.getCurrentLocationLatitude(), truck.getCurrentLocationLongitude())) {
                 candidateMissing.add("Xe " + truck.getNumber() + " chưa có tọa độ vị trí hiện tại.");
             }
-            Optional<DriverHosStatus> hosOptional = hosRepository.findByEmployee_Id(driver.getId());
-            DriverHosStatus hos = hosOptional.orElse(null);
+            DriverHosStatus hos = hosByDriver.get(driver.getId());
             if (hos == null) candidateMissing.add("Tài xế " + driverName(driver) + " chưa có bản ghi HOS.");
             else if (hos.getLastUpdatedAt() == null || hos.getLastUpdatedAt().isBefore(now.minus(hosMaxAge))) {
                 candidateMissing.add("Bản ghi HOS của tài xế " + driverName(driver) + " đã quá hạn (cập nhật lần cuối: "
@@ -127,7 +160,8 @@ public class DispatchEvidenceService {
             // Freshness is bounded by hosMaxAge above, trucks busy on another active
             // load are filtered out earlier, and remaining hours only grow with rest,
             // so the current HOS is a conservative bound for a later pickup.
-            DriverPayPolicy pay = currentPayPolicy(driver.getId(), payDate);
+            DriverPayPolicy pay = effectiveAt(policiesByDriver.getOrDefault(driver.getId(), List.of()), payDate)
+                    .orElseGet(defaultPolicy::get);
             if (pay == null || !hasSupportedPayBasis(pay)) {
                 candidateMissing.add("Chưa có đơn giá lương hiệu lực có thể tính từ tuyến dự kiến cho tài xế " + driverName(driver) + ".");
             }
@@ -135,12 +169,32 @@ public class DispatchEvidenceService {
                 missing.addAll(candidateMissing);
                 continue;
             }
-            if (!hasCoordinates(truck.getCurrentLocationLatitude(), truck.getCurrentLocationLongitude())) continue;
+            ready.add(new ReadyTruck(truck, hos, pay));
+        }
+        return new Preparation(ready, List.copyOf(missing), true);
+    }
+
+    /**
+     * Routing phase: no repository access, so it can run outside any transaction. The loaded leg
+     * (origin to destination) is the same for every truck and is requested once.
+     */
+    public Assessment evaluate(Load load, Preparation preparation, Integer requestedLimit) {
+        Set<String> missing = new LinkedHashSet<>(preparation.missingEvidence());
+        if (!preparation.routable()) {
+            return new Assessment(List.of(), List.copyOf(missing));
+        }
+        List<Candidate> eligible = new ArrayList<>();
+        OffsetDateTime now = OffsetDateTime.now();
+        LoadedLeg loadedLeg = new LoadedLeg(load);
+        for (ReadyTruck ready : preparation.trucks()) {
+            Truck truck = ready.truck();
+            var driver = truck.getMainDriver();
+            DriverHosStatus hos = ready.hos();
+            DriverPayPolicy pay = ready.pay();
             try {
                 Route deadhead = route(truck.getCurrentLocationLongitude(), truck.getCurrentLocationLatitude(),
                         load.getOriginLocationLongitude(), load.getOriginLocationLatitude());
-                Route loaded = route(load.getOriginLocationLongitude(), load.getOriginLocationLatitude(),
-                        load.getDestinationLocationLongitude(), load.getDestinationLocationLatitude());
+                Route loaded = loadedLeg.get();
                 Duration driveTime = deadhead.duration().plus(loaded.duration());
                 OffsetDateTime departure = load.getRequestedPickupDate().isAfter(now)
                         ? load.getRequestedPickupDate() : now;
@@ -201,6 +255,49 @@ public class DispatchEvidenceService {
         return new Assessment(eligible, List.copyOf(new LinkedHashSet<>(missing)));
     }
 
+    /** Origin-to-destination route, requested on first use and reused (or its failure rethrown) for every truck. */
+    private final class LoadedLeg {
+        private final Load load;
+        private Route route;
+        private Exception failure;
+
+        private LoadedLeg(Load load) { this.load = load; }
+
+        private Route get() throws Exception {
+            if (route == null && failure == null) {
+                try {
+                    route = route(load.getOriginLocationLongitude(), load.getOriginLocationLatitude(),
+                            load.getDestinationLocationLongitude(), load.getDestinationLocationLatitude());
+                } catch (Exception e) {
+                    failure = e;
+                }
+            }
+            if (failure != null) throw failure;
+            return route;
+        }
+    }
+
+    /** Default (driver-less) pay policy, read at most once per preparation and only when a driver has none. */
+    private final class DefaultPolicy {
+        private final LocalDate date;
+        private boolean loaded;
+        private DriverPayPolicy policy;
+
+        private DefaultPolicy(LocalDate date) { this.date = date; }
+
+        private DriverPayPolicy get() {
+            if (!loaded) {
+                policy = effectiveAt(payRepository.findDefaultPoliciesAt(date), date).orElse(null);
+                loaded = true;
+            }
+            return policy;
+        }
+    }
+
+    private static Optional<DriverPayPolicy> effectiveAt(List<DriverPayPolicy> ordered, LocalDate date) {
+        return ordered.stream().filter(p -> p.getEffectiveTo() == null || !p.getEffectiveTo().isBefore(date)).findFirst();
+    }
+
     private Route route(double fromLon, double fromLat, double toLon, double toLat) throws Exception {
         String url = routingBaseUrl.replaceAll("/$", "") + "/route/v1/driving/" + fromLon + "," + fromLat
                 + ";" + toLon + "," + toLat + "?overview=false&steps=false";
@@ -211,13 +308,6 @@ public class DispatchEvidenceService {
                 || !route.path("duration").isNumber()) throw new IllegalStateException("dịch vụ không trả về distance/duration hợp lệ");
         return new Route(route.path("distance").asDouble() / 1609.344,
                 Duration.ofSeconds((long) Math.ceil(route.path("duration").asDouble())));
-    }
-
-    private DriverPayPolicy currentPayPolicy(java.util.UUID driverId, LocalDate date) {
-        List<DriverPayPolicy> driverPolicies = payRepository.findDriverPoliciesAt(driverId, date);
-        return driverPolicies.stream().filter(p -> p.getEffectiveTo() == null || !p.getEffectiveTo().isBefore(date))
-                .findFirst().orElseGet(() -> payRepository.findDefaultPoliciesAt(date).stream()
-                        .filter(p -> p.getEffectiveTo() == null || !p.getEffectiveTo().isBefore(date)).findFirst().orElse(null));
     }
 
     private static BigDecimal estimatePay(DriverPayPolicy policy, double miles) {

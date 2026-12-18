@@ -22,7 +22,6 @@ import org.hibernate.annotations.UuidGenerator;
 @Entity
 @Table(
     name = "lark_user_mappings",
-    schema = "public",
     uniqueConstraints = {
         @UniqueConstraint(name = "uq_lark_user_mappings_open_id", columnNames = {"open_id"}),
         @UniqueConstraint(name = "uq_lark_user_mappings_union_id", columnNames = {"union_id"})

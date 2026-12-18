@@ -8,4 +8,6 @@ import java.util.UUID;
 
 public interface DriverHosStatusRepository extends JpaRepository<DriverHosStatus, UUID> {
     Optional<DriverHosStatus> findByEmployee_Id(UUID employeeId);
+
+    java.util.List<DriverHosStatus> findByEmployee_IdIn(java.util.Collection<UUID> employeeIds);
 }

@@ -2,13 +2,19 @@ package com.company.logicstic.ai.dispatch;
 
 import com.company.logicstic.ai.config.AiDispatchProperties;
 import com.company.logicstic.ai.config.AiProperties;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import com.company.logicstic.ai.dispatch.dto.AiDispatchDtos;
 import com.company.logicstic.ai.dispatch.evidence.DispatchEvidenceService;
 import com.company.logicstic.ai.gap.AiGapService;
 import com.company.logicstic.ai.llm.LlmClient;
 import com.company.logicstic.ai.llm.PromptBuilder;
 import com.company.logicstic.entity.AiDispatchDecision;
+import com.company.logicstic.entity.AiLoadGap;
 import com.company.logicstic.entity.AiDispatchSession;
 import com.company.logicstic.entity.Load;
 import com.company.logicstic.entity.Truck;
@@ -54,8 +60,14 @@ public class AiDispatchService {
     private final com.company.logicstic.repository.AiRunRepository runRepository;
     private final DispatchEvidenceService dispatchEvidenceService;
     private final TripDriverAssignmentRepository assignmentRepository;
-    private static final com.fasterxml.jackson.databind.ObjectMapper DECISION_OUTPUT_MAPPER =
-        new com.fasterxml.jackson.databind.ObjectMapper();
+    /** The application's Spring-managed Jackson 3 mapper (a plain JsonMapper when built without Spring). */
+    private final ObjectMapper json;
+    /**
+     * Short transactions around the database phases of a dispatch run. Null when built without Spring
+     * (unit tests): the phases then run in the caller's context.
+     */
+    private final TransactionTemplate readTransaction;
+    private final TransactionTemplate writeTransaction;
 
     public AiDispatchService(AiDispatchSessionRepository sessionRepository,
                              AiDispatchDecisionRepository decisionRepository,
@@ -77,7 +89,6 @@ public class AiDispatchService {
              dispatchEvidenceService, null);
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
     public AiDispatchService(AiDispatchSessionRepository sessionRepository,
                              AiDispatchDecisionRepository decisionRepository,
                              LoadRepository loadRepository,
@@ -93,6 +104,39 @@ public class AiDispatchService {
                              com.company.logicstic.repository.AiRunRepository runRepository,
                              DispatchEvidenceService dispatchEvidenceService,
                              TripDriverAssignmentRepository assignmentRepository) {
+        this(sessionRepository, decisionRepository, loadRepository, truckRepository,
+             employeeRepository, gapService, llmClient, promptBuilder, properties,
+             dispatchProperties, loadService, gapRepository, runRepository,
+             dispatchEvidenceService, assignmentRepository, JsonMapper.builder().build(), null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public AiDispatchService(AiDispatchSessionRepository sessionRepository,
+                             AiDispatchDecisionRepository decisionRepository,
+                             LoadRepository loadRepository,
+                             TruckRepository truckRepository,
+                             EmployeeRepository employeeRepository,
+                             AiGapService gapService,
+                             LlmClient llmClient,
+                             PromptBuilder promptBuilder,
+                             AiProperties properties,
+                             AiDispatchProperties dispatchProperties,
+                             com.company.logicstic.service.LoadService loadService,
+                             com.company.logicstic.repository.AiLoadGapRepository gapRepository,
+                             com.company.logicstic.repository.AiRunRepository runRepository,
+                             DispatchEvidenceService dispatchEvidenceService,
+                             TripDriverAssignmentRepository assignmentRepository,
+                             ObjectMapper json,
+                             PlatformTransactionManager transactionManager) {
+        this.json = json;
+        if (transactionManager == null) {
+            this.readTransaction = null;
+            this.writeTransaction = null;
+        } else {
+            this.readTransaction = new TransactionTemplate(transactionManager);
+            this.readTransaction.setReadOnly(true);
+            this.writeTransaction = new TransactionTemplate(transactionManager);
+        }
         this.sessionRepository = sessionRepository;
         this.decisionRepository = decisionRepository;
         this.loadRepository = loadRepository;
@@ -110,7 +154,11 @@ public class AiDispatchService {
         this.assignmentRepository = assignmentRepository;
     }
 
-    @Transactional
+    /**
+     * Runs dispatch in three phases so no database connection is held while waiting on the network:
+     * a short read-only transaction loads the load and its candidate data, routing and the LLM are
+     * called with no transaction, and a short transaction writes the session, decisions and audit.
+     */
     public AiDispatchDtos.RunResult runDispatch(AiDispatchDtos.RunRequest request, UUID actorId, String tenantId) {
         log.info("Running AI Dispatch for loadId={} mode={} tenantId={}", request.loadId(), request.mode(), tenantId);
 
@@ -126,17 +174,22 @@ public class AiDispatchService {
                 "Chế độ Autonomous hiện đang bị khóa. Chỉ cho phép chế độ HumanInTheLoop.");
         }
 
-        // 2. Load existence & gap precondition check
-        Load load = loadRepository.findById(request.loadId())
-            .orElseThrow(() -> new ResourceNotFoundException("Load not found: " + request.loadId()));
+        // 2. Phase 1 (read-only transaction): load existence, gap precondition and candidate data
+        DispatchInput input = inTransaction(readTransaction, () -> {
+            Load found = loadRepository.findById(request.loadId())
+                .orElseThrow(() -> new ResourceNotFoundException("Load not found: " + request.loadId()));
+            if (gapService.hasBlockingGaps(request.loadId(), tenantId)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "BLOCKED_BY_GAP",
+                    "Không thể điều phối vì load còn thông tin chặn (BLOCKING) chưa giải quyết. Vui lòng giải quyết gap trước.");
+            }
+            return new DispatchInput(found, dispatchEvidenceService.prepare(found));
+        });
+        Load load = input.load();
 
-        if (gapService.hasBlockingGaps(request.loadId(), tenantId)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "BLOCKED_BY_GAP",
-                "Không thể điều phối vì load còn thông tin chặn (BLOCKING) chưa giải quyết. Vui lòng giải quyết gap trước.");
-        }
-
+        // Phase 2 (no transaction): routing and the optional LLM rerank
         OffsetDateTime startedAt = OffsetDateTime.now();
-        DispatchEvidenceService.Assessment assessment = dispatchEvidenceService.assess(load, request.maxSuggestions());
+        DispatchEvidenceService.Assessment assessment =
+            dispatchEvidenceService.evaluate(load, input.preparation(), request.maxSuggestions());
         List<DispatchEvidenceService.Candidate> evidenceCandidates = assessment.candidates();
         List<RankedCandidate> rankedCandidates = evidenceCandidates.stream()
             .map(candidate -> new RankedCandidate(candidate, 0, "DETERMINISTIC", candidate.reasoning()))
@@ -152,7 +205,7 @@ public class AiDispatchService {
                 + "LLM chưa được cấu hình; thứ tự này do công thức xác định tạo ra. "
                 + (assessment.missingEvidence().isEmpty() ? "" : "Thông tin còn thiếu: " + String.join(" ", assessment.missingEvidence()));
 
-        if (!evidenceCandidates.isEmpty() && "Groq".equalsIgnoreCase(properties.defaultProvider())) {
+        if (!evidenceCandidates.isEmpty() && properties.llmRerankEnabled()) {
             try {
                 String candidateData = buildGroqCandidateData(evidenceCandidates, request.instructions());
                 LlmClient.Response llmResponse = llmClient.chat(new LlmClient.Request(
@@ -164,8 +217,8 @@ public class AiDispatchService {
                 inputTokens = llmResponse.inputTokens();
                 outputTokens = llmResponse.outputTokens();
                 tokenUsageMeasured = !llmClient.reportsSyntheticUsage();
-                com.fasterxml.jackson.databind.JsonNode llmOutput = DECISION_OUTPUT_MAPPER.readTree(stripJsonFence(llmResponse.text()));
-                String llmSummary = llmOutput.path("summary").asText("").trim();
+                JsonNode llmOutput = json.readTree(stripJsonFence(llmResponse.text()));
+                String llmSummary = llmOutput.path("summary").asString("").trim();
                 summary = llmSummary.isBlank()
                     ? "Groq đã xếp hạng lại các ứng viên vượt qua kiểm tra khả thi."
                     : llmSummary;
@@ -180,6 +233,25 @@ public class AiDispatchService {
         // Groq reports real tokens but its pricing is not configured here; do not invent a USD cost.
         BigDecimal estimatedCostUsd = BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP);
 
+        // Phase 3 (write transaction): session, decisions, evidence gap and audit
+        final List<RankedCandidate> finalRanked = rankedCandidates;
+        final String finalRankingSource = rankingSource;
+        final int finalInputTokens = inputTokens;
+        final int finalOutputTokens = outputTokens;
+        final boolean finalTokenUsageMeasured = tokenUsageMeasured;
+        final String finalModelUsed = modelUsed;
+        final String finalSummary = summary;
+        return inTransaction(writeTransaction, () -> persistRun(request, actorId, tenantId, load, assessment,
+            startTime, startedAt, finalRanked, finalRankingSource, finalInputTokens, finalOutputTokens,
+            finalTokenUsageMeasured, finalModelUsed, finalSummary, estimatedCostUsd));
+    }
+
+    private AiDispatchDtos.RunResult persistRun(AiDispatchDtos.RunRequest request, UUID actorId, String tenantId,
+                                                Load load, DispatchEvidenceService.Assessment assessment,
+                                                long startTime, OffsetDateTime startedAt,
+                                                List<RankedCandidate> rankedCandidates, String rankingSource,
+                                                int inputTokens, int outputTokens, boolean tokenUsageMeasured,
+                                                String modelUsed, String summary, BigDecimal estimatedCostUsd) {
         // 6. Persist AiDispatchSession
         AiDispatchSession session = new AiDispatchSession();
         session.setTenantId(tenantId);
@@ -277,6 +349,12 @@ public class AiDispatchService {
         );
     }
 
+    private record DispatchInput(Load load, DispatchEvidenceService.Preparation preparation) { }
+
+    private static <T> T inTransaction(TransactionTemplate template, java.util.function.Supplier<T> work) {
+        return template == null ? work.get() : template.execute(status -> work.get());
+    }
+
     private record RankedCandidate(DispatchEvidenceService.Candidate candidate, int requestedRank,
             String confidence, String reasoning) { }
 
@@ -299,15 +377,15 @@ public class AiDispatchService {
         try {
             return "Return JSON only with summary and rankings[]. Each rank must reference a candidate number in the supplied list. "
                 + "Do not create IDs or candidates.\n" + wrappedInstructions
-                + "\nVERIFIED_CANDIDATES=" + DECISION_OUTPUT_MAPPER.writeValueAsString(safeCandidates);
-        } catch (com.fasterxml.jackson.core.JsonProcessingException ex) {
+                + "\nVERIFIED_CANDIDATES=" + json.writeValueAsString(safeCandidates);
+        } catch (JacksonException ex) {
             throw new IllegalStateException("Unable to serialize verified dispatch candidates", ex);
         }
     }
 
     private List<RankedCandidate> parseGroqRankings(List<DispatchEvidenceService.Candidate> candidates, String text) {
         try {
-            JsonNode root = DECISION_OUTPUT_MAPPER.readTree(stripJsonFence(text));
+            JsonNode root = json.readTree(stripJsonFence(text));
             JsonNode rankings = root.path("rankings");
             if (!rankings.isArray() || rankings.isEmpty()) {
                 throw new IllegalArgumentException("Groq response has no rankings");
@@ -317,9 +395,9 @@ public class AiDispatchService {
             for (JsonNode item : rankings) {
                 int candidateNumber = item.path("rank").asInt(-1);
                 if (candidateNumber < 1 || candidateNumber > candidates.size() || !used.add(candidateNumber)) continue;
-                String confidence = item.path("confidence").asText("MEDIUM").toUpperCase(Locale.ROOT);
+                String confidence = item.path("confidence").asString("MEDIUM").toUpperCase(Locale.ROOT);
                 if (!Set.of("HIGH", "MEDIUM", "LOW").contains(confidence)) confidence = "MEDIUM";
-                String reasoning = item.path("reasoning").asText("").trim();
+                String reasoning = item.path("reasoning").asString("").trim();
                 if (reasoning.length() > 1000) reasoning = reasoning.substring(0, 1000);
                 result.add(new RankedCandidate(candidates.get(candidateNumber - 1), candidateNumber,
                     confidence, reasoning.isBlank() ? candidates.get(candidateNumber - 1).reasoning() : reasoning));
@@ -330,7 +408,7 @@ public class AiDispatchService {
                     "DETERMINISTIC", candidates.get(i).reasoning()));
             }
             return List.copyOf(result);
-        } catch (com.fasterxml.jackson.core.JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             throw new IllegalArgumentException("Groq returned invalid JSON", ex);
         }
     }
@@ -599,11 +677,6 @@ public class AiDispatchService {
             .orElseThrow(() -> new ResourceNotFoundException("Load not found: " + loadId));
 
         var gaps = gapRepository.findByTenantIdAndLoadId(tenantId, loadId);
-        long blockingCount = gaps.stream().filter(g -> "OPEN".equals(g.getStatus()) && "BLOCKING".equals(g.getSeverity())).count();
-        long warningCount = gaps.stream().filter(g -> "OPEN".equals(g.getStatus()) && "WARNING".equals(g.getSeverity())).count();
-
-        String gapStatus = blockingCount > 0 ? "HAS_BLOCKING" : (warningCount > 0 ? "HAS_WARNING" : "CLEAN");
-
         var pendingDecisions = decisionRepository.findByLoadIdAndStatusAndTenantId(loadId, "Suggested", tenantId);
         AiDispatchDecision pendingDecision = pendingDecisions.isEmpty() ? null : pendingDecisions.getFirst();
         Page<com.company.logicstic.entity.AiRun> recentRuns = runRepository.searchRuns(
@@ -613,6 +686,63 @@ public class AiDispatchService {
         com.company.logicstic.entity.AiRun latestRun = recentRuns == null || recentRuns.isEmpty()
             ? null
             : recentRuns.getContent().getFirst();
+        String pendingTruckNumber = pendingDecision == null ? null
+            : truckRepository.findById(pendingDecision.getTruckId()).map(Truck::getNumber).orElse(null);
+        return toLoadStatus(load, gaps, pendingDecision, pendingTruckNumber, latestRun);
+    }
+
+    /**
+     * Status of up to 100 loads in a fixed number of queries (loads, gaps, pending decisions, latest
+     * runs, truck numbers) instead of four to five queries per load. Unknown ids are skipped.
+     */
+    @Transactional(readOnly = true)
+    public List<AiDispatchDtos.LoadStatusView> getLoadsOverview(List<UUID> loadIds, String tenantId) {
+        if (loadIds == null || loadIds.isEmpty()) return List.of();
+        if (loadIds.size() > 100) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "OVERVIEW_LIMIT_EXCEEDED", "Tối đa 100 loadIds cho mỗi lần truy vấn overview.");
+        }
+        List<UUID> ids = loadIds.stream().filter(Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) return List.of();
+
+        Map<UUID, Load> loads = new HashMap<>();
+        for (Load load : loadRepository.findAllWithAssignedTruckByIdIn(ids)) loads.put(load.getId(), load);
+
+        Map<UUID, List<AiLoadGap>> gapsByLoad = new HashMap<>();
+        for (AiLoadGap gap : gapRepository.findByTenantIdAndLoad_IdIn(tenantId, ids)) {
+            gapsByLoad.computeIfAbsent(gap.getLoad().getId(), id -> new ArrayList<>()).add(gap);
+        }
+        Map<UUID, AiDispatchDecision> pendingByLoad = new HashMap<>();
+        for (AiDispatchDecision decision : decisionRepository.findByLoadIdInAndStatusAndTenantId(ids, "Suggested", tenantId)) {
+            pendingByLoad.putIfAbsent(decision.getLoadId(), decision);
+        }
+        Map<UUID, com.company.logicstic.entity.AiRun> latestRunByLoad = new HashMap<>();
+        for (var run : runRepository.findLatestRunsForLoads(tenantId, ids, "DISPATCH_OPTIMIZATION")) {
+            latestRunByLoad.putIfAbsent(run.getLoadId(), run);
+        }
+        Set<UUID> pendingTruckIds = new HashSet<>();
+        pendingByLoad.values().forEach(d -> { if (d.getTruckId() != null) pendingTruckIds.add(d.getTruckId()); });
+        Map<UUID, String> truckNumbers = new HashMap<>();
+        if (!pendingTruckIds.isEmpty()) {
+            for (Truck truck : truckRepository.findAllById(pendingTruckIds)) truckNumbers.put(truck.getId(), truck.getNumber());
+        }
+
+        List<AiDispatchDtos.LoadStatusView> result = new ArrayList<>();
+        for (UUID id : loadIds) {
+            Load load = id == null ? null : loads.get(id);
+            if (load == null) continue;
+            AiDispatchDecision pending = pendingByLoad.get(id);
+            result.add(toLoadStatus(load, gapsByLoad.getOrDefault(id, List.of()), pending,
+                pending == null ? null : truckNumbers.get(pending.getTruckId()), latestRunByLoad.get(id)));
+        }
+        return List.copyOf(result);
+    }
+
+    private AiDispatchDtos.LoadStatusView toLoadStatus(Load load, List<AiLoadGap> gaps, AiDispatchDecision pendingDecision,
+                                                       String pendingTruckNumber, com.company.logicstic.entity.AiRun latestRun) {
+        long blockingCount = gaps.stream().filter(g -> "OPEN".equals(g.getStatus()) && "BLOCKING".equals(g.getSeverity())).count();
+        long warningCount = gaps.stream().filter(g -> "OPEN".equals(g.getStatus()) && "WARNING".equals(g.getSeverity())).count();
+
+        String gapStatus = blockingCount > 0 ? "HAS_BLOCKING" : (warningCount > 0 ? "HAS_WARNING" : "CLEAN");
 
         String dispatchStatus = "UNASSIGNED";
         if (load.getAssignedTruck() != null || "ASSIGNED".equalsIgnoreCase(load.getStatus())) {
@@ -630,14 +760,14 @@ public class AiDispatchService {
         String truckNumber = null;
         if (pendingDecision != null) {
             truckId = pendingDecision.getTruckId();
-            truckNumber = truckRepository.findById(truckId).map(Truck::getNumber).orElse(null);
+            truckNumber = pendingTruckNumber;
         } else if (load.getAssignedTruck() != null) {
             truckId = load.getAssignedTruck().getId();
             truckNumber = load.getAssignedTruck().getNumber();
         }
 
         return new AiDispatchDtos.LoadStatusView(
-            loadId,
+            load.getId(),
             gapStatus,
             (int) blockingCount,
             (int) warningCount,
@@ -655,22 +785,11 @@ public class AiDispatchService {
         );
     }
 
-    @Transactional(readOnly = true)
-    public List<AiDispatchDtos.LoadStatusView> getLoadsOverview(List<UUID> loadIds, String tenantId) {
-        if (loadIds == null || loadIds.isEmpty()) return List.of();
-        if (loadIds.size() > 100) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "OVERVIEW_LIMIT_EXCEEDED", "Tối đa 100 loadIds cho mỗi lần truy vấn overview.");
-        }
-        return loadIds.stream().map(id -> {
-            try {
-                return getLoadStatus(id, tenantId);
-            } catch (ResourceNotFoundException e) {
-                return null;
-            }
-        }).filter(Objects::nonNull).toList();
-    }
-
-    @Transactional
+    /**
+     * Not transactional on purpose: the gap evaluation runs in its own transaction (AiGapService) and
+     * runDispatch manages short transactions around its database phases, so neither waits on the
+     * network while holding a connection.
+     */
     public AiDispatchDtos.RerunResult rerun(UUID loadId, String target, UUID actorId, String tenantId) {
         String mode = (target == null || target.isBlank()) ? "both" : target.toLowerCase();
         Object gapResult = null;
@@ -731,18 +850,18 @@ public class AiDispatchService {
         // Set.of(...).contains(null) throws, and legacy decisions have no tool name.
         if (d.getToolName() != null && RANKED_TOOL_NAMES.contains(d.getToolName()) && d.getToolOutput() != null) {
             try {
-                var output = DECISION_OUTPUT_MAPPER.readTree(d.getToolOutput());
+                var output = json.readTree(d.getToolOutput());
                 return new AiDispatchDtos.Suggestion(
                     d.getId(), d.getLoadId(), output.path("rank").isNumber() ? output.path("rank").asInt() : null,
                     d.getTruckId(), truckNum, driverId, driverName,
                     output.path("score").isNumber() ? output.path("score").decimalValue() : null,
-                    output.path("confidence").asText("DETERMINISTIC"), d.getReasoning(),
+                    output.path("confidence").asString("DETERMINISTIC"), d.getReasoning(),
                     new AiDispatchDtos.SuggestionMetric(
                         output.path("deadheadMiles").isNumber() ? output.path("deadheadMiles").asDouble() : null,
                         null,
                         output.path("hosRemainingHours").isNumber() ? output.path("hosRemainingHours").asDouble() : null,
                         null), d.getStatus());
-            } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            } catch (JacksonException e) {
                 log.warn("Unable to read stored dispatch ranking output for decisionId={} toolName={}", d.getId(), d.getToolName());
             }
         }

@@ -43,14 +43,15 @@ public class LarkBaseLoadEventListener {
             return;
         }
 
-        // Anti-loop: Check if the change only contains AI-owned fields
+        // Anti-loop: Lark identifies changed columns by field id ("fld..."), never by name, so the
+        // AI-owned columns are configured as field ids (app.lark.base.ai-owned-field-ids).
         Set<String> changedFieldIds = new HashSet<>();
         for (var f : event.afterValues()) {
-            changedFieldIds.add(f.fieldId());
+            if (f.fieldId() != null) changedFieldIds.add(f.fieldId());
         }
 
-        Set<String> aiFields = Set.of("ai_gaps_summary", "ai_dispatch_suggestion", "ai_score", "ai_status", "ai_recommendation");
-        if (!changedFieldIds.isEmpty() && aiFields.containsAll(changedFieldIds)) {
+        Set<String> aiFields = Set.copyOf(baseProperties.aiOwnedFieldIds());
+        if (!changedFieldIds.isEmpty() && !aiFields.isEmpty() && aiFields.containsAll(changedFieldIds)) {
             log.debug("LarkBaseLoadEventListener ignoring eventId={} because only AI-owned fields changed: {}", event.eventId(), changedFieldIds);
             return;
         }

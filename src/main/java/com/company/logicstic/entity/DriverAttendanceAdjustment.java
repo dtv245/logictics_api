@@ -19,7 +19,7 @@ import lombok.Setter;
 import org.hibernate.annotations.UuidGenerator;
 
 @Entity
-@Table(name = "driver_attendance_adjustments", schema = "public", indexes = {
+@Table(name = "driver_attendance_adjustments", indexes = {
         @Index(name = "ix_driver_attendance_adjustments_status_requested", columnList = "status, requested_at"),
         @Index(name = "ix_driver_attendance_adjustments_shift", columnList = "shift_id, created_at"),
         @Index(name = "ix_driver_attendance_adjustments_employee_requested", columnList = "employee_id, requested_at")

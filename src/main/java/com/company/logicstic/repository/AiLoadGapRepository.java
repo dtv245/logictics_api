@@ -17,6 +17,8 @@ public interface AiLoadGapRepository extends JpaRepository<AiLoadGap, UUID> {
 
     List<AiLoadGap> findByTenantIdAndLoadId(String tenantId, UUID loadId);
 
+    List<AiLoadGap> findByTenantIdAndLoad_IdIn(String tenantId, java.util.Collection<UUID> loadIds);
+
     @Query("""
         select g from AiLoadGap g
         where g.tenantId = :tenantId and g.load.id = :loadId

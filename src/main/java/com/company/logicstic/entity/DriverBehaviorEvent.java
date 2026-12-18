@@ -16,7 +16,6 @@ import java.util.UUID;
 @Entity
 @Table(
     name = "driver_behavior_events",
-    schema = "public",
     indexes = {
         @Index(name = "ix_driver_behavior_events_employee_id_occurred_at", columnList = "employee_id,occurred_at"),
         @Index(name = "ix_driver_behavior_events_event_type", columnList = "event_type"),

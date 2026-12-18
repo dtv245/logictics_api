@@ -16,7 +16,6 @@ import java.util.UUID;
 @Entity
 @Table(
     name = "telegram_chats",
-    schema = "public",
     indexes = {
         @Index(name = "ix_telegram_chats_user_id", columnList = "user_id")
     }

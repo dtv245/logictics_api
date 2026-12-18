@@ -13,7 +13,6 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 import org.springframework.web.context.WebApplicationContext;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LarkUserMappingRepository;
-import com.company.logicstic.controller.AccessorialChargeController;
 import com.company.logicstic.controller.AccessorialController;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -49,7 +48,6 @@ class NoDbProfileTest {
 
     @Test void excludesAccessorialRoutesWhenDatabaseIsDisabled() {
         assertTrue(beans.getBeansOfType(AccessorialController.class).isEmpty());
-        assertTrue(beans.getBeansOfType(AccessorialChargeController.class).isEmpty());
         assertEquals(0, routeCount(RequestMethod.POST, "/api/loads/{loadId}/accessorials"));
         assertEquals(0, routeCount(RequestMethod.PUT, "/api/accessorial-charges/{id}/approve"));
     }

@@ -20,8 +20,8 @@ public class LoadEventDebouncer {
     private final AiProperties properties;
     private final ApplicationEventPublisher publisher;
     private final ScheduledExecutorService scheduler;
+    /** One pending task per load; an entry is removed as soon as its task is dispatched or flushed. */
     private final ConcurrentMap<UUID, DebounceTask> activeTasks = new ConcurrentHashMap<>();
-    private final ConcurrentMap<UUID, Object> loadLocks = new ConcurrentHashMap<>();
     private final boolean tenancyEnabled;
     private final ObjectProvider<TenantDataSourceService> tenants;
 
@@ -59,47 +59,59 @@ public class LoadEventDebouncer {
 
     public void onEvent(UUID loadId, String tenantId, String source, Set<String> fields) {
         if (loadId == null) return;
-        Object lock = loadLocks.computeIfAbsent(loadId, k -> new Object());
-        synchronized (lock) {
-            activeTasks.compute(loadId, (id, existingTask) -> {
-                Set<String> mergedFields = new HashSet<>(fields != null ? fields : Set.of());
-                if (existingTask != null) {
-                    existingTask.future().cancel(false);
-                    mergedFields.addAll(existingTask.fields());
-                }
-                long delay = properties.debounceSeconds();
-                ScheduledFuture<?> future = scheduler.schedule(
-                    () -> dispatch(id, tenantId, source, mergedFields),
-                    delay,
-                    TimeUnit.SECONDS
-                );
-                return new DebounceTask(tenantId, source, mergedFields, future);
-            });
-        }
+        // compute() is atomic per key, so merging the pending fields, cancelling the previous timer and
+        // scheduling the next one need no per-load lock object (which would never be released).
+        activeTasks.compute(loadId, (id, existingTask) -> {
+            Set<String> mergedFields = new HashSet<>(fields != null ? fields : Set.of());
+            if (existingTask != null) {
+                existingTask.future().cancel(false);
+                mergedFields.addAll(existingTask.fields());
+            }
+            mergedFields.removeIf(Objects::isNull);
+            Object token = new Object();
+            ScheduledFuture<?> future = scheduler.schedule(
+                () -> fire(id, token),
+                properties.debounceSeconds(),
+                TimeUnit.SECONDS
+            );
+            return new DebounceTask(token, tenantId, source, Set.copyOf(mergedFields), future);
+        });
     }
 
     public void flush(UUID loadId) {
         if (loadId == null) return;
-        Object lock = loadLocks.computeIfAbsent(loadId, k -> new Object());
-        DebounceTask task;
-        synchronized (lock) {
-            task = activeTasks.remove(loadId);
-        }
+        DebounceTask task = activeTasks.remove(loadId);
         if (task != null) {
             task.future().cancel(false);
-            dispatch(loadId, task.tenantId(), task.source(), task.fields());
+            dispatch(loadId, task);
         }
     }
 
-    private void dispatch(UUID loadId, String tenantId, String source, Set<String> fields) {
+    /** Number of loads with a pending debounced event. */
+    int pendingCount() {
+        return activeTasks.size();
+    }
+
+    /**
+     * Timer callback. It dispatches only while its own task is still the pending one: a timer that
+     * already started when a newer event replaced (and absorbed) its task, or when flush() claimed it,
+     * must neither publish a second time nor remove the newer task.
+     */
+    private void fire(UUID loadId, Object token) {
+        DebounceTask task = activeTasks.get(loadId);
+        if (task != null && task.token() == token && activeTasks.remove(loadId, task)) {
+            dispatch(loadId, task);
+        }
+    }
+
+    private void dispatch(UUID loadId, DebounceTask task) {
         try {
-            activeTasks.remove(loadId);
             LoadChangedInternalEvent event = new LoadChangedInternalEvent(
-                loadId, tenantId, source, fields, Instant.now()
+                loadId, task.tenantId(), task.source(), task.fields(), Instant.now()
             );
             log.info("Dispatching debounced LoadChangedInternalEvent loadId={} tenantId={} source={} fieldsCount={}",
-                loadId, tenantId, source, fields.size());
-            publishInTenant(tenantId, event);
+                loadId, task.tenantId(), task.source(), task.fields().size());
+            publishInTenant(task.tenantId(), event);
         } catch (Exception e) {
             log.error("Failed to dispatch LoadChangedInternalEvent for loadId={}", loadId, e);
         }
@@ -136,5 +148,5 @@ public class LoadEventDebouncer {
         }
     }
 
-    private record DebounceTask(String tenantId, String source, Set<String> fields, ScheduledFuture<?> future) {}
+    private record DebounceTask(Object token, String tenantId, String source, Set<String> fields, ScheduledFuture<?> future) {}
 }
