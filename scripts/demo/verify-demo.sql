@@ -70,8 +70,8 @@ BEGIN
     IF bad <> 6 THEN RAISE EXCEPTION 'expected 6 ACTIVE trips, found %', bad; END IF;
     SELECT count(*) INTO bad FROM trips WHERE status = 'COMPLETED';
     IF bad <> 6 THEN RAISE EXCEPTION 'expected 6 COMPLETED trips, found %', bad; END IF;
-    SELECT count(*) INTO bad FROM trucks WHERE status = 'in_use';
-    IF bad <> 6 THEN RAISE EXCEPTION 'expected 6 in_use trucks, found %', bad; END IF;
+    SELECT count(*) INTO bad FROM trucks WHERE status = 'IN_USE';
+    IF bad <> 6 THEN RAISE EXCEPTION 'expected 6 IN_USE trucks, found %', bad; END IF;
     SELECT count(*) INTO bad FROM trucks WHERE status = 'available';
     IF bad <> 2 THEN RAISE EXCEPTION 'expected 2 available trucks, found %', bad; END IF;
 

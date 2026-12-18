@@ -1,5 +1,6 @@
 package com.company.logicstic.service;
 
+import com.company.logicstic.common.ApiEnumVocabulary;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.load.CreateLoadRequest;
 import com.company.logicstic.dto.load.UpdateLoadRequest;
@@ -63,9 +64,17 @@ public class LoadService {
         Sort sort = com.company.logicstic.common.QuerySortPolicy.sort("loads", orderBy, descending);
         var pageable = com.company.logicstic.common.PaginationValidator.pageRequest(page, pageSize, sort);
         return PagedResponse.from(
-                loadRepository.search(search, status, customerId, truckId, dispatcherId, pageable)
+                loadRepository.search(search, ApiEnumVocabulary.filter(ApiEnumVocabulary.LOADS_STATUS, status),
+                                customerId, truckId, dispatcherId, pageable)
                         .map(loadMapper::toView)
         );
+    }
+
+    /** Stores the canonical UPPER_SNAKE values; rejects values outside the published vocabulary. */
+    private static void applyEnums(Load load, CreateLoadRequest request) {
+        load.setStatus(ApiEnumVocabulary.require(ApiEnumVocabulary.LOADS_STATUS, request.status()));
+        load.setType(ApiEnumVocabulary.require(ApiEnumVocabulary.LOADS_TYPE, request.type()));
+        load.setSource(ApiEnumVocabulary.require(ApiEnumVocabulary.LOADS_SOURCE, request.source()));
     }
 
     public LoadView getById(UUID id) {
@@ -78,6 +87,7 @@ public class LoadService {
     public LoadView create(@Valid CreateLoadRequest request) {
         LoadRequestValidator.validate(request);
         Load load = loadMapper.toEntity(request);
+        applyEnums(load, request);
         resolveRelations(load, request);
         // With a non-null version Spring Data may merge a new entity. Continue
         // with the managed result so the generated ID is available to its audit.
@@ -104,6 +114,7 @@ public class LoadService {
         CreateLoadRequest request = command.toCreateRequest();
         LoadRequestValidator.validate(request);
         loadMapper.updateEntity(request, load);
+        applyEnums(load, request);
         resolveRelations(load, request);
         pickupDates.capture(load, request.requestedPickupBusinessDate(), request.requestedPickupDateProvenance());
         Load saved = loadRepository.saveAndFlush(load);

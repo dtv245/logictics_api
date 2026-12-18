@@ -1,5 +1,6 @@
 package com.company.logicstic.service;
 
+import com.company.logicstic.common.ApiEnumVocabulary;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.employee.CreateEmployeeRequest;
 import com.company.logicstic.dto.employee.EmployeeView;
@@ -38,7 +39,7 @@ public class EmployeeService {
                                                int page, int pageSize, String orderBy, boolean descending) {
         Sort sort = com.company.logicstic.common.QuerySortPolicy.sort("employees", orderBy, descending);
         var pageable = com.company.logicstic.common.PaginationValidator.pageRequest(page, pageSize, sort);
-        return PagedResponse.from(employeeRepository.search(search, status, roleId, pageable).map(EmployeeView::from));
+        return PagedResponse.from(employeeRepository.search(search, ApiEnumVocabulary.filter(ApiEnumVocabulary.EMPLOYEES_STATUS, status), roleId, pageable).map(EmployeeView::from));
     }
 
     public EmployeeView getById(UUID id) {
@@ -53,7 +54,7 @@ public class EmployeeService {
         Sort sort = com.company.logicstic.common.QuerySortPolicy.sort("employees", orderBy, descending);
         var pageable = com.company.logicstic.common.PaginationValidator.pageRequest(page, pageSize, sort);
         return PagedResponse.from(employeeRepository.searchByEmployeeType(
-                search, status, EmployeeType.DRIVER, pageable).map(EmployeeView::from));
+                search, ApiEnumVocabulary.filter(ApiEnumVocabulary.EMPLOYEES_STATUS, status), EmployeeType.DRIVER, pageable).map(EmployeeView::from));
     }
 
     @Transactional
@@ -145,8 +146,8 @@ public class EmployeeService {
         employee.setFirstName(req.firstName());
         employee.setLastName(req.lastName());
         employee.setPhoneNumber(req.phoneNumber());
-        employee.setSalaryType(req.salaryType());
-        employee.setStatus(req.status());
+        employee.setSalaryType(ApiEnumVocabulary.require(ApiEnumVocabulary.EMPLOYEES_SALARY_TYPE, req.salaryType()));
+        employee.setStatus(ApiEnumVocabulary.require(ApiEnumVocabulary.EMPLOYEES_STATUS, req.status()));
         employee.setJoinedDate(req.joinedDate());
         employee.setSalaryAmount(req.salaryAmount());
         employee.setSalaryCurrency(req.salaryCurrency());

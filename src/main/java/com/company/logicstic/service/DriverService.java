@@ -99,7 +99,10 @@ public class DriverService {
         var sort = QuerySortPolicy.sort("employees", orderBy, descending);
         var pageable = PaginationValidator.pageRequest(page, pageSize, sort);
         return PagedResponse.from(driverDirectory.searchByAvailability(
-                EmployeeType.DRIVER, search == null ? "" : search.trim(), status, normalizedAvailability, pageable).map(EmployeeView::from));
+                EmployeeType.DRIVER, search == null ? "" : search.trim(),
+                com.company.logicstic.common.ApiEnumVocabulary.filter(
+                        com.company.logicstic.common.ApiEnumVocabulary.EMPLOYEES_STATUS, status),
+                normalizedAvailability, pageable).map(EmployeeView::from));
     }
 
     public EmployeeView getById(UUID id) {

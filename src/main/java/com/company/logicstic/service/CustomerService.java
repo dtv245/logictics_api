@@ -1,5 +1,6 @@
 package com.company.logicstic.service;
 
+import com.company.logicstic.common.ApiEnumVocabulary;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.customer.CreateCustomerRequest;
 import com.company.logicstic.dto.customer.CustomerView;
@@ -37,7 +38,7 @@ public class CustomerService {
     public PagedResponse<CustomerView> search(String search, String status, int page, int pageSize, String orderBy, boolean descending) {
         Sort sort = com.company.logicstic.common.QuerySortPolicy.sort("customers", orderBy, descending);
         var pageable = com.company.logicstic.common.PaginationValidator.pageRequest(page, pageSize, sort);
-        return PagedResponse.from(customerRepository.search(search, status, pageable).map(customerMapper::toView));
+        return PagedResponse.from(customerRepository.search(search, ApiEnumVocabulary.filter(ApiEnumVocabulary.CUSTOMERS_STATUS, status), pageable).map(customerMapper::toView));
     }
 
     public CustomerView getById(UUID id) {
@@ -49,6 +50,7 @@ public class CustomerService {
     @Transactional
     public CustomerView create(CreateCustomerRequest request) {
         Customer customer = customerMapper.toEntity(request);
+        customer.setStatus(ApiEnumVocabulary.require(ApiEnumVocabulary.CUSTOMERS_STATUS, request.status()));
         return customerMapper.toView(customerRepository.save(customer));
     }
 
@@ -57,6 +59,7 @@ public class CustomerService {
         Customer customer = customerRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Customer not found: " + id));
         customerMapper.updateEntity(request, customer);
+        customer.setStatus(ApiEnumVocabulary.require(ApiEnumVocabulary.CUSTOMERS_STATUS, request.status()));
         return customerMapper.toView(customerRepository.save(customer));
     }
 

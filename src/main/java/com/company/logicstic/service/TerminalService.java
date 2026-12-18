@@ -1,5 +1,6 @@
 package com.company.logicstic.service;
 
+import com.company.logicstic.common.ApiEnumVocabulary;
 import com.company.logicstic.common.PaginationValidator;
 import com.company.logicstic.common.QuerySortPolicy;
 import com.company.logicstic.dto.PagedResponse;
@@ -31,7 +32,8 @@ public class TerminalService {
                                               int page, int pageSize, String orderBy, boolean descending) {
         Sort sort = QuerySortPolicy.sort("terminals", orderBy, descending);
         Pageable pageable = PaginationValidator.pageRequest(page, pageSize, sort);
-        return PagedResponse.from(terminalRepository.search(search, type, countryCode, pageable).map(TerminalView::from));
+        return PagedResponse.from(terminalRepository.search(search,
+                ApiEnumVocabulary.filter(ApiEnumVocabulary.TERMINALS_TYPE, type), countryCode, pageable).map(TerminalView::from));
     }
 
     public TerminalView getById(UUID id) {
@@ -81,7 +83,7 @@ public class TerminalService {
         }
         terminal.setName(req.name());
         terminal.setCountryCode(req.countryCode() != null ? req.countryCode().trim().toUpperCase() : null);
-        terminal.setType(req.type());
+        terminal.setType(ApiEnumVocabulary.require(ApiEnumVocabulary.TERMINALS_TYPE, req.type()));
         terminal.setNotes(req.notes());
         terminal.setAddressCity(req.addressCity());
         terminal.setAddressCountry(req.addressCountry());
