@@ -8,7 +8,8 @@
 --
 -- Usage (idempotent, single transaction):
 --
---   psql "$DATABASE_URL" -v login_email='someone@example.com' \
+--   PGPASSWORD="$DB_PASSWORD" psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USERNAME" -d "$DB_NAME" \
+--        -v login_email='someone@example.com' \
 --        -v first_name='Test' -v last_name='Admin' \
 --        -f scripts/demo/grant-lark-admin.sql
 --

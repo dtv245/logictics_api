@@ -7,7 +7,7 @@ services:
     environment:
       POSTGRES_DB: logisticsx_v2_control_dev
       POSTGRES_USER: logisticsx_v2_admin
-      POSTGRES_PASSWORD: ${LOGISTICSX_DB_V2_DEV_PASSWORD:?Set LOGISTICSX_DB_V2_DEV_PASSWORD in .env.db-v2}
+      POSTGRES_PASSWORD: ${DB_V2_PASSWORD:?Set DB_V2_PASSWORD in .env}
     ports:
       - "127.0.0.1:5434:5432"
     volumes:
