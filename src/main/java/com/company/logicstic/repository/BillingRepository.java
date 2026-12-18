@@ -71,7 +71,7 @@ public class BillingRepository {
             insert into invoices(id,type,status,tax_behavior,subtotal_amount,subtotal_currency,tax_total_amount,tax_total_currency,
             total_amount,total_currency,load_id,customer_id,invoice_purpose,economic_sign,rating_snapshot_id,parent_invoice_id,
             billing_chain_id,billing_command_id,tax_requirement,tax_decision,tax_assessment_id)
-            values (?,'FREIGHT',?,'exclusive',
+            values (?,'FREIGHT',?,'EXCLUSIVE',
                 ?,?,?,?,?,?,
                 ?,?,?,?,?,?,
                 ?,?,?,?::jsonb,?)

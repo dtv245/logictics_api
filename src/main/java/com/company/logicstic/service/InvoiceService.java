@@ -1,5 +1,6 @@
 package com.company.logicstic.service;
 
+import com.company.logicstic.common.ApiEnumVocabulary;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
@@ -55,7 +56,9 @@ public class InvoiceService {
         }
         Sort sort = com.company.logicstic.common.QuerySortPolicy.sort("invoices", orderBy, descending);
         var pageable = com.company.logicstic.common.PaginationValidator.pageRequest(page, pageSize, sort);
-        return PagedResponse.from(invoiceRepository.search(status, type, customerId,
+        return PagedResponse.from(invoiceRepository.search(
+                        ApiEnumVocabulary.filter(ApiEnumVocabulary.INVOICES_STATUS, status),
+                        ApiEnumVocabulary.filter(ApiEnumVocabulary.INVOICES_TYPE, type), customerId,
                         invoicePurpose, billingChainId, ratingSnapshotId, pageable)
                 .map(invoiceMapper::toView));
     }
@@ -72,6 +75,7 @@ public class InvoiceService {
         requireValidStatus(request);
         InvoiceTotal total = computeTotal(request);
         Invoice invoice = invoiceMapper.toEntity(request);
+        applyEnums(invoice, request);
         applyTotal(invoice, total);
         resolveRelations(invoice, request);
         return invoiceMapper.toView(invoiceRepository.save(invoice));
@@ -86,6 +90,7 @@ public class InvoiceService {
                 .orElseThrow(() -> new ResourceNotFoundException("Invoice not found: " + id));
         requireEditable(invoice);
         invoiceMapper.updateEntity(request, invoice);
+        applyEnums(invoice, request);
         applyTotal(invoice, total);
         resolveRelations(invoice, request);
         return invoiceMapper.toView(invoiceRepository.save(invoice));
@@ -143,6 +148,13 @@ public class InvoiceService {
                     "Invoice total must equal subtotal plus tax (" + total.toPlainString() + " " + currency + ")");
         }
         return new InvoiceTotal(total, currency);
+    }
+
+    /** Stores the canonical UPPER_SNAKE values; tax behavior defaults to EXCLUSIVE. */
+    private static void applyEnums(Invoice invoice, CreateInvoiceRequest request) {
+        invoice.setStatus(ApiEnumVocabulary.require(ApiEnumVocabulary.INVOICES_STATUS, request.status()));
+        invoice.setType(ApiEnumVocabulary.require(ApiEnumVocabulary.INVOICES_TYPE, request.type()));
+        invoice.setTaxBehavior(ApiEnumVocabulary.requireOrDefault(ApiEnumVocabulary.INVOICES_TAX_BEHAVIOR, request.taxBehavior(), "EXCLUSIVE"));
     }
 
     private static void applyTotal(Invoice invoice, InvoiceTotal total) {

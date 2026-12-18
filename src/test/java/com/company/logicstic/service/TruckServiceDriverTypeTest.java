@@ -26,7 +26,7 @@ class TruckServiceDriverTypeTest {
         when(trucks.existsByNumber("TRUCK-1")).thenReturn(false);
 
         assertThrows(ResourceNotFoundException.class, () -> service.create(new CreateTruckRequest(
-                "TRUCK-1", "TRACTOR", 1, "ACTIVE", null, null, null, null, null, null,
+                "TRUCK-1", "SEMI_TRUCK", 1, "AVAILABLE", null, null, null, null, null, null,
                 false, officeStaffId, null, false, "", null)));
         verify(trucks, never()).save(any(Truck.class));
     }

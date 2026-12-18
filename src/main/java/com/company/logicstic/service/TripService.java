@@ -1,5 +1,6 @@
 package com.company.logicstic.service;
 
+import com.company.logicstic.common.ApiEnumVocabulary;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.trip.CreateTripRequest;
 import com.company.logicstic.dto.trip.UpdateTripRequest;
@@ -43,7 +44,7 @@ public class TripService {
                                            int page, int pageSize, String orderBy, boolean descending) {
         Sort sort = com.company.logicstic.common.QuerySortPolicy.sort("trips", orderBy, descending);
         var pageable = com.company.logicstic.common.PaginationValidator.pageRequest(page, pageSize, sort);
-        return PagedResponse.from(tripRepository.search(search, status, truckId, loadId, pageable).map(tripMapper::toView));
+        return PagedResponse.from(tripRepository.search(search, ApiEnumVocabulary.filter(ApiEnumVocabulary.TRIPS_STATUS, status), truckId, loadId, pageable).map(tripMapper::toView));
     }
 
     public TripView getById(UUID id) {
@@ -55,6 +56,7 @@ public class TripService {
     @Transactional
     public TripView create(CreateTripRequest request) {
         Trip trip = tripMapper.toEntity(request);
+        trip.setStatus(ApiEnumVocabulary.require(ApiEnumVocabulary.TRIPS_STATUS, request.status()));
         resolveRelations(trip, request);
         return tripMapper.toView(tripRepository.save(trip));
     }
@@ -66,6 +68,7 @@ public class TripService {
         ExpectedVersionGuard.require(command == null ? null : command.expectedVersion(), trip.getVersion());
         CreateTripRequest request = command.toCreateRequest();
         tripMapper.updateEntity(request, trip);
+        trip.setStatus(ApiEnumVocabulary.require(ApiEnumVocabulary.TRIPS_STATUS, request.status()));
         resolveRelations(trip, request);
         return tripMapper.toView(tripRepository.saveAndFlush(trip));
     }

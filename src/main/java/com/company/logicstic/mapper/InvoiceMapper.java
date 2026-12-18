@@ -19,7 +19,7 @@ public interface InvoiceMapper {
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "number", ignore = true)
-    @Mapping(target = "taxBehavior", expression = "java(req.taxBehavior() != null ? req.taxBehavior() : \"exclusive\")")
+    @Mapping(target = "taxBehavior", expression = "java(req.taxBehavior() != null ? req.taxBehavior() : \"EXCLUSIVE\")")
     @Mapping(target = "customer", ignore = true)
     @Mapping(target = "employee", ignore = true)
     @Mapping(target = "load", ignore = true)
@@ -36,7 +36,7 @@ public interface InvoiceMapper {
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "number", ignore = true)
-    @Mapping(target = "taxBehavior", expression = "java(req.taxBehavior() != null ? req.taxBehavior() : \"exclusive\")")
+    @Mapping(target = "taxBehavior", expression = "java(req.taxBehavior() != null ? req.taxBehavior() : \"EXCLUSIVE\")")
     @Mapping(target = "customer", ignore = true)
     @Mapping(target = "employee", ignore = true)
     @Mapping(target = "load", ignore = true)

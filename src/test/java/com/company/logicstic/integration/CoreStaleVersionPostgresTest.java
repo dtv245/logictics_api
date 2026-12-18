@@ -56,7 +56,7 @@ class CoreStaleVersionPostgresTest {
         }else if(resource.equals("trips")){
             command=new CreateTripRequest("Version fixture",0.0,"PLANNED",null);field="name";table="trips";entity=Trip.class;
         }else{
-            command=new CreateTruckRequest(UUID.randomUUID().toString(),"TRACTOR",100,"ACTIVE",null,null,null,null,null,null,false,null,null,false,"",null);field="model";table="trucks";entity=Truck.class;
+            command=new CreateTruckRequest(UUID.randomUUID().toString(),"SEMI_TRUCK",100,"AVAILABLE",null,null,null,null,null,null,false,null,null,false,"",null);field="model";table="trucks";entity=Truck.class;
         }
         var body=(ObjectNode)json.valueToTree(command);var f=new Fixture(resource,null,body,email,actor,field,table,entity);
         var response=mvc().perform(post("/api/"+resource).header("Authorization",token(f,"identity-a","ADMIN")).contentType("application/json").content(json.writeValueAsString(body))).andExpect(status().isCreated()).andReturn().getResponse();

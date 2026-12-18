@@ -1,5 +1,6 @@
 package com.company.logicstic.service;
 
+import com.company.logicstic.common.ApiEnumVocabulary;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.truck.CreateTruckRequest;
 import com.company.logicstic.dto.truck.UpdateTruckRequest;
@@ -35,7 +36,9 @@ public class TruckService {
                                             int page, int pageSize, String orderBy, boolean descending) {
         Sort sort = com.company.logicstic.common.QuerySortPolicy.sort("trucks", orderBy, descending);
         var pageable = com.company.logicstic.common.PaginationValidator.pageRequest(page, pageSize, sort);
-        return PagedResponse.from(truckRepository.search(search, status, type, pageable).map(TruckView::from));
+        return PagedResponse.from(truckRepository.search(search,
+                ApiEnumVocabulary.filter(ApiEnumVocabulary.TRUCKS_STATUS, status),
+                ApiEnumVocabulary.filter(ApiEnumVocabulary.TRUCKS_TYPE, type), pageable).map(TruckView::from));
     }
 
     public TruckView getById(UUID id) {
@@ -86,9 +89,9 @@ public class TruckService {
 
     private void applyFields(Truck truck, CreateTruckRequest req) {
         truck.setNumber(req.number());
-        truck.setType(req.type());
+        truck.setType(ApiEnumVocabulary.require(ApiEnumVocabulary.TRUCKS_TYPE, req.type()));
         truck.setVehicleCapacity(req.vehicleCapacity());
-        truck.setStatus(req.status());
+        truck.setStatus(ApiEnumVocabulary.require(ApiEnumVocabulary.TRUCKS_STATUS, req.status()));
         truck.setMake(req.make());
         truck.setModel(req.model());
         truck.setYear(req.year());

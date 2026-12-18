@@ -159,14 +159,14 @@ DRIVERS = [
 # --------------------------------------------------------------------------
 TRUCKS = [
     # key, number, type, capacity kg, status, make/model/year, plate, state, city, driver, secondary
-    ("t1", "TRK-001", "SEMI_TRUCK", 30_000, "in_use", "Hino", "700 Series", 2022, "51C-123.45", "HCM", "HCM", "d01", "d09"),
-    ("t2", "TRK-002", "SEMI_TRUCK", 28_000, "in_use", "Isuzu", "Giga", 2021, "51C-234.56", "HCM", "HCM", "d02", "d10"),
-    ("t3", "TRK-003", "BOX_TRUCK", 20_000, "in_use", "Hyundai", "Mighty", 2023, "29H-456.78", "HAN", "HAN", "d03", "d11"),
-    ("t4", "TRK-004", "REEFER", 22_000, "in_use", "Hino", "500 Series", 2022, "29H-567.89", "HAN", "HAN", "d04", "d12"),
-    ("t5", "TRK-005", "REEFER", 24_000, "in_use", "Isuzu", "FVR", 2023, "43C-78.12", "DAD", "DAD", "d05", None),
-    ("t6", "TRK-006", "FLATBED", 25_000, "in_use", "Howo", "A7", 2020, "43C-89.23", "DAD", "DAD", "d06", None),
-    ("t7", "TRK-007", "SEMI_TRUCK", 30_000, "available", "Hino", "700 Series", 2024, "51C-345.67", "HCM", "BDU", "d07", None),
-    ("t8", "TRK-008", "BOX_TRUCK", 18_000, "available", "Hyundai", "Mighty", 2024, "51C-456.78", "HCM", "CTH", "d08", None),
+    ("t1", "TRK-001", "SEMI_TRUCK", 30_000, "IN_USE", "Hino", "700 Series", 2022, "51C-123.45", "HCM", "HCM", "d01", "d09"),
+    ("t2", "TRK-002", "SEMI_TRUCK", 28_000, "IN_USE", "Isuzu", "Giga", 2021, "51C-234.56", "HCM", "HCM", "d02", "d10"),
+    ("t3", "TRK-003", "BOX_TRUCK", 20_000, "IN_USE", "Hyundai", "Mighty", 2023, "29H-456.78", "HAN", "HAN", "d03", "d11"),
+    ("t4", "TRK-004", "REEFER", 22_000, "IN_USE", "Hino", "500 Series", 2022, "29H-567.89", "HAN", "HAN", "d04", "d12"),
+    ("t5", "TRK-005", "REEFER", 24_000, "IN_USE", "Isuzu", "FVR", 2023, "43C-78.12", "DAD", "DAD", "d05", None),
+    ("t6", "TRK-006", "FLATBED", 25_000, "IN_USE", "Howo", "A7", 2020, "43C-89.23", "DAD", "DAD", "d06", None),
+    ("t7", "TRK-007", "SEMI_TRUCK", 30_000, "AVAILABLE", "Hino", "700 Series", 2024, "51C-345.67", "HCM", "BDU", "d07", None),
+    ("t8", "TRK-008", "BOX_TRUCK", 18_000, "AVAILABLE", "Hyundai", "Mighty", 2024, "51C-456.78", "HCM", "CTH", "d08", None),
 ]
 
 # --------------------------------------------------------------------------
@@ -708,7 +708,7 @@ def build():
               "sent_at", "sent_to_email", "subtotal_amount", "subtotal_currency",
               "tax_total_amount", "tax_total_currency", "total_amount", "total_currency",
               "load_id", "customer_id", "economic_sign", "created_at", "created_by"],
-             [q(inv_id), q(inv_no), q("CUSTOMER"), q(status), q("exclusive"),
+             [q(inv_id), q(inv_no), q("CUSTOMER"), q(status), q("EXCLUSIVE"),
               q(f"Hóa đơn cước vận chuyển lô {load_number}."),
               q(due.isoformat(timespec="seconds") if due else None), q(sent_at), q(c["email"]),
               money(subtotal), q("VND"), money(tax), q("VND"), money(total), q("VND"),
@@ -742,7 +742,7 @@ def build():
               "sent_at", "sent_to_email", "subtotal_amount", "subtotal_currency",
               "tax_total_amount", "tax_total_currency", "total_amount", "total_currency",
               "load_id", "customer_id", "economic_sign", "created_at", "created_by"],
-             [q(inv_id), q(inv_no), q("CUSTOMER"), q("DRAFT"), q("exclusive"),
+             [q(inv_id), q(inv_no), q("CUSTOMER"), q("DRAFT"), q("EXCLUSIVE"),
               q(f"Hóa đơn nháp cho lô đang khai thác {load_number}."), q(None), q(None), q(c["email"]),
               money(subtotal), q("VND"), money(tax), q("VND"), money(total), q("VND"),
               q(uid("load", load_number)), q(uid("customer", lr["customer"])), q(1),
