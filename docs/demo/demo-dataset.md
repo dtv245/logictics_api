@@ -12,11 +12,9 @@ biển số, email và số điện thoại là hư cấu.
 ## Cách chạy
 
 ```bash
-DEMO_SEED_CONFIRM=YES \
-DEMO_TENANT_DB=us_logisticsx_demo \
-DEMO_DB_HOST=127.0.0.1 DEMO_DB_PORT=5433 \
-DEMO_DB_USER=postgres DEMO_DB_PASSWORD=*** \
-./scripts/seed-demo.sh
+DEMO_SEED_CONFIRM=YES DEMO_TENANT_DB=us_logisticsx_demo ./scripts/seed-demo.sh
+# Kết nối lấy từ DB_HOST, DB_PORT, DB_USERNAME, DB_PASSWORD trong .env
+# (hoặc export các biến đó để ghi đè, ví dụ khi seed lên Render).
 ```
 
 Script từ chối chạy khi:
@@ -51,9 +49,9 @@ Kiểm tra sau seed: `scripts/demo/verify-demo.sql` (được gọi tự động
 - `us_logisticsx` được nâng Flyway **V53 → V62** trước khi seed. Image
   `logisticsx-api:local` phải build lại từ HEAD: bản cũ vẫn chờ cột
   `payments.tenant_id` (đã bị drop ở V59) nên Hibernate schema-validation fail.
-- `.env` (gitignored) đặt `POSTGRES_DB=us_logisticsx`, `POSTGRES_USER`, `POSTGRES_PASSWORD`.
-  Trước đó `docker-compose.yml` khai báo `${POSTGRES_DB:?missing}` nên `docker compose up -d`
-  fail ngay khi interpolate; nay chạy được bằng một lệnh, không cần export biến.
+- `.env` (gitignored) đặt `DB_NAME=us_logisticsx`, `DB_USERNAME`, `DB_PASSWORD`;
+  `docker-compose.yml` tự đổi sang `POSTGRES_*` cho image postgres nên
+  `docker compose up -d` chạy bằng một lệnh, không cần export biến.
 - **Đăng nhập Lark:** seed chỉ tạo employee hư cấu nên tài khoản Lark thật không có
   dòng `lark_user_mappings` và `LarkAuthService.resolveEmployee` từ chối callback
   (`employeeNotLinked`). Đã liên kết lại tài khoản vận hành bằng

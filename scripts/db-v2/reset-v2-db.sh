@@ -2,7 +2,7 @@
 set -euo pipefail
 
 readonly COMPOSE_FILE="docker-compose.db-v2.yml"
-readonly ENV_FILE=".env.db-v2"
+readonly ENV_FILE=".env"
 readonly PROJECT="logisticsx-db-v2"
 readonly SERVICE="postgres"
 readonly ADMIN_USER="logisticsx_v2_admin"
@@ -36,7 +36,7 @@ case "$target" in
 esac
 
 command -v docker >/dev/null 2>&1 || fail "docker is required to verify the isolated DB-V2 target"
-[[ -f "$ENV_FILE" ]] || fail "The local .env.db-v2 file is required to verify the isolated DB-V2 container"
+[[ -f "$ENV_FILE" ]] || fail "The local .env file (with DB_V2_PASSWORD) is required to verify the isolated DB-V2 container"
 compose=(docker compose --env-file "$ENV_FILE" --file "$COMPOSE_FILE" --project-name "$PROJECT")
 container_id="$("${compose[@]}" ps --quiet "$SERVICE")"
 [[ -n "$container_id" ]] || fail "The isolated DB-V2 PostgreSQL container is not running"

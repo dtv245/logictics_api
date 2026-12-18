@@ -46,8 +46,8 @@ database**.
 
 ```bash
 cp .env.example .env
-# Sửa POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, DB_URL... trong .env
-docker compose --env-file .env up --build
+# Sửa DB_NAME, DB_USERNAME, DB_PASSWORD (và các khóa Lark/AI nếu cần) trong .env
+docker compose up --build
 ```
 
 - API: <http://localhost:8080>
@@ -62,7 +62,7 @@ phiên bản mới, chỉ tiến về trước.
 Lark mặc định **tắt** trong `.env.example`. Nếu bật (`LARK_ENABLED=true`),
 ứng dụng yêu cầu `LARK_APP_ID`, `LARK_APP_SECRET` và `LARK_JWT_SECRET` mạnh
 (tối thiểu 32 byte UTF-8, không dùng giá trị mặc định). Lark Base còn yêu cầu
-`LARK_BASE_ENABLED=true`, `LARK_BASE_ENVIRONMENT=sandbox`, app token và table ID.
+`LARK_BASE_ENABLED=true`, app token và table ID.
 
 ## Chạy test
 
@@ -89,15 +89,21 @@ domain và xuất manifest. Bốn placeholder `@Disabled("NOT_RUN: …")` có s�
 
 ## Cấu hình
 
-Các biến chính (xem đầy đủ trong `.env.example`):
+Mỗi cấu hình chỉ có **một** tên biến, dùng chung cho Spring Boot (đọc `.env`
+trực tiếp), `docker compose` (container postgres và api), script và Render.
+`.env.example` là danh sách đầy đủ; các biến chính:
 
 | Biến | Mục đích |
 | --- | --- |
-| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Kết nối PostgreSQL |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL; compose tự đổi sang `POSTGRES_*` cho image postgres |
+| `DB_URL` | JDBC URL, mặc định ghép từ các khóa trên; Render đặt trực tiếp (chấp nhận dạng `postgresql://`) |
+| `DB_V2_PASSWORD` | Sandbox DB-V2 (`docker-compose.db-v2.yml`) |
+| `AI_LLM_API_KEY` | Khóa LLM cho mọi provider (cả profile `groq-dispatch-test`) |
+| `OPT_SINGLE_TENANT_SCOPE` | Tenant cho tối ưu tuyến khi `TENANCY_ENABLED=false` |
 | `SPRING_FLYWAY_ENABLED`, `SPRING_FLYWAY_LOCATIONS` | Bật và vị trí migration |
 | `LARK_ENABLED`, `LARK_APP_ID`, `LARK_APP_SECRET`, `LARK_JWT_SECRET` | OAuth Lark |
 | `LARK_EVENT_VERIFICATION_TOKEN`, `LARK_EVENT_ENCRYPT_KEY` | Xác thực webhook Lark |
-| `LARK_BASE_ENABLED`, `LARK_BASE_ENVIRONMENT`, `LARK_BASE_APP_TOKEN`, `LARK_BASE_*_TABLE_ID` | Đồng bộ Lark Base (sandbox) |
+| `LARK_BASE_ENABLED`, `LARK_BASE_APP_TOKEN`, `LARK_BASE_*_TABLE_ID` | Đồng bộ Lark Base |
 | `LARK_HTTP_CONNECT_TIMEOUT`, `LARK_HTTP_READ_TIMEOUT` | Timeout gọi HTTP Lark |
 | `DRIVER_PROFILE_EXPIRY_THRESHOLDS` | Các mốc nhắc hạn, mặc định `30,7` |
 | `CORS_ALLOWED_ORIGINS` | Danh sách origin được phép, không dùng `*` |
