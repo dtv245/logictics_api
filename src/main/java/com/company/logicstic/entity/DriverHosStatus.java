@@ -14,7 +14,7 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "driver_hos_statuses", schema = "public")
+@Table(name = "driver_hos_statuses")
 @Getter
 @Setter
 @NoArgsConstructor

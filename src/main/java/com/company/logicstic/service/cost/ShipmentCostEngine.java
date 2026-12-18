@@ -46,7 +46,7 @@ public class ShipmentCostEngine {
     private final TruckRepository truckRepository;
     private final ExpenseRepository expenseRepository;
     private final EmployeeRepository employeeRepository;
-    private final com.company.logicstic.service.calculation.ShipmentCostEngine approvedExpenseProjector;
+    private final com.company.logicstic.service.calculation.ApprovedExpenseProjector approvedExpenseProjector;
 
     @Transactional
     public ShipmentCostView createCost(UUID loadId, CreateShipmentCostRequest req) {

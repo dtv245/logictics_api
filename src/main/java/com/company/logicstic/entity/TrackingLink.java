@@ -16,7 +16,6 @@ import java.util.UUID;
 @Entity
 @Table(
     name = "tracking_links",
-    schema = "public",
     indexes = {
         @Index(name = "ix_tracking_links_expires_at", columnList = "expires_at"),
         @Index(name = "ix_tracking_links_load_id", columnList = "load_id")

@@ -17,10 +17,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-class ShipmentCostEngineTest {
+class ApprovedExpenseProjectorTest {
     @Mock ShipmentCostRepository repository;
-    ShipmentCostEngine engine;
-    @BeforeEach void setup() { engine = new ShipmentCostEngine(repository, TestRoundingPolicies.standard()); }
+    ApprovedExpenseProjector engine;
+    @BeforeEach void setup() { engine = new ApprovedExpenseProjector(repository, TestRoundingPolicies.standard()); }
 
     @Test void projectsApprovedAttributedExpenseOnce() {
         Expense expense = new Expense(); expense.setId(UUID.randomUUID()); expense.setStatus("APPROVED");

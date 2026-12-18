@@ -20,7 +20,6 @@ import java.util.UUID;
 @Entity
 @Table(
     name = "trips",
-    schema = "public",
     indexes = {
         @Index(name = "ix_trips_truck_id", columnList = "truck_id")
     }

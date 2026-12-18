@@ -37,7 +37,7 @@ class ShipmentCostSourceIdempotencyTest {
     @Mock TruckRepository trucks;
     @Mock ExpenseRepository expenses;
     @Mock EmployeeRepository employees;
-    @Mock com.company.logicstic.service.calculation.ShipmentCostEngine projector;
+    @Mock com.company.logicstic.service.calculation.ApprovedExpenseProjector projector;
 
     private ShipmentCostEngine engine;
     private Load load;

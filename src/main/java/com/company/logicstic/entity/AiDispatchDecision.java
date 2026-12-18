@@ -16,7 +16,6 @@ import java.util.UUID;
 @Entity
 @Table(
     name = "ai_dispatch_decisions",
-    schema = "public",
     indexes = {
         @Index(name = "ix_ai_dispatch_decisions_session_id", columnList = "session_id"),
         @Index(name = "ix_ai_dispatch_decisions_status", columnList = "status")

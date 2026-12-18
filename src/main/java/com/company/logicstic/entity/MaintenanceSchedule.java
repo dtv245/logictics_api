@@ -16,7 +16,6 @@ import java.util.UUID;
 @Entity
 @Table(
     name = "maintenance_schedules",
-    schema = "public",
     indexes = {
         @Index(name = "ix_maintenance_schedules_is_active", columnList = "is_active"),
         @Index(name = "ix_maintenance_schedules_next_due_date", columnList = "next_due_date"),

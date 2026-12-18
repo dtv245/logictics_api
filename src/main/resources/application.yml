@@ -20,6 +20,8 @@ spring:
     open-in-view: false
     properties:
       hibernate:
+        # Every entity table lives in "public"; one setting instead of schema = "public" on each @Table.
+        default_schema: public
         default_batch_fetch_size: 32
         jdbc:
           time_zone: UTC
@@ -53,8 +55,11 @@ app:
     debounce-seconds: ${AI_DEBOUNCE_SECONDS:30}
     cooldown-minutes: ${AI_COOLDOWN_MINUTES:5}
     max-asks: ${AI_MAX_ASKS:3}
-    default-provider: ${AI_LLM_PROVIDER:Anthropic}
-    active-model: ${AI_LLM_MODEL:claude-haiku-4-5}
+    # None = deterministic dispatch ranking only. Groq = rerank with GroqLlmClient (requires the
+    # groq-dispatch-test profile). No other provider has a client.
+    default-provider: ${AI_LLM_PROVIDER:None}
+    # Blank = the provider's default model.
+    active-model: ${AI_LLM_MODEL:}
     api-key: ${AI_LLM_API_KEY:}
     base-url: ${AI_LLM_BASE_URL:}
     max-tokens: ${AI_MAX_TOKENS:4096}
@@ -137,6 +142,8 @@ app:
       app-token: ${LARK_BASE_APP_TOKEN:}
       loads-table-id: ${LARK_BASE_LOADS_TABLE_ID:}
       drivers-table-id: ${LARK_BASE_DRIVERS_TABLE_ID:}
+      # Comma-separated "fld..." ids of loads-table columns written only by the AI (see LarkBaseProperties).
+      ai-owned-field-ids: ${LARK_BASE_AI_OWNED_FIELD_IDS:}
       sync-lease-seconds: ${LARK_BASE_SYNC_LEASE_SECONDS:120}
 
 # AI dispatcher execution gate. Off by default: AI suggestions stay advisory
@@ -147,5 +154,7 @@ ai:
     decision-ttl: ${AI_DISPATCH_DECISION_TTL:24h}
     routing:
       base-url: "${AI_DISPATCH_ROUTING_BASE_URL:}"
+      # Connect and read timeout of each routing request made while ranking dispatch candidates.
+      timeout: ${AI_DISPATCH_ROUTING_TIMEOUT:5s}
     hos:
       max-age: "${AI_DISPATCH_HOS_MAX_AGE:P30D}"

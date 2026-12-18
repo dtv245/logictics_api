@@ -20,7 +20,7 @@ import static org.mockito.Mockito.*;
 class ExpenseApprovalServiceTest {
     final ExpenseRepository expenses = mock(ExpenseRepository.class);
     final EmployeeRepository employees = mock(EmployeeRepository.class);
-    final ShipmentCostEngine projector = mock(ShipmentCostEngine.class);
+    final ApprovedExpenseProjector projector = mock(ApprovedExpenseProjector.class);
     final ExpenseApprovalService service = new ExpenseApprovalService(expenses, employees, projector);
     Expense expense;
     Employee actor;

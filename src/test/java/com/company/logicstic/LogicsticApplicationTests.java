@@ -9,7 +9,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 import org.testcontainers.postgresql.PostgreSQLContainer;
-import com.company.logicstic.controller.AccessorialChargeController;
 import com.company.logicstic.controller.AccessorialController;
 import org.springframework.context.ApplicationContext;
 import static org.junit.jupiter.api.Assertions.*;
@@ -43,7 +42,6 @@ class LogicsticApplicationTests {
 
     @Test
     void accessorialRoutesHaveOneRegisteredOwner() {
-        assertTrue(beans.getBeansOfType(AccessorialChargeController.class).isEmpty());
         assertEquals(1, routeCount(RequestMethod.POST, "/api/loads/{loadId}/accessorials"));
         assertEquals(1, routeCount(RequestMethod.PUT, "/api/accessorial-charges/{id}/approve"));
         assertTrue(hasCanonicalOwner(RequestMethod.POST, "/api/loads/{loadId}/accessorials"));

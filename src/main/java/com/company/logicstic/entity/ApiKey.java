@@ -14,7 +14,7 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "api_keys", schema = "public")
+@Table(name = "api_keys")
 @Getter
 @Setter
 @NoArgsConstructor

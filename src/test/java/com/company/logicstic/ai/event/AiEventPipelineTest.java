@@ -44,7 +44,7 @@ class AiEventPipelineTest {
     @Test
     @DisplayName("LarkBaseLoadEventListener ignores events for non-load tables")
     void larkListener_ignoresNonLoadTables() {
-        var baseProps = new LarkBaseProperties(true, "app-tok", "tbl_loads_correct", "tbl_drivers");
+        var baseProps = new LarkBaseProperties(true, "app-tok", "tbl_loads_correct", "tbl_drivers", List.of());
         var larkProps = new LarkProperties(false, null, null, null, "a-secure-custom-32-byte-secret-for-test-suite", null, null, null, null, "tenant-1", null, null);
         var debouncer = mock(LoadEventDebouncer.class);
         var dataSource = mock(DataSource.class);
@@ -60,7 +60,7 @@ class AiEventPipelineTest {
     @Test
     @DisplayName("LarkBaseLoadEventListener resolves loadId from sync links and feeds debouncer")
     void larkListener_resolvesLoadIdAndFeedsDebouncer() throws Exception {
-        var baseProps = new LarkBaseProperties(true, "app-tok", "tbl_loads_correct", "tbl_drivers");
+        var baseProps = new LarkBaseProperties(true, "app-tok", "tbl_loads_correct", "tbl_drivers", List.of());
         var larkProps = new LarkProperties(false, null, null, null, "a-secure-custom-32-byte-secret-for-test-suite", null, null, null, null, "tenant-1", null, null);
         var debouncer = mock(LoadEventDebouncer.class);
         var dataSource = mock(DataSource.class);
@@ -86,5 +86,22 @@ class AiEventPipelineTest {
         listener.onLarkRecordChanged(event);
 
         verify(debouncer).onEvent(eq(expectedLoadId), eq("tenant-1"), eq("LARK_BASE"), anySet());
+    }
+
+    @Test
+    @DisplayName("CONSIST-03: AI-owned columns are matched by Lark field id, not by field name")
+    void larkListener_ignoresChangesLimitedToConfiguredAiFieldIds() {
+        var baseProps = new LarkBaseProperties(true, "app-tok", "tbl_loads_correct", "tbl_drivers", List.of("fldAiScore", "fldAiStatus"));
+        var larkProps = new LarkProperties(false, null, null, null, "a-secure-custom-32-byte-secret-for-test-suite", null, null, null, null, "tenant-1", null, null);
+        var debouncer = mock(LoadEventDebouncer.class);
+        var dataSource = mock(DataSource.class);
+        var listener = new LarkBaseLoadEventListener(baseProps, larkProps, debouncer, dataSource);
+
+        listener.onLarkRecordChanged(new LarkBaseRecordChangedEvent(this, "evt-ai", "tbl_loads_correct", "rec-1", "record_edited",
+            List.of(new LarkBaseRecordChangedEvent.FieldValue("fldAiScore", "87")),
+            List.of(new LarkBaseRecordChangedEvent.FieldValue("fldAiScore", "80")),
+            0, 1L));
+
+        verifyNoInteractions(debouncer, dataSource);
     }
 }

@@ -18,7 +18,6 @@ import java.util.UUID;
 @Entity
 @Table(
     name = "load_condition_reports",
-    schema = "public",
     indexes = {
         @Index(name = "ix_load_condition_reports_container_number", columnList = "container_number"),
         @Index(name = "ix_load_condition_reports_inspected_at", columnList = "inspected_at"),

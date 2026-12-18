@@ -21,7 +21,6 @@ import org.hibernate.annotations.UuidGenerator;
 @Entity
 @Table(
     name = "trip_driver_assignments",
-    schema = "public",
     indexes = {
         @Index(name = "ix_trip_driver_assignments_trip", columnList = "trip_id"),
         @Index(name = "ix_trip_driver_assignments_driver_period", columnList = "driver_id, effective_from, effective_to")

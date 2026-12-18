@@ -16,8 +16,10 @@ public record AiProperties(
     @Positive int debounceSeconds,
     @Positive int cooldownMinutes,
     @Positive int maxAsks,
+    /** {@value #PROVIDER_NONE} (deterministic ranking only) or {@value #PROVIDER_GROQ}; no other provider has a client. */
     @NotBlank String defaultProvider,
-    @NotBlank String activeModel,
+    /** Provider model; blank means the provider's own default. */
+    String activeModel,
     String apiKey,
     String baseUrl,
     @Positive int maxTokens,
@@ -53,8 +55,8 @@ public record AiProperties(
         debounceSeconds = debounceSeconds <= 0 ? 30 : debounceSeconds;
         cooldownMinutes = cooldownMinutes <= 0 ? 5 : cooldownMinutes;
         maxAsks = maxAsks <= 0 ? 3 : maxAsks;
-        defaultProvider = (defaultProvider == null || defaultProvider.isBlank()) ? "Anthropic" : defaultProvider;
-        activeModel = (activeModel == null || activeModel.isBlank()) ? "claude-haiku-4-5" : activeModel;
+        defaultProvider = (defaultProvider == null || defaultProvider.isBlank()) ? PROVIDER_NONE : defaultProvider.trim();
+        activeModel = activeModel == null ? "" : activeModel.trim();
         apiKey = apiKey == null ? "" : apiKey;
         baseUrl = baseUrl == null ? "" : baseUrl;
         maxTokens = maxTokens <= 0 ? 4096 : maxTokens;
@@ -63,7 +65,15 @@ public record AiProperties(
     }
 
     public static AiProperties defaults() {
-        return new AiProperties(false, false, false, 30, 5, 3, "Anthropic", "claude-haiku-4-5", "", "", 4096, 15, Map.of());
+        return new AiProperties(false, false, false, 30, 5, 3, PROVIDER_NONE, "", "", "", 4096, 15, Map.of());
+    }
+
+    public static final String PROVIDER_NONE = "None";
+    public static final String PROVIDER_GROQ = "Groq";
+
+    /** Whether dispatch asks the LLM to rerank its verified candidates; Groq is the only provider with a client. */
+    public boolean llmRerankEnabled() {
+        return PROVIDER_GROQ.equalsIgnoreCase(defaultProvider);
     }
 
     public boolean isGapEnabledFor(String tenantId) {

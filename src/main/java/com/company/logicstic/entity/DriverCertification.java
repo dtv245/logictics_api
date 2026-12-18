@@ -16,7 +16,7 @@ import lombok.Setter;
 import org.hibernate.annotations.UuidGenerator;
 
 @Entity
-@Table(name = "driver_certifications", schema = "public")
+@Table(name = "driver_certifications")
 @Getter
 @Setter
 @NoArgsConstructor

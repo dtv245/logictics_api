@@ -32,6 +32,16 @@ public interface DriverPayPolicyRepository extends JpaRepository<DriverPayPolicy
             """)
     List<DriverPayPolicy> findDriverPoliciesAt(@Param("driverId") UUID driverId, @Param("workDate") LocalDate workDate);
 
+    /** Bulk form of {@link #findDriverPoliciesAt}, in the same order within each driver. */
+    @Query("""
+            SELECT p FROM DriverPayPolicy p
+            WHERE p.active = true AND p.driver.id IN :driverIds
+              AND p.effectiveFrom <= :workDate
+            ORDER BY p.effectiveFrom DESC, p.policyVersion DESC
+            """)
+    List<DriverPayPolicy> findDriverPoliciesAtForDrivers(@Param("driverIds") java.util.Collection<UUID> driverIds,
+                                                         @Param("workDate") LocalDate workDate);
+
     @Query("""
             SELECT p FROM DriverPayPolicy p
             WHERE p.active = true AND p.driver IS NULL

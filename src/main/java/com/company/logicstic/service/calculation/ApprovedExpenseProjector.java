@@ -14,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** Projects a single approved, attributed expense exactly once into the canonical ledger. */
 @Service("approvedExpenseProjector") @RequiredArgsConstructor
-public class ShipmentCostEngine {
+public class ApprovedExpenseProjector {
     private final ShipmentCostRepository shipmentCostRepository;
     private final FinancialRoundingPolicy rounding;
 

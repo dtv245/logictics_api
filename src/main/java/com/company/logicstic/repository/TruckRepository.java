@@ -25,6 +25,11 @@ public interface TruckRepository extends JpaRepository<Truck, UUID> {
     @Query("SELECT t FROM Truck t WHERE t.id IN :ids")
     List<Truck> findAllWithMainDriverByIdIn(@Param("ids") Collection<UUID> ids);
 
+    /** Dispatch candidates: AVAILABLE trucks that have a main driver, with that driver fetched in the same query. */
+    @EntityGraph(attributePaths = "mainDriver")
+    @Query("SELECT t FROM Truck t WHERE UPPER(t.status) = 'AVAILABLE' AND t.mainDriver IS NOT NULL")
+    List<Truck> findAvailableWithMainDriver();
+
     boolean existsByNumber(String number);
 
     @EntityGraph(attributePaths = {"mainDriver", "secondaryDriver"})

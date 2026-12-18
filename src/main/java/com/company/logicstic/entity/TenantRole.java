@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Entity
-@Table(name = "tenant_roles", schema = "public")
+@Table(name = "tenant_roles")
 @Getter
 @Setter
 @NoArgsConstructor

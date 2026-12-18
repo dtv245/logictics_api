@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Entity
-@Table(name = "ai_dispatch_sessions", schema = "public")
+@Table(name = "ai_dispatch_sessions")
 @Getter
 @Setter
 @NoArgsConstructor

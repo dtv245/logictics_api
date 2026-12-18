@@ -61,4 +61,18 @@ public interface LoadRepository extends JpaRepository<Load, UUID> {
               AND l.status NOT IN ('DELIVERED', 'CANCELLED')
             """)
     boolean existsActiveLoadForTruck(@Param("truckId") UUID truckId, @Param("loadId") UUID loadId);
+
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "assignedTruck")
+    @Query("SELECT l FROM Load l WHERE l.id IN :ids")
+    java.util.List<Load> findAllWithAssignedTruckByIdIn(@Param("ids") java.util.Collection<UUID> ids);
+
+    /** Bulk form of {@link #existsActiveLoadForTruck}: the given trucks that are busy on another active load. */
+    @Query("""
+            SELECT DISTINCT l.assignedTruck.id FROM Load l
+            WHERE l.assignedTruck.id IN :truckIds
+              AND l.id <> :loadId
+              AND l.status NOT IN ('DELIVERED', 'CANCELLED')
+            """)
+    java.util.List<UUID> findTruckIdsWithActiveLoad(@Param("truckIds") java.util.Collection<UUID> truckIds,
+                                                    @Param("loadId") UUID loadId);
 }

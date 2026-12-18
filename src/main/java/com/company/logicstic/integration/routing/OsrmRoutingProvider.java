@@ -1,7 +1,7 @@
 package com.company.logicstic.integration.routing;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.net.URI;
 import java.util.List;
 import java.util.Locale;
@@ -167,7 +167,7 @@ public class OsrmRoutingProvider implements RoadRoutingProvider {
     }
 
     private static void requireOk(JsonNode root, String operation) {
-        String code = root.path("code").asText("");
+        String code = root.path("code").asString("");
         if (!"Ok".equals(code)) {
             throw new RoutingUnavailableException(RoutingUnavailableException.Reason.REJECTED,
                     "Road routing provider rejected the " + operation + " request");

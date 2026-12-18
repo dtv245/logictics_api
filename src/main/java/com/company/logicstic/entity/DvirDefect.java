@@ -16,7 +16,6 @@ import java.util.UUID;
 @Entity
 @Table(
     name = "dvir_defects",
-    schema = "public",
     indexes = {
         @Index(name = "ix_dvir_defects_category_severity", columnList = "category,severity"),
         @Index(name = "ix_dvir_defects_corrected_by_id", columnList = "corrected_by_id"),

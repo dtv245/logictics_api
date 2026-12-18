@@ -9,7 +9,7 @@ import com.company.logicstic.repository.DriverHosStatusRepository;
 import com.company.logicstic.repository.DriverPayPolicyRepository;
 import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.repository.TruckRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
@@ -35,7 +35,7 @@ class DispatchEvidenceServiceTest {
     @Test
     void reportsRoutingAndHosFreshnessConfigurationAsMissing() {
         DispatchEvidenceService service = service("", null, RestClient.builder());
-        when(trucks.findAll()).thenReturn(List.of());
+        when(trucks.findAvailableWithMainDriver()).thenReturn(List.of());
 
         DispatchEvidenceService.Assessment assessment = service.assess(load(), 5);
 
@@ -53,15 +53,15 @@ class DispatchEvidenceServiceTest {
         Employee driver = new Employee(); driver.setId(UUID.randomUUID()); driver.setFirstName("Lan"); driver.setLastName("Nguyen"); driver.setStatus("ACTIVE");
         Truck truck = new Truck(); truck.setId(UUID.randomUUID()); truck.setNumber("T-1"); truck.setStatus("AVAILABLE");
         truck.setCurrentLocationLatitude(37.0); truck.setCurrentLocationLongitude(-122.0); truck.setMainDriver(driver);
-        when(trucks.findAll()).thenReturn(List.of(truck));
+        when(trucks.findAvailableWithMainDriver()).thenReturn(List.of(truck));
 
         var assessment = service("https://routing.test", Duration.ofHours(1), builder).assess(load(), 5);
 
         assertTrue(assessment.candidates().isEmpty());
         assertTrue(assessment.missingEvidence().stream().anyMatch(s -> s.contains("Tài xế Lan Nguyen chưa có bản ghi HOS.")));
         server.verify();
-        verify(hos).findByEmployee_Id(driver.getId());
-        verify(pay).findDriverPoliciesAt(eq(driver.getId()), any());
+        verify(hos).findByEmployee_IdIn(List.of(driver.getId()));
+        verify(pay).findDriverPoliciesAtForDrivers(eq(List.of(driver.getId())), any());
     }
 
     @Test
@@ -88,6 +88,102 @@ class DispatchEvidenceServiceTest {
         lastServer.verify();
     }
 
+    @Test
+    void perf01_loadedLegIsRoutedOnceAndEvaluateUsesNoRepository() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        // truck 1 deadhead, the shared loaded leg, truck 2 deadhead: three requests for two trucks, not four
+        server.expect(requestTo(containsString("/-122.0,37.0;-122.0,37.0")))
+                .andRespond(withSuccess("{\"routes\":[{\"distance\":1609.344,\"duration\":600}]}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(containsString("/-122.0,37.0;-121.0,38.0")))
+                .andRespond(withSuccess("{\"routes\":[{\"distance\":3218.688,\"duration\":1200}]}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(containsString("/-122.5,37.5;-122.0,37.0")))
+                .andRespond(withSuccess("{\"routes\":[{\"distance\":3218.688,\"duration\":900}]}", MediaType.APPLICATION_JSON));
+        List<Truck> fleet = new java.util.ArrayList<>();
+        List<DriverHosStatus> statuses = new java.util.ArrayList<>();
+        List<DriverPayPolicy> policies = new java.util.ArrayList<>();
+        for (double[] at : new double[][] {{37.0, -122.0}, {37.5, -122.5}}) {
+            Employee driver = new Employee(); driver.setId(UUID.randomUUID()); driver.setFirstName("D"); driver.setLastName(String.valueOf(at[0])); driver.setStatus("ACTIVE");
+            Truck truck = new Truck(); truck.setId(UUID.randomUUID()); truck.setNumber("T-" + at[0]); truck.setStatus("AVAILABLE");
+            truck.setCurrentLocationLatitude(at[0]); truck.setCurrentLocationLongitude(at[1]); truck.setMainDriver(driver);
+            DriverHosStatus status = new DriverHosStatus(); status.setEmployee(driver); status.setLastUpdatedAt(OffsetDateTime.now());
+            status.setDrivingMinutesRemaining(900); status.setOnDutyMinutesRemaining(1000); status.setCycleMinutesRemaining(2000);
+            status.setIsInViolation(false); status.setTimeUntilBreakRequired(Duration.ofHours(10));
+            DriverPayPolicy policy = new DriverPayPolicy(); policy.setId(UUID.randomUUID()); policy.setPolicyCode("DRIVER-MILE");
+            policy.setPayMethod("PER_MILE"); policy.setPerMileRate(new java.math.BigDecimal("0.50"));
+            policy.setMileageBasis("PLANNED_ALL_MILES"); policy.setCurrency("USD"); policy.setDriver(driver);
+            policy.setEffectiveFrom(java.time.LocalDate.now().minusDays(1));
+            fleet.add(truck); statuses.add(status); policies.add(policy);
+        }
+        when(trucks.findAvailableWithMainDriver()).thenReturn(fleet);
+        when(hos.findByEmployee_IdIn(any())).thenReturn(statuses);
+        when(pay.findDriverPoliciesAtForDrivers(any(), any())).thenReturn(policies);
+        DispatchEvidenceService service = service("https://routing.test", Duration.ofHours(1), builder);
+        Load load = load();
+
+        var preparation = service.prepare(load);
+        // PERF-02: a fixed number of bulk reads, whatever the fleet size
+        verify(trucks).findAvailableWithMainDriver();
+        verify(loads).findTruckIdsWithActiveLoad(any(), eq(load.getId()));
+        verify(hos).findByEmployee_IdIn(any());
+        verify(pay).findDriverPoliciesAtForDrivers(any(), any());
+        verifyNoMoreInteractions(trucks, loads, hos, pay);
+        assertEquals(2, preparation.trucks().size());
+
+        var assessment = service.evaluate(load, preparation, 5);
+
+        assertEquals(2, assessment.candidates().size(), assessment.missingEvidence().toString());
+        server.verify();
+        verifyNoMoreInteractions(trucks, loads, hos, pay); // PERF-01: the routing phase reads nothing
+    }
+
+    @Test
+    void perf01_aFailedLoadedLegIsReportedForEveryTruckWithoutRetrying() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo(containsString("/-122.0,37.0;-122.0,37.0")))
+                .andRespond(withSuccess("{\"routes\":[{\"distance\":1609.344,\"duration\":600}]}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(containsString("/-122.0,37.0;-121.0,38.0")))
+                .andRespond(withSuccess("{\"routes\":[]}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(containsString("/-122.0,37.0;-122.0,37.0")))
+                .andRespond(withSuccess("{\"routes\":[{\"distance\":1609.344,\"duration\":600}]}", MediaType.APPLICATION_JSON));
+        Employee a = driver("A"), b = driver("B");
+        Truck t1 = truck("T-A", a), t2 = truck("T-B", b);
+        when(trucks.findAvailableWithMainDriver()).thenReturn(List.of(t1, t2));
+        when(hos.findByEmployee_IdIn(any())).thenReturn(List.of(freshHos(a), freshHos(b)));
+        when(pay.findDriverPoliciesAtForDrivers(any(), any())).thenReturn(List.of(policy(a), policy(b)));
+
+        var assessment = service("https://routing.test", Duration.ofHours(1), builder).assess(load(), 5);
+
+        assertTrue(assessment.candidates().isEmpty());
+        assertTrue(assessment.missingEvidence().stream().anyMatch(m -> m.contains("xe T-A")));
+        assertTrue(assessment.missingEvidence().stream().anyMatch(m -> m.contains("xe T-B")));
+        server.verify();
+    }
+
+    private static Employee driver(String name) {
+        Employee driver = new Employee(); driver.setId(UUID.randomUUID()); driver.setFirstName(name); driver.setLastName("X"); driver.setStatus("ACTIVE");
+        return driver;
+    }
+    private static Truck truck(String number, Employee driver) {
+        Truck truck = new Truck(); truck.setId(UUID.randomUUID()); truck.setNumber(number); truck.setStatus("AVAILABLE");
+        truck.setCurrentLocationLatitude(37.0); truck.setCurrentLocationLongitude(-122.0); truck.setMainDriver(driver);
+        return truck;
+    }
+    private static DriverHosStatus freshHos(Employee driver) {
+        DriverHosStatus status = new DriverHosStatus(); status.setEmployee(driver); status.setLastUpdatedAt(OffsetDateTime.now());
+        status.setDrivingMinutesRemaining(900); status.setOnDutyMinutesRemaining(1000); status.setCycleMinutesRemaining(2000);
+        status.setIsInViolation(false); status.setTimeUntilBreakRequired(Duration.ofHours(10));
+        return status;
+    }
+    private static DriverPayPolicy policy(Employee driver) {
+        DriverPayPolicy policy = new DriverPayPolicy(); policy.setId(UUID.randomUUID()); policy.setPolicyCode("DRIVER-MILE");
+        policy.setPayMethod("PER_MILE"); policy.setPerMileRate(new java.math.BigDecimal("0.50"));
+        policy.setMileageBasis("PLANNED_ALL_MILES"); policy.setCurrency("USD"); policy.setDriver(driver);
+        policy.setEffectiveFrom(java.time.LocalDate.now().minusDays(1));
+        return policy;
+    }
+
     private MockRestServiceServer lastServer;
 
     private DispatchEvidenceService.Assessment eligibleAssessment(OffsetDateTime pickup) {
@@ -106,18 +202,18 @@ class DispatchEvidenceServiceTest {
         status.setIsInViolation(false); status.setTimeUntilBreakRequired(Duration.ofHours(10));
         DriverPayPolicy policy = new DriverPayPolicy(); policy.setId(UUID.randomUUID()); policy.setPolicyCode("DRIVER-MILE");
         policy.setPayMethod("PER_MILE"); policy.setPerMileRate(new java.math.BigDecimal("0.50"));
-        policy.setMileageBasis("PLANNED_ALL_MILES"); policy.setCurrency("USD");
+        policy.setMileageBasis("PLANNED_ALL_MILES"); policy.setCurrency("USD"); policy.setDriver(driver);
         Load load = load(); load.setRequestedPickupDate(pickup);
         policy.setEffectiveFrom(load.getRequestedPickupDate().toLocalDate());
-        when(trucks.findAll()).thenReturn(List.of(truck));
-        when(hos.findByEmployee_Id(driver.getId())).thenReturn(java.util.Optional.of(status));
-        when(pay.findDriverPoliciesAt(eq(driver.getId()), any())).thenReturn(List.of(policy));
+        when(trucks.findAvailableWithMainDriver()).thenReturn(List.of(truck));
+        when(hos.findByEmployee_IdIn(any())).thenReturn(List.of(status));
+        when(pay.findDriverPoliciesAtForDrivers(any(), any())).thenReturn(List.of(policy));
 
         return service("https://routing.test", Duration.ofHours(1), builder).assess(load, 5);
     }
 
     private DispatchEvidenceService service(String routingUrl, Duration hosAge, RestClient.Builder builder) {
-        return new DispatchEvidenceService(trucks, hos, pay, loads, new ObjectMapper(), builder, routingUrl,
+        return new DispatchEvidenceService(trucks, hos, pay, loads, JsonMapper.builder().build(), builder, routingUrl,
                 hosAge == null ? "" : hosAge.toString());
     }
 

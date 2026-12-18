@@ -22,7 +22,7 @@ import java.util.UUID;
 public class ExpenseApprovalService {
     private final ExpenseRepository expenses;
     private final EmployeeRepository employees;
-    private final com.company.logicstic.service.calculation.ShipmentCostEngine projector;
+    private final com.company.logicstic.service.calculation.ApprovedExpenseProjector projector;
 
     @Transactional
     public ApprovalResult approve(UUID expenseId, String authenticatedEmail) {

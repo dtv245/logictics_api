@@ -20,7 +20,6 @@ import org.hibernate.type.SqlTypes;
 @Entity
 @Table(
     name = "calculation_snapshots",
-    schema = "public",
     indexes = {
         @Index(name = "ix_calculation_snapshots_entity", columnList = "entity_type, entity_id"),
         @Index(name = "ix_calculation_snapshots_correlation", columnList = "correlation_id")

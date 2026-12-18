@@ -25,6 +25,8 @@ public interface AiDispatchDecisionRepository extends JpaRepository<AiDispatchDe
 
     List<AiDispatchDecision> findByLoadIdAndStatusAndTenantId(UUID loadId, String status, String tenantId);
 
+    List<AiDispatchDecision> findByLoadIdInAndStatusAndTenantId(java.util.Collection<UUID> loadIds, String status, String tenantId);
+
     Optional<AiDispatchDecision> findByIdAndTenantId(UUID id, String tenantId);
 
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)

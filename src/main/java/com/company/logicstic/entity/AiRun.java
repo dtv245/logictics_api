@@ -12,7 +12,7 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "ai_runs", schema = "public")
+@Table(name = "ai_runs")
 @Getter
 @Setter
 @NoArgsConstructor

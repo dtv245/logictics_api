@@ -60,7 +60,7 @@ class AiDispatchServiceTest {
             employeeRepository, gapService, fakeLlm, promptBuilder, properties,
             dispatchProperties, loadService, gapRepository, runRepository, dispatchEvidenceService
         );
-        lenient().when(dispatchEvidenceService.assess(any(), any())).thenReturn(
+        lenient().when(dispatchEvidenceService.evaluate(any(), any(), any())).thenReturn(
             new DispatchEvidenceService.Assessment(List.of(), List.of("Thiếu dữ liệu định tuyến đã xác thực.")));
     }
 
@@ -234,7 +234,7 @@ class AiDispatchServiceTest {
                 java.time.Duration.ofHours(2), java.time.OffsetDateTime.now().plusHours(4),
                 480, new BigDecimal("42.00"), "USD", new BigDecimal("100.00"),
                 "{\"source\":\"configured routing and DB\"}", "ETA lấy từ tuyến; đơn giá theo policy đã lưu.");
-        when(dispatchEvidenceService.assess(load, 5)).thenReturn(new DispatchEvidenceService.Assessment(
+        when(dispatchEvidenceService.evaluate(eq(load), any(), eq(5))).thenReturn(new DispatchEvidenceService.Assessment(
                 List.of(candidate), List.of("Chưa có cấu hình nhiên liệu/tiêu hao xe.")));
         LlmClient llm = mock(LlmClient.class);
         service = new AiDispatchService(sessionRepository, decisionRepository, loadRepository, truckRepository,
@@ -287,7 +287,7 @@ class AiDispatchServiceTest {
                 java.time.Duration.ofHours(2), java.time.OffsetDateTime.now().plusHours(4),
                 480, new BigDecimal("42.00"), "USD", new BigDecimal("100.00"),
                 "{\"source\":\"verified routing and DB\"}", "ETA theo tuyến đã xác minh.");
-        when(dispatchEvidenceService.assess(load, 5)).thenReturn(new DispatchEvidenceService.Assessment(
+        when(dispatchEvidenceService.evaluate(eq(load), any(), eq(5))).thenReturn(new DispatchEvidenceService.Assessment(
                 List.of(candidate), List.of()));
         properties = new AiProperties(true, true, false, 30, 5, 3, "Groq", "openai/gpt-oss-20b",
                 "test-key", "https://api.groq.com/openai/v1", 512, 15);
@@ -696,6 +696,99 @@ class AiDispatchServiceTest {
             .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(latestRun)));
 
         assertEquals("GROQ_RERANKED", service.getLoadStatus(loadId, tenantId).latestRunResultCode());
+    }
+
+    @Test
+    @DisplayName("PERF-02: overview reads every load's status in a fixed set of bulk queries")
+    void perf02_overviewUsesBulkQueries() {
+        String tenantId = "tenant-1";
+        UUID suggestedId = UUID.randomUUID(), assignedId = UUID.randomUUID(), unknownId = UUID.randomUUID();
+        Load suggested = new Load(); suggested.setId(suggestedId); suggested.setStatus("OPEN");
+        Truck assignedTruck = new Truck(); assignedTruck.setId(UUID.randomUUID()); assignedTruck.setNumber("T-9");
+        Load assigned = new Load(); assigned.setId(assignedId); assigned.setStatus("ASSIGNED"); assigned.setAssignedTruck(assignedTruck);
+        AiDispatchSession session = new AiDispatchSession(); session.setId(UUID.randomUUID());
+        Truck suggestedTruck = new Truck(); suggestedTruck.setId(UUID.randomUUID()); suggestedTruck.setNumber("T-1");
+        AiDispatchDecision pending = new AiDispatchDecision();
+        pending.setId(UUID.randomUUID()); pending.setLoadId(suggestedId); pending.setTruckId(suggestedTruck.getId()); pending.setSession(session);
+        AiLoadGap blocking = new AiLoadGap(); blocking.setLoad(assigned); blocking.setStatus("OPEN"); blocking.setSeverity("BLOCKING");
+        AiRun run = new AiRun(); run.setId(UUID.randomUUID()); run.setLoadId(suggestedId); run.setStatus("SUCCESS");
+        run.setPromptVersion("deterministic_evidence_v1");
+        List<UUID> ids = List.of(suggestedId, unknownId, assignedId);
+        when(loadRepository.findAllWithAssignedTruckByIdIn(ids)).thenReturn(List.of(assigned, suggested));
+        when(gapRepository.findByTenantIdAndLoad_IdIn(tenantId, ids)).thenReturn(List.of(blocking));
+        when(decisionRepository.findByLoadIdInAndStatusAndTenantId(ids, "Suggested", tenantId)).thenReturn(List.of(pending));
+        when(runRepository.findLatestRunsForLoads(tenantId, ids, "DISPATCH_OPTIMIZATION")).thenReturn(List.of(run));
+        when(truckRepository.findAllById(java.util.Set.of(suggestedTruck.getId()))).thenReturn(List.of(suggestedTruck));
+
+        var overview = service.getLoadsOverview(ids, tenantId);
+
+        assertEquals(List.of(suggestedId, assignedId), overview.stream().map(AiDispatchDtos.LoadStatusView::loadId).toList());
+        var first = overview.get(0);
+        assertEquals("SUGGESTED", first.dispatchStatus());
+        assertEquals("T-1", first.suggestedTruckNumber());
+        assertEquals(pending.getId(), first.latestDecisionId());
+        assertEquals("LLM_UNAVAILABLE", first.latestRunResultCode());
+        var second = overview.get(1);
+        assertEquals("EXECUTED", second.dispatchStatus());
+        assertEquals("HAS_BLOCKING", second.gapStatus());
+        assertEquals("T-9", second.suggestedTruckNumber());
+        verify(loadRepository, never()).findById(any());
+        verify(gapRepository, never()).findByTenantIdAndLoadId(any(), any());
+        verify(decisionRepository, never()).findByLoadIdAndStatusAndTenantId(any(), any(), any());
+        verify(runRepository, never()).searchRuns(any(), any(), any(), any(), any());
+        verify(truckRepository, never()).findById(any());
+    }
+
+    @Test
+    @DisplayName("PERF-01: routing and the LLM run with no transaction; reads and writes in short ones")
+    void perf01_networkPhaseRunsOutsideTransactions() {
+        UUID loadId = UUID.randomUUID();
+        String tenantId = "tenant-1";
+        Load load = new Load(); load.setId(loadId);
+        var transactions = new RecordingTransactionManager();
+        var preparation = new DispatchEvidenceService.Preparation(List.of(), List.of(), true);
+        service = new AiDispatchService(
+            sessionRepository, decisionRepository, loadRepository, truckRepository,
+            employeeRepository, gapService, fakeLlm, promptBuilder, properties,
+            dispatchProperties, loadService, gapRepository, runRepository, dispatchEvidenceService, null,
+            tools.jackson.databind.json.JsonMapper.builder().build(), transactions);
+        when(loadRepository.findById(loadId)).thenAnswer(call -> { assertTrue(transactions.active); return Optional.of(load); });
+        when(dispatchEvidenceService.prepare(load)).thenAnswer(call -> { assertTrue(transactions.active); return preparation; });
+        when(dispatchEvidenceService.evaluate(load, preparation, 5)).thenAnswer(call -> {
+            assertFalse(transactions.active, "routing must not run inside a transaction");
+            return new DispatchEvidenceService.Assessment(List.of(), List.of("Thiếu dữ liệu"));
+        });
+        when(sessionRepository.saveAndFlush(any(AiDispatchSession.class))).thenAnswer(call -> {
+            assertTrue(transactions.active);
+            AiDispatchSession saved = call.getArgument(0);
+            saved.setId(UUID.randomUUID());
+            return saved;
+        });
+
+        service.runDispatch(new AiDispatchDtos.RunRequest(loadId, "HumanInTheLoop", 5, null), UUID.randomUUID(), tenantId);
+
+        assertEquals(List.of("read-only", "read-write"), transactions.started);
+        assertFalse(transactions.active);
+    }
+
+    /** Records each transaction it starts; the test asserts which calls happen inside one. */
+    private static final class RecordingTransactionManager implements org.springframework.transaction.PlatformTransactionManager {
+        final List<String> started = new java.util.ArrayList<>();
+        boolean active;
+
+        @Override
+        public org.springframework.transaction.TransactionStatus getTransaction(
+                org.springframework.transaction.TransactionDefinition definition) {
+            started.add(definition != null && definition.isReadOnly() ? "read-only" : "read-write");
+            active = true;
+            return new org.springframework.transaction.support.SimpleTransactionStatus();
+        }
+
+        @Override
+        public void commit(org.springframework.transaction.TransactionStatus status) { active = false; }
+
+        @Override
+        public void rollback(org.springframework.transaction.TransactionStatus status) { active = false; }
     }
 
     @Test

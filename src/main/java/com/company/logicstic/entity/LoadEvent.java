@@ -21,7 +21,6 @@ import org.hibernate.annotations.UuidGenerator;
 @Entity
 @Table(
     name = "load_events",
-    schema = "public",
     indexes = {
         @Index(name = "ix_load_events_load_occurred", columnList = "load_id, occurred_at")
     }
