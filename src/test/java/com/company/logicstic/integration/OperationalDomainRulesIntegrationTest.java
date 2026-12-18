@@ -277,32 +277,27 @@ class OperationalDomainRulesIntegrationTest {
         }
 
         @Test
-        @DisplayName("1.5 LoadTimelineService status update audit: verifies current behavior and identifies state-machine gap")
+        @DisplayName("1.5 LoadTimelineService rejects a status rewind on a load in a final status (BUG-10)")
         void loadTimelineStatusUpdateVerification() {
             UUID loadId = UUID.randomUUID();
             Load load = new Load();
             load.setId(loadId);
             load.setStatus("DELIVERED");
 
-            when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
-            when(loadEventRepository.save(any(LoadEvent.class))).thenAnswer(inv -> {
-                LoadEvent ev = inv.getArgument(0);
-                ev.setId(UUID.randomUUID());
-                return ev;
-            });
+            when(loadRepository.findByIdForUpdate(loadId)).thenReturn(Optional.of(load));
 
-            // If an unvalidated client sends IN_TRANSIT on a DELIVERED load:
-            // Current implementation mutates load.status directly without finite state machine guard (TASK-03 is TODO).
             RecordLoadEventRequest req = new RecordLoadEventRequest(
                     "STATUS_REGRESSION_ATTEMPT", "DELIVERED", "IN_TRANSIT",
                     OffsetDateTime.now(), null, null, "TEST", null, null, null, null, "Attempting status rewind"
             );
 
-            LoadEventView eventView = loadTimelineService.recordEvent(loadId, req);
-            assertNotNull(eventView);
-            assertEquals("IN_TRANSIT", load.getStatus(),
-                    "Documents current baseline: LoadTimelineService mutates status without state transition validation (TASK-03 scope)");
-            verify(loadRepository).save(load);
+            com.company.logicstic.exception.ApiException error = assertThrows(
+                    com.company.logicstic.exception.ApiException.class,
+                    () -> loadTimelineService.recordEvent(loadId, req));
+            assertEquals("LOAD_IMMUTABLE_STATUS", error.getCode());
+            assertEquals("DELIVERED", load.getStatus());
+            verify(loadRepository, never()).save(any());
+            verify(loadEventRepository, never()).save(any());
         }
 
         @Test
@@ -367,7 +362,7 @@ class OperationalDomainRulesIntegrationTest {
             UUID loadId = UUID.randomUUID();
             Load load = new Load();
             load.setId(loadId);
-            when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
+            when(loadRepository.findByIdForUpdate(loadId)).thenReturn(Optional.of(load));
             when(loadEventRepository.save(any(LoadEvent.class))).thenAnswer(inv -> {
                 LoadEvent e = inv.getArgument(0);
                 e.setId(UUID.randomUUID());
@@ -587,7 +582,7 @@ class OperationalDomainRulesIntegrationTest {
             when(dispatchEvidenceService.assess(eq(load), any()))
                     .thenReturn(new DispatchEvidenceService.Assessment(List.of(candidate), List.of()));
 
-            when(aiSessionRepository.save(any(AiDispatchSession.class))).thenAnswer(inv -> {
+            when(aiSessionRepository.saveAndFlush(any(AiDispatchSession.class))).thenAnswer(inv -> {
                 AiDispatchSession s = inv.getArgument(0);
                 s.setId(UUID.randomUUID());
                 return s;

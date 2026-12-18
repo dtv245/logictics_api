@@ -200,7 +200,8 @@ public class AiDispatchService {
         session.setRequestCost(1);
         session.setIsOverage(false);
 
-        AiDispatchSession savedSession = sessionRepository.save(session);
+        // Flush so the IDENTITY-generated session number is read back for the run result.
+        AiDispatchSession savedSession = sessionRepository.saveAndFlush(session);
 
         // Mark previously Suggested decisions for this load as Superseded
         List<AiDispatchDecision> oldSuggested = decisionRepository.findByLoadIdAndStatusAndTenantId(load.getId(), "Suggested", tenantId);

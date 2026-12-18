@@ -114,6 +114,21 @@ class SecurityAccessControlTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test void bug14_corsAllowsIdempotencyKeyAndExposesPaginationHeaders() throws Exception {
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options("/api/loads")
+                .header("Origin", "https://client.example.test").header("Access-Control-Request-Method", "POST")
+                .header("Access-Control-Request-Headers", "Authorization,Content-Type,Idempotency-Key"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("Access-Control-Allow-Headers", org.hamcrest.Matchers.containsStringIgnoringCase("Idempotency-Key")));
+        var exposed = context.getBean("corsConfigurationSource", org.springframework.web.cors.CorsConfigurationSource.class)
+                .getCorsConfiguration(new org.springframework.mock.web.MockHttpServletRequest("GET", "/api/loads"))
+                .getExposedHeaders();
+        org.junit.jupiter.api.Assertions.assertTrue(exposed.containsAll(java.util.List.of("X-Request-Id", "Retry-After",
+                "X-Pagination-Page", "X-Pagination-Size", "X-Pagination-Total",
+                "X-Pagination-Total-Pages", "X-Pagination-Has-Next")), exposed::toString);
+    }
+
     @Test void driverCannotReadPaymentsAndReceivesNormalized403() throws Exception {
         mvc.perform(get("/api/payments").with(user("driver").roles("DRIVER")))
                 .andExpect(status().isForbidden())

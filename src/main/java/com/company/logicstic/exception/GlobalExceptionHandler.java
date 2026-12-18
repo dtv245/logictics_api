@@ -205,7 +205,8 @@ public class GlobalExceptionHandler {
             content = @io.swagger.v3.oas.annotations.media.Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                     schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = ApiProblemResponse.class)))
     public ResponseEntity<ApiProblemResponse> handleUnexpectedException(Exception exception, HttpServletRequest request) {
-        log.error("Unhandled exception for {} {}: {}", request.getMethod(), request.getRequestURI(), exception.getMessage(), exception);
+        // Logged once by ErrorLog.write in failure(): ERROR with a sanitized trace for 5xx, INFO for 4xx,
+        // never the raw message, which can carry SQL or rejected input.
         if (exception instanceof org.springframework.dao.DataAccessException || DatabaseFailures.hasSqlCause(exception))
             return handleDatabaseFailure(exception, request);
         // ErrorResponse carries the actual HTTP status and protocol headers for built-in Spring faults.

@@ -135,7 +135,7 @@ class AiDispatchServiceTest {
 
         when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
         when(gapService.hasBlockingGaps(loadId, tenantId)).thenReturn(false);
-        when(sessionRepository.save(any(AiDispatchSession.class))).thenAnswer(i -> {
+        when(sessionRepository.saveAndFlush(any(AiDispatchSession.class))).thenAnswer(i -> {
             AiDispatchSession s = i.getArgument(0);
             s.setId(UUID.randomUUID());
             return s;
@@ -156,7 +156,7 @@ class AiDispatchServiceTest {
         assertEquals(0, result.tokensUsed().total());
         assertFalse(result.tokensUsed().measured());
         assertEquals(0, BigDecimal.ZERO.compareTo(result.estimatedCostUsd()));
-        verify(sessionRepository).save(any(AiDispatchSession.class));
+        verify(sessionRepository).saveAndFlush(any(AiDispatchSession.class));
         verify(decisionRepository, never()).save(any(AiDispatchDecision.class));
         org.mockito.ArgumentCaptor<AiRun> auditCaptor = org.mockito.ArgumentCaptor.forClass(AiRun.class);
         verify(runRepository).save(auditCaptor.capture());
@@ -189,7 +189,7 @@ class AiDispatchServiceTest {
 
         when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
         when(gapService.hasBlockingGaps(loadId, tenantId)).thenReturn(false);
-        when(sessionRepository.save(any(AiDispatchSession.class))).thenAnswer(i -> {
+        when(sessionRepository.saveAndFlush(any(AiDispatchSession.class))).thenAnswer(i -> {
             AiDispatchSession s = i.getArgument(0);
             s.setId(UUID.randomUUID());
             return s;
@@ -224,7 +224,7 @@ class AiDispatchServiceTest {
         Load load = new Load(); load.setId(loadId); load.setNumber(1003L);
         when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
         when(gapService.hasBlockingGaps(loadId, tenantId)).thenReturn(false);
-        when(sessionRepository.save(any(AiDispatchSession.class))).thenAnswer(i -> {
+        when(sessionRepository.saveAndFlush(any(AiDispatchSession.class))).thenAnswer(i -> {
             AiDispatchSession session = i.getArgument(0); session.setId(UUID.randomUUID()); return session;
         });
         when(decisionRepository.save(any(AiDispatchDecision.class))).thenAnswer(i -> {
@@ -273,7 +273,7 @@ class AiDispatchServiceTest {
         load.setNumber(1004L);
         when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
         when(gapService.hasBlockingGaps(loadId, tenantId)).thenReturn(false);
-        when(sessionRepository.save(any(AiDispatchSession.class))).thenAnswer(i -> {
+        when(sessionRepository.saveAndFlush(any(AiDispatchSession.class))).thenAnswer(i -> {
             AiDispatchSession session = i.getArgument(0);
             session.setId(UUID.randomUUID());
             return session;

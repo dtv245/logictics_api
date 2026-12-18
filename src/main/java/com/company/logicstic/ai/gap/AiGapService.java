@@ -4,6 +4,7 @@ import com.company.logicstic.ai.config.AiProperties;
 import com.company.logicstic.ai.event.LoadChangedInternalEvent;
 import com.company.logicstic.ai.gap.dto.AiGapRequests;
 import com.company.logicstic.ai.gap.dto.AiGapView;
+import com.company.logicstic.common.ApiEnumVocabulary;
 import com.company.logicstic.entity.AiLoadGap;
 import com.company.logicstic.entity.AiLoadGapHistory;
 import com.company.logicstic.entity.Load;
@@ -213,13 +214,21 @@ public class AiGapService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "GAP_ALREADY_RESOLVED", "Gap đã được giải quyết.");
         }
 
-        // Apply answer if confirmed proposed
+        Load load = gap.getLoad();
         if (request.confirmProposed() && gap.getProposedValue() != null) {
-            Load load = gap.getLoad();
-            if ("NOTE_CONFLICT".equals(gap.getRuleCode()) && "REEFER".equalsIgnoreCase(gap.getProposedValue())) {
-                load.setType("Reefer");
-                loadRepository.save(load);
-            }
+            applyProposedValue(gap, load);
+        }
+
+        // An answer only closes the gap when the load itself satisfies the rule again:
+        // the free-text answer is never written into arbitrary load fields, so for any
+        // other rule the load must be corrected first (or the gap dismissed).
+        boolean stillViolated = ruleEngine.evaluate(load).stream()
+            .anyMatch(violation -> violation.ruleCode().equals(gap.getRuleCode()));
+        if (stillViolated) {
+            throw new ApiException(HttpStatus.CONFLICT, "GAP_STILL_VIOLATED",
+                "Đơn hàng vẫn vi phạm luật " + gap.getRuleCode()
+                    + ". Hãy cập nhật trường " + gap.getFieldName() + " của đơn hàng trước, hoặc bỏ qua gap.",
+                Map.of("ruleCode", gap.getRuleCode(), "fieldName", String.valueOf(gap.getFieldName())));
         }
 
         gap.setStatus("RESOLVED");
@@ -231,6 +240,14 @@ public class AiGapService {
         ));
 
         return toView(saved);
+    }
+
+    /** Writes a rule's proposed value into the load, in the canonical API vocabulary. */
+    private void applyProposedValue(AiLoadGap gap, Load load) {
+        if ("NOTE_CONFLICT".equals(gap.getRuleCode())) {
+            load.setType(ApiEnumVocabulary.require(ApiEnumVocabulary.LOADS_TYPE, gap.getProposedValue()));
+            loadRepository.save(load);
+        }
     }
 
     private AiGapView toView(AiLoadGap gap) {

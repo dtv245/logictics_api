@@ -1,5 +1,6 @@
 package com.company.logicstic.dto.truck;
 
+import com.company.logicstic.common.PersonNames;
 import com.company.logicstic.entity.Truck;
 
 import java.util.UUID;
@@ -24,14 +25,15 @@ public record TruckView(
         String secondaryDriverName,
         Boolean adrEquipmentIsAdrCertified,
         String adrEquipmentAllowedClasses,
+        String adrEquipmentOrangePlateNumber,
         Double currentLocationLatitude,
         Double currentLocationLongitude
 ) {
     public static TruckView from(Truck t) {
         String mainName = t.getMainDriver() != null
-                ? t.getMainDriver().getFirstName() + " " + t.getMainDriver().getLastName() : null;
+                ? PersonNames.fullName(t.getMainDriver().getFirstName(), t.getMainDriver().getLastName()) : null;
         String secondaryName = t.getSecondaryDriver() != null
-                ? t.getSecondaryDriver().getFirstName() + " " + t.getSecondaryDriver().getLastName() : null;
+                ? PersonNames.fullName(t.getSecondaryDriver().getFirstName(), t.getSecondaryDriver().getLastName()) : null;
         return new TruckView(
                 t.getId(), t.getVersion(), t.getNumber(), t.getType(), t.getVehicleCapacity(),
                 t.getStatus(), t.getMake(), t.getModel(), t.getYear(),
@@ -40,6 +42,7 @@ public record TruckView(
                 t.getMainDriver() != null ? t.getMainDriver().getId() : null, mainName,
                 t.getSecondaryDriver() != null ? t.getSecondaryDriver().getId() : null, secondaryName,
                 t.getAdrEquipmentIsAdrCertified(), t.getAdrEquipmentAllowedClasses(),
+                t.getAdrEquipmentOrangePlateNumber(),
                 t.getCurrentLocationLatitude(), t.getCurrentLocationLongitude()
         );
     }

@@ -1,5 +1,7 @@
 package com.company.logicstic.entity;
 
+import org.hibernate.generator.EventType;
+import org.hibernate.annotations.Generated;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -35,6 +37,8 @@ public class Invoice extends BaseAuditableEntity {
     @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
 
+    // Filled by the IDENTITY column; read back after insert so the create response carries it.
+    @Generated(event = EventType.INSERT)
     @Column(name = "\"number\"", nullable = false, insertable = false, updatable = false, unique = true)
     private Long number;
 

@@ -1,5 +1,6 @@
 package com.company.logicstic.dto.load;
 
+import com.company.logicstic.common.PersonNames;
 import com.company.logicstic.entity.Load;
 
 import java.math.BigDecimal;
@@ -58,7 +59,7 @@ public record LoadView(
 ) {
     public static LoadView from(Load l) {
         String dispatcherName = l.getAssignedDispatcher() != null
-                ? l.getAssignedDispatcher().getFirstName() + " " + l.getAssignedDispatcher().getLastName() : null;
+                ? PersonNames.fullName(l.getAssignedDispatcher().getFirstName(), l.getAssignedDispatcher().getLastName()) : null;
         return new LoadView(
                 l.getId(), l.getVersion(), l.getNumber(), l.getName(), l.getType(), l.getStatus(),
                 l.getDistance(), l.getWeightLbs(), l.getVolumeCuft(), l.getIsInProximity(),

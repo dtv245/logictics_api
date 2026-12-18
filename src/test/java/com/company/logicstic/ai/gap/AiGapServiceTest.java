@@ -212,8 +212,60 @@ class AiGapServiceTest {
         var view = service.answerGap(gapId, request, UUID.randomUUID(), tenantId);
 
         assertEquals("RESOLVED", view.status());
-        assertEquals("Reefer", load.getType());
+        assertEquals("REEFER", load.getType(), "BUG-09: proposed type is stored in the canonical vocabulary");
         verify(loadRepository).save(load);
+    }
+
+    @Test
+    @DisplayName("BUG-09: answering a gap the load still violates is rejected and leaves the gap open")
+    void answerGap_rejectsWhileLoadStillViolatesRule() {
+        UUID gapId = UUID.randomUUID();
+        Load load = new Load();
+        load.setId(UUID.randomUUID());
+        AiLoadGap gap = openGap(gapId, load, "MISSING_ORIGIN_COORDINATES", "originLocation");
+        when(gapRepository.findById(gapId)).thenReturn(Optional.of(gap));
+
+        var request = new AiGapRequests.AnswerRequest("41.88,-87.63", false, "toạ độ kho");
+        ApiException error = assertThrows(ApiException.class,
+            () -> service.answerGap(gapId, request, UUID.randomUUID(), "test-tenant"));
+
+        assertEquals("GAP_STILL_VIOLATED", error.getCode());
+        assertEquals(409, error.getStatus().value());
+        assertEquals("OPEN", gap.getStatus());
+        verify(gapRepository, never()).save(any());
+        verify(loadRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("BUG-09: answering a gap resolves it once the load itself was corrected")
+    void answerGap_resolvesOnceLoadWasCorrected() {
+        UUID gapId = UUID.randomUUID();
+        Load load = new Load();
+        load.setId(UUID.randomUUID());
+        load.setOriginLocationLatitude(41.88);
+        load.setOriginLocationLongitude(-87.63);
+        AiLoadGap gap = openGap(gapId, load, "MISSING_ORIGIN_COORDINATES", "originLocation");
+        when(gapRepository.findById(gapId)).thenReturn(Optional.of(gap));
+        when(gapRepository.save(any(AiLoadGap.class))).thenAnswer(i -> i.getArgument(0));
+
+        var view = service.answerGap(gapId, new AiGapRequests.AnswerRequest("đã cập nhật", false, null),
+            UUID.randomUUID(), "test-tenant");
+
+        assertEquals("RESOLVED", view.status());
+        verify(loadRepository, never()).save(any());
+    }
+
+    private static AiLoadGap openGap(UUID gapId, Load load, String ruleCode, String fieldName) {
+        AiLoadGap gap = new AiLoadGap();
+        gap.setId(gapId);
+        gap.setTenantId("test-tenant");
+        gap.setLoad(load);
+        gap.setSeverity("BLOCKING");
+        gap.setStatus("OPEN");
+        gap.setRuleCode(ruleCode);
+        gap.setFieldName(fieldName);
+        gap.setQuestionTemplate("Sample");
+        return gap;
     }
 
     @Test

@@ -58,7 +58,8 @@ public class TripService {
         Trip trip = tripMapper.toEntity(request);
         trip.setStatus(ApiEnumVocabulary.require(ApiEnumVocabulary.TRIPS_STATUS, request.status()));
         resolveRelations(trip, request);
-        return tripMapper.toView(tripRepository.save(trip));
+        // Flush so the IDENTITY-generated number is read back into the create response.
+        return tripMapper.toView(tripRepository.saveAndFlush(trip));
     }
 
     @Transactional

@@ -113,5 +113,6 @@ public class DriverAttendanceShift extends BaseAuditableEntity {
 
     @Version
     @Column(name = "version", nullable = false)
-    private Long version = 0L;
+    // Null until persist: Spring Data treats a null @Version as new and calls persist(), not merge().
+    private Long version;
 }
