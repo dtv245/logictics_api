@@ -66,8 +66,34 @@ class DispatchEvidenceServiceTest {
 
     @Test
     void createsDeterministicCandidateFromRoutingHosAndEffectivePayPolicy() {
+        var assessment = eligibleAssessment(OffsetDateTime.now().minusMinutes(1));
+
+        assertEquals(1, assessment.candidates().size(), assessment.missingEvidence().toString());
+        var candidate = assessment.candidates().getFirst();
+        assertEquals(3.0, candidate.totalRouteMiles(), 0.001);
+        assertEquals(1800, candidate.driveTime().toSeconds());
+        assertEquals(new java.math.BigDecimal("1.50"), candidate.driverPayEstimate());
+        assertTrue(candidate.evidenceJson().contains("driver_hos_statuses"));
+        assertTrue(assessment.missingEvidence().stream().anyMatch(s -> s.contains("nhiên liệu/tiêu hao xe")));
+        lastServer.verify();
+    }
+
+    @Test
+    void bug05_futurePickupKeepsADriverWithFreshHos() {
+        // A HOS snapshot is always older than a future pickup; that alone must not exclude the driver.
+        var assessment = eligibleAssessment(OffsetDateTime.now().plusHours(3));
+
+        assertEquals(1, assessment.candidates().size(), assessment.missingEvidence().toString());
+        assertTrue(assessment.missingEvidence().stream().noneMatch(s -> s.contains("thời điểm lấy hàng dự kiến")));
+        lastServer.verify();
+    }
+
+    private MockRestServiceServer lastServer;
+
+    private DispatchEvidenceService.Assessment eligibleAssessment(OffsetDateTime pickup) {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        lastServer = server;
         server.expect(requestTo(containsString("routing.test/route/v1/driving/")))
                 .andRespond(withSuccess("{\"routes\":[{\"distance\":1609.344,\"duration\":600}]}", MediaType.APPLICATION_JSON));
         server.expect(requestTo(containsString("routing.test/route/v1/driving/")))
@@ -81,22 +107,13 @@ class DispatchEvidenceServiceTest {
         DriverPayPolicy policy = new DriverPayPolicy(); policy.setId(UUID.randomUUID()); policy.setPolicyCode("DRIVER-MILE");
         policy.setPayMethod("PER_MILE"); policy.setPerMileRate(new java.math.BigDecimal("0.50"));
         policy.setMileageBasis("PLANNED_ALL_MILES"); policy.setCurrency("USD");
-        Load load = load(); load.setRequestedPickupDate(OffsetDateTime.now().minusMinutes(1));
+        Load load = load(); load.setRequestedPickupDate(pickup);
         policy.setEffectiveFrom(load.getRequestedPickupDate().toLocalDate());
         when(trucks.findAll()).thenReturn(List.of(truck));
         when(hos.findByEmployee_Id(driver.getId())).thenReturn(java.util.Optional.of(status));
         when(pay.findDriverPoliciesAt(eq(driver.getId()), any())).thenReturn(List.of(policy));
 
-        var assessment = service("https://routing.test", Duration.ofHours(1), builder).assess(load, 5);
-
-        assertEquals(1, assessment.candidates().size(), assessment.missingEvidence().toString());
-        var candidate = assessment.candidates().getFirst();
-        assertEquals(3.0, candidate.totalRouteMiles(), 0.001);
-        assertEquals(1800, candidate.driveTime().toSeconds());
-        assertEquals(new java.math.BigDecimal("1.50"), candidate.driverPayEstimate());
-        assertTrue(candidate.evidenceJson().contains("driver_hos_statuses"));
-        assertTrue(assessment.missingEvidence().stream().anyMatch(s -> s.contains("nhiên liệu/tiêu hao xe")));
-        server.verify();
+        return service("https://routing.test", Duration.ofHours(1), builder).assess(load, 5);
     }
 
     private DispatchEvidenceService service(String routingUrl, Duration hosAge, RestClient.Builder builder) {

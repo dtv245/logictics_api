@@ -264,9 +264,7 @@ public class AiDispatchService {
             savedSession.getNumber(),
             savedSession.getStatus(),
             audit.getStatus(),
-            "evidence_unavailable".equals(rankingSource) ? "EVIDENCE_UNAVAILABLE"
-                : rankingSource.startsWith("groq_") ? "GROQ_RERANKED"
-                : "deterministic_evidence_v1".equals(rankingSource) ? "LLM_UNAVAILABLE" : null,
+            resultCodeFor(rankingSource),
             savedSession.getMode(),
             rankingSource,
             savedSession.getModelUsed(),
@@ -650,11 +648,7 @@ public class AiDispatchService {
             new AiDispatchDtos.LoadCapabilities(canApprove, canReject, canRerun, canViewRuns),
             latestRun != null ? latestRun.getId() : null,
             latestRun != null ? latestRun.getStatus() : null,
-            latestRun != null && "evidence_unavailable".equalsIgnoreCase(latestRun.getPromptVersion())
-                ? "EVIDENCE_UNAVAILABLE"
-                : latestRun != null && "deterministic_evidence_v1".equalsIgnoreCase(latestRun.getPromptVersion())
-                    ? "LLM_UNAVAILABLE"
-                : null,
+            latestRun != null ? resultCodeFor(latestRun.getPromptVersion()) : null,
             latestRun != null ? latestRun.getResultSummary() : null,
             latestRun != null ? latestRun.getCreatedAt() : null
         );
@@ -713,13 +707,28 @@ public class AiDispatchService {
             ));
     }
 
+    /** Both ranking paths store the same {rank, score, deadheadMiles, hosRemainingHours, confidence} output. */
+    private static final java.util.Set<String> RANKED_TOOL_NAMES =
+        java.util.Set.of("deterministic_dispatch_v1", "groq_dispatch_rerank_v1");
+
+    /** One mapping from a run's ranking source (stored as the run's prompt version) to its result code. */
+    static String resultCodeFor(String rankingSource) {
+        if (rankingSource == null) return null;
+        String source = rankingSource.toLowerCase(java.util.Locale.ROOT);
+        if ("evidence_unavailable".equals(source)) return "EVIDENCE_UNAVAILABLE";
+        if (source.startsWith("groq_")) return "GROQ_RERANKED";
+        if ("deterministic_evidence_v1".equals(source)) return "LLM_UNAVAILABLE";
+        return null;
+    }
+
     private AiDispatchDtos.Suggestion toSuggestionView(AiDispatchDecision d, Truck truck) {
         String truckNum = truck != null ? truck.getNumber() : "";
         UUID driverId = (truck != null && truck.getMainDriver() != null) ? truck.getMainDriver().getId() : null;
         String driverName = (truck != null && truck.getMainDriver() != null) ?
             (truck.getMainDriver().getFirstName() + " " + truck.getMainDriver().getLastName()) : "";
 
-        if ("deterministic_dispatch_v1".equals(d.getToolName()) && d.getToolOutput() != null) {
+        // Set.of(...).contains(null) throws, and legacy decisions have no tool name.
+        if (d.getToolName() != null && RANKED_TOOL_NAMES.contains(d.getToolName()) && d.getToolOutput() != null) {
             try {
                 var output = DECISION_OUTPUT_MAPPER.readTree(d.getToolOutput());
                 return new AiDispatchDtos.Suggestion(
@@ -733,7 +742,7 @@ public class AiDispatchService {
                         output.path("hosRemainingHours").isNumber() ? output.path("hosRemainingHours").asDouble() : null,
                         null), d.getStatus());
             } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
-                log.warn("Unable to read stored deterministic dispatch evidence for decisionId={}", d.getId());
+                log.warn("Unable to read stored dispatch ranking output for decisionId={} toolName={}", d.getId(), d.getToolName());
             }
         }
 

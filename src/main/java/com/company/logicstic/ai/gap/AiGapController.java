@@ -2,7 +2,6 @@ package com.company.logicstic.ai.gap;
 
 import com.company.logicstic.ai.gap.dto.AiGapRequests;
 import com.company.logicstic.ai.gap.dto.AiGapView;
-import com.company.logicstic.config.TenantContext;
 import com.company.logicstic.dto.ApiResponse;
 import com.company.logicstic.common.PaginationValidator;
 import com.company.logicstic.entity.Employee;
@@ -101,7 +100,7 @@ public class AiGapController {
     }
 
     private String resolveTenantId() {
-        return TenantContext.getTenantId().orElse(larkProperties.defaultTenantId());
+        return larkProperties.currentTenantOrDefault();
     }
 
     private UUID resolveActorId(Authentication auth) {

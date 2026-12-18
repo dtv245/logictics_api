@@ -428,7 +428,9 @@ public class RouteOptimizationSolver {
             int passes = 0;
             while (improved && passes++ < MAX_TWO_OPT_PASSES && System.nanoTime() <= deadlineNanos) {
                 improved = false;
-                for (int left = 1; left < size - 1; left++) {
+                // order[] holds only stops (the depot is matrix index 0, outside the
+                // array), so segments must be allowed to start at the first stop.
+                for (int left = 0; left < size - 1; left++) {
                     for (int right = left + 1; right < size; right++) {
                         int[] candidate = best.clone();
                         reverse(candidate, left, right);

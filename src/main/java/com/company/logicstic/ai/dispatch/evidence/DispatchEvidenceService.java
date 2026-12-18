@@ -122,11 +122,11 @@ public class DispatchEvidenceService {
             if (hos != null && hos.getTimeUntilBreakRequired() == null) {
                 candidateMissing.add("Bản ghi HOS của tài xế " + driverName(driver) + " chưa có thời gian đến kỳ nghỉ bắt buộc.");
             }
-            if (hos != null && load.getRequestedPickupDate().isAfter(now)
-                    && hos.getLastUpdatedAt() != null && hos.getLastUpdatedAt().isBefore(load.getRequestedPickupDate())) {
-                candidateMissing.add("HOS hiện tại của tài xế " + driverName(driver)
-                        + " không xác nhận được giờ lái còn lại tại thời điểm lấy hàng dự kiến.");
-            }
+            // No "HOS updated before the pickup time" rule: a past snapshot is always
+            // older than a future pickup, so that rule excluded every future load.
+            // Freshness is bounded by hosMaxAge above, trucks busy on another active
+            // load are filtered out earlier, and remaining hours only grow with rest,
+            // so the current HOS is a conservative bound for a later pickup.
             DriverPayPolicy pay = currentPayPolicy(driver.getId(), payDate);
             if (pay == null || !hasSupportedPayBasis(pay)) {
                 candidateMissing.add("Chưa có đơn giá lương hiệu lực có thể tính từ tuyến dự kiến cho tài xế " + driverName(driver) + ".");

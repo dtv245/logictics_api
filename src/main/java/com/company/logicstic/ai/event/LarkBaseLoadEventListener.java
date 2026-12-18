@@ -1,6 +1,5 @@
 package com.company.logicstic.ai.event;
 
-import com.company.logicstic.config.TenantContext;
 import com.company.logicstic.integration.lark.base.LarkBaseProperties;
 import com.company.logicstic.integration.lark.config.LarkProperties;
 import com.company.logicstic.integration.lark.event.LarkBaseRecordChangedEvent;
@@ -56,7 +55,7 @@ public class LarkBaseLoadEventListener {
             return;
         }
 
-        String tenantId = TenantContext.getTenantId().orElse(larkProperties.defaultTenantId());
+        String tenantId = larkProperties.currentTenantOrDefault();
         if (!StringUtils.hasText(tenantId)) {
             log.warn("Rejected LarkBaseRecordChangedEvent eventId={}: unable to determine tenant for tableId={}", event.eventId(), event.tableId());
             return;

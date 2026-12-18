@@ -1,6 +1,7 @@
 package com.company.logicstic.integration.lark.auth;
 
 import com.company.logicstic.config.TenantContext;
+import com.company.logicstic.service.TenantDataSourceService;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -12,6 +13,9 @@ import java.util.List;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -26,9 +30,20 @@ public class LarkAuthenticationFilter extends OncePerRequestFilter {
   private static final Logger log = LoggerFactory.getLogger(LarkAuthenticationFilter.class);
 
   private final LarkAuthService authService;
+  private final boolean tenancyEnabled;
+  private final ObjectProvider<TenantDataSourceService> tenants;
 
   public LarkAuthenticationFilter(LarkAuthService authService) {
+    this(authService, false, null);
+  }
+
+  @Autowired
+  public LarkAuthenticationFilter(LarkAuthService authService,
+      @Value("${app.tenancy.enabled:false}") boolean tenancyEnabled,
+      ObjectProvider<TenantDataSourceService> tenants) {
     this.authService = authService;
+    this.tenancyEnabled = tenancyEnabled;
+    this.tenants = tenants;
   }
 
   @Override
@@ -67,6 +82,32 @@ public class LarkAuthenticationFilter extends OncePerRequestFilter {
           // Bind the tenant before authoritative employee revalidation so the
           // tenant-scoped employee lookup cannot read another tenant's database.
           TenantContext.setTenantId(tenant);
+          // This filter runs before TenantJwtClaimFilter, so register the tenant's
+          // pool here; otherwise the routing DataSource fails with an
+          // IllegalStateException that used to surface as a 500.
+          if (tenancyEnabled) {
+            TenantDataSourceService service = tenants == null ? null : tenants.getIfAvailable();
+            try {
+              if (service == null) {
+                throw new IllegalStateException("Tenant datasource service is unavailable");
+              }
+              service.ensureTenantDataSource(tenant);
+            } catch (IllegalArgumentException inactiveTenant) {
+              SecurityContextHolder.clearContext();
+              TenantContext.clear();
+              com.company.logicstic.exception.ErrorLog.write(log, 403, "INVALID_TENANT_CONTEXT", inactiveTenant, request);
+              com.company.logicstic.config.SecurityResponses.write(request, response, 403,
+                  "INVALID_TENANT_CONTEXT", "Authenticated tenant is not available");
+              return;
+            } catch (IllegalStateException | org.springframework.dao.DataAccessException unavailable) {
+              SecurityContextHolder.clearContext();
+              TenantContext.clear();
+              com.company.logicstic.exception.ErrorLog.write(log, 503, "TENANT_UNAVAILABLE", unavailable, request);
+              com.company.logicstic.config.SecurityResponses.write(request, response, 503,
+                  "TENANT_UNAVAILABLE", "Tenant persistence is unavailable");
+              return;
+            }
+          }
           authService.validateCurrentIdentity(claims, roles);
 
           List<SimpleGrantedAuthority> authorities =

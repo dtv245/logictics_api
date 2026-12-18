@@ -31,6 +31,7 @@ public class LoadService {
     private final LoadMapper loadMapper;
     private final com.company.logicstic.service.rating.LoadPickupBusinessDateService pickupDates;
     private final org.springframework.context.ApplicationEventPublisher eventPublisher;
+    private final com.company.logicstic.integration.lark.config.LarkProperties larkProperties;
 
     public LoadService(LoadRepository loadRepository,
                        CustomerRepository customerRepository,
@@ -41,7 +42,6 @@ public class LoadService {
         this(loadRepository, customerRepository, truckRepository, employeeRepository, loadMapper, pickupDates, null);
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
     public LoadService(LoadRepository loadRepository,
                        CustomerRepository customerRepository,
                        TruckRepository truckRepository,
@@ -49,6 +49,20 @@ public class LoadService {
                        LoadMapper loadMapper,
                        com.company.logicstic.service.rating.LoadPickupBusinessDateService pickupDates,
                        org.springframework.context.ApplicationEventPublisher eventPublisher) {
+        this(loadRepository, customerRepository, truckRepository, employeeRepository, loadMapper, pickupDates,
+                eventPublisher, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public LoadService(LoadRepository loadRepository,
+                       CustomerRepository customerRepository,
+                       TruckRepository truckRepository,
+                       EmployeeRepository employeeRepository,
+                       LoadMapper loadMapper,
+                       com.company.logicstic.service.rating.LoadPickupBusinessDateService pickupDates,
+                       org.springframework.context.ApplicationEventPublisher eventPublisher,
+                       com.company.logicstic.integration.lark.config.LarkProperties larkProperties) {
+        this.larkProperties = larkProperties;
         this.loadRepository = loadRepository;
         this.customerRepository = customerRepository;
         this.truckRepository = truckRepository;
@@ -88,7 +102,7 @@ public class LoadService {
         LoadRequestValidator.validate(request);
         Load load = loadMapper.toEntity(request);
         applyEnums(load, request);
-        resolveRelations(load, request);
+        resolveRelations(load, request, null);
         // With a non-null version Spring Data may merge a new entity. Continue
         // with the managed result so the generated ID is available to its audit.
         load = loadRepository.saveAndFlush(load);
@@ -113,9 +127,10 @@ public class LoadService {
         ExpectedVersionGuard.require(command == null ? null : command.expectedVersion(), load.getVersion());
         CreateLoadRequest request = command.toCreateRequest();
         LoadRequestValidator.validate(request);
+        UUID previousTruckId = load.getAssignedTruck() == null ? null : load.getAssignedTruck().getId();
         loadMapper.updateEntity(request, load);
         applyEnums(load, request);
-        resolveRelations(load, request);
+        resolveRelations(load, request, previousTruckId);
         pickupDates.capture(load, request.requestedPickupBusinessDate(), request.requestedPickupDateProvenance());
         Load saved = loadRepository.saveAndFlush(load);
         publishLoadChanged(saved.getId(), java.util.Set.of("status", "origin", "destination", "dates", "weight", "assignedTruckId"));
@@ -126,7 +141,10 @@ public class LoadService {
     public LoadView assignTruck(UUID id, UUID truckId) {
         Load load = loadRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Load not found: " + id));
-        Truck truck = truckRepository.findById(truckId)
+        // Lock order load -> truck, the same as AiDispatchService.approveDecision,
+        // so two concurrent assignments of one truck cannot both pass the
+        // active-load check and the two paths cannot deadlock each other.
+        Truck truck = truckRepository.findByIdForUpdate(truckId)
                 .orElseThrow(() -> new ResourceNotFoundException("Truck not found: " + truckId));
         validateTruckAssignment(load, truck);
         load.setAssignedTruck(truck);
@@ -184,7 +202,11 @@ public class LoadService {
         if (eventPublisher != null) {
             eventPublisher.publishEvent(new com.company.logicstic.ai.event.LoadChangedInternalEvent(
                     loadId,
-                    com.company.logicstic.config.TenantContext.getTenantId().orElse("default"),
+                    // Same resolution as the AI controllers, so generated gaps land in the
+                    // tenant the UI and runDispatch read (previously fell back to "default").
+                    larkProperties != null ? larkProperties.currentTenantOrDefault()
+                            : com.company.logicstic.config.TenantContext.getTenantId()
+                                    .orElse(com.company.logicstic.integration.lark.config.LarkProperties.DEFAULT_TENANT_ID),
                     "TMS",
                     fields,
                     java.time.Instant.now()
@@ -204,14 +226,25 @@ public class LoadService {
         loadRepository.deleteById(id);
     }
 
-    private void resolveRelations(Load load, CreateLoadRequest req) {
+    /**
+     * @param previousTruckId the truck assigned before this request, or null for a new load.
+     *        Keeping the same truck is not a new assignment, so it is not re-validated:
+     *        otherwise moving an assigned load to DELIVERED/COMPLETED/CANCELLED would be
+     *        rejected as "assigning a truck to a finished load".
+     */
+    private void resolveRelations(Load load, CreateLoadRequest req, UUID previousTruckId) {
         load.setCustomer(customerRepository.findById(req.customerId())
                 .orElseThrow(() -> new ResourceNotFoundException("Customer not found: " + req.customerId())));
 
         if (req.assignedTruckId() != null) {
-            Truck truck = truckRepository.findById(req.assignedTruckId())
+            boolean newAssignment = !req.assignedTruckId().equals(previousTruckId);
+            Truck truck = (newAssignment
+                    ? truckRepository.findByIdForUpdate(req.assignedTruckId())
+                    : truckRepository.findById(req.assignedTruckId()))
                     .orElseThrow(() -> new ResourceNotFoundException("Truck not found: " + req.assignedTruckId()));
-            validateTruckAssignment(load, truck);
+            if (newAssignment) {
+                validateTruckAssignment(load, truck);
+            }
             load.setAssignedTruck(truck);
         } else {
             load.setAssignedTruck(null);

@@ -185,6 +185,25 @@ class RouteOptimizationSolverTest {
     }
 
     @Test
+    void bug08_twoOptCanChangeTheFirstStop() {
+        // Greedy takes A first (closest to the depot): 10 + 100 = 110 s.
+        // The optimum B -> A (11 + 1 = 12 s) needs a 2-opt move that starts at order[0].
+        List<StopInput> stops = List.of(other("A", 0), other("B", 0));
+        long[][] durations = {
+                {0, 10, 11},
+                {10, 0, 100},
+                {11, 1, 0}};
+        Problem problem = new Problem(stops, durations(durations), T0, 0, 0, false, Set.of(), true,
+                Objective.MIN_DURATION, 1, 2_000);
+
+        Solution solution = solver.solve(problem);
+
+        assertEquals("HEURISTIC_GREEDY_2OPT", solution.solverStatus());
+        assertEquals(12, solution.totalTravelSeconds());
+        assertEquals(stopId("B"), solution.timings().getFirst().stopId());
+    }
+
+    @Test
     void exhaustedExactBudgetIsNotReportedAsProofOfInfeasibility() {
         List<StopInput> stops = new ArrayList<>();
         for (int i = 0; i < 12; i++) {
