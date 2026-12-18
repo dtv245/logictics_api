@@ -1,5 +1,6 @@
 package com.company.logicstic.dto.invoice;
 
+import com.company.logicstic.common.PersonNames;
 import com.company.logicstic.entity.Invoice;
 
 import java.math.BigDecimal;
@@ -35,7 +36,7 @@ public record InvoiceView(
 ) {
     public static InvoiceView from(Invoice i) {
         String empName = i.getEmployee() != null
-                ? i.getEmployee().getFirstName() + " " + i.getEmployee().getLastName() : null;
+                ? PersonNames.fullName(i.getEmployee().getFirstName(), i.getEmployee().getLastName()) : null;
         return new InvoiceView(
                 i.getId(), i.getNumber(), i.getType(), i.getStatus(), i.getTaxBehavior(),
                 i.getNotes(), i.getDueDate(),

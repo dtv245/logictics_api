@@ -1,5 +1,6 @@
 package com.company.logicstic.dto.document;
 
+import com.company.logicstic.common.PersonNames;
 import com.company.logicstic.dto.driverprofile.ExpiryStatus;
 import com.company.logicstic.entity.Document;
 import com.company.logicstic.service.DriverExpiryStatusCalculator;
@@ -39,7 +40,7 @@ public record DocumentView(
 
     public static DocumentView from(Document d, DriverExpiryStatusCalculator expiryCalculator) {
         String uploaderName = d.getUploadedBy() != null
-                ? d.getUploadedBy().getFirstName() + " " + d.getUploadedBy().getLastName() : null;
+                ? PersonNames.fullName(d.getUploadedBy().getFirstName(), d.getUploadedBy().getLastName()) : null;
         return new DocumentView(
                 d.getId(), d.getOwnerType(), d.getFileName(), d.getOriginalFileName(),
                 d.getContentType(), d.getFileSizeBytes(), d.getBlobPath(), d.getBlobContainer(),

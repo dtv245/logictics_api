@@ -78,7 +78,8 @@ public class InvoiceService {
         applyEnums(invoice, request);
         applyTotal(invoice, total);
         resolveRelations(invoice, request);
-        return invoiceMapper.toView(invoiceRepository.save(invoice));
+        // Flush so the IDENTITY-generated number is read back into the create response.
+        return invoiceMapper.toView(invoiceRepository.saveAndFlush(invoice));
     }
 
     @Transactional

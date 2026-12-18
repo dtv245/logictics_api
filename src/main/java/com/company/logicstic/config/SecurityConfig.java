@@ -196,9 +196,13 @@ public class SecurityConfig {
         configuration.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(java.util.List.of(
                 "Authorization", "Content-Type", "X-Request-Id",
-                "Cache-Control", "Pragma", "X-Requested-With", "Accept", "Origin"
+                "Cache-Control", "Pragma", "X-Requested-With", "Accept", "Origin",
+                com.company.logicstic.common.idempotency.IdempotencyKeyValidator.HEADER_NAME
         ));
-        configuration.setExposedHeaders(java.util.List.of("X-Request-Id", "Retry-After"));
+        // Browsers hide every non-safelisted response header unless it is exposed here.
+        configuration.setExposedHeaders(java.util.List.of("X-Request-Id", "Retry-After",
+                "X-Pagination-Page", "X-Pagination-Size", "X-Pagination-Total",
+                "X-Pagination-Total-Pages", "X-Pagination-Has-Next"));
         configuration.setAllowCredentials(false);
         var source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);

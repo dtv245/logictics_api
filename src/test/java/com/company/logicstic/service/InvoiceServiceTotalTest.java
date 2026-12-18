@@ -20,7 +20,6 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -41,7 +40,7 @@ class InvoiceServiceTotalTest {
     @Test
     void createComputesTotalWhenClientOmitsIt() {
         when(mapper.toEntity(any())).thenReturn(new Invoice());
-        when(invoices.save(any())).thenAnswer(call -> call.getArgument(0));
+        when(invoices.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
 
         service.create(request("1000.50", "usd", "80.25", "USD", null, null));
 
@@ -55,7 +54,7 @@ class InvoiceServiceTotalTest {
     @Test
     void createAcceptsMatchingClientTotalAndOverwritesWithComputedValue() {
         when(mapper.toEntity(any())).thenReturn(new Invoice());
-        when(invoices.save(any())).thenAnswer(call -> call.getArgument(0));
+        when(invoices.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
 
         service.create(request("100", "VND", "10", "VND", "110.00", "VND"));
 
@@ -94,10 +93,13 @@ class InvoiceServiceTotalTest {
         assertEquals(new BigDecimal("220"), savedInvoice().getTotalAmount());
     }
 
+    /** The invoice handed to the repository: create uses saveAndFlush (to read back its number), update uses save. */
     private Invoice savedInvoice() {
-        ArgumentCaptor<Invoice> captor = ArgumentCaptor.forClass(Invoice.class);
-        org.mockito.Mockito.verify(invoices).save(captor.capture());
-        return captor.getValue();
+        return org.mockito.Mockito.mockingDetails(invoices).getInvocations().stream()
+                .filter(call -> call.getMethod().getName().equals("save") || call.getMethod().getName().equals("saveAndFlush"))
+                .map(call -> (Invoice) call.getArgument(0))
+                .reduce((first, last) -> last)
+                .orElseThrow(() -> new AssertionError("invoice was not saved"));
     }
 
     private static CreateInvoiceRequest request(String subtotal, String subtotalCurrency, String tax,

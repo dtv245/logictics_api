@@ -1,5 +1,6 @@
 package com.company.logicstic.dto.inspection;
 
+import com.company.logicstic.common.PersonNames;
 import com.company.logicstic.entity.LoadConditionReport;
 
 import java.time.OffsetDateTime;
@@ -25,7 +26,7 @@ public record InspectionView(
 ) {
     public static InspectionView from(LoadConditionReport r) {
         String name = r.getInspectedBy() != null
-                ? r.getInspectedBy().getFirstName() + " " + r.getInspectedBy().getLastName() : null;
+                ? PersonNames.fullName(r.getInspectedBy().getFirstName(), r.getInspectedBy().getLastName()) : null;
         return new InspectionView(
                 r.getId(), r.getLoad().getId(), r.getType(),
                 r.getVin(), r.getVehicleYear(), r.getVehicleMake(), r.getVehicleModel(), r.getVehicleBodyClass(),

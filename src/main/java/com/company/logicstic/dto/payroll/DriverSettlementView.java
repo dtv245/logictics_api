@@ -1,5 +1,6 @@
 package com.company.logicstic.dto.payroll;
 
+import com.company.logicstic.common.PersonNames;
 import com.company.logicstic.entity.DriverSettlement;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -16,7 +17,7 @@ public record DriverSettlementView(UUID id, String settlementNumber, UUID driver
         List<String> allowedActions) {
     public static DriverSettlementView from(DriverSettlement s, List<SettlementLineView> lines) {
         String driverName = s.getDriver() != null
-                ? (s.getDriver().getFirstName() + " " + s.getDriver().getLastName()).trim()
+                ? PersonNames.fullName(s.getDriver().getFirstName(), s.getDriver().getLastName())
                 : null;
         String payPeriodCode = s.getPayPeriod() != null ? s.getPayPeriod().getPeriodCode() : null;
         return new DriverSettlementView(s.getId(), s.getSettlementNumber(), s.getDriver().getId(), s.getPayPeriod().getId(),

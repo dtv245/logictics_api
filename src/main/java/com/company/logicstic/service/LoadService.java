@@ -103,8 +103,7 @@ public class LoadService {
         Load load = loadMapper.toEntity(request);
         applyEnums(load, request);
         resolveRelations(load, request, null);
-        // With a non-null version Spring Data may merge a new entity. Continue
-        // with the managed result so the generated ID is available to its audit.
+        // Flush first so the generated ID and number exist for the pickup-date audit.
         load = loadRepository.saveAndFlush(load);
         pickupDates.capture(load, request.requestedPickupBusinessDate(), request.requestedPickupDateProvenance());
         Load saved = loadRepository.saveAndFlush(load);

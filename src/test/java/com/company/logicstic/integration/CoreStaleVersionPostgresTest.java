@@ -41,7 +41,7 @@ class CoreStaleVersionPostgresTest {
     @Autowired jakarta.persistence.EntityManagerFactory factory;
     @MockitoSpyBean TripMapper tripMapper;
     private final JsonMapper json=JsonMapper.builder().build();
-    private record Fixture(String resource,UUID id,ObjectNode body,String email,UUID actor,String field,String table,Class<?> entity) {}
+    private record Fixture(String resource,UUID id,ObjectNode body,String email,UUID actor,String field,String table,Class<?> entity,tools.jackson.databind.JsonNode created) {}
     private MockMvc mvc(){return MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();}
     private JdbcTemplate db(){return new JdbcTemplate(routing.getRegisteredDataSource("identity-a").orElseThrow());}
     private String token(Fixture f,String tenant,String role){return "Bearer "+tokens.createInternalToken("fixture",f.email(),tenant,List.of(role),"Version fixture",f.actor());}
@@ -58,10 +58,10 @@ class CoreStaleVersionPostgresTest {
         }else{
             command=new CreateTruckRequest(UUID.randomUUID().toString(),"SEMI_TRUCK",100,"AVAILABLE",null,null,null,null,null,null,false,null,null,false,"",null);field="model";table="trucks";entity=Truck.class;
         }
-        var body=(ObjectNode)json.valueToTree(command);var f=new Fixture(resource,null,body,email,actor,field,table,entity);
+        var body=(ObjectNode)json.valueToTree(command);var f=new Fixture(resource,null,body,email,actor,field,table,entity,null);
         var response=mvc().perform(post("/api/"+resource).header("Authorization",token(f,"identity-a","ADMIN")).contentType("application/json").content(json.writeValueAsString(body))).andExpect(status().isCreated()).andReturn().getResponse();
         var data=json.readTree(response.getContentAsString()).get("data");assertTrue(data.has("version"));body.put("expectedVersion",data.get("version").asLong());
-        return new Fixture(resource,UUID.fromString(data.get("id").asText()),body,email,actor,field,table,entity);
+        return new Fixture(resource,UUID.fromString(data.get("id").asText()),body,email,actor,field,table,entity,data);
     }
     private org.springframework.test.web.servlet.ResultActions update(Fixture f,ObjectNode body) throws Exception {
         return mvc().perform(put("/api/"+f.resource()+"/"+f.id()).header("Authorization",token(f,"identity-a","ADMIN")).contentType("application/json").content(json.writeValueAsString(body)));
@@ -80,6 +80,26 @@ class CoreStaleVersionPostgresTest {
             String column=resource.equals("loads")?"notes":f.field();
             assertEquals("Winner",db().queryForObject("select "+column+" from "+f.table()+" where id=?",String.class,f.id()));
             assertEquals(version+1,db().queryForObject("select version from "+f.table()+" where id=?",Long.class,f.id()));
+        }
+    }
+    @Test void bug12_createResponsesCarryTheIdentityNumberAndStoredVersion() throws Exception {
+        for(String resource:List.of("loads","trips")){
+            var f=fixture(resource);
+            Long stored=db().queryForObject("select number from "+f.table()+" where id=?",Long.class,f.id());
+            assertNotNull(stored);
+            assertTrue(f.created().get("number").isNumber(),resource+" create response: "+f.created());
+            assertEquals(stored.longValue(),f.created().get("number").asLong());
+            assertEquals(db().queryForObject("select version from "+f.table()+" where id=?",Long.class,f.id()).longValue(),f.created().get("version").asLong());
+        }
+    }
+    @SuppressWarnings({"rawtypes","unchecked"})
+    @Test void bug13_newVersionedEntitiesArePersistedNotMerged(){
+        try(var em=factory.createEntityManager()){
+            for(Object entity:List.of(new Load(),new Truck(),new Trip(),new Payment(),new AiDispatchDecision(),new DriverAttendanceShift())){
+                org.springframework.data.jpa.repository.support.JpaEntityInformation info=
+                        org.springframework.data.jpa.repository.support.JpaEntityInformationSupport.getEntityInformation(entity.getClass(),em);
+                assertTrue(info.isNew(entity),entity.getClass().getSimpleName()+" must be new so save() calls persist()");
+            }
         }
     }
     @Test void missingVersionIs400AndAuthorizationPrecedesVersionInformation() throws Exception {

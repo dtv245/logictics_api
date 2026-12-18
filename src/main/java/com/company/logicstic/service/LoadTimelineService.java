@@ -2,8 +2,11 @@ package com.company.logicstic.service;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
+import com.company.logicstic.common.ApiEnumVocabulary;
 import com.company.logicstic.dto.load.LoadEventView;
 import com.company.logicstic.dto.load.LoadTimelineResponse;
 import com.company.logicstic.dto.load.RecordLoadEventRequest;
@@ -11,13 +14,16 @@ import com.company.logicstic.entity.Load;
 import com.company.logicstic.entity.LoadEvent;
 import com.company.logicstic.entity.Trip;
 import com.company.logicstic.entity.TripStop;
+import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.BadRequestException;
+import com.company.logicstic.exception.ErrorCode;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.LoadEventRepository;
 import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TripStopRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Page;
@@ -27,6 +33,8 @@ import org.springframework.data.domain.Pageable;
 @RequiredArgsConstructor
 public class LoadTimelineService {
 
+    private static final Set<String> FINAL_STATUSES = Set.of("DELIVERED", "CANCELLED", "COMPLETED");
+
     private final LoadRepository loadRepository;
     private final LoadEventRepository loadEventRepository;
     private final TripRepository tripRepository;
@@ -35,14 +43,19 @@ public class LoadTimelineService {
     @Transactional
     public LoadEventView recordEvent(UUID loadId, RecordLoadEventRequest req) {
         validateRecordEventRequest(req);
-        Load load = loadRepository.findById(loadId)
+        // Canonical UPPER_SNAKE value, or 400 ENUM_VALUE_INVALID; null when the event has no transition.
+        String newStatus = req.newStatus() == null || req.newStatus().isBlank()
+                ? null : ApiEnumVocabulary.require(ApiEnumVocabulary.LOADS_STATUS, req.newStatus());
+        // Locked like LoadService.update, so the final-status check cannot race another transition.
+        Load load = loadRepository.findByIdForUpdate(loadId)
                 .orElseThrow(() -> new ResourceNotFoundException("Load not found: " + loadId));
+        rejectTransitionFromFinalStatus(load, newStatus);
 
         LoadEvent event = new LoadEvent();
         event.setLoad(load);
         event.setEventType(req.eventType());
         event.setPreviousStatus(req.previousStatus() != null ? req.previousStatus() : load.getStatus());
-        event.setNewStatus(req.newStatus());
+        event.setNewStatus(newStatus);
         event.setOccurredAt(req.occurredAt() != null ? req.occurredAt() : OffsetDateTime.now());
         event.setLatitude(req.latitude());
         event.setLongitude(req.longitude());
@@ -62,13 +75,27 @@ public class LoadTimelineService {
         }
 
         // If event specifies newStatus, transition load status
-        if (req.newStatus() != null && !req.newStatus().isBlank()) {
-            load.setStatus(req.newStatus());
+        if (newStatus != null) {
+            load.setStatus(newStatus);
             loadRepository.save(load);
         }
 
         LoadEvent saved = loadEventRepository.save(event);
         return toEventView(saved);
+    }
+
+    /**
+     * A load in a final status keeps it, as {@code LoadService.update} enforces: an event may still be
+     * recorded against it, but only without changing the status.
+     */
+    private static void rejectTransitionFromFinalStatus(Load load, String newStatus) {
+        String current = ApiEnumVocabulary.canonical(load.getStatus());
+        if (newStatus == null || current == null || newStatus.equals(current) || !FINAL_STATUSES.contains(current)) {
+            return;
+        }
+        throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCode.LOAD_IMMUTABLE_STATUS.code(),
+                "Cannot change the status of a load in final status: " + load.getStatus(),
+                Map.of("status", load.getStatus(), "newStatus", newStatus));
     }
 
     private static void validateRecordEventRequest(RecordLoadEventRequest request) {
