@@ -32,11 +32,14 @@ public class DriverHealthCheckController {
 
     @GetMapping
     public ResponseEntity<ApiResponse<PagedResponse<DriverHealthCheckView>>> list(
-            @PathVariable UUID driverId, @RequestParam(defaultValue = "1") int page,
+            @PathVariable UUID driverId,
+            @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(defaultValue = "createdAt") String orderBy,
-            @RequestParam(defaultValue = "true") boolean descending, HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(service.list(driverId, page, pageSize, orderBy, descending), request));
+            @RequestParam(defaultValue = "true") boolean descending,
+            HttpServletRequest request) {
+        return ResponseEntity.ok(
+                ApiResponse.success(service.list(driverId, page, pageSize, orderBy, descending), request));
     }
 
     @GetMapping("/{checkId}")
@@ -47,15 +50,19 @@ public class DriverHealthCheckController {
 
     @PostMapping
     public ResponseEntity<ApiResponse<DriverHealthCheckView>> create(
-            @PathVariable UUID driverId, @Valid @RequestBody CreateDriverHealthCheckRequest body,
+            @PathVariable UUID driverId,
+            @Valid @RequestBody CreateDriverHealthCheckRequest body,
             HttpServletRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(service.create(driverId, body), request));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success(service.create(driverId, body), request));
     }
 
     @PutMapping("/{checkId}")
     public ResponseEntity<ApiResponse<DriverHealthCheckView>> update(
-            @PathVariable UUID driverId, @PathVariable UUID checkId,
-            @Valid @RequestBody UpdateDriverHealthCheckRequest body, HttpServletRequest request) {
+            @PathVariable UUID driverId,
+            @PathVariable UUID checkId,
+            @Valid @RequestBody UpdateDriverHealthCheckRequest body,
+            HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(service.update(driverId, checkId, body), request));
     }
 

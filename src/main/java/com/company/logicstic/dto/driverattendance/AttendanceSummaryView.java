@@ -8,5 +8,4 @@ public record AttendanceSummaryView(
         long totalBreakMinutes,
         long totalNetWorkMinutes,
         long totalRegularMinutes,
-        long totalOvertimeMinutes
-) {}
+        long totalOvertimeMinutes) {}

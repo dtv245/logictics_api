@@ -4,5 +4,5 @@ import com.company.logicstic.dto.invoice.TaxAssessmentRequest;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
-public record TaxAssessment(TaxAssessmentRequest assessment, UUID capturedBy,
-        OffsetDateTime capturedAt, String inputHash) { }
+public record TaxAssessment(
+        TaxAssessmentRequest assessment, UUID capturedBy, OffsetDateTime capturedAt, String inputHash) {}

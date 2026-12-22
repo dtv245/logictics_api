@@ -20,10 +20,16 @@ public class NotificationWriter {
      *
      * @return {@code true} when a new row was created, {@code false} for a duplicate
      */
-    public boolean create(NamedParameterJdbcTemplate jdbc, UUID recipientEmployeeId,
-                          String title, String message, String dedupeKey) {
-        return create(jdbc, recipientEmployeeId, title, message, dedupeKey,
-                NotificationSeverity.INFO, NotificationEventType.GENERAL);
+    public boolean create(
+            NamedParameterJdbcTemplate jdbc, UUID recipientEmployeeId, String title, String message, String dedupeKey) {
+        return create(
+                jdbc,
+                recipientEmployeeId,
+                title,
+                message,
+                dedupeKey,
+                NotificationSeverity.INFO,
+                NotificationEventType.GENERAL);
     }
 
     /**
@@ -31,11 +37,20 @@ public class NotificationWriter {
      *
      * @return {@code true} when a new row was created, {@code false} for a duplicate
      */
-    public boolean create(NamedParameterJdbcTemplate jdbc, UUID recipientEmployeeId,
-                          String title, String message, String dedupeKey,
-                          NotificationSeverity severity, NotificationEventType eventType) {
-        if (recipientEmployeeId == null || !StringUtils.hasText(title) || !StringUtils.hasText(message)
-                || !StringUtils.hasText(dedupeKey) || severity == null || eventType == null) {
+    public boolean create(
+            NamedParameterJdbcTemplate jdbc,
+            UUID recipientEmployeeId,
+            String title,
+            String message,
+            String dedupeKey,
+            NotificationSeverity severity,
+            NotificationEventType eventType) {
+        if (recipientEmployeeId == null
+                || !StringUtils.hasText(title)
+                || !StringUtils.hasText(message)
+                || !StringUtils.hasText(dedupeKey)
+                || severity == null
+                || eventType == null) {
             throw new IllegalArgumentException(
                     "Recipient, title, message, dedupe key, severity and event type are required");
         }

@@ -2,9 +2,7 @@ package com.company.logicstic.tenancy;
 
 import java.util.ArrayList;
 import java.util.List;
-
 import javax.sql.DataSource;
-
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.flywaydb.core.Flyway;
@@ -35,13 +33,14 @@ public class TenantMigrationService {
                 List<String> pendingTenants = tenants.subList(index, tenants.size()).stream()
                         .map(TenantRegistryRecord::tenantId)
                         .toList();
-                log.error("Tenant migration failed for tenant={}. Migrated tenants={}, pending tenants={}",
-                        tenant.tenantId(), migratedTenants, pendingTenants, ex);
-                return TenantMigrationReport.failed(
-                        List.copyOf(migratedTenants),
-                        pendingTenants,
+                log.error(
+                        "Tenant migration failed for tenant={}. Migrated tenants={}, pending tenants={}",
                         tenant.tenantId(),
-                        ex.getMessage());
+                        migratedTenants,
+                        pendingTenants,
+                        ex);
+                return TenantMigrationReport.failed(
+                        List.copyOf(migratedTenants), pendingTenants, tenant.tenantId(), ex.getMessage());
             }
         }
 

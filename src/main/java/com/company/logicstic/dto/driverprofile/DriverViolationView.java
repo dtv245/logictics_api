@@ -15,5 +15,4 @@ public record DriverViolationView(
         UUID tripId,
         UUID documentId,
         String resolutionStatus,
-        boolean active
-) {}
+        boolean active) {}

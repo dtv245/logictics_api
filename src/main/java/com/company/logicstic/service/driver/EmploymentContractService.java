@@ -36,20 +36,24 @@ public class EmploymentContractService {
     private final DocumentRepository documents;
     private final EmploymentContractMapper mapper;
 
-    public EmploymentContractService(EmploymentContractRepository contracts, EmployeeRepository employees,
-            DocumentRepository documents, EmploymentContractMapper mapper) {
+    public EmploymentContractService(
+            EmploymentContractRepository contracts,
+            EmployeeRepository employees,
+            DocumentRepository documents,
+            EmploymentContractMapper mapper) {
         this.contracts = contracts;
         this.employees = employees;
         this.documents = documents;
         this.mapper = mapper;
     }
 
-    public PagedResponse<EmploymentContractView> list(UUID driverId, int page, int pageSize,
-            String orderBy, boolean descending) {
+    public PagedResponse<EmploymentContractView> list(
+            UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
         requireDriver(driverId);
-        var pageable = PaginationValidator.pageRequest(page, pageSize,
-                Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, sortProperty(orderBy)));
-        return PagedResponse.from(contracts.findByEmployee_Id(driverId, pageable).map(mapper::toView));
+        var pageable = PaginationValidator.pageRequest(
+                page, pageSize, Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, sortProperty(orderBy)));
+        return PagedResponse.from(
+                contracts.findByEmployee_Id(driverId, pageable).map(mapper::toView));
     }
 
     public EmploymentContractView get(UUID driverId, UUID contractId) {
@@ -62,9 +66,17 @@ public class EmploymentContractService {
         Employee driver = requireDriverForUpdate(driverId);
         EmploymentContract contract = new EmploymentContract();
         contract.setEmployee(driver);
-        apply(contract, request.contractNumber(), request.contractType(), request.signedDate(),
-                request.effectiveDate(), request.expiryDate(), request.documentId(),
-                request.terminationDate(), request.terminationReason(), driverId);
+        apply(
+                contract,
+                request.contractNumber(),
+                request.contractType(),
+                request.signedDate(),
+                request.effectiveDate(),
+                request.expiryDate(),
+                request.documentId(),
+                request.terminationDate(),
+                request.terminationReason(),
+                driverId);
         contract.setActive(true);
         return mapper.toView(save(contract));
     }
@@ -73,9 +85,17 @@ public class EmploymentContractService {
     public EmploymentContractView update(UUID driverId, UUID contractId, UpdateEmploymentContractRequest request) {
         Employee driver = requireDriverForUpdate(driverId);
         EmploymentContract contract = requireContract(driverId, contractId);
-        apply(contract, request.contractNumber(), request.contractType(), request.signedDate(),
-                request.effectiveDate(), request.expiryDate(), request.documentId(),
-                request.terminationDate(), request.terminationReason(), driverId);
+        apply(
+                contract,
+                request.contractNumber(),
+                request.contractType(),
+                request.signedDate(),
+                request.effectiveDate(),
+                request.expiryDate(),
+                request.documentId(),
+                request.terminationDate(),
+                request.terminationReason(),
+                driverId);
         contract.setActive(Boolean.TRUE.equals(request.active()));
         contract.setEmployee(driver);
         return mapper.toView(save(contract));
@@ -89,29 +109,45 @@ public class EmploymentContractService {
         save(contract);
     }
 
-    private void apply(EmploymentContract contract, String contractNumber, String contractType,
-            LocalDate signedDate, LocalDate effectiveDate, LocalDate expiryDate, UUID documentId,
-            LocalDate terminationDate, String terminationReason, UUID driverId) {
+    private void apply(
+            EmploymentContract contract,
+            String contractNumber,
+            String contractType,
+            LocalDate signedDate,
+            LocalDate effectiveDate,
+            LocalDate expiryDate,
+            UUID documentId,
+            LocalDate terminationDate,
+            String terminationReason,
+            UUID driverId) {
         String number = contractNumber.trim().toUpperCase(Locale.ROOT);
         UUID currentId = contract.getId();
         boolean duplicate = currentId == null
                 ? contracts.existsByContractNumberIgnoreCase(number)
                 : contracts.existsByContractNumberIgnoreCaseAndIdNot(number, currentId);
-        if (duplicate) throw ConflictException.forUniqueField("contractNumber", "This contract number is already in use");
+        if (duplicate)
+            throw ConflictException.forUniqueField("contractNumber", "This contract number is already in use");
 
         if (signedDate.isAfter(effectiveDate)) {
-            throw new BadRequestException("INVALID_CONTRACT_DATES", "A contract cannot take effect before it is signed");
+            throw new BadRequestException(
+                    "INVALID_CONTRACT_DATES", "A contract cannot take effect before it is signed");
         }
         if ("INDEFINITE".equals(contractType)) {
-            if (expiryDate != null) throw new BadRequestException("INVALID_CONTRACT_DATES", "An indefinite contract cannot have an expiry date");
+            if (expiryDate != null)
+                throw new BadRequestException(
+                        "INVALID_CONTRACT_DATES", "An indefinite contract cannot have an expiry date");
         } else if (expiryDate == null || expiryDate.isBefore(effectiveDate)) {
-            throw new BadRequestException("INVALID_CONTRACT_DATES", "A fixed-term contract expiry must be on or after its effective date");
+            throw new BadRequestException(
+                    "INVALID_CONTRACT_DATES", "A fixed-term contract expiry must be on or after its effective date");
         }
         if (terminationDate != null && terminationDate.isBefore(effectiveDate)) {
-            throw new BadRequestException("INVALID_CONTRACT_DATES", "Termination date cannot precede the contract effective date");
+            throw new BadRequestException(
+                    "INVALID_CONTRACT_DATES", "Termination date cannot precede the contract effective date");
         }
         if (terminationDate != null && !StringUtils.hasText(terminationReason)) {
-            throw new BadRequestException("TERMINATION_REASON_REQUIRED", "Termination reason is required when a termination date is supplied");
+            throw new BadRequestException(
+                    "TERMINATION_REASON_REQUIRED",
+                    "Termination reason is required when a termination date is supplied");
         }
 
         contract.setContractNumber(number);
@@ -126,11 +162,14 @@ public class EmploymentContractService {
 
     private Document requireDocument(UUID documentId, UUID driverId) {
         if (documentId == null) return null;
-        Document document = documents.findByIdAndEmployee_Id(documentId, driverId)
+        Document document = documents
+                .findByIdAndEmployee_Id(documentId, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver contract document not found: " + documentId));
-        String type = document.getType() == null ? "" : document.getType().trim().toUpperCase(Locale.ROOT);
+        String type =
+                document.getType() == null ? "" : document.getType().trim().toUpperCase(Locale.ROOT);
         if (!CONTRACT_DOCUMENT_TYPES.contains(type)) {
-            throw new BadRequestException("INVALID_DRIVER_DOCUMENT_TYPE", "Linked document must be an employment contract document");
+            throw new BadRequestException(
+                    "INVALID_DRIVER_DOCUMENT_TYPE", "Linked document must be an employment contract document");
         }
         return document;
     }
@@ -144,13 +183,14 @@ public class EmploymentContractService {
     }
 
     private EmploymentContract requireContract(UUID driverId, UUID contractId) {
-        return contracts.findByIdAndEmployee_Id(contractId, driverId)
+        return contracts
+                .findByIdAndEmployee_Id(contractId, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Employment contract not found: " + contractId));
     }
 
     private Employee requireDriver(UUID id) {
-        Employee driver = employees.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
+        Employee driver =
+                employees.findById(id).orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
         if (driver.getEmployeeType() != EmployeeType.DRIVER) {
             throw new ResourceNotFoundException("Driver not found: " + id);
         }
@@ -158,7 +198,8 @@ public class EmploymentContractService {
     }
 
     private Employee requireDriverForUpdate(UUID id) {
-        Employee driver = employees.findByIdForUpdate(id)
+        Employee driver = employees
+                .findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
         if (driver.getEmployeeType() != EmployeeType.DRIVER) {
             throw new ResourceNotFoundException("Driver not found: " + id);

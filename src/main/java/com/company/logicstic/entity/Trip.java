@@ -1,7 +1,5 @@
 package com.company.logicstic.entity;
 
-import org.hibernate.generator.EventType;
-import org.hibernate.annotations.Generated;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -14,27 +12,22 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
-import org.hibernate.annotations.UuidGenerator;
-
 import java.math.BigDecimal;
-import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.Generated;
+import org.hibernate.annotations.UuidGenerator;
+import org.hibernate.generator.EventType;
 
 @Entity
 @Table(
-    name = "trips",
-    indexes = {
-        @Index(name = "ix_trips_truck_id", columnList = "truck_id")
-    }
-)
+        name = "trips",
+        indexes = {@Index(name = "ix_trips_truck_id", columnList = "truck_id")})
 @Getter
 @Setter
 @NoArgsConstructor
@@ -90,9 +83,15 @@ public class Trip extends BaseAuditableEntity {
     @JoinColumn(name = "truck_id")
     private Truck truck;
 
-    @OneToMany(mappedBy = "trip", cascade = {CascadeType.PERSIST, CascadeType.MERGE}, orphanRemoval = true)
+    @OneToMany(
+            mappedBy = "trip",
+            cascade = {CascadeType.PERSIST, CascadeType.MERGE},
+            orphanRemoval = true)
     private List<TripStop> stops = new ArrayList<>();
 
-    @OneToMany(mappedBy = "trip", cascade = {CascadeType.PERSIST, CascadeType.MERGE}, orphanRemoval = true)
+    @OneToMany(
+            mappedBy = "trip",
+            cascade = {CascadeType.PERSIST, CascadeType.MERGE},
+            orphanRemoval = true)
     private List<TripDriverAssignment> driverAssignments = new ArrayList<>();
 }

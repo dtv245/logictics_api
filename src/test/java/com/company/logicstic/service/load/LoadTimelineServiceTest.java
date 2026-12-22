@@ -1,19 +1,20 @@
 package com.company.logicstic.service.load;
 
-import java.time.OffsetDateTime;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.company.logicstic.dto.load.LoadTimelineResponse;
 import com.company.logicstic.entity.Load;
 import com.company.logicstic.entity.LoadEvent;
 import com.company.logicstic.repository.LoadEventRepository;
 import com.company.logicstic.repository.LoadRepository;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -21,18 +22,16 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 @ExtendWith(MockitoExtension.class)
 class LoadTimelineServiceTest {
 
     @Mock
     private LoadRepository loadRepository;
+
     @Mock
     private LoadEventRepository loadEventRepository;
 
@@ -75,7 +74,8 @@ class LoadTimelineServiceTest {
         LoadTimelineResponse response = loadTimelineService.getTimeline(loadId);
 
         verify(loadEventRepository).findPageByLoadId(org.mockito.ArgumentMatchers.eq(loadId), pageableCaptor.capture());
-        assertEquals(org.springframework.data.domain.Sort.Direction.DESC,
+        assertEquals(
+                org.springframework.data.domain.Sort.Direction.DESC,
                 pageableCaptor.getValue().getSort().getOrderFor("occurredAt").getDirection());
         assertNotNull(response);
         assertEquals(loadId, response.loadId());

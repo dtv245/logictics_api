@@ -7,5 +7,6 @@ import java.time.LocalDate;
  */
 public interface EffectiveDateRangeAware {
     LocalDate effectiveFrom();
+
     LocalDate effectiveTo();
 }

@@ -17,8 +17,7 @@ public record CostBreakdownReport(
         int maintenanceRecordCount,
         int ambiguousTruckLinkCount,
         List<CostCategoryItem> categories,
-        ReportCompleteness completeness
-) {
+        ReportCompleteness completeness) {
     public CostBreakdownReport {
         categories = categories == null ? List.of() : List.copyOf(categories);
     }
@@ -29,6 +28,5 @@ public record CostBreakdownReport(
             MetricDto previousTotal,
             MetricDto shareOfTotal,
             int currentRowCount,
-            int previousRowCount
-    ) {}
+            int previousRowCount) {}
 }

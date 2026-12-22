@@ -32,11 +32,14 @@ public class DriverAccidentController {
 
     @GetMapping
     public ResponseEntity<ApiResponse<PagedResponse<DriverAccidentView>>> list(
-            @PathVariable UUID driverId, @RequestParam(defaultValue = "1") int page,
+            @PathVariable UUID driverId,
+            @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(defaultValue = "accidentDateTime") String orderBy,
-            @RequestParam(defaultValue = "true") boolean descending, HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(service.list(driverId, page, pageSize, orderBy, descending), request));
+            @RequestParam(defaultValue = "true") boolean descending,
+            HttpServletRequest request) {
+        return ResponseEntity.ok(
+                ApiResponse.success(service.list(driverId, page, pageSize, orderBy, descending), request));
     }
 
     @GetMapping("/{accidentId}")
@@ -47,7 +50,8 @@ public class DriverAccidentController {
 
     @PostMapping
     public ResponseEntity<ApiResponse<DriverAccidentView>> create(
-            @PathVariable UUID driverId, @Valid @RequestBody CreateDriverAccidentRequest body,
+            @PathVariable UUID driverId,
+            @Valid @RequestBody CreateDriverAccidentRequest body,
             HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success(service.create(driverId, body), request));
@@ -55,8 +59,10 @@ public class DriverAccidentController {
 
     @PutMapping("/{accidentId}")
     public ResponseEntity<ApiResponse<DriverAccidentView>> update(
-            @PathVariable UUID driverId, @PathVariable UUID accidentId,
-            @Valid @RequestBody UpdateDriverAccidentRequest body, HttpServletRequest request) {
+            @PathVariable UUID driverId,
+            @PathVariable UUID accidentId,
+            @Valid @RequestBody UpdateDriverAccidentRequest body,
+            HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(service.update(driverId, accidentId, body), request));
     }
 

@@ -41,7 +41,8 @@ public class DriverLicenseController {
             @RequestParam(defaultValue = "createdAt") String orderBy,
             @RequestParam(defaultValue = "true") boolean descending,
             HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(service.list(driverId, page, pageSize, orderBy, descending), request));
+        return ResponseEntity.ok(
+                ApiResponse.success(service.list(driverId, page, pageSize, orderBy, descending), request));
     }
 
     @GetMapping("/{licenseId}")
@@ -54,13 +55,15 @@ public class DriverLicenseController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<DriverLicenseSensitiveView>> getSensitive(
             @PathVariable UUID driverId, @PathVariable UUID licenseId, HttpServletRequest request) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .body(ApiResponse.success(service.getSensitive(driverId, licenseId), request));
     }
 
     @PostMapping
     public ResponseEntity<ApiResponse<DriverLicenseView>> create(
-            @PathVariable UUID driverId, @Valid @RequestBody CreateDriverLicenseRequest body,
+            @PathVariable UUID driverId,
+            @Valid @RequestBody CreateDriverLicenseRequest body,
             HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success(service.create(driverId, body), request));
@@ -68,8 +71,10 @@ public class DriverLicenseController {
 
     @PutMapping("/{licenseId}")
     public ResponseEntity<ApiResponse<DriverLicenseView>> update(
-            @PathVariable UUID driverId, @PathVariable UUID licenseId,
-            @Valid @RequestBody UpdateDriverLicenseRequest body, HttpServletRequest request) {
+            @PathVariable UUID driverId,
+            @PathVariable UUID licenseId,
+            @Valid @RequestBody UpdateDriverLicenseRequest body,
+            HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(service.update(driverId, licenseId, body), request));
     }
 

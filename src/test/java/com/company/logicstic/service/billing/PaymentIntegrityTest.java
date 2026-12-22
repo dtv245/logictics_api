@@ -1,31 +1,5 @@
 package com.company.logicstic.service.billing;
 
-import com.company.logicstic.dto.payment.CreatePaymentRequest;
-import com.company.logicstic.dto.payment.PaymentView;
-import com.company.logicstic.entity.Invoice;
-import com.company.logicstic.entity.Payment;
-import com.company.logicstic.exception.BadRequestException;
-import com.company.logicstic.exception.ApiException;
-import com.company.logicstic.dto.CurrentUserResponse;
-import com.company.logicstic.dto.payment.UpdatePaymentRequest;
-import com.company.logicstic.repository.PaymentCommandRepository;
-import com.company.logicstic.service.rating.RatingFingerprintService;
-import com.company.logicstic.exception.ConflictException;
-import com.company.logicstic.exception.CurrencyMismatchException;
-import com.company.logicstic.mapper.PaymentMapper;
-import com.company.logicstic.repository.InvoiceRepository;
-import com.company.logicstic.repository.PaymentRepository;
-import com.company.logicstic.service.system.CurrentUserService;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.mapstruct.factory.Mappers;
-
-import java.math.BigDecimal;
-import java.time.OffsetDateTime;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -37,6 +11,27 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import com.company.logicstic.dto.CurrentUserResponse;
+import com.company.logicstic.dto.payment.CreatePaymentRequest;
+import com.company.logicstic.dto.payment.PaymentView;
+import com.company.logicstic.dto.payment.UpdatePaymentRequest;
+import com.company.logicstic.entity.Invoice;
+import com.company.logicstic.entity.Payment;
+import com.company.logicstic.exception.ApiException;
+import com.company.logicstic.mapper.PaymentMapper;
+import com.company.logicstic.repository.InvoiceRepository;
+import com.company.logicstic.repository.PaymentCommandRepository;
+import com.company.logicstic.repository.PaymentRepository;
+import com.company.logicstic.service.rating.RatingFingerprintService;
+import com.company.logicstic.service.system.CurrentUserService;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mapstruct.factory.Mappers;
 
 class PaymentIntegrityTest {
 
@@ -58,13 +53,17 @@ class PaymentIntegrityTest {
         currentUserService = mock(CurrentUserService.class);
 
         commands = mock(PaymentCommandRepository.class);
-        when(currentUserService.requireMappedEmployee()).thenReturn(new CurrentUserResponse("subject","test@example.test","tenant",List.of("ACCOUNTANT"),UUID.randomUUID()));
+        when(currentUserService.requireMappedEmployee())
+                .thenReturn(new CurrentUserResponse(
+                        "subject", "test@example.test", "tenant", List.of("ACCOUNTANT"), UUID.randomUUID()));
         paymentService = new PaymentService(
                 paymentRepository,
                 invoiceRepository,
                 paymentMapper,
-                currentUserService, commands, new RatingFingerprintService(tools.jackson.databind.json.JsonMapper.builder().build())
-        );
+                currentUserService,
+                commands,
+                new RatingFingerprintService(
+                        tools.jackson.databind.json.JsonMapper.builder().build()));
 
         invoiceId = UUID.randomUUID();
         invoice = new Invoice();
@@ -94,8 +93,7 @@ class PaymentIntegrityTest {
                 "City",
                 "State",
                 "12345",
-                "USA"
-        );
+                "USA");
     }
 
     @Test
@@ -189,7 +187,8 @@ class PaymentIntegrityTest {
         when(commands.invoiceId(paymentId)).thenReturn(invoiceId);
         when(paymentRepository.findById(paymentId)).thenReturn(Optional.of(existing));
 
-        UpdatePaymentRequest updateReq = new UpdatePaymentRequest(); updateReq.unsupportedField("amountAmount", new BigDecimal("600.00"));
+        UpdatePaymentRequest updateReq = new UpdatePaymentRequest();
+        updateReq.unsupportedField("amountAmount", new BigDecimal("600.00"));
         ApiException ex = assertThrows(ApiException.class, () -> paymentService.update(paymentId, updateReq));
         assertEquals("PAYMENT_FINANCIAL_FIELDS_IMMUTABLE", ex.getCode());
     }
@@ -227,7 +226,9 @@ class PaymentIntegrityTest {
 
     private String computeExpectedHash(CreatePaymentRequest req) {
         String raw = (req.invoiceId() != null ? req.invoiceId().toString() : "") + "|"
-                + (req.amountAmount() != null ? req.amountAmount().stripTrailingZeros().toPlainString() : "") + "|"
+                + (req.amountAmount() != null
+                        ? req.amountAmount().stripTrailingZeros().toPlainString()
+                        : "") + "|"
                 + (req.amountCurrency() != null ? req.amountCurrency().trim().toUpperCase() : "");
         try {
             java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");

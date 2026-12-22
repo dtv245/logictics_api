@@ -15,11 +15,6 @@ import com.company.logicstic.integration.routing.RoutingUnavailableException;
 import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TripStopRepository;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
-
 import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
@@ -32,6 +27,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * ETA source for trips and loads. Stops are taken in their saved order (not an optimised one):
@@ -57,15 +56,24 @@ public class TripEtaService {
     private final Clock clock;
 
     @org.springframework.beans.factory.annotation.Autowired
-    public TripEtaService(TripRepository trips, TripStopRepository stops, LoadRepository loads,
-                          DistanceMatrixService matrices, RoutingProperties properties,
-                          PlatformTransactionManager transactionManager) {
+    public TripEtaService(
+            TripRepository trips,
+            TripStopRepository stops,
+            LoadRepository loads,
+            DistanceMatrixService matrices,
+            RoutingProperties properties,
+            PlatformTransactionManager transactionManager) {
         this(trips, stops, loads, matrices, properties, transactionManager, Clock.systemUTC());
     }
 
-    TripEtaService(TripRepository trips, TripStopRepository stops, LoadRepository loads,
-                   DistanceMatrixService matrices, RoutingProperties properties,
-                   PlatformTransactionManager transactionManager, Clock clock) {
+    TripEtaService(
+            TripRepository trips,
+            TripStopRepository stops,
+            LoadRepository loads,
+            DistanceMatrixService matrices,
+            RoutingProperties properties,
+            PlatformTransactionManager transactionManager,
+            Clock clock) {
         this.trips = trips;
         this.stops = stops;
         this.loads = loads;
@@ -91,32 +99,56 @@ public class TripEtaService {
                 throw new ResourceNotFoundException("Load not found: " + loadId);
             }
             List<TripStop> loadStops = stops.findWithTripByLoadIdOrderByOrderAsc(loadId);
-            Trip chosen = loadStops.stream().map(TripStop::getTrip)
-                    .filter(trip -> !closed(trip.getStatus())).findFirst()
+            Trip chosen = loadStops.stream()
+                    .map(TripStop::getTrip)
+                    .filter(trip -> !closed(trip.getStatus()))
+                    .findFirst()
                     .orElse(loadStops.isEmpty() ? null : loadStops.getLast().getTrip());
             return chosen == null ? null : snapshotOfTrip(chosen.getId());
         });
         OffsetDateTime now = now();
         if (snapshot == null) {
-            return new LoadEtaView(loadId, null, false, "LOAD_NOT_ON_TRIP", now, null, null, null, null, null, List.of());
+            return new LoadEtaView(
+                    loadId, null, false, "LOAD_NOT_ON_TRIP", now, null, null, null, null, null, List.of());
         }
         TripEtaView eta;
         try {
             eta = estimate(snapshot, serviceMinutes);
         } catch (ApiException routingFailure) {
             if (!routingFailure.getStatus().is5xxServerError()) throw routingFailure;
-            return new LoadEtaView(loadId, snapshot.tripId(), false, routingFailure.getCode(), now,
-                    null, null, null, null, null, List.of());
+            return new LoadEtaView(
+                    loadId,
+                    snapshot.tripId(),
+                    false,
+                    routingFailure.getCode(),
+                    now,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    List.of());
         }
         StopEta pickup = eta.stops().stream()
-                .filter(s -> loadId.equals(s.loadId()) && "PICKUP".equalsIgnoreCase(s.type())).findFirst().orElse(null);
+                .filter(s -> loadId.equals(s.loadId()) && "PICKUP".equalsIgnoreCase(s.type()))
+                .findFirst()
+                .orElse(null);
         StopEta delivery = eta.stops().stream()
                 .filter(s -> loadId.equals(s.loadId()) && "DELIVERY".equalsIgnoreCase(s.type()))
-                .reduce((first, second) -> second).orElse(null);
-        return new LoadEtaView(loadId, eta.tripId(), true, null, eta.computedAt(),
-                pickup == null ? null : pickup.eta(), pickup == null ? null : pickup.etaSource(),
-                delivery == null ? null : delivery.eta(), delivery == null ? null : delivery.etaSource(),
-                delivery == null ? null : delivery.lateMinutes(), eta.limitations());
+                .reduce((first, second) -> second)
+                .orElse(null);
+        return new LoadEtaView(
+                loadId,
+                eta.tripId(),
+                true,
+                null,
+                eta.computedAt(),
+                pickup == null ? null : pickup.eta(),
+                pickup == null ? null : pickup.etaSource(),
+                delivery == null ? null : delivery.eta(),
+                delivery == null ? null : delivery.etaSource(),
+                delivery == null ? null : delivery.lateMinutes(),
+                eta.limitations());
     }
 
     TripEtaView estimate(TripSnapshot trip, int serviceMinutes) {
@@ -164,7 +196,9 @@ public class TripEtaService {
                 limitations.add("START_LOCATION_INFERRED");
             }
             if (start == null || pending.stream().anyMatch(stop -> stop.coordinate() == null)) {
-                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "ROUTE_PLAN_COORDINATE_INVALID",
+                throw new ApiException(
+                        HttpStatus.UNPROCESSABLE_ENTITY,
+                        "ROUTE_PLAN_COORDINATE_INVALID",
                         "A stop of the trip has no valid coordinates");
             }
             List<Coordinate> points = new ArrayList<>();
@@ -185,7 +219,8 @@ public class TripEtaService {
                 }
                 OffsetDateTime arrival = clockAt.plusSeconds(leg.durationSeconds());
                 OffsetDateTime serviceStart = stop.windowStart() != null && arrival.isBefore(stop.windowStart())
-                        ? stop.windowStart() : arrival;
+                        ? stop.windowStart()
+                        : arrival;
                 clockAt = serviceStart.plusSeconds(serviceSeconds);
                 result.add(stopEta(stop, ROUTED, arrival, leg.durationSeconds(), leg.distanceMeters()));
             }
@@ -193,9 +228,16 @@ public class TripEtaService {
         if (serviceMinutes == 0 && result.stream().anyMatch(s -> ROUTED.equals(s.etaSource()))) {
             limitations.add("SERVICE_TIME_NOT_MODELLED");
         }
-        return new TripEtaView(trip.tripId(), trip.status(), computedAt, provider,
-                provider == null ? null : matrices.providerProfile(), startSource, serviceMinutes,
-                List.copyOf(new LinkedHashSet<>(limitations)), result);
+        return new TripEtaView(
+                trip.tripId(),
+                trip.status(),
+                computedAt,
+                provider,
+                provider == null ? null : matrices.providerProfile(),
+                startSource,
+                serviceMinutes,
+                List.copyOf(new LinkedHashSet<>(limitations)),
+                result);
     }
 
     /** Consecutive legs, read from distance matrices no larger than the configured point bound. */
@@ -209,38 +251,62 @@ public class TripEtaService {
                 matrix = matrices.matrix(chunk);
             } catch (RoutingUnavailableException exception) {
                 HttpStatus status = exception.getReason() == RoutingUnavailableException.Reason.NOT_CONFIGURED
-                        ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.BAD_GATEWAY;
+                        ? HttpStatus.SERVICE_UNAVAILABLE
+                        : HttpStatus.BAD_GATEWAY;
                 throw new ApiException(status, exception.code(), exception.getMessage());
             }
             for (int i = 0; i < chunk.size() - 1; i++) {
-                legs.add(matrix.reachable(i, i + 1)
-                        ? new Leg(matrix.durationSeconds(i, i + 1), matrix.distanceMeters(i, i + 1)) : null);
+                legs.add(
+                        matrix.reachable(i, i + 1)
+                                ? new Leg(matrix.durationSeconds(i, i + 1), matrix.distanceMeters(i, i + 1))
+                                : null);
             }
         }
         return legs;
     }
 
-    private static StopEta stopEta(StopSnapshot stop, String source, OffsetDateTime eta,
-                                   Long travelSeconds, Double distanceMeters) {
+    private static StopEta stopEta(
+            StopSnapshot stop, String source, OffsetDateTime eta, Long travelSeconds, Double distanceMeters) {
         Long late = null;
         if (eta != null && stop.windowEnd() != null) {
             late = Math.max(0, Duration.between(stop.windowEnd(), eta).toMinutes());
         }
-        return new StopEta(stop.id(), stop.loadId(), stop.type(), stop.order(), stop.status(), source, eta,
-                stop.windowStart(), stop.windowEnd(), late, travelSeconds, distanceMeters);
+        return new StopEta(
+                stop.id(),
+                stop.loadId(),
+                stop.type(),
+                stop.order(),
+                stop.status(),
+                source,
+                eta,
+                stop.windowStart(),
+                stop.windowEnd(),
+                late,
+                travelSeconds,
+                distanceMeters);
     }
 
     private TripSnapshot snapshotOfTrip(UUID tripId) {
-        Trip trip = trips.findById(tripId).orElseThrow(() -> new ResourceNotFoundException("Trip not found: " + tripId));
+        Trip trip =
+                trips.findById(tripId).orElseThrow(() -> new ResourceNotFoundException("Trip not found: " + tripId));
         Truck truck = trip.getTruck();
-        Coordinate truckLocation = truck == null ? null
+        Coordinate truckLocation = truck == null
+                ? null
                 : coordinate(truck.getCurrentLocationLatitude(), truck.getCurrentLocationLongitude());
-        List<StopSnapshot> snapshots = stops.findByTripIdOrderByOrderAsc(tripId).stream().map(stop -> new StopSnapshot(
-                stop.getId(), stop.getLoad() == null ? null : stop.getLoad().getId(), stop.getType(), stop.getOrder(),
-                stop.getStatus() == null ? "PENDING" : stop.getStatus(),
-                stop.getAppointmentStart(), stop.getAppointmentEnd(),
-                coordinate(stop.getLocationLatitude(), stop.getLocationLongitude()),
-                stop.getArrivedAt(), stop.getServiceStartedAt(), stop.getServiceCompletedAt(), stop.getDepartedAt()))
+        List<StopSnapshot> snapshots = stops.findByTripIdOrderByOrderAsc(tripId).stream()
+                .map(stop -> new StopSnapshot(
+                        stop.getId(),
+                        stop.getLoad() == null ? null : stop.getLoad().getId(),
+                        stop.getType(),
+                        stop.getOrder(),
+                        stop.getStatus() == null ? "PENDING" : stop.getStatus(),
+                        stop.getAppointmentStart(),
+                        stop.getAppointmentEnd(),
+                        coordinate(stop.getLocationLatitude(), stop.getLocationLongitude()),
+                        stop.getArrivedAt(),
+                        stop.getServiceStartedAt(),
+                        stop.getServiceCompletedAt(),
+                        stop.getDepartedAt()))
                 .toList();
         return new TripSnapshot(trip.getId(), trip.getStatus(), truckLocation, snapshots);
     }
@@ -256,7 +322,9 @@ public class TripEtaService {
     private static int serviceMinutes(Integer requested) {
         int value = requested == null ? 0 : requested;
         if (value < 0 || value > MAX_SERVICE_MINUTES) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "SERVICE_MINUTES_INVALID",
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "SERVICE_MINUTES_INVALID",
                     "serviceMinutesPerStop must be between 0 and " + MAX_SERVICE_MINUTES,
                     Map.of("max", MAX_SERVICE_MINUTES));
         }
@@ -268,20 +336,30 @@ public class TripEtaService {
     }
 
     private static Coordinate coordinate(Double latitude, Double longitude) {
-        if (latitude == null || longitude == null
-                || !Coordinate.validLatitude(latitude) || !Coordinate.validLongitude(longitude)) {
+        if (latitude == null
+                || longitude == null
+                || !Coordinate.validLatitude(latitude)
+                || !Coordinate.validLongitude(longitude)) {
             return null;
         }
         return new Coordinate(latitude, longitude);
     }
 
-    record TripSnapshot(UUID tripId, String status, Coordinate truckLocation, List<StopSnapshot> stops) {
-    }
+    record TripSnapshot(UUID tripId, String status, Coordinate truckLocation, List<StopSnapshot> stops) {}
 
-    record StopSnapshot(UUID id, UUID loadId, String type, Integer order, String status,
-                        OffsetDateTime windowStart, OffsetDateTime windowEnd, Coordinate coordinate,
-                        OffsetDateTime arrivedAt, OffsetDateTime serviceStartedAt,
-                        OffsetDateTime serviceCompletedAt, OffsetDateTime departedAt) {
+    record StopSnapshot(
+            UUID id,
+            UUID loadId,
+            String type,
+            Integer order,
+            String status,
+            OffsetDateTime windowStart,
+            OffsetDateTime windowEnd,
+            Coordinate coordinate,
+            OffsetDateTime arrivedAt,
+            OffsetDateTime serviceStartedAt,
+            OffsetDateTime serviceCompletedAt,
+            OffsetDateTime departedAt) {
 
         boolean pending() {
             return "PENDING".equalsIgnoreCase(status);
@@ -295,13 +373,13 @@ public class TripEtaService {
 
         OffsetDateTime lastObserved() {
             OffsetDateTime latest = null;
-            for (OffsetDateTime value : new OffsetDateTime[]{arrivedAt, serviceStartedAt, serviceCompletedAt, departedAt}) {
+            for (OffsetDateTime value :
+                    new OffsetDateTime[] {arrivedAt, serviceStartedAt, serviceCompletedAt, departedAt}) {
                 if (value != null && (latest == null || value.isAfter(latest))) latest = value;
             }
             return latest;
         }
     }
 
-    private record Leg(long durationSeconds, double distanceMeters) {
-    }
+    private record Leg(long durationSeconds, double distanceMeters) {}
 }

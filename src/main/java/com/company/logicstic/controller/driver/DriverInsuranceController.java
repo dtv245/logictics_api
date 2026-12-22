@@ -34,38 +34,46 @@ public class DriverInsuranceController {
     }
 
     @GetMapping
-    public ResponseEntity<ApiResponse<PagedResponse<DriverInsuranceView>>> list(@PathVariable UUID driverId,
+    public ResponseEntity<ApiResponse<PagedResponse<DriverInsuranceView>>> list(
+            @PathVariable UUID driverId,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(defaultValue = "participationStartDate") String orderBy,
             @RequestParam(defaultValue = "true") boolean descending,
             HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(service.list(driverId, page, pageSize, orderBy, descending), request));
+        return ResponseEntity.ok(
+                ApiResponse.success(service.list(driverId, page, pageSize, orderBy, descending), request));
     }
 
     @GetMapping("/{insuranceId}")
-    public ResponseEntity<ApiResponse<DriverInsuranceView>> get(@PathVariable UUID driverId,
-            @PathVariable UUID insuranceId, HttpServletRequest request) {
+    public ResponseEntity<ApiResponse<DriverInsuranceView>> get(
+            @PathVariable UUID driverId, @PathVariable UUID insuranceId, HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(service.get(driverId, insuranceId), request));
     }
 
     @GetMapping("/{insuranceId}/sensitive")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ApiResponse<DriverInsuranceSensitiveView>> getSensitive(@PathVariable UUID driverId,
-            @PathVariable UUID insuranceId, HttpServletRequest request) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+    public ResponseEntity<ApiResponse<DriverInsuranceSensitiveView>> getSensitive(
+            @PathVariable UUID driverId, @PathVariable UUID insuranceId, HttpServletRequest request) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .body(ApiResponse.success(service.getSensitive(driverId, insuranceId), request));
     }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<DriverInsuranceView>> create(@PathVariable UUID driverId,
-            @Valid @RequestBody CreateDriverInsuranceRequest body, HttpServletRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(service.create(driverId, body), request));
+    public ResponseEntity<ApiResponse<DriverInsuranceView>> create(
+            @PathVariable UUID driverId,
+            @Valid @RequestBody CreateDriverInsuranceRequest body,
+            HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success(service.create(driverId, body), request));
     }
 
     @PutMapping("/{insuranceId}")
-    public ResponseEntity<ApiResponse<DriverInsuranceView>> update(@PathVariable UUID driverId,
-            @PathVariable UUID insuranceId, @Valid @RequestBody UpdateDriverInsuranceRequest body,
+    public ResponseEntity<ApiResponse<DriverInsuranceView>> update(
+            @PathVariable UUID driverId,
+            @PathVariable UUID insuranceId,
+            @Valid @RequestBody UpdateDriverInsuranceRequest body,
             HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(service.update(driverId, insuranceId, body), request));
     }

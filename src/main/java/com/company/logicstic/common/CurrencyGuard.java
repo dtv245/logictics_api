@@ -1,12 +1,11 @@
 package com.company.logicstic.common;
 
-import com.company.logicstic.exception.CurrencyMismatchException;
 import com.company.logicstic.exception.BadRequestException;
+import com.company.logicstic.exception.CurrencyMismatchException;
 
 public final class CurrencyGuard {
 
-    private CurrencyGuard() {
-    }
+    private CurrencyGuard() {}
 
     public static void requireSameCurrency(String expectedCurrency, String actualCurrency) {
         String expected = normalize(expectedCurrency);
@@ -23,5 +22,7 @@ public final class CurrencyGuard {
         return currency.trim().toUpperCase(java.util.Locale.ROOT);
     }
 
-    public static String canonical(String currency) { return normalize(currency); }
+    public static String canonical(String currency) {
+        return normalize(currency);
+    }
 }

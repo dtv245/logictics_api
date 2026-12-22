@@ -1,10 +1,15 @@
 package com.company.logicstic.integration;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
 import com.company.logicstic.controller.report.ReportController;
 import com.company.logicstic.repository.ExpenseRepository;
 import com.company.logicstic.repository.InvoiceRepository;
 import com.company.logicstic.repository.LoadExceptionRepository;
 import com.company.logicstic.repository.MaintenanceRecordRepository;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.postgresql.ds.PGSimpleDataSource;
@@ -15,21 +20,16 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-
-@SpringBootTest(properties = {
-    "spring.config.import=",
-    "spring.flyway.enabled=true",
-    "spring.flyway.locations=classpath:db/migration/tenant",
-    "spring.jpa.hibernate.ddl-auto=validate",
-    "spring.jpa.open-in-view=false",
-    "app.tenancy.enabled=false",
-    "app.lark.base.enabled=false"
-})
+@SpringBootTest(
+        properties = {
+            "spring.config.import=",
+            "spring.flyway.enabled=true",
+            "spring.flyway.locations=classpath:db/migration/tenant",
+            "spring.jpa.hibernate.ddl-auto=validate",
+            "spring.jpa.open-in-view=false",
+            "app.tenancy.enabled=false",
+            "app.lark.base.enabled=false"
+        })
 class OperationsDashboardReportPostgresTest {
 
     private static final PGSimpleDataSource DATABASE = database();
@@ -58,11 +58,20 @@ class OperationsDashboardReportPostgresTest {
         properties.add("spring.datasource.password", DATABASE::getPassword);
     }
 
-    @Autowired private InvoiceRepository invoiceRepository;
-    @Autowired private ExpenseRepository expenseRepository;
-    @Autowired private MaintenanceRecordRepository maintenanceRecordRepository;
-    @Autowired private LoadExceptionRepository loadExceptionRepository;
-    @Autowired private ReportController reportController;
+    @Autowired
+    private InvoiceRepository invoiceRepository;
+
+    @Autowired
+    private ExpenseRepository expenseRepository;
+
+    @Autowired
+    private MaintenanceRecordRepository maintenanceRecordRepository;
+
+    @Autowired
+    private LoadExceptionRepository loadExceptionRepository;
+
+    @Autowired
+    private ReportController reportController;
 
     @Test
     @DisplayName("Verify repositories execute findByPeriod and findByFilters on PostgreSQL without 42P18 error")

@@ -24,6 +24,4 @@ public record UpdateDriverLicenseRequest(
         UUID documentId,
         UUID frontImageDocumentId,
         UUID backImageDocumentId,
-        @NotNull Boolean active
-) {
-}
+        @NotNull Boolean active) {}

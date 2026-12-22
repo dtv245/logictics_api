@@ -1,8 +1,5 @@
 package com.company.logicstic.entity;
 
-import java.time.OffsetDateTime;
-import java.util.UUID;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -12,6 +9,8 @@ import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.time.OffsetDateTime;
+import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -20,11 +19,8 @@ import org.hibernate.annotations.UuidGenerator;
 
 @Entity
 @Table(
-    name = "load_events",
-    indexes = {
-        @Index(name = "ix_load_events_load_occurred", columnList = "load_id, occurred_at")
-    }
-)
+        name = "load_events",
+        indexes = {@Index(name = "ix_load_events_load_occurred", columnList = "load_id, occurred_at")})
 @Getter
 @Setter
 @NoArgsConstructor

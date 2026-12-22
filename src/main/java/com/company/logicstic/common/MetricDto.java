@@ -10,13 +10,13 @@ public record MetricDto(
         BigDecimal denominator,
         MetricAvailability availability,
         String basis,
-        String reason
-) {
+        String reason) {
     public static MetricDto available(String code, BigDecimal value, String unit, String basis) {
         return new MetricDto(code, value, unit, null, null, MetricAvailability.AVAILABLE, basis, null);
     }
 
-    public static MetricDto available(String code, BigDecimal value, String unit, BigDecimal numerator, BigDecimal denominator, String basis) {
+    public static MetricDto available(
+            String code, BigDecimal value, String unit, BigDecimal numerator, BigDecimal denominator, String basis) {
         return new MetricDto(code, value, unit, numerator, denominator, MetricAvailability.AVAILABLE, basis, null);
     }
 
@@ -24,7 +24,14 @@ public record MetricDto(
         return new MetricDto(code, value, unit, null, null, MetricAvailability.PARTIAL, basis, reason);
     }
 
-    public static MetricDto partial(String code, BigDecimal value, String unit, BigDecimal numerator, BigDecimal denominator, String basis, String reason) {
+    public static MetricDto partial(
+            String code,
+            BigDecimal value,
+            String unit,
+            BigDecimal numerator,
+            BigDecimal denominator,
+            String basis,
+            String reason) {
         return new MetricDto(code, value, unit, numerator, denominator, MetricAvailability.PARTIAL, basis, reason);
     }
 

@@ -1,10 +1,18 @@
 package com.company.logicstic.service.system;
 
+import com.company.logicstic.common.PaginationValidator;
+import com.company.logicstic.dto.PagedResponse;
+import com.company.logicstic.dto.notification.NotificationView;
+import com.company.logicstic.entity.Employee;
+import com.company.logicstic.entity.Notification;
+import com.company.logicstic.exception.ApiException;
+import com.company.logicstic.exception.ResourceNotFoundException;
+import com.company.logicstic.repository.EmployeeRepository;
+import com.company.logicstic.repository.NotificationRepository;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-
 import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
@@ -17,16 +25,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-import com.company.logicstic.common.PaginationValidator;
-import com.company.logicstic.dto.PagedResponse;
-import com.company.logicstic.dto.notification.NotificationView;
-import com.company.logicstic.entity.Employee;
-import com.company.logicstic.entity.Notification;
-import com.company.logicstic.exception.ApiException;
-import com.company.logicstic.exception.ResourceNotFoundException;
-import com.company.logicstic.repository.EmployeeRepository;
-import com.company.logicstic.repository.NotificationRepository;
-
 @Service
 @Transactional(readOnly = true)
 public class NotificationService {
@@ -34,24 +32,25 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
     private final EmployeeRepository employeeRepository;
 
-    public NotificationService(NotificationRepository notificationRepository,
-                               EmployeeRepository employeeRepository) {
+    public NotificationService(NotificationRepository notificationRepository, EmployeeRepository employeeRepository) {
         this.notificationRepository = notificationRepository;
         this.employeeRepository = employeeRepository;
     }
 
     public PagedResponse<NotificationView> list(int page, int pageSize) {
         Caller caller = caller();
-        var pageable = PaginationValidator.pageRequest(page, pageSize, Sort.by("createdDate").descending());
+        var pageable = PaginationValidator.pageRequest(
+                page, pageSize, Sort.by("createdDate").descending());
         Page<Notification> notifications = notificationRepository.findVisible(caller.employeeId(), pageable);
         Set<UUID> readIds = readIds(caller, notifications.getContent());
-        return PagedResponse.from(notifications.map(notification ->
-                NotificationView.from(notification, isRead(notification, caller, readIds))));
+        return PagedResponse.from(notifications.map(
+                notification -> NotificationView.from(notification, isRead(notification, caller, readIds))));
     }
 
     public NotificationView getById(UUID id) {
         Caller caller = caller();
-        Notification notification = notificationRepository.findVisibleById(id, caller.employeeId())
+        Notification notification = notificationRepository
+                .findVisibleById(id, caller.employeeId())
                 .orElseThrow(() -> new ResourceNotFoundException("Notification not found: " + id));
         return NotificationView.from(notification, isRead(notification, caller, Set.of()));
     }
@@ -92,7 +91,8 @@ public class NotificationService {
      */
     private Caller caller() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated()
+        if (authentication == null
+                || !authentication.isAuthenticated()
                 || authentication instanceof AnonymousAuthenticationToken) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Authentication is required");
         }
@@ -108,9 +108,14 @@ public class NotificationService {
         UUID employeeId = null;
         if (StringUtils.hasText(email)) {
             try {
-                employeeId = employeeRepository.findByEmail(email).map(Employee::getId).orElse(null);
+                employeeId = employeeRepository
+                        .findByEmail(email)
+                        .map(Employee::getId)
+                        .orElse(null);
             } catch (IncorrectResultSizeDataAccessException ambiguous) {
-                throw new ApiException(HttpStatus.CONFLICT, "IDENTITY_EMPLOYEE_MAPPING_AMBIGUOUS",
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "IDENTITY_EMPLOYEE_MAPPING_AMBIGUOUS",
                         "Authenticated employee mapping is ambiguous");
             }
         }
@@ -120,6 +125,5 @@ public class NotificationService {
         return new Caller(employeeId, readerKey);
     }
 
-    private record Caller(UUID employeeId, String readerKey) {
-    }
+    private record Caller(UUID employeeId, String readerKey) {}
 }

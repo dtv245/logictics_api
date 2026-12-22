@@ -16,6 +16,4 @@ public record DriverDependentView(
         LocalDate deductionEndDate,
         boolean active,
         OffsetDateTime createdAt,
-        OffsetDateTime lastModifiedAt
-) {
-}
+        OffsetDateTime lastModifiedAt) {}

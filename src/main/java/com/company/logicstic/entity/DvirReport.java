@@ -11,31 +11,25 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
-import org.hibernate.annotations.UuidGenerator;
-
-import java.math.BigDecimal;
-import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.UuidGenerator;
 
 @Entity
 @Table(
-    name = "dvir_reports",
-    indexes = {
-        @Index(name = "ix_dvir_reports_driver_id_inspection_date", columnList = "driver_id,inspection_date"),
-        @Index(name = "ix_dvir_reports_reviewed_by_id", columnList = "reviewed_by_id"),
-        @Index(name = "ix_dvir_reports_status", columnList = "status"),
-        @Index(name = "ix_dvir_reports_trip_id", columnList = "trip_id"),
-        @Index(name = "ix_dvir_reports_truck_id_inspection_date", columnList = "truck_id,inspection_date")
-    }
-)
+        name = "dvir_reports",
+        indexes = {
+            @Index(name = "ix_dvir_reports_driver_id_inspection_date", columnList = "driver_id,inspection_date"),
+            @Index(name = "ix_dvir_reports_reviewed_by_id", columnList = "reviewed_by_id"),
+            @Index(name = "ix_dvir_reports_status", columnList = "status"),
+            @Index(name = "ix_dvir_reports_trip_id", columnList = "trip_id"),
+            @Index(name = "ix_dvir_reports_truck_id_inspection_date", columnList = "truck_id,inspection_date")
+        })
 @Getter
 @Setter
 @NoArgsConstructor
@@ -103,9 +97,8 @@ public class DvirReport extends BaseAuditableEntity {
     private Trip trip;
 
     @OneToMany(
-        mappedBy = "dvirReport",
-        cascade = {CascadeType.PERSIST, CascadeType.MERGE},
-        orphanRemoval = true
-    )
+            mappedBy = "dvirReport",
+            cascade = {CascadeType.PERSIST, CascadeType.MERGE},
+            orphanRemoval = true)
     private List<DvirDefect> defects = new ArrayList<>();
 }

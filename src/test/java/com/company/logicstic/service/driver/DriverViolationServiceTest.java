@@ -16,7 +16,6 @@ import com.company.logicstic.dto.driverprofile.CreateDriverViolationRequest;
 import com.company.logicstic.entity.DriverViolation;
 import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.TenantRole;
-import com.company.logicstic.entity.Trip;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.mapper.DriverViolationMapper;
 import com.company.logicstic.repository.DocumentRepository;
@@ -44,8 +43,8 @@ class DriverViolationServiceTest {
         violations = mock(DriverViolationRepository.class);
         employees = mock(EmployeeRepository.class);
         assignments = mock(TripDriverAssignmentRepository.class);
-        service = new DriverViolationService(violations, employees, mock(DocumentRepository.class),
-                assignments, new DriverViolationMapper());
+        service = new DriverViolationService(
+                violations, employees, mock(DocumentRepository.class), assignments, new DriverViolationMapper());
         Employee driver = driver();
         when(employees.findById(driverId)).thenReturn(Optional.of(driver));
         when(employees.findByIdForUpdate(driverId)).thenReturn(Optional.of(driver));
@@ -54,9 +53,17 @@ class DriverViolationServiceTest {
 
     @Test
     void normalizesAndCreatesViolationWithVietnameseDongDefault() {
-        var view = service.create(driverId, new CreateDriverViolationRequest(
-                OffsetDateTime.parse("2026-10-01T09:00:00Z"), " speed ", " Exceeded speed limit ",
-                new BigDecimal("500000.00"), null, null, null, null));
+        var view = service.create(
+                driverId,
+                new CreateDriverViolationRequest(
+                        OffsetDateTime.parse("2026-10-01T09:00:00Z"),
+                        " speed ",
+                        " Exceeded speed limit ",
+                        new BigDecimal("500000.00"),
+                        null,
+                        null,
+                        null,
+                        null));
 
         assertEquals("speed", view.violationType());
         assertEquals("Exceeded speed limit", view.description());
@@ -71,8 +78,12 @@ class DriverViolationServiceTest {
         OffsetDateTime date = OffsetDateTime.parse("2026-10-01T09:00:00Z");
         when(assignments.findActiveAssignmentsForDriver(driverId, date)).thenReturn(List.of());
 
-        assertThrows(ApiException.class, () -> service.create(driverId, new CreateDriverViolationRequest(
-                date, "SPEED", "Exceeded speed limit", null, null, tripId, null, null)));
+        assertThrows(
+                ApiException.class,
+                () -> service.create(
+                        driverId,
+                        new CreateDriverViolationRequest(
+                                date, "SPEED", "Exceeded speed limit", null, null, tripId, null, null)));
         verify(violations, never()).saveAndFlush(any());
     }
 

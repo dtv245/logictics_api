@@ -26,14 +26,18 @@ public class PayrollRunCompletionService {
     public boolean completeIfReady(PayrollRun run, UUID actor, String source) {
         if ("COMPLETED".equals(run.getStatus())) return false;
         var runItems = items.findByPayrollRunIdOrderById(run.getId());
-        if (runItems.isEmpty() || runItems.stream().anyMatch(item -> !TERMINAL_ITEM_STATES.contains(item.getStatus()))) {
+        if (runItems.isEmpty()
+                || runItems.stream().anyMatch(item -> !TERMINAL_ITEM_STATES.contains(item.getStatus()))) {
             return false;
         }
         if (!Set.of("LOCKED", "PAYMENT_SCHEDULED").contains(run.getStatus())) {
-            throw new BadRequestException("PAYROLL_RUN_COMPLETION_STATE_INVALID", "Only a locked payroll run can complete");
+            throw new BadRequestException(
+                    "PAYROLL_RUN_COMPLETION_STATE_INVALID", "Only a locked payroll run can complete");
         }
-        if (!Set.of("PAYMENT_PROVIDER", "BANK_RECONCILIATION", "NO_PAYMENT_DISPOSITION").contains(source)) {
-            throw new BadRequestException("PAYROLL_RUN_COMPLETION_SOURCE_INVALID", "An explicit completion source is required");
+        if (!Set.of("PAYMENT_PROVIDER", "BANK_RECONCILIATION", "NO_PAYMENT_DISPOSITION")
+                .contains(source)) {
+            throw new BadRequestException(
+                    "PAYROLL_RUN_COMPLETION_SOURCE_INVALID", "An explicit completion source is required");
         }
         run.setStatus("COMPLETED");
         run.setCompletedAt(OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS));

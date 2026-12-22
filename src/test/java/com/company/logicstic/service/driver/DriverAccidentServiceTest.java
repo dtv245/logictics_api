@@ -44,8 +44,13 @@ class DriverAccidentServiceTest {
         accidents = mock(AccidentReportProfileRepository.class);
         employees = mock(EmployeeRepository.class);
         trucks = mock(TruckRepository.class);
-        service = new DriverAccidentService(accidents, employees, trucks, mock(DocumentRepository.class),
-                mock(TripDriverAssignmentRepository.class), new DriverAccidentMapper());
+        service = new DriverAccidentService(
+                accidents,
+                employees,
+                trucks,
+                mock(DocumentRepository.class),
+                mock(TripDriverAssignmentRepository.class),
+                new DriverAccidentMapper());
         Employee driver = new Employee();
         driver.setId(driverId);
         TenantRole role = new TenantRole();
@@ -84,9 +89,31 @@ class DriverAccidentServiceTest {
     }
 
     private CreateDriverAccidentRequest request(boolean injuries, Integer count, boolean damaged, BigDecimal cost) {
-        return new CreateDriverAccidentRequest(truckId, null, "collision", "minor",
-                OffsetDateTime.parse("2026-10-01T09:00:00Z"), 10.762622, 106.660172,
-                "Ho Chi Minh City", "Road collision", null, null, injuries, count, null,
-                damaged, null, cost, true, false, null, false, null, null, null, null);
+        return new CreateDriverAccidentRequest(
+                truckId,
+                null,
+                "collision",
+                "minor",
+                OffsetDateTime.parse("2026-10-01T09:00:00Z"),
+                10.762622,
+                106.660172,
+                "Ho Chi Minh City",
+                "Road collision",
+                null,
+                null,
+                injuries,
+                count,
+                null,
+                damaged,
+                null,
+                cost,
+                true,
+                false,
+                null,
+                false,
+                null,
+                null,
+                null,
+                null);
     }
 }

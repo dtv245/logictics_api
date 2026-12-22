@@ -1,27 +1,26 @@
 package com.company.logicstic.service.cost;
 
-import java.math.BigDecimal;
-import java.time.OffsetDateTime;
-import java.util.UUID;
-
 import com.company.logicstic.common.CurrencyGuard;
 import com.company.logicstic.common.FinancialRoundingPolicy;
 import com.company.logicstic.common.enums.CostBasis;
 import com.company.logicstic.common.enums.CostSourceType;
 import com.company.logicstic.common.enums.ShipmentCostCategory;
 import com.company.logicstic.common.enums.ShipmentCostStatus;
-import com.company.logicstic.entity.Trip;
-import com.company.logicstic.entity.TripStop;
 import com.company.logicstic.dto.cost.ShipmentCostView;
 import com.company.logicstic.entity.Load;
 import com.company.logicstic.entity.ShipmentCost;
+import com.company.logicstic.entity.Trip;
+import com.company.logicstic.entity.TripStop;
 import com.company.logicstic.entity.Truck;
 import com.company.logicstic.exception.BadRequestException;
-import com.company.logicstic.service.calculation.CalculationSnapshotService;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.repository.ShipmentCostRepository;
 import com.company.logicstic.repository.TripStopRepository;
+import com.company.logicstic.service.calculation.CalculationSnapshotService;
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,7 +38,8 @@ public class CostAllocator {
 
     @Transactional
     public ShipmentCostView allocateMaintenanceCost(UUID loadId, BigDecimal truckMaintenanceCpm, String currency) {
-        Load load = loadRepository.findByIdForUpdate(loadId)
+        Load load = loadRepository
+                .findByIdForUpdate(loadId)
                 .orElseThrow(() -> new ResourceNotFoundException("Load not found: " + loadId));
 
         String safeCurrency = CurrencyGuard.canonical(currency);
@@ -54,7 +54,8 @@ public class CostAllocator {
 
         // AllocatedMaintenance = LoadEligibleMiles * TruckMaintenanceCPM
         BigDecimal rawAmount = eligibleMiles.multiply(truckMaintenanceCpm);
-        BigDecimal allocatedAmount = rounding.money(rawAmount, safeCurrency, FinancialRoundingPolicy.Boundary.ALLOCATION);
+        BigDecimal allocatedAmount =
+                rounding.money(rawAmount, safeCurrency, FinancialRoundingPolicy.Boundary.ALLOCATION);
 
         // Invariant 6: Idempotent allocation
         var existingOpt = shipmentCostRepository.findBySourceTypeAndSourceId(CostSourceType.ALLOCATION.name(), loadId);
@@ -64,14 +65,16 @@ public class CostAllocator {
                     && existing.getUnitRate().compareTo(truckMaintenanceCpm) == 0
                     && existing.getAmount().compareTo(allocatedAmount) == 0
                     && safeCurrency.equals(existing.getCurrency())
-                    && existing.getTruck() != null && existing.getTruck().getId().equals(inputs.truck().getId())
+                    && existing.getTruck() != null
+                    && existing.getTruck().getId().equals(inputs.truck().getId())
                     && existing.getCalculationSnapshot() != null
                     && sameSnapshotInput(existing, inputs, truckMaintenanceCpm);
             if (unchanged && existing.getCalculationSnapshot() != null) return shipmentCostEngine.toView(existing);
             if (ShipmentCostStatus.APPROVED.name().equalsIgnoreCase(existing.getStatus())
                     || ShipmentCostStatus.POSTED.name().equalsIgnoreCase(existing.getStatus())
                     || ShipmentCostStatus.VOIDED.name().equalsIgnoreCase(existing.getStatus())) {
-                throw new BadRequestException("FINALIZED_SHIPMENT_COST_IMMUTABLE", "Finalized maintenance allocation cannot be changed");
+                throw new BadRequestException(
+                        "FINALIZED_SHIPMENT_COST_IMMUTABLE", "Finalized maintenance allocation cannot be changed");
             }
             existing.setTruck(inputs.truck());
             existing.setCostBasis(CostBasis.ESTIMATE.name());
@@ -109,10 +112,22 @@ public class CostAllocator {
     private void recordSnapshot(ShipmentCost cost, MileageInputs inputs, BigDecimal rate) {
         var json = tools.jackson.databind.json.JsonMapper.builder().build();
         String input = snapshotInput(cost, inputs, rate);
-        String result = json.writeValueAsString(java.util.Map.of("amount", cost.getAmount(), "costBasis", cost.getCostBasis()));
-        cost.setCalculationSnapshot(snapshots.recordSnapshot("SHIPMENT_COST", cost.getId(), "MAINTENANCE_ALLOCATION",
-                "CostAllocator", "1.0", "FINANCIAL_ROUNDING", null, rounding.version(), input, result,
-                cost.getCurrency(), null, null));
+        String result =
+                json.writeValueAsString(java.util.Map.of("amount", cost.getAmount(), "costBasis", cost.getCostBasis()));
+        cost.setCalculationSnapshot(snapshots.recordSnapshot(
+                "SHIPMENT_COST",
+                cost.getId(),
+                "MAINTENANCE_ALLOCATION",
+                "CostAllocator",
+                "1.0",
+                "FINANCIAL_ROUNDING",
+                null,
+                rounding.version(),
+                input,
+                result,
+                cost.getCurrency(),
+                null,
+                null));
     }
 
     private String snapshotInput(ShipmentCost cost, MileageInputs inputs, BigDecimal rate) {
@@ -130,7 +145,8 @@ public class CostAllocator {
 
     private boolean sameSnapshotInput(ShipmentCost cost, MileageInputs inputs, BigDecimal rate) {
         var json = tools.jackson.databind.json.JsonMapper.builder().build();
-        return json.readTree(snapshotInput(cost, inputs, rate)).equals(json.readTree(cost.getCalculationSnapshot().getInputJson()));
+        return json.readTree(snapshotInput(cost, inputs, rate))
+                .equals(json.readTree(cost.getCalculationSnapshot().getInputJson()));
     }
 
     private record MileageInputs(BigDecimal miles, Truck truck, java.util.List<UUID> tripIds) {}
@@ -146,14 +162,21 @@ public class CostAllocator {
         Truck truck = null;
         for (Trip trip : trips.values()) {
             long distinctLoads = tripStopRepository.findByTripIdOrderByOrderAsc(trip.getId()).stream()
-                    .map(TripStop::getLoad).filter(java.util.Objects::nonNull)
-                    .map(load -> load.getId()).distinct().count();
-            if (distinctLoads != 1) throw new BadRequestException("Trip mileage cannot be allocated across multiple loads without an allocation policy");
-            if (trip.getTruck() == null || (truck != null && !truck.getId().equals(trip.getTruck().getId()))) {
+                    .map(TripStop::getLoad)
+                    .filter(java.util.Objects::nonNull)
+                    .map(load -> load.getId())
+                    .distinct()
+                    .count();
+            if (distinctLoads != 1)
+                throw new BadRequestException(
+                        "Trip mileage cannot be allocated across multiple loads without an allocation policy");
+            if (trip.getTruck() == null
+                    || (truck != null && !truck.getId().equals(trip.getTruck().getId()))) {
                 throw new BadRequestException("One historically attributed truck is required for a truck-specific CPM");
             }
             truck = trip.getTruck();
-            if (trip.getActualDistanceMiles() == null || trip.getActualDistanceMiles().signum() <= 0) {
+            if (trip.getActualDistanceMiles() == null
+                    || trip.getActualDistanceMiles().signum() <= 0) {
                 throw new BadRequestException("Explicit actual trip miles are unavailable for load allocation");
             }
             miles = miles.add(trip.getActualDistanceMiles());

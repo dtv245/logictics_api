@@ -11,5 +11,4 @@ public record RatingAcceptRequest(
         @NotBlank String expectedResultHash,
         UUID supersedesSnapshotId,
         String reasonCode,
-        String reason
-) { }
+        String reason) {}

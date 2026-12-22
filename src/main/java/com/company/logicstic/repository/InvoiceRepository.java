@@ -1,13 +1,12 @@
 package com.company.logicstic.repository;
 
 import com.company.logicstic.entity.Invoice;
+import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-
-import java.util.UUID;
 
 public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
 
@@ -32,8 +31,7 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
             @Param("invoicePurpose") String invoicePurpose,
             @Param("billingChainId") UUID billingChainId,
             @Param("ratingSnapshotId") UUID ratingSnapshotId,
-            Pageable pageable
-    );
+            Pageable pageable);
 
     java.util.List<Invoice> findAllByLoadId(UUID loadId);
 
@@ -47,9 +45,7 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
               AND (CAST(:to AS string) IS NULL OR i.createdAt < :to)
             """)
     java.util.List<Invoice> findByPeriod(
-            @Param("from") java.time.OffsetDateTime from,
-            @Param("to") java.time.OffsetDateTime to
-    );
+            @Param("from") java.time.OffsetDateTime from, @Param("to") java.time.OffsetDateTime to);
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"customer"})
     @Query("""
@@ -58,9 +54,7 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
               AND (CAST(:to AS string) IS NULL OR i.createdAt < :to)
             """)
     java.util.List<Invoice> findByPeriodWithCustomer(
-            @Param("from") java.time.OffsetDateTime from,
-            @Param("to") java.time.OffsetDateTime to
-    );
+            @Param("from") java.time.OffsetDateTime from, @Param("to") java.time.OffsetDateTime to);
 
     /**
      * Candidate receivables: invoices whose status can carry revenue. The

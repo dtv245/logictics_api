@@ -14,10 +14,7 @@ public record TenantMigrationReport(
     }
 
     public static TenantMigrationReport failed(
-            List<String> migratedTenants,
-            List<String> pendingTenants,
-            String failedTenant,
-            String message) {
+            List<String> migratedTenants, List<String> pendingTenants, String failedTenant, String message) {
         return new TenantMigrationReport(false, migratedTenants, pendingTenants, failedTenant, message);
     }
 }

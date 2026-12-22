@@ -29,14 +29,14 @@ public class PayslipController {
 
     @GetMapping("/api/payslips/{id}")
     public PayslipView get(@PathVariable UUID id, Authentication authentication) {
-        return payslips.get(id, actorResolver.requireActor(authentication),
-                actorResolver.hasPayrollRole(authentication));
+        return payslips.get(
+                id, actorResolver.requireActor(authentication), actorResolver.hasPayrollRole(authentication));
     }
 
     @GetMapping(value = "/api/payslips/{id}/pdf", produces = "application/pdf")
     public ResponseEntity<byte[]> pdf(@PathVariable UUID id, Authentication authentication) {
-        var body = payslips.pdf(id, actorResolver.requireActor(authentication),
-                actorResolver.hasPayrollRole(authentication));
+        var body = payslips.pdf(
+                id, actorResolver.requireActor(authentication), actorResolver.hasPayrollRole(authentication));
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"payslip-" + id + ".pdf\"")
                 .header(HttpHeaders.CACHE_CONTROL, "private, no-store")

@@ -1,7 +1,8 @@
 package com.company.logicstic.service.report;
 
-import com.company.logicstic.common.FinancialRoundingPolicy;
 import static com.company.logicstic.common.FinancialRoundingPolicy.Boundary.REPORT;
+
+import com.company.logicstic.common.FinancialRoundingPolicy;
 import com.company.logicstic.common.MetricAvailability;
 import com.company.logicstic.common.MetricDto;
 import com.company.logicstic.dto.report.ExecutiveSummaryReport;
@@ -37,9 +38,13 @@ public class ExecutiveSummaryService {
     private final FinancialRoundingPolicy rounding;
 
     @Autowired
-    public ExecutiveSummaryService(TruckRepository truckRepository, CustomerRepository customerRepository,
-                                   TripRepository tripRepository, OnTimeCalculator onTimeCalculator,
-                                   MonthlyMileageService monthlyMileageService, FinancialRoundingPolicy rounding) {
+    public ExecutiveSummaryService(
+            TruckRepository truckRepository,
+            CustomerRepository customerRepository,
+            TripRepository tripRepository,
+            OnTimeCalculator onTimeCalculator,
+            MonthlyMileageService monthlyMileageService,
+            FinancialRoundingPolicy rounding) {
         this.truckRepository = truckRepository;
         this.customerRepository = customerRepository;
         this.tripRepository = tripRepository;
@@ -60,8 +65,10 @@ public class ExecutiveSummaryService {
         OtdReport otd = onTimeCalculator.calculate(start, endExclusive);
         MonthlyMileageSummary mileage = monthlyMileageService.calculate(start, endExclusive);
 
-        MetricDto fleetSize = MetricDto.available("FLEET_SIZE", BigDecimal.valueOf(trucks), "VEHICLES", "TRUCK_TABLE_ALL_STATUSES");
-        MetricDto active = MetricDto.available("ACTIVE_CUSTOMERS", BigDecimal.valueOf(activeCustomers), "CUSTOMERS", "CUSTOMER_STATUS_ACTIVE");
+        MetricDto fleetSize =
+                MetricDto.available("FLEET_SIZE", BigDecimal.valueOf(trucks), "VEHICLES", "TRUCK_TABLE_ALL_STATUSES");
+        MetricDto active = MetricDto.available(
+                "ACTIVE_CUSTOMERS", BigDecimal.valueOf(activeCustomers), "CUSTOMERS", "CUSTOMER_STATUS_ACTIVE");
         MetricDto onTime = onTimeMetric(otd);
         MetricDto trucksWithLoads = trucksWithLoadsMetric(dispatchedTrucks, trucks);
         MetricDto loadedMiles = loadedMilesMetric(mileage);
@@ -96,22 +103,27 @@ public class ExecutiveSummaryService {
                 loadedMiles,
                 MetricDto.unavailable("FLEET_UTILIZATION_PCT", "PERCENT", "NO_VEHICLE_AVAILABILITY_HISTORY"),
                 MetricDto.unavailable("DIFOT_PCT", "PERCENT", "DIFOT_NOT_DEFINED_IN_SYSTEM"),
-                new ReportCompleteness(rows, unavailable, List.of(
-                        "ACTIVE_CUSTOMERS_IS_THE_CURRENT_STATUS_SNAPSHOT_NOT_A_PERIOD_END_HISTORY",
-                        "FLEET_SIZE_COUNTS_ALL_TRUCK_ROWS_INCLUDING_INACTIVE",
-                        "TRUCKS_WITH_LOADS_USES_DISPATCHED_TRIPS_IN_PERIOD_OVER_ALL_TRUCKS",
-                        "FLEET_UTILIZATION_REQUIRES_A_VEHICLE_AVAILABILITY_HISTORY",
-                        "DIFOT_HAS_NO_DEFINED_SOURCE_IN_CURRENT_SCHEMA"
-                ))
-        );
+                new ReportCompleteness(
+                        rows,
+                        unavailable,
+                        List.of(
+                                "ACTIVE_CUSTOMERS_IS_THE_CURRENT_STATUS_SNAPSHOT_NOT_A_PERIOD_END_HISTORY",
+                                "FLEET_SIZE_COUNTS_ALL_TRUCK_ROWS_INCLUDING_INACTIVE",
+                                "TRUCKS_WITH_LOADS_USES_DISPATCHED_TRIPS_IN_PERIOD_OVER_ALL_TRUCKS",
+                                "FLEET_UTILIZATION_REQUIRES_A_VEHICLE_AVAILABILITY_HISTORY",
+                                "DIFOT_HAS_NO_DEFINED_SOURCE_IN_CURRENT_SCHEMA")));
     }
 
     private MetricDto onTimeMetric(OtdReport otd) {
         if (otd == null || otd.totalEligibleLoads() == 0 || otd.otdPercentage() == null) {
             return MetricDto.unavailable("ON_TIME_DELIVERY_PCT", "PERCENT", "NO_DELIVERED_LOADS_IN_PERIOD");
         }
-        return MetricDto.available("ON_TIME_DELIVERY_PCT", otd.otdPercentage(), "PERCENT",
-                BigDecimal.valueOf(otd.onTimeLoads()), BigDecimal.valueOf(otd.totalEligibleLoads()),
+        return MetricDto.available(
+                "ON_TIME_DELIVERY_PCT",
+                otd.otdPercentage(),
+                "PERCENT",
+                BigDecimal.valueOf(otd.onTimeLoads()),
+                BigDecimal.valueOf(otd.totalEligibleLoads()),
                 "DELIVERED_LOADS_WITH_REQUESTED_DELIVERY_DATE");
     }
 
@@ -119,10 +131,14 @@ public class ExecutiveSummaryService {
         if (trucks == 0) {
             return MetricDto.unavailable("TRUCKS_WITH_LOADS_PCT", "PERCENT", "NO_TRUCKS_IN_FLEET");
         }
-        BigDecimal pct = rounding.divide(BigDecimal.valueOf(dispatchedTrucks * 100L),
-                BigDecimal.valueOf(trucks), 2, REPORT);
-        return MetricDto.available("TRUCKS_WITH_LOADS_PCT", pct, "PERCENT",
-                BigDecimal.valueOf(dispatchedTrucks), BigDecimal.valueOf(trucks),
+        BigDecimal pct =
+                rounding.divide(BigDecimal.valueOf(dispatchedTrucks * 100L), BigDecimal.valueOf(trucks), 2, REPORT);
+        return MetricDto.available(
+                "TRUCKS_WITH_LOADS_PCT",
+                pct,
+                "PERCENT",
+                BigDecimal.valueOf(dispatchedTrucks),
+                BigDecimal.valueOf(trucks),
                 "DISPATCHED_TRIPS_IN_PERIOD_OVER_ALL_TRUCKS");
     }
 
@@ -135,13 +151,19 @@ public class ExecutiveSummaryService {
         if (denominator.signum() == 0) {
             return MetricDto.unavailable("LOADED_MILES_PCT", "PERCENT", "ZERO_RECORDED_LOADED_AND_DEADHEAD_MILES");
         }
-        BigDecimal pct = rounding.divide(mileage.loadedMiles().multiply(BigDecimal.valueOf(100L)),
-                denominator, 2, REPORT);
+        BigDecimal pct =
+                rounding.divide(mileage.loadedMiles().multiply(BigDecimal.valueOf(100L)), denominator, 2, REPORT);
         if (mileage.availability() == MetricAvailability.PARTIAL) {
-            return MetricDto.partial("LOADED_MILES_PCT", pct, "PERCENT", mileage.loadedMiles(), denominator,
-                    "TRIPS_LOADED_AND_EMPTY_MILES", mileage.reason());
+            return MetricDto.partial(
+                    "LOADED_MILES_PCT",
+                    pct,
+                    "PERCENT",
+                    mileage.loadedMiles(),
+                    denominator,
+                    "TRIPS_LOADED_AND_EMPTY_MILES",
+                    mileage.reason());
         }
-        return MetricDto.available("LOADED_MILES_PCT", pct, "PERCENT", mileage.loadedMiles(), denominator,
-                "TRIPS_LOADED_AND_EMPTY_MILES");
+        return MetricDto.available(
+                "LOADED_MILES_PCT", pct, "PERCENT", mileage.loadedMiles(), denominator, "TRIPS_LOADED_AND_EMPTY_MILES");
     }
 }

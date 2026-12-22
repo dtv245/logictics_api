@@ -2,14 +2,13 @@ package com.company.logicstic.repository;
 
 import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.EmployeeType;
+import java.util.Optional;
+import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-
-import java.util.Optional;
-import java.util.UUID;
 
 public interface EmployeeRepository extends JpaRepository<Employee, UUID> {
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
@@ -38,8 +37,7 @@ public interface EmployeeRepository extends JpaRepository<Employee, UUID> {
             @Param("search") String search,
             @Param("status") String status,
             @Param("employeeType") EmployeeType employeeType,
-            Pageable pageable
-    );
+            Pageable pageable);
 
     java.util.List<Employee> findAllByEmployeeType(EmployeeType employeeType);
 
@@ -56,6 +54,5 @@ public interface EmployeeRepository extends JpaRepository<Employee, UUID> {
             @Param("search") String search,
             @Param("status") String status,
             @Param("roleId") UUID roleId,
-            Pageable pageable
-    );
+            Pageable pageable);
 }

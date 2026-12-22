@@ -1,5 +1,11 @@
 package com.company.logicstic.service.calculation;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.when;
+
 import com.company.logicstic.dto.report.DriverRankingItem;
 import com.company.logicstic.dto.report.DriverRankingReport;
 import com.company.logicstic.entity.Employee;
@@ -15,6 +21,12 @@ import com.company.logicstic.repository.InvoiceRepository;
 import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.repository.TripDriverAssignmentRepository;
 import com.company.logicstic.repository.TripRepository;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,27 +34,23 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
-import java.util.List;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.when;
-
 @ExtendWith(MockitoExtension.class)
 class DriverRankingServiceTest {
 
-    @Mock private EmployeeRepository employeeRepository;
-    @Mock private TripRepository tripRepository;
-    @Mock private TripDriverAssignmentRepository tripDriverAssignmentRepository;
-    @Mock private LoadRepository loadRepository;
-    @Mock private InvoiceRepository invoiceRepository;
+    @Mock
+    private EmployeeRepository employeeRepository;
+
+    @Mock
+    private TripRepository tripRepository;
+
+    @Mock
+    private TripDriverAssignmentRepository tripDriverAssignmentRepository;
+
+    @Mock
+    private LoadRepository loadRepository;
+
+    @Mock
+    private InvoiceRepository invoiceRepository;
 
     private DriverRankingService rankingService;
 
@@ -54,8 +62,7 @@ class DriverRankingServiceTest {
                 tripDriverAssignmentRepository,
                 loadRepository,
                 invoiceRepository,
-                ZoneOffset.UTC
-        );
+                ZoneOffset.UTC);
     }
 
     @Test
@@ -63,13 +70,8 @@ class DriverRankingServiceTest {
     void testGetRankingNoDrivers() {
         when(employeeRepository.findAllByEmployeeType(EmployeeType.DRIVER)).thenReturn(List.of());
 
-        DriverRankingReport report = rankingService.getRanking(
-                LocalDate.of(2026, 9, 16),
-                LocalDate.of(2026, 10, 16),
-                "USD",
-                "score",
-                10
-        );
+        DriverRankingReport report =
+                rankingService.getRanking(LocalDate.of(2026, 9, 16), LocalDate.of(2026, 10, 16), "USD", "score", 10);
 
         assertNotNull(report);
         assertTrue(report.drivers().isEmpty());
@@ -153,13 +155,8 @@ class DriverRankingServiceTest {
         when(invoiceRepository.findAllByLoadId(load2.getId())).thenReturn(List.of(inv2));
 
         // Execute ranking
-        DriverRankingReport report = rankingService.getRanking(
-                LocalDate.of(2026, 9, 16),
-                LocalDate.of(2026, 10, 16),
-                "USD",
-                "score",
-                10
-        );
+        DriverRankingReport report =
+                rankingService.getRanking(LocalDate.of(2026, 9, 16), LocalDate.of(2026, 10, 16), "USD", "score", 10);
 
         assertNotNull(report);
         assertEquals(2, report.drivers().size());
@@ -186,13 +183,8 @@ class DriverRankingServiceTest {
         assertTrue(topDriver.score().compareTo(secondDriver.score()) > 0);
 
         // Test limit=1
-        DriverRankingReport limited = rankingService.getRanking(
-                LocalDate.of(2026, 9, 16),
-                LocalDate.of(2026, 10, 16),
-                "USD",
-                "score",
-                1
-        );
+        DriverRankingReport limited =
+                rankingService.getRanking(LocalDate.of(2026, 9, 16), LocalDate.of(2026, 10, 16), "USD", "score", 1);
         assertEquals(1, limited.drivers().size());
         assertEquals(driver1.getId().toString(), limited.drivers().get(0).driverId());
     }

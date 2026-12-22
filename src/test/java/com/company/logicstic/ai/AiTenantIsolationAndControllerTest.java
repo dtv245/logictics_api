@@ -1,27 +1,5 @@
 package com.company.logicstic.ai;
 
-import com.company.logicstic.ai.config.AiProperties;
-import com.company.logicstic.ai.dispatch.AiDispatchController;
-import com.company.logicstic.ai.dispatch.AiDispatchService;
-import com.company.logicstic.ai.dispatch.dto.AiDispatchDtos;
-import com.company.logicstic.ai.gap.AiGapController;
-import com.company.logicstic.ai.gap.AiGapService;
-import com.company.logicstic.ai.gap.dto.AiGapRequests;
-import com.company.logicstic.ai.gap.dto.AiGapView;
-import com.company.logicstic.exception.ResourceNotFoundException;
-import com.company.logicstic.integration.lark.config.LarkProperties;
-import com.company.logicstic.repository.EmployeeRepository;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.mock.web.MockHttpServletRequest;
-
-import java.util.List;
-import java.util.UUID;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -31,12 +9,37 @@ import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.when;
 
+import com.company.logicstic.ai.config.AiProperties;
+import com.company.logicstic.ai.dispatch.AiDispatchController;
+import com.company.logicstic.ai.dispatch.AiDispatchService;
+import com.company.logicstic.ai.dispatch.dto.AiDispatchDtos;
+import com.company.logicstic.ai.gap.AiGapController;
+import com.company.logicstic.ai.gap.AiGapService;
+import com.company.logicstic.ai.gap.dto.AiGapRequests;
+import com.company.logicstic.exception.ResourceNotFoundException;
+import com.company.logicstic.integration.lark.config.LarkProperties;
+import com.company.logicstic.repository.EmployeeRepository;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockHttpServletRequest;
+
 @ExtendWith(MockitoExtension.class)
 class AiTenantIsolationAndControllerTest {
 
-    @Mock private AiGapService gapService;
-    @Mock private AiDispatchService dispatchService;
-    @Mock private EmployeeRepository employeeRepository;
+    @Mock
+    private AiGapService gapService;
+
+    @Mock
+    private AiDispatchService dispatchService;
+
+    @Mock
+    private EmployeeRepository employeeRepository;
 
     private LarkProperties larkProperties;
     private AiProperties aiProperties;
@@ -45,10 +48,23 @@ class AiTenantIsolationAndControllerTest {
 
     @BeforeEach
     void setUp() {
-        larkProperties = new LarkProperties(false, null, null, null, "a-secure-custom-32-byte-secret-for-test-suite", null, null, null, null, "tenant-default", null, null);
+        larkProperties = new LarkProperties(
+                false,
+                null,
+                null,
+                null,
+                "a-secure-custom-32-byte-secret-for-test-suite",
+                null,
+                null,
+                null,
+                null,
+                "tenant-default",
+                null,
+                null);
         aiProperties = new AiProperties(true, true, false, 30, 5, 3, "Anthropic", "claude-haiku-4-5", "", "", 4096, 15);
         gapController = new AiGapController(gapService, employeeRepository, larkProperties);
-        dispatchController = new AiDispatchController(dispatchService, employeeRepository, larkProperties, aiProperties);
+        dispatchController =
+                new AiDispatchController(dispatchService, employeeRepository, larkProperties, aiProperties);
     }
 
     @Test
@@ -56,11 +72,12 @@ class AiTenantIsolationAndControllerTest {
     void gapController_tenantIsolation() {
         UUID gapId = UUID.randomUUID();
         when(gapService.dismissGap(eq(gapId), any(), any(), eq("tenant-default")))
-            .thenThrow(new ResourceNotFoundException("Gap not found: " + gapId));
+                .thenThrow(new ResourceNotFoundException("Gap not found: " + gapId));
 
-        assertThrows(ResourceNotFoundException.class, () ->
-            gapController.dismissGap(gapId, new AiGapRequests.DismissRequest("Reason"), null, new MockHttpServletRequest())
-        );
+        assertThrows(
+                ResourceNotFoundException.class,
+                () -> gapController.dismissGap(
+                        gapId, new AiGapRequests.DismissRequest("Reason"), null, new MockHttpServletRequest()));
     }
 
     @Test
@@ -68,11 +85,12 @@ class AiTenantIsolationAndControllerTest {
     void dispatchController_tenantIsolation() {
         UUID decisionId = UUID.randomUUID();
         when(dispatchService.approveDecision(eq(decisionId), any(), any(), eq("tenant-default")))
-            .thenThrow(new ResourceNotFoundException("Decision not found: " + decisionId));
+                .thenThrow(new ResourceNotFoundException("Decision not found: " + decisionId));
 
-        assertThrows(ResourceNotFoundException.class, () ->
-            dispatchController.approveDecision(decisionId, new AiDispatchDtos.ApproveRequest("ok"), null, new MockHttpServletRequest())
-        );
+        assertThrows(
+                ResourceNotFoundException.class,
+                () -> dispatchController.approveDecision(
+                        decisionId, new AiDispatchDtos.ApproveRequest("ok"), null, new MockHttpServletRequest()));
     }
 
     @Test
@@ -104,9 +122,16 @@ class AiTenantIsolationAndControllerTest {
     void dispatchController_getLoadStatus() {
         UUID loadId = UUID.randomUUID();
         var statusView = new AiDispatchDtos.LoadStatusView(
-            loadId, "CLEAN", 0, 0, "UNASSIGNED", null, null, null, null,
-            new AiDispatchDtos.LoadCapabilities(false, false, true, true)
-        );
+                loadId,
+                "CLEAN",
+                0,
+                0,
+                "UNASSIGNED",
+                null,
+                null,
+                null,
+                null,
+                new AiDispatchDtos.LoadCapabilities(false, false, true, true));
         when(dispatchService.getLoadStatus(loadId, "tenant-default")).thenReturn(statusView);
 
         var resp = dispatchController.getLoadStatus(loadId, new MockHttpServletRequest());
@@ -121,12 +146,21 @@ class AiTenantIsolationAndControllerTest {
     void dispatchController_getOverview() {
         UUID loadId = UUID.randomUUID();
         var statusView = new AiDispatchDtos.LoadStatusView(
-            loadId, "HAS_WARNING", 0, 1, "SUGGESTED", null, null, null, null,
-            new AiDispatchDtos.LoadCapabilities(true, true, true, true)
-        );
-        when(dispatchService.getLoadsOverview(List.of(loadId), "tenant-default")).thenReturn(List.of(statusView));
+                loadId,
+                "HAS_WARNING",
+                0,
+                1,
+                "SUGGESTED",
+                null,
+                null,
+                null,
+                null,
+                new AiDispatchDtos.LoadCapabilities(true, true, true, true));
+        when(dispatchService.getLoadsOverview(List.of(loadId), "tenant-default"))
+                .thenReturn(List.of(statusView));
 
-        var resp = dispatchController.getOverview(new AiDispatchDtos.OverviewRequest(List.of(loadId)), new MockHttpServletRequest());
+        var resp = dispatchController.getOverview(
+                new AiDispatchDtos.OverviewRequest(List.of(loadId)), new MockHttpServletRequest());
         assertNotNull(resp.getBody());
         assertEquals(1, resp.getBody().data().size());
         assertEquals("HAS_WARNING", resp.getBody().data().getFirst().gapStatus());
@@ -137,9 +171,11 @@ class AiTenantIsolationAndControllerTest {
     void dispatchController_rerun() {
         UUID loadId = UUID.randomUUID();
         var rerunResult = new AiDispatchDtos.RerunResult(loadId, "both", null, null);
-        when(dispatchService.rerun(eq(loadId), eq("both"), any(), eq("tenant-default"))).thenReturn(rerunResult);
+        when(dispatchService.rerun(eq(loadId), eq("both"), any(), eq("tenant-default")))
+                .thenReturn(rerunResult);
 
-        var resp = dispatchController.rerun(loadId, new AiDispatchDtos.RerunRequest("both"), null, new MockHttpServletRequest());
+        var resp = dispatchController.rerun(
+                loadId, new AiDispatchDtos.RerunRequest("both"), null, new MockHttpServletRequest());
         assertNotNull(resp.getBody());
         assertEquals("both", resp.getBody().data().target());
     }
@@ -148,7 +184,7 @@ class AiTenantIsolationAndControllerTest {
     @DisplayName("dispatchController getRuns returns audit page")
     void dispatchController_getRuns() {
         when(dispatchService.getRuns(any(), any(), any(), any(), eq("tenant-default")))
-            .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
 
         var resp = dispatchController.getRuns(null, null, null, 0, 20, new MockHttpServletRequest());
         assertNotNull(resp.getBody());
@@ -160,10 +196,10 @@ class AiTenantIsolationAndControllerTest {
     void tenantB_cannotQueryTenantA_loadStatus() {
         UUID loadId = UUID.randomUUID();
         when(dispatchService.getLoadStatus(loadId, "tenant-default"))
-            .thenThrow(new ResourceNotFoundException("Load not found: " + loadId));
+                .thenThrow(new ResourceNotFoundException("Load not found: " + loadId));
 
-        assertThrows(ResourceNotFoundException.class, () ->
-            dispatchController.getLoadStatus(loadId, new MockHttpServletRequest())
-        );
+        assertThrows(
+                ResourceNotFoundException.class,
+                () -> dispatchController.getLoadStatus(loadId, new MockHttpServletRequest()));
     }
 }

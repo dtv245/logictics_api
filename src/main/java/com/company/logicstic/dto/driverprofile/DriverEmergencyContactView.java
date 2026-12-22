@@ -13,6 +13,4 @@ public record DriverEmergencyContactView(
         boolean primary,
         boolean active,
         OffsetDateTime createdAt,
-        OffsetDateTime lastModifiedAt
-) {
-}
+        OffsetDateTime lastModifiedAt) {}

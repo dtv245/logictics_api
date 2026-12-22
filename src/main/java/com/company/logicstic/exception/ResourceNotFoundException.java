@@ -1,7 +1,7 @@
 package com.company.logicstic.exception;
 
-import org.springframework.http.HttpStatus;
 import lombok.Getter;
+import org.springframework.http.HttpStatus;
 
 /**
  * Exception for resource not found scenarios.
@@ -17,8 +17,7 @@ public class ResourceNotFoundException extends ApiException {
         super(
                 HttpStatus.NOT_FOUND,
                 "RESOURCE_NOT_FOUND",
-                String.format("%s not found with %s: %s", resourceName, fieldName, fieldValue)
-        );
+                String.format("%s not found with %s: %s", resourceName, fieldName, fieldValue));
         this.resourceName = resourceName;
         this.fieldName = fieldName;
         this.fieldValue = fieldValue;

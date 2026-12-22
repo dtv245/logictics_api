@@ -55,19 +55,32 @@ public class DriverProfileSummaryRepository {
     }
 
     public Optional<DriverProfileSummaryRow> findByDriverId(UUID driverId, LocalDate today, String timeZone) {
-        var parameters = new MapSqlParameterSource(Map.of("driverId", driverId, "today", Date.valueOf(today),
-                "timeZone", timeZone));
+        var parameters = new MapSqlParameterSource(
+                Map.of("driverId", driverId, "today", Date.valueOf(today), "timeZone", timeZone));
         return jdbc.query(SUMMARY_SQL, parameters, rs -> {
             if (!rs.next()) return Optional.empty();
             return Optional.of(new DriverProfileSummaryRow(
-                    rs.getLong("personal_profiles"), rs.getLong("licenses"), rs.getLong("health_checks"),
-                    rs.getLong("certifications"), rs.getLong("emergency_contacts"), rs.getLong("contracts"),
-                    rs.getLong("insurances"), rs.getLong("dependents"), rs.getLong("bank_accounts"),
-                    rs.getLong("operational_statuses"), rs.getLong("violations"), rs.getLong("accidents"),
-                    rs.getLong("documents"), rs.getBoolean("has_license"), localDate(rs.getDate("license_expiry_date")),
-                    rs.getBoolean("has_health_check"), localDate(rs.getDate("health_check_expiry_date")),
-                    rs.getBoolean("has_contract"), localDate(rs.getDate("contract_expiry_date")),
-                    rs.getBoolean("has_health_insurance"), localDate(rs.getDate("health_insurance_expiry_date"))));
+                    rs.getLong("personal_profiles"),
+                    rs.getLong("licenses"),
+                    rs.getLong("health_checks"),
+                    rs.getLong("certifications"),
+                    rs.getLong("emergency_contacts"),
+                    rs.getLong("contracts"),
+                    rs.getLong("insurances"),
+                    rs.getLong("dependents"),
+                    rs.getLong("bank_accounts"),
+                    rs.getLong("operational_statuses"),
+                    rs.getLong("violations"),
+                    rs.getLong("accidents"),
+                    rs.getLong("documents"),
+                    rs.getBoolean("has_license"),
+                    localDate(rs.getDate("license_expiry_date")),
+                    rs.getBoolean("has_health_check"),
+                    localDate(rs.getDate("health_check_expiry_date")),
+                    rs.getBoolean("has_contract"),
+                    localDate(rs.getDate("contract_expiry_date")),
+                    rs.getBoolean("has_health_insurance"),
+                    localDate(rs.getDate("health_insurance_expiry_date"))));
         });
     }
 
@@ -76,12 +89,25 @@ public class DriverProfileSummaryRepository {
     }
 
     public record DriverProfileSummaryRow(
-            long personalProfiles, long licenses, long healthChecks, long certifications,
-            long emergencyContacts, long contracts, long insurances, long dependents,
-            long bankAccounts, long operationalStatuses, long violations, long accidents, long documents,
-            boolean hasLicense, LocalDate licenseExpiryDate,
-            boolean hasHealthCheck, LocalDate healthCheckExpiryDate,
-            boolean hasContract, LocalDate contractExpiryDate,
-            boolean hasHealthInsurance, LocalDate healthInsuranceExpiryDate) {
-    }
+            long personalProfiles,
+            long licenses,
+            long healthChecks,
+            long certifications,
+            long emergencyContacts,
+            long contracts,
+            long insurances,
+            long dependents,
+            long bankAccounts,
+            long operationalStatuses,
+            long violations,
+            long accidents,
+            long documents,
+            boolean hasLicense,
+            LocalDate licenseExpiryDate,
+            boolean hasHealthCheck,
+            LocalDate healthCheckExpiryDate,
+            boolean hasContract,
+            LocalDate contractExpiryDate,
+            boolean hasHealthInsurance,
+            LocalDate healthInsuranceExpiryDate) {}
 }

@@ -1,16 +1,15 @@
 package com.company.logicstic.service.calculation;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.Duration;
-import java.time.OffsetDateTime;
-import java.util.List;
+import static com.company.logicstic.common.FinancialRoundingPolicy.Boundary.REPORT;
 
+import com.company.logicstic.common.FinancialRoundingPolicy;
 import com.company.logicstic.dto.report.DeliveryDelayReport;
 import com.company.logicstic.entity.Load;
 import com.company.logicstic.repository.LoadRepository;
-import com.company.logicstic.common.FinancialRoundingPolicy;
-import static com.company.logicstic.common.FinancialRoundingPolicy.Boundary.REPORT;
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,11 +38,18 @@ public class DelayCalculator {
             totalMillis += millis;
             maxMillis = Math.max(maxMillis, millis);
         }
-        BigDecimal average = eligible == 0 ? null : lateCount == 0 ? BigDecimal.ZERO
-                : rounding.divide(BigDecimal.valueOf(totalMillis), BigDecimal.valueOf(lateCount * 60000L), 2, REPORT);
-        BigDecimal latePercentage = eligible == 0 ? null
+        BigDecimal average = eligible == 0
+                ? null
+                : lateCount == 0
+                        ? BigDecimal.ZERO
+                        : rounding.divide(
+                                BigDecimal.valueOf(totalMillis), BigDecimal.valueOf(lateCount * 60000L), 2, REPORT);
+        BigDecimal latePercentage = eligible == 0
+                ? null
                 : rounding.divide(BigDecimal.valueOf(lateCount * 100L), BigDecimal.valueOf(eligible), 2, REPORT);
-        BigDecimal max = eligible == 0 ? null : rounding.divide(BigDecimal.valueOf(maxMillis), BigDecimal.valueOf(60000), 2, REPORT);
+        BigDecimal max = eligible == 0
+                ? null
+                : rounding.divide(BigDecimal.valueOf(maxMillis), BigDecimal.valueOf(60000), 2, REPORT);
         return new DeliveryDelayReport(eligible, lateCount, latePercentage, average, max);
     }
 }

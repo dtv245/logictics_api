@@ -1,11 +1,10 @@
 package com.company.logicstic.repository;
 
+import com.company.logicstic.entity.ShipmentCost;
+import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-
-import com.company.logicstic.entity.ShipmentCost;
-import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;

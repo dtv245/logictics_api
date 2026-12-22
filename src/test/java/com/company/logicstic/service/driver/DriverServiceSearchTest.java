@@ -23,7 +23,6 @@ import com.company.logicstic.repository.DriverLicenseRepository;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.EmploymentContractRepository;
 import com.company.logicstic.service.employee.EmployeeService;
-import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Page;
@@ -37,11 +36,17 @@ class DriverServiceSearchTest {
     void setUp() {
         directory = mock(DriverDirectoryRepository.class);
         employeeService = mock(EmployeeService.class);
-        service = new DriverService(employeeService, mock(EmployeeRepository.class),
-                mock(DriverLicenseRepository.class), mock(DriverHealthCheckRepository.class),
-                mock(DriverCertificationRepository.class), mock(EmploymentContractRepository.class),
-                mock(DriverInsuranceRepository.class), mock(DriverDependentRepository.class),
-                mock(DriverBankAccountRepository.class), directory);
+        service = new DriverService(
+                employeeService,
+                mock(EmployeeRepository.class),
+                mock(DriverLicenseRepository.class),
+                mock(DriverHealthCheckRepository.class),
+                mock(DriverCertificationRepository.class),
+                mock(EmploymentContractRepository.class),
+                mock(DriverInsuranceRepository.class),
+                mock(DriverDependentRepository.class),
+                mock(DriverBankAccountRepository.class),
+                directory);
         when(directory.searchByAvailability(any(), any(), any(), any(), any())).thenReturn(Page.empty());
     }
 
@@ -50,7 +55,8 @@ class DriverServiceSearchTest {
         service.search(null, null, 1, 500, "lastName", false, " available ");
 
         var pageable = org.mockito.ArgumentCaptor.forClass(org.springframework.data.domain.Pageable.class);
-        verify(directory).searchByAvailability(eq(EmployeeType.DRIVER), eq(""), isNull(), eq("AVAILABLE"), pageable.capture());
+        verify(directory)
+                .searchByAvailability(eq(EmployeeType.DRIVER), eq(""), isNull(), eq("AVAILABLE"), pageable.capture());
         assertEquals(100, pageable.getValue().getPageSize());
         assertTrue(pageable.getValue().getSort().getOrderFor("id") != null);
     }

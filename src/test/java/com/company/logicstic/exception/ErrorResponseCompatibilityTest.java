@@ -1,7 +1,7 @@
 package com.company.logicstic.exception;
 
-import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -85,16 +85,23 @@ class ErrorResponseCompatibilityTest {
         request.addHeader("X-Request-Id", "security-error-contract");
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        SecurityResponses.write(request, response, HttpServletResponse.SC_FORBIDDEN,
-                "FORBIDDEN", "Access is forbidden");
+        SecurityResponses.write(
+                request, response, HttpServletResponse.SC_FORBIDDEN, "FORBIDDEN", "Access is forbidden");
 
         org.assertj.core.api.Assertions.assertThat(response.getStatus()).isEqualTo(HttpServletResponse.SC_FORBIDDEN);
-        org.assertj.core.api.Assertions.assertThat(response.getContentType()).isEqualTo(MediaType.APPLICATION_JSON_VALUE);
-        org.assertj.core.api.Assertions.assertThat(response.getHeader("X-Request-Id")).isEqualTo("security-error-contract");
-        org.assertj.core.api.Assertions.assertThat(response.getHeader("Cache-Control")).isEqualTo("no-store");
+        org.assertj.core.api.Assertions.assertThat(response.getContentType())
+                .isEqualTo(MediaType.APPLICATION_JSON_VALUE);
+        org.assertj.core.api.Assertions.assertThat(response.getHeader("X-Request-Id"))
+                .isEqualTo("security-error-contract");
+        org.assertj.core.api.Assertions.assertThat(response.getHeader("Cache-Control"))
+                .isEqualTo("no-store");
         org.assertj.core.api.Assertions.assertThat(response.getContentAsString())
-                .contains("\"type\":\"about:blank\"", "\"status\":403", "\"success\":false",
-                        "\"code\":\"FORBIDDEN\"", "\"requestId\":\"security-error-contract\"");
+                .contains(
+                        "\"type\":\"about:blank\"",
+                        "\"status\":403",
+                        "\"success\":false",
+                        "\"code\":\"FORBIDDEN\"",
+                        "\"requestId\":\"security-error-contract\"");
     }
 
     @RestController
@@ -111,15 +118,18 @@ class ErrorResponseCompatibilityTest {
 
         @GetMapping("/legacy-error/validation")
         String validation() {
-            throw new ApiException(org.springframework.http.HttpStatus.BAD_REQUEST, "VALIDATION_FAILED",
-                    "Request validation failed", java.util.List.of(
-                            new com.company.logicstic.dto.ApiError("name", "NotBlank", "must not be blank")),
+            throw new ApiException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "VALIDATION_FAILED",
+                    "Request validation failed",
+                    java.util.List.of(new com.company.logicstic.dto.ApiError("name", "NotBlank", "must not be blank")),
                     java.util.Map.of());
         }
 
         @GetMapping("/legacy-error/conflict")
         String conflict() {
-            throw new com.company.logicstic.exception.ConflictException("RESOURCE_CONFLICT", "The resource is already in use");
+            throw new com.company.logicstic.exception.ConflictException(
+                    "RESOURCE_CONFLICT", "The resource is already in use");
         }
     }
 }

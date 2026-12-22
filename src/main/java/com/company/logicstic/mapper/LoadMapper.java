@@ -55,10 +55,21 @@ public interface LoadMapper {
     void updateEntity(CreateLoadRequest req, @MappingTarget Load load);
 
     @Mapping(target = "customerId", expression = "java(load.getCustomer() != null ? load.getCustomer().getId() : null)")
-    @Mapping(target = "customerName", expression = "java(load.getCustomer() != null ? load.getCustomer().getName() : null)")
-    @Mapping(target = "assignedTruckId", expression = "java(load.getAssignedTruck() != null ? load.getAssignedTruck().getId() : null)")
-    @Mapping(target = "assignedTruckNumber", expression = "java(load.getAssignedTruck() != null ? load.getAssignedTruck().getNumber() : null)")
-    @Mapping(target = "assignedDispatcherId", expression = "java(load.getAssignedDispatcher() != null ? load.getAssignedDispatcher().getId() : null)")
-    @Mapping(target = "assignedDispatcherName", expression = "java(load.getAssignedDispatcher() != null ? load.getAssignedDispatcher().getFirstName() + \" \" + load.getAssignedDispatcher().getLastName() : null)")
+    @Mapping(
+            target = "customerName",
+            expression = "java(load.getCustomer() != null ? load.getCustomer().getName() : null)")
+    @Mapping(
+            target = "assignedTruckId",
+            expression = "java(load.getAssignedTruck() != null ? load.getAssignedTruck().getId() : null)")
+    @Mapping(
+            target = "assignedTruckNumber",
+            expression = "java(load.getAssignedTruck() != null ? load.getAssignedTruck().getNumber() : null)")
+    @Mapping(
+            target = "assignedDispatcherId",
+            expression = "java(load.getAssignedDispatcher() != null ? load.getAssignedDispatcher().getId() : null)")
+    @Mapping(
+            target = "assignedDispatcherName",
+            expression =
+                    "java(load.getAssignedDispatcher() != null ? load.getAssignedDispatcher().getFirstName() + \" \" + load.getAssignedDispatcher().getLastName() : null)")
     LoadView toView(Load load);
 }

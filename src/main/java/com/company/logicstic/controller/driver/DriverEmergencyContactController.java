@@ -31,30 +31,37 @@ public class DriverEmergencyContactController {
     }
 
     @GetMapping
-    public ResponseEntity<ApiResponse<PagedResponse<DriverEmergencyContactView>>> list(@PathVariable UUID driverId,
+    public ResponseEntity<ApiResponse<PagedResponse<DriverEmergencyContactView>>> list(
+            @PathVariable UUID driverId,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(defaultValue = "createdAt") String orderBy,
             @RequestParam(defaultValue = "true") boolean descending,
             HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(service.list(driverId, page, pageSize, orderBy, descending), request));
+        return ResponseEntity.ok(
+                ApiResponse.success(service.list(driverId, page, pageSize, orderBy, descending), request));
     }
 
     @GetMapping("/{contactId}")
-    public ResponseEntity<ApiResponse<DriverEmergencyContactView>> get(@PathVariable UUID driverId,
-            @PathVariable UUID contactId, HttpServletRequest request) {
+    public ResponseEntity<ApiResponse<DriverEmergencyContactView>> get(
+            @PathVariable UUID driverId, @PathVariable UUID contactId, HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(service.get(driverId, contactId), request));
     }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<DriverEmergencyContactView>> create(@PathVariable UUID driverId,
-            @Valid @RequestBody CreateDriverEmergencyContactRequest body, HttpServletRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(service.create(driverId, body), request));
+    public ResponseEntity<ApiResponse<DriverEmergencyContactView>> create(
+            @PathVariable UUID driverId,
+            @Valid @RequestBody CreateDriverEmergencyContactRequest body,
+            HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success(service.create(driverId, body), request));
     }
 
     @PutMapping("/{contactId}")
-    public ResponseEntity<ApiResponse<DriverEmergencyContactView>> update(@PathVariable UUID driverId,
-            @PathVariable UUID contactId, @Valid @RequestBody UpdateDriverEmergencyContactRequest body,
+    public ResponseEntity<ApiResponse<DriverEmergencyContactView>> update(
+            @PathVariable UUID driverId,
+            @PathVariable UUID contactId,
+            @Valid @RequestBody UpdateDriverEmergencyContactRequest body,
             HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(service.update(driverId, contactId, body), request));
     }

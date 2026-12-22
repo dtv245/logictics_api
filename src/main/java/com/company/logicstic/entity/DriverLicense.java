@@ -10,31 +10,27 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import java.time.OffsetDateTime;
+import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.UuidGenerator;
-
-import java.math.BigDecimal;
-import java.time.Duration;
-import java.time.OffsetDateTime;
-import java.util.UUID;
 
 @Entity
 @Table(
-    name = "driver_licenses",
-    uniqueConstraints = {
-        @UniqueConstraint(name = "ix_driver_licenses_employee_id_license_hmac_country", columnNames = {"employee_id", "license_number_hmac", "issuing_country"})
-    },
-    indexes = {
-        @Index(name = "ix_driver_licenses_document_id", columnList = "document_id"),
-        @Index(name = "ix_driver_licenses_expires_at", columnList = "expires_at"),
-        @Index(name = "ix_driver_licenses_front_image_document_id", columnList = "front_image_document_id"),
-        @Index(name = "ix_driver_licenses_back_image_document_id", columnList = "back_image_document_id")
-    }
-)
+        name = "driver_licenses",
+        uniqueConstraints = {
+            @UniqueConstraint(
+                    name = "ix_driver_licenses_employee_id_license_hmac_country",
+                    columnNames = {"employee_id", "license_number_hmac", "issuing_country"})
+        },
+        indexes = {
+            @Index(name = "ix_driver_licenses_document_id", columnList = "document_id"),
+            @Index(name = "ix_driver_licenses_expires_at", columnList = "expires_at"),
+            @Index(name = "ix_driver_licenses_front_image_document_id", columnList = "front_image_document_id"),
+            @Index(name = "ix_driver_licenses_back_image_document_id", columnList = "back_image_document_id")
+        })
 @Getter
 @Setter
 @NoArgsConstructor

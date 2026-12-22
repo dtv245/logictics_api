@@ -31,30 +31,37 @@ public class EmploymentContractController {
     }
 
     @GetMapping
-    public ResponseEntity<ApiResponse<PagedResponse<EmploymentContractView>>> list(@PathVariable UUID driverId,
+    public ResponseEntity<ApiResponse<PagedResponse<EmploymentContractView>>> list(
+            @PathVariable UUID driverId,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(defaultValue = "effectiveDate") String orderBy,
             @RequestParam(defaultValue = "true") boolean descending,
             HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(service.list(driverId, page, pageSize, orderBy, descending), request));
+        return ResponseEntity.ok(
+                ApiResponse.success(service.list(driverId, page, pageSize, orderBy, descending), request));
     }
 
     @GetMapping("/{contractId}")
-    public ResponseEntity<ApiResponse<EmploymentContractView>> get(@PathVariable UUID driverId,
-            @PathVariable UUID contractId, HttpServletRequest request) {
+    public ResponseEntity<ApiResponse<EmploymentContractView>> get(
+            @PathVariable UUID driverId, @PathVariable UUID contractId, HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(service.get(driverId, contractId), request));
     }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<EmploymentContractView>> create(@PathVariable UUID driverId,
-            @Valid @RequestBody CreateEmploymentContractRequest body, HttpServletRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(service.create(driverId, body), request));
+    public ResponseEntity<ApiResponse<EmploymentContractView>> create(
+            @PathVariable UUID driverId,
+            @Valid @RequestBody CreateEmploymentContractRequest body,
+            HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success(service.create(driverId, body), request));
     }
 
     @PutMapping("/{contractId}")
-    public ResponseEntity<ApiResponse<EmploymentContractView>> update(@PathVariable UUID driverId,
-            @PathVariable UUID contractId, @Valid @RequestBody UpdateEmploymentContractRequest body,
+    public ResponseEntity<ApiResponse<EmploymentContractView>> update(
+            @PathVariable UUID driverId,
+            @PathVariable UUID contractId,
+            @Valid @RequestBody UpdateEmploymentContractRequest body,
             HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(service.update(driverId, contractId, body), request));
     }

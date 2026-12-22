@@ -34,11 +34,13 @@ class TenantRegistryServiceTransactionTest {
         JdbcTemplate jdbcTemplate = mock(JdbcTemplate.class);
         TenancyProperties properties = new TenancyProperties();
         properties.getRegistry().setAutoInitialize(true);
-        TenantRegistryService service = new TenantRegistryService(jdbcTemplate, properties, mock(TenantCredentialCipher.class));
+        TenantRegistryService service =
+                new TenantRegistryService(jdbcTemplate, properties, mock(TenantCredentialCipher.class));
 
         service.initializeRegistrySchema();
 
-        verify(jdbcTemplate).execute(org.mockito.ArgumentMatchers.contains("CREATE TABLE IF NOT EXISTS tenant_registry"));
+        verify(jdbcTemplate)
+                .execute(org.mockito.ArgumentMatchers.contains("CREATE TABLE IF NOT EXISTS tenant_registry"));
     }
 
     @Test
@@ -46,7 +48,8 @@ class TenantRegistryServiceTransactionTest {
         JdbcTemplate jdbcTemplate = mock(JdbcTemplate.class);
         TenancyProperties properties = new TenancyProperties();
         properties.getRegistry().setAutoInitialize(false);
-        TenantRegistryService service = new TenantRegistryService(jdbcTemplate, properties, mock(TenantCredentialCipher.class));
+        TenantRegistryService service =
+                new TenantRegistryService(jdbcTemplate, properties, mock(TenantCredentialCipher.class));
 
         service.initializeRegistrySchema();
 

@@ -27,19 +27,23 @@ class DriverExpiryServiceTest {
     @BeforeEach
     void setUp() {
         repository = mock(DriverExpiringItemRepository.class);
-        service = new DriverExpiryService(repository,
-                new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh") {
-                    @Override public LocalDate currentDate() { return LocalDate.of(2026, 10, 30); }
-                });
+        service = new DriverExpiryService(repository, new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh") {
+            @Override
+            public LocalDate currentDate() {
+                return LocalDate.of(2026, 10, 30);
+            }
+        });
     }
 
     @Test
     void listsPagedItemsAndCalculatesExpiryStatusWithoutSensitiveIdentifiers() {
         UUID driverId = UUID.randomUUID();
-        var row = new DriverExpiringItemRow(UUID.randomUUID(), driverId, "Driver Fixture", "LICENSE", "GPLX",
-                LocalDate.of(2026, 11, 5));
-        when(repository.findPage(any(), any(), eq("LICENSE"), isNull(), eq("Asia/Ho_Chi_Minh"), any())).thenReturn(List.of(row));
-        when(repository.count(any(), any(), eq("LICENSE"), isNull(), eq("Asia/Ho_Chi_Minh"))).thenReturn(1L);
+        var row = new DriverExpiringItemRow(
+                UUID.randomUUID(), driverId, "Driver Fixture", "LICENSE", "GPLX", LocalDate.of(2026, 11, 5));
+        when(repository.findPage(any(), any(), eq("LICENSE"), isNull(), eq("Asia/Ho_Chi_Minh"), any()))
+                .thenReturn(List.of(row));
+        when(repository.count(any(), any(), eq("LICENSE"), isNull(), eq("Asia/Ho_Chi_Minh")))
+                .thenReturn(1L);
 
         var page = service.list(30, "license", 1, 20);
 
@@ -47,8 +51,14 @@ class DriverExpiryServiceTest {
         assertEquals("LICENSE", page.items().getFirst().type());
         assertEquals(6, page.items().getFirst().daysUntilExpiry());
         assertEquals(ExpiryStatus.EXPIRING_SOON, page.items().getFirst().expiryStatus());
-        verify(repository).findPage(eq(LocalDate.of(2026, 10, 30)), eq(LocalDate.of(2026, 11, 29)),
-                eq("LICENSE"), isNull(), eq("Asia/Ho_Chi_Minh"), any());
+        verify(repository)
+                .findPage(
+                        eq(LocalDate.of(2026, 10, 30)),
+                        eq(LocalDate.of(2026, 11, 29)),
+                        eq("LICENSE"),
+                        isNull(),
+                        eq("Asia/Ho_Chi_Minh"),
+                        any());
     }
 
     @Test

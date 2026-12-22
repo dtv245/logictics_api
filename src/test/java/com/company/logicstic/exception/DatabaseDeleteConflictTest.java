@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import java.sql.SQLException;
 import jakarta.servlet.http.HttpServletRequest;
+import java.sql.SQLException;
 import org.junit.jupiter.api.Test;
 
 class DatabaseDeleteConflictTest {

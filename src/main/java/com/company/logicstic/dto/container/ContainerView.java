@@ -28,8 +28,7 @@ public record ContainerView(
         OffsetDateTime createdAt,
         String createdBy,
         OffsetDateTime lastModifiedAt,
-        String lastModifiedBy
-) {
+        String lastModifiedBy) {
     public static ContainerView from(Container container) {
         if (container == null) {
             return null;
@@ -44,7 +43,9 @@ public record ContainerView(
                 Boolean.TRUE.equals(container.getIsLaden()),
                 container.getGrossWeight(),
                 container.getStatus(),
-                container.getCurrentTerminal() == null ? null : container.getCurrentTerminal().getId(),
+                container.getCurrentTerminal() == null
+                        ? null
+                        : container.getCurrentTerminal().getId(),
                 container.getNotes(),
                 container.getLoadedAt(),
                 container.getDeliveredAt(),
@@ -52,7 +53,6 @@ public record ContainerView(
                 container.getCreatedAt(),
                 container.getCreatedBy(),
                 container.getLastModifiedAt(),
-                container.getLastModifiedBy()
-        );
+                container.getLastModifiedBy());
     }
 }

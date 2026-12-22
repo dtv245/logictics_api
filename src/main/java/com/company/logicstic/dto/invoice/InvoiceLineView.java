@@ -19,5 +19,4 @@ public record InvoiceLineView(
         String amountCurrency,
         UUID ratingSourceId,
         UUID creditedLineId,
-        BigDecimal creditedQuantity
-) { }
+        BigDecimal creditedQuantity) {}

@@ -1,18 +1,17 @@
 package com.company.logicstic.service.calculation;
 
+import static com.company.logicstic.common.FinancialRoundingPolicy.Boundary.REPORT;
+
+import com.company.logicstic.common.FinancialRoundingPolicy;
+import com.company.logicstic.dto.report.ExceptionSummaryReport;
+import com.company.logicstic.entity.LoadException;
+import com.company.logicstic.repository.LoadExceptionRepository;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
-import com.company.logicstic.dto.report.ExceptionSummaryReport;
-import com.company.logicstic.entity.LoadException;
-import com.company.logicstic.repository.LoadExceptionRepository;
-import com.company.logicstic.common.FinancialRoundingPolicy;
-import static com.company.logicstic.common.FinancialRoundingPolicy.Boundary.REPORT;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,14 +36,21 @@ public class ExceptionMetricsService {
             if (exception.getResolvedAt() == null) unresolved++;
             else {
                 resolved++;
-                if (exception.getOccurredAt() != null && !exception.getResolvedAt().isBefore(exception.getOccurredAt())) {
+                if (exception.getOccurredAt() != null
+                        && !exception.getResolvedAt().isBefore(exception.getOccurredAt())) {
                     measuredResolutionCount++;
-                    resolutionMillis += Duration.between(exception.getOccurredAt(), exception.getResolvedAt()).toMillis();
+                    resolutionMillis += Duration.between(exception.getOccurredAt(), exception.getResolvedAt())
+                            .toMillis();
                 }
             }
         }
-        BigDecimal average = measuredResolutionCount == 0 ? null
-                : rounding.divide(BigDecimal.valueOf(resolutionMillis), BigDecimal.valueOf(measuredResolutionCount * 60000L), 2, REPORT);
+        BigDecimal average = measuredResolutionCount == 0
+                ? null
+                : rounding.divide(
+                        BigDecimal.valueOf(resolutionMillis),
+                        BigDecimal.valueOf(measuredResolutionCount * 60000L),
+                        2,
+                        REPORT);
         return new ExceptionSummaryReport(exceptions.size(), resolved, unresolved, average, byType);
     }
 }

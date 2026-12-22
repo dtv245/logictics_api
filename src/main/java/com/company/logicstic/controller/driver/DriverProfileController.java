@@ -36,13 +36,16 @@ public class DriverProfileController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<DriverProfileSensitiveView>> getSensitive(
             @PathVariable UUID driverId, HttpServletRequest request) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .body(ApiResponse.success(service.getSensitive(driverId), request));
     }
 
     @PutMapping
-    public ResponseEntity<ApiResponse<DriverProfileView>> upsert(@PathVariable UUID driverId,
-            @Valid @RequestBody UpsertDriverProfileRequest body, HttpServletRequest request) {
+    public ResponseEntity<ApiResponse<DriverProfileView>> upsert(
+            @PathVariable UUID driverId,
+            @Valid @RequestBody UpsertDriverProfileRequest body,
+            HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(service.upsert(driverId, body), request));
     }
 }

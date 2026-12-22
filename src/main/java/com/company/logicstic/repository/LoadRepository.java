@@ -1,13 +1,12 @@
 package com.company.logicstic.repository;
 
 import com.company.logicstic.entity.Load;
+import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-
-import java.util.UUID;
 
 public interface LoadRepository extends JpaRepository<Load, UUID> {
 
@@ -17,11 +16,13 @@ public interface LoadRepository extends JpaRepository<Load, UUID> {
     @Query("SELECT l FROM Load l WHERE l.id = :id")
     java.util.Optional<Load> findByIdForUpdate(@Param("id") UUID id);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"customer", "assignedTruck", "assignedDispatcher"})
+    @org.springframework.data.jpa.repository.EntityGraph(
+            attributePaths = {"customer", "assignedTruck", "assignedDispatcher"})
     @Override
     java.util.Optional<Load> findById(UUID id);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"customer", "assignedTruck", "assignedDispatcher"})
+    @org.springframework.data.jpa.repository.EntityGraph(
+            attributePaths = {"customer", "assignedTruck", "assignedDispatcher"})
     @Query("""
             SELECT l FROM Load l
             WHERE (:search IS NULL
@@ -38,8 +39,7 @@ public interface LoadRepository extends JpaRepository<Load, UUID> {
             @Param("customerId") UUID customerId,
             @Param("truckId") UUID truckId,
             @Param("dispatcherId") UUID dispatcherId,
-            Pageable pageable
-    );
+            Pageable pageable);
 
     /**
      * Unassigned loads ordered by the earliest due date, so callers can apply a
@@ -73,6 +73,6 @@ public interface LoadRepository extends JpaRepository<Load, UUID> {
               AND l.id <> :loadId
               AND l.status NOT IN ('DELIVERED', 'CANCELLED')
             """)
-    java.util.List<UUID> findTruckIdsWithActiveLoad(@Param("truckIds") java.util.Collection<UUID> truckIds,
-                                                    @Param("loadId") UUID loadId);
+    java.util.List<UUID> findTruckIdsWithActiveLoad(
+            @Param("truckIds") java.util.Collection<UUID> truckIds, @Param("loadId") UUID loadId);
 }

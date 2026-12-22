@@ -1,7 +1,5 @@
 package com.company.logicstic.entity;
 
-import org.hibernate.generator.EventType;
-import org.hibernate.annotations.Generated;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -13,28 +11,25 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
-import org.hibernate.annotations.UuidGenerator;
-
 import java.math.BigDecimal;
-import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.Generated;
+import org.hibernate.annotations.UuidGenerator;
+import org.hibernate.generator.EventType;
 
 @Entity
 @Table(
-    name = "invoices",
-    indexes = {
-        @Index(name = "ix_invoices_customer_id", columnList = "customer_id"),
-        @Index(name = "ix_invoices_employee_id", columnList = "employee_id")
-    }
-)
+        name = "invoices",
+        indexes = {
+            @Index(name = "ix_invoices_customer_id", columnList = "customer_id"),
+            @Index(name = "ix_invoices_employee_id", columnList = "employee_id")
+        })
 @Getter
 @Setter
 @NoArgsConstructor
@@ -93,20 +88,31 @@ public class Invoice extends BaseAuditableEntity {
     @Column(name = "total_amount", nullable = false, columnDefinition = "numeric")
     private BigDecimal totalAmount;
 
-    @Column(name = "invoice_purpose") private String invoicePurpose;
+    @Column(name = "invoice_purpose")
+    private String invoicePurpose;
+
     @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.SMALLINT)
-    @Column(name = "economic_sign") private Integer economicSign;
-    @Column(name = "rating_snapshot_id") private UUID ratingSnapshotId;
-    @Column(name = "parent_invoice_id") private UUID parentInvoiceId;
-    @Column(name = "billing_chain_id") private UUID billingChainId;
+    @Column(name = "economic_sign")
+    private Integer economicSign;
+
+    @Column(name = "rating_snapshot_id")
+    private UUID ratingSnapshotId;
+
+    @Column(name = "parent_invoice_id")
+    private UUID parentInvoiceId;
+
+    @Column(name = "billing_chain_id")
+    private UUID billingChainId;
 
     /** Legacy invoices keep their verified positive-revenue behavior, without historical backfill. */
     public int economicSign() {
-        if(invoicePurpose==null)return 1;
-        int expected="CREDIT".equals(invoicePurpose)?-1:1;
-        if(!java.util.Set.of("PRIMARY","SUPPLEMENTAL","CREDIT","REBILL").contains(invoicePurpose)
-                || economicSign==null || economicSign!=expected)
-            throw new com.company.logicstic.exception.BadRequestException("INVOICE_ECONOMIC_SIGN_INVALID","Document requires explicit consistent purpose/economic sign");
+        if (invoicePurpose == null) return 1;
+        int expected = "CREDIT".equals(invoicePurpose) ? -1 : 1;
+        if (!java.util.Set.of("PRIMARY", "SUPPLEMENTAL", "CREDIT", "REBILL").contains(invoicePurpose)
+                || economicSign == null
+                || economicSign != expected)
+            throw new com.company.logicstic.exception.BadRequestException(
+                    "INVOICE_ECONOMIC_SIGN_INVALID", "Document requires explicit consistent purpose/economic sign");
         return economicSign;
     }
 
@@ -127,10 +133,9 @@ public class Invoice extends BaseAuditableEntity {
     private Employee employee;
 
     @OneToMany(
-        mappedBy = "invoice",
-        cascade = {CascadeType.PERSIST, CascadeType.MERGE},
-        orphanRemoval = true
-    )
+            mappedBy = "invoice",
+            cascade = {CascadeType.PERSIST, CascadeType.MERGE},
+            orphanRemoval = true)
     private List<InvoiceLineItem> lineItems = new ArrayList<>();
 
     @Column(name = "period_start")

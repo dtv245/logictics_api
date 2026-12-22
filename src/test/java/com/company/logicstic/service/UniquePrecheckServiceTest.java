@@ -1,5 +1,19 @@
 package com.company.logicstic.service;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.company.logicstic.controller.fleet.TruckController;
 import com.company.logicstic.dto.employee.CreateEmployeeRequest;
 import com.company.logicstic.dto.role.CreateRoleRequest;
@@ -24,20 +38,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 class UniquePrecheckServiceTest {
     private static final String TRUCK_INPUT = """
             {"number":"TRUCK-EXISTING","type":"TRACTOR","vehicleCapacity":1,
@@ -54,7 +54,8 @@ class UniquePrecheckServiceTest {
         var employees = mock(EmployeeRepository.class);
         when(trucks.existsByNumber("TRUCK-EXISTING")).thenReturn(true);
         var mvc = MockMvcBuilders.standaloneSetup(new TruckController(new TruckService(trucks, employees)))
-                .setControllerAdvice(new GlobalExceptionHandler()).build();
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
 
         mvc.perform(post("/api/trucks").contentType(MediaType.APPLICATION_JSON).content(TRUCK_INPUT))
                 .andExpect(status().isConflict())
@@ -78,9 +79,12 @@ class UniquePrecheckServiceTest {
         when(trucks.findById(id)).thenReturn(Optional.of(existing));
         when(trucks.existsByNumber("TRUCK-EXISTING")).thenReturn(true);
         var mvc = MockMvcBuilders.standaloneSetup(new TruckController(new TruckService(trucks, employees)))
-                .setControllerAdvice(new GlobalExceptionHandler()).build();
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
 
-        mvc.perform(put("/api/trucks/" + id).contentType(MediaType.APPLICATION_JSON).content(TRUCK_UPDATE_INPUT))
+        mvc.perform(put("/api/trucks/" + id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(TRUCK_UPDATE_INPUT))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("DUPLICATE_VALUE"))
                 .andExpect(jsonPath("$.errors.length()").value(1))
@@ -122,8 +126,11 @@ class UniquePrecheckServiceTest {
         when(roles.existsByNormalizedName("DRIVER")).thenReturn(true);
         var service = new RoleService(roles);
 
-        assertUnique(assertThrows(ConflictException.class,
-                () -> service.create(new CreateRoleRequest("driver", "Driver", List.of()))), "name");
+        assertUnique(
+                assertThrows(
+                        ConflictException.class,
+                        () -> service.create(new CreateRoleRequest("driver", "Driver", List.of()))),
+                "name");
         verify(roles, never()).save(any());
     }
 
@@ -138,16 +145,33 @@ class UniquePrecheckServiceTest {
         when(roles.existsByNormalizedName("DRIVER")).thenReturn(true);
         var service = new RoleService(roles);
 
-        assertUnique(assertThrows(ConflictException.class,
-                () -> service.update(id, new CreateRoleRequest("driver", "Driver", List.of()))), "name");
+        assertUnique(
+                assertThrows(
+                        ConflictException.class,
+                        () -> service.update(id, new CreateRoleRequest("driver", "Driver", List.of()))),
+                "name");
         verify(roles, never()).save(any());
         assertEquals("DISPATCH", existing.getNormalizedName());
     }
 
     private static CreateEmployeeRequest employeeInput() {
-        return new CreateEmployeeRequest("used@example.com", "Test", "Driver", null, "SALARY", "ACTIVE",
-                OffsetDateTime.parse("2026-10-13T00:00:00Z"), null, BigDecimal.ONE, "USD",
-                null, null, null, null, null, null);
+        return new CreateEmployeeRequest(
+                "used@example.com",
+                "Test",
+                "Driver",
+                null,
+                "SALARY",
+                "ACTIVE",
+                OffsetDateTime.parse("2026-10-13T00:00:00Z"),
+                null,
+                BigDecimal.ONE,
+                "USD",
+                null,
+                null,
+                null,
+                null,
+                null,
+                null);
     }
 
     private static void assertUnique(ConflictException exception, String field) {
@@ -156,6 +180,7 @@ class UniquePrecheckServiceTest {
         assertEquals(1, exception.getErrors().size());
         assertEquals(field, exception.getErrors().getFirst().field());
         assertEquals("UNIQUE", exception.getErrors().getFirst().code());
-        assertEquals("This value is already in use", exception.getErrors().getFirst().message());
+        assertEquals(
+                "This value is already in use", exception.getErrors().getFirst().message());
     }
 }

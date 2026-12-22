@@ -12,21 +12,26 @@ class TenantMigrationLocationsTest {
 
     @Test
     void acceptsDeprecatedTenantOverrideWhenItMatchesSharedFlywayLocations() {
-        var environment = new MockEnvironment()
-                .withProperty("TENANT_MIGRATION_LOCATIONS", "classpath:db/migration/tenant");
+        var environment =
+                new MockEnvironment().withProperty("TENANT_MIGRATION_LOCATIONS", "classpath:db/migration/tenant");
         var properties = new TenancyProperties();
 
-        assertDoesNotThrow(() -> configuration.validateTenantMigrationLocations(environment, properties)
+        assertDoesNotThrow(() -> configuration
+                .validateTenantMigrationLocations(environment, properties)
                 .afterPropertiesSet());
     }
 
     @Test
     void failsFastWhenDeprecatedTenantOverrideWouldRunADifferentMigrationSet() {
         var environment = new MockEnvironment()
-                .withProperty("TENANT_MIGRATION_LOCATIONS", "classpath:db/migration/tenant,classpath:db/migration/obsolete");
+                .withProperty(
+                        "TENANT_MIGRATION_LOCATIONS", "classpath:db/migration/tenant,classpath:db/migration/obsolete");
         var properties = new TenancyProperties();
 
-        assertThrows(IllegalStateException.class,
-                () -> configuration.validateTenantMigrationLocations(environment, properties).afterPropertiesSet());
+        assertThrows(
+                IllegalStateException.class,
+                () -> configuration
+                        .validateTenantMigrationLocations(environment, properties)
+                        .afterPropertiesSet());
     }
 }

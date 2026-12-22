@@ -29,13 +29,18 @@ public record CreateDriverAccidentRequest(
         @Size(max = 2000) String injuryDescription,
         @NotNull Boolean vehicleDamaged,
         @Size(max = 2000) String vehicleDamageDescription,
-        @DecimalMin("0.00") @Digits(integer = 16, fraction = 2) BigDecimal estimatedDamageCost,
+
+        @DecimalMin("0.00") @Digits(integer = 16, fraction = 2)
+        BigDecimal estimatedDamageCost,
+
         @NotNull Boolean vehicleDrivable,
         @NotNull Boolean policeReportFiled,
         @Size(max = 100) String policeReportNumber,
         @NotNull Boolean insuranceNotified,
         OffsetDateTime insuranceNotifiedAt,
         @Size(max = 100) String insuranceClaimNumber,
-        @Pattern(regexp = "REPORTED|UNDER_REVIEW|RESOLVED|CLOSED|CANCELLED") String status,
-        UUID documentId
-) {}
+
+        @Pattern(regexp = "REPORTED|UNDER_REVIEW|RESOLVED|CLOSED|CANCELLED")
+        String status,
+
+        UUID documentId) {}

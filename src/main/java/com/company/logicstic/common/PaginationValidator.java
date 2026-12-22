@@ -61,24 +61,16 @@ public final class PaginationValidator {
                 : effectiveSort;
     }
 
-    public static org.springframework.data.domain.PageRequest pageRequest(int page, int size, org.springframework.data.domain.Sort sort) {
+    public static org.springframework.data.domain.PageRequest pageRequest(
+            int page, int size, org.springframework.data.domain.Sort sort) {
         return org.springframework.data.domain.PageRequest.of(
-                validatePage(page) - 1,
-                validatePageSize(size),
-                stableSort(sort)
-        );
+                validatePage(page) - 1, validatePageSize(size), stableSort(sort));
     }
 
     public static org.springframework.data.domain.PageRequest zeroBasedPageRequest(
-            Integer page,
-            Integer size,
-            org.springframework.data.domain.Sort sort
-    ) {
+            Integer page, Integer size, org.springframework.data.domain.Sort sort) {
         return org.springframework.data.domain.PageRequest.of(
-                validateZeroBasedPage(page),
-                validatePageSize(size),
-                stableSort(sort)
-        );
+                validateZeroBasedPage(page), validatePageSize(size), stableSort(sort));
     }
 
     public static int validateLookupPageSize(Integer pageSize) {
@@ -89,14 +81,8 @@ public final class PaginationValidator {
     }
 
     public static org.springframework.data.domain.PageRequest lookupPageRequest(
-            Integer page,
-            Integer pageSize,
-            org.springframework.data.domain.Sort sort
-    ) {
+            Integer page, Integer pageSize, org.springframework.data.domain.Sort sort) {
         return org.springframework.data.domain.PageRequest.of(
-                validatePage(page) - 1,
-                validateLookupPageSize(pageSize),
-                stableSort(sort)
-        );
+                validatePage(page) - 1, validateLookupPageSize(pageSize), stableSort(sort));
     }
 }

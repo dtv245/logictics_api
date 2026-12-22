@@ -26,8 +26,10 @@ public final class DistanceMatrix {
         this.distances = new double[size][size];
         this.durations = new long[size][size];
         for (int i = 0; i < size; i++) {
-            if (distances[i] == null || durations[i] == null
-                    || distances[i].length != size || durations[i].length != size) {
+            if (distances[i] == null
+                    || durations[i] == null
+                    || distances[i].length != size
+                    || durations[i].length != size) {
                 throw new IllegalArgumentException("distance and duration matrices must be square and equally sized");
             }
             for (int j = 0; j < size; j++) {
@@ -52,8 +54,7 @@ public final class DistanceMatrix {
     }
 
     public boolean reachable(int from, int to) {
-        return from >= 0 && from < size && to >= 0 && to < size
-                && durations[from][to] != UNREACHABLE_DURATION;
+        return from >= 0 && from < size && to >= 0 && to < size && durations[from][to] != UNREACHABLE_DURATION;
     }
 
     public double distanceMeters(int from, int to) {

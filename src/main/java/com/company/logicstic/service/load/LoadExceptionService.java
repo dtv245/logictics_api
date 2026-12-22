@@ -14,11 +14,6 @@ import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LoadExceptionRepository;
 import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.service.system.CurrentUserService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
@@ -28,6 +23,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Incidents on a load (delay, damage, breakdown, ...): report, list and resolve. */
 @Service
@@ -44,13 +43,20 @@ public class LoadExceptionService {
     private final Clock clock;
 
     @Autowired
-    public LoadExceptionService(LoadExceptionRepository exceptions, LoadRepository loads,
-                                EmployeeRepository employees, CurrentUserService currentUser) {
+    public LoadExceptionService(
+            LoadExceptionRepository exceptions,
+            LoadRepository loads,
+            EmployeeRepository employees,
+            CurrentUserService currentUser) {
         this(exceptions, loads, employees, currentUser, Clock.systemUTC());
     }
 
-    LoadExceptionService(LoadExceptionRepository exceptions, LoadRepository loads, EmployeeRepository employees,
-                         CurrentUserService currentUser, Clock clock) {
+    LoadExceptionService(
+            LoadExceptionRepository exceptions,
+            LoadRepository loads,
+            EmployeeRepository employees,
+            CurrentUserService currentUser,
+            Clock clock) {
         this.exceptions = exceptions;
         this.loads = loads;
         this.employees = employees;
@@ -61,14 +67,19 @@ public class LoadExceptionService {
     /** @param status OPEN, RESOLVED or null for all; newest first */
     public List<LoadExceptionView> list(UUID loadId, String status) {
         requireLoad(loadId);
-        String filter = status == null || status.isBlank() ? null : status.trim().toUpperCase(Locale.ROOT);
+        String filter =
+                status == null || status.isBlank() ? null : status.trim().toUpperCase(Locale.ROOT);
         if (filter != null && !filter.equals("OPEN") && !filter.equals("RESOLVED")) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "ENUM_VALUE_INVALID", "status must be one of [OPEN, RESOLVED]",
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "ENUM_VALUE_INVALID",
+                    "status must be one of [OPEN, RESOLVED]",
                     Map.of("field", "status", "allowed", List.of("OPEN", "RESOLVED")));
         }
         return exceptions.findByLoadIdOrderByOccurredAtDescIdAsc(loadId).stream()
                 .filter(e -> filter == null || (e.getResolvedAt() != null) == filter.equals("RESOLVED"))
-                .map(LoadExceptionView::of).toList();
+                .map(LoadExceptionView::of)
+                .toList();
     }
 
     @Transactional
@@ -78,11 +89,15 @@ public class LoadExceptionService {
         OffsetDateTime now = now();
         OffsetDateTime occurredAt = request.occurredAt() == null ? now : request.occurredAt();
         if (occurredAt.isAfter(now.plus(CLOCK_SKEW))) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "EXCEPTION_OCCURRED_IN_FUTURE",
-                    "occurredAt cannot be in the future", Map.of("field", "occurredAt"));
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "EXCEPTION_OCCURRED_IN_FUTURE",
+                    "occurredAt cannot be in the future",
+                    Map.of("field", "occurredAt"));
         }
         CurrentUserResponse reporter = currentUser.requireMappedEmployee();
-        String reporterName = employees.findById(reporter.employeeId())
+        String reporterName = employees
+                .findById(reporter.employeeId())
                 .map(e -> PersonNames.fullName(e.getFirstName(), e.getLastName()))
                 .filter(name -> name != null && !name.isBlank())
                 .orElse(reporter.email() != null ? reporter.email() : reporter.subject());
@@ -99,16 +114,22 @@ public class LoadExceptionService {
 
     @Transactional
     public LoadExceptionView resolve(UUID loadId, UUID exceptionId, ResolveLoadExceptionRequest request) {
-        LoadException exception = exceptions.findById(exceptionId)
+        LoadException exception = exceptions
+                .findById(exceptionId)
                 .filter(e -> e.getLoad() != null && loadId.equals(e.getLoad().getId()))
                 .orElseThrow(() -> new ResourceNotFoundException("Load exception not found: " + exceptionId));
         if (exception.getResolvedAt() != null) {
-            throw new ApiException(HttpStatus.CONFLICT, "EXCEPTION_ALREADY_RESOLVED",
-                    "The exception is already resolved", Map.of("resolvedAt", exception.getResolvedAt()));
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "EXCEPTION_ALREADY_RESOLVED",
+                    "The exception is already resolved",
+                    Map.of("resolvedAt", exception.getResolvedAt()));
         }
         OffsetDateTime now = now();
-        exception.setResolvedAt(exception.getOccurredAt() != null && exception.getOccurredAt().isAfter(now)
-                ? exception.getOccurredAt() : now);
+        exception.setResolvedAt(
+                exception.getOccurredAt() != null && exception.getOccurredAt().isAfter(now)
+                        ? exception.getOccurredAt()
+                        : now);
         exception.setResolution(request.resolution().trim());
         return LoadExceptionView.of(exceptions.saveAndFlush(exception));
     }

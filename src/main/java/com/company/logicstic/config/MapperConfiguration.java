@@ -10,7 +10,5 @@ import org.mapstruct.ReportingPolicy;
 @MapperConfig(
         componentModel = "spring",
         unmappedTargetPolicy = ReportingPolicy.IGNORE,
-        unmappedSourcePolicy = ReportingPolicy.WARN
-)
-public interface MapperConfiguration {
-}
+        unmappedSourcePolicy = ReportingPolicy.WARN)
+public interface MapperConfiguration {}

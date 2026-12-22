@@ -47,14 +47,15 @@ class DriverBankAccountServiceTest {
         oldPrimary.setActive(true);
         oldPrimary.setAccountNumber("12345678");
         when(employees.findByIdForUpdate(driverId)).thenReturn(Optional.of(driver));
-        when(accounts.findFirstByEmployee_IdAndPrimaryTrueAndActiveTrue(driverId)).thenReturn(Optional.of(oldPrimary));
+        when(accounts.findFirstByEmployee_IdAndPrimaryTrueAndActiveTrue(driverId))
+                .thenReturn(Optional.of(oldPrimary));
         when(accounts.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
     }
 
     @Test
     void promotingNewBankAccountReleasesOldPrimaryAndMasksItsNumber() {
-        var view = service.create(driverId, new CreateDriverBankAccountRequest("Ngân hàng A", "87654321",
-                "NGUYEN AN", true));
+        var view = service.create(
+                driverId, new CreateDriverBankAccountRequest("Ngân hàng A", "87654321", "NGUYEN AN", true));
         assertEquals("****4321", view.accountNumber());
         assertTrue(view.primary());
         assertFalse(oldPrimary.isPrimary());

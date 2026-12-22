@@ -1,24 +1,23 @@
 package com.company.logicstic.service.payroll;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.company.logicstic.entity.DriverSettlement;
 import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.SettlementLine;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.CurrencyMismatchException;
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.List;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @ExtendWith(MockitoExtension.class)
 class PayrollGrossCalculatorTest {
@@ -63,8 +62,7 @@ class PayrollGrossCalculatorTest {
         var reversed = List.of(
                 line(reversal, "DEDUCTION", "100", earn),
                 line(reversal, "EARNING", "10", ded),
-                line(reversal, "DEDUCTION", "5", reimb)
-        );
+                line(reversal, "DEDUCTION", "5", reimb));
         var byId = new HashMap<UUID, SettlementLine>();
         originals.forEach(l -> byId.put(l.getId(), l));
 
@@ -72,14 +70,14 @@ class PayrollGrossCalculatorTest {
                 List.of(original, reversal),
                 id -> id.equals(original.getId()) ? originals : reversed,
                 byId::get,
-                "USD"
-        );
+                "USD");
         assertEquals(0, result.gross().signum());
         assertEquals(0, result.deductions().signum());
         assertEquals(0, result.reimbursements().signum());
         assertEquals(0, result.preTaxNet().signum());
-        assertTrue(result.lines().stream().anyMatch(
-                l -> l.signedAmount().compareTo(new BigDecimal("-100")) == 0 && l.economicClass().equals("EARNING")));
+        assertTrue(result.lines().stream()
+                .anyMatch(l -> l.signedAmount().compareTo(new BigDecimal("-100")) == 0
+                        && l.economicClass().equals("EARNING")));
     }
 
     @Test
@@ -89,7 +87,8 @@ class PayrollGrossCalculatorTest {
         s.setCurrency("VND");
         var earn = line(s, "EARNING", "100", null);
 
-        assertThrows(CurrencyMismatchException.class,
+        assertThrows(
+                CurrencyMismatchException.class,
                 () -> calculator.calculate(List.of(s), id -> List.of(earn), id -> null, "USD"));
     }
 
@@ -100,7 +99,8 @@ class PayrollGrossCalculatorTest {
         var earn = line(s, "EARNING", "100", null);
         earn.setCurrency("EUR");
 
-        assertThrows(CurrencyMismatchException.class,
+        assertThrows(
+                CurrencyMismatchException.class,
                 () -> calculator.calculate(List.of(s), id -> List.of(earn), id -> null, "USD"));
     }
 
@@ -116,7 +116,8 @@ class PayrollGrossCalculatorTest {
         var byId = new HashMap<UUID, SettlementLine>();
         byId.put(earn.getId(), earn);
 
-        assertThrows(CurrencyMismatchException.class,
+        assertThrows(
+                CurrencyMismatchException.class,
                 () -> calculator.calculate(List.of(reversal), id -> List.of(revLine), byId::get, "USD"));
     }
 
@@ -126,13 +127,15 @@ class PayrollGrossCalculatorTest {
         var s = settlement("ORIGINAL", "100", null);
         var nullLine = line(s, "EARNING", "100", null);
         nullLine.setAmount(null);
-        BadRequestException exNull = assertThrows(BadRequestException.class,
+        BadRequestException exNull = assertThrows(
+                BadRequestException.class,
                 () -> calculator.calculate(List.of(s), id -> List.of(nullLine), id -> null, "USD"));
         assertEquals("PAYROLL_SOURCE_INVALID", exNull.getCode());
 
         var negLine = line(s, "EARNING", "100", null);
         negLine.setAmount(new BigDecimal("-0.01"));
-        BadRequestException exNeg = assertThrows(BadRequestException.class,
+        BadRequestException exNeg = assertThrows(
+                BadRequestException.class,
                 () -> calculator.calculate(List.of(s), id -> List.of(negLine), id -> null, "USD"));
         assertEquals("PAYROLL_SOURCE_INVALID", exNeg.getCode());
     }
@@ -143,7 +146,8 @@ class PayrollGrossCalculatorTest {
         var s = settlement("ORIGINAL", "200", null);
         var earn = line(s, "EARNING", "100", null);
 
-        BadRequestException ex = assertThrows(BadRequestException.class,
+        BadRequestException ex = assertThrows(
+                BadRequestException.class,
                 () -> calculator.calculate(List.of(s), id -> List.of(earn, earn), id -> null, "USD"));
         assertEquals("PAYROLL_SOURCE_DUPLICATE", ex.getCode());
     }
@@ -154,7 +158,8 @@ class PayrollGrossCalculatorTest {
         var s = settlement("ORIGINAL", "100", null);
         var unknownLine = line(s, "BONUS", "100", null);
 
-        BadRequestException ex = assertThrows(BadRequestException.class,
+        BadRequestException ex = assertThrows(
+                BadRequestException.class,
                 () -> calculator.calculate(List.of(s), id -> List.of(unknownLine), id -> null, "USD"));
         assertEquals("PAYROLL_SOURCE_CLASS_INVALID", ex.getCode());
     }
@@ -193,9 +198,13 @@ class PayrollGrossCalculatorTest {
         var original = settlement("ORIGINAL", "100", null);
         var reversal = settlement("REVERSAL", "-100", original);
         var missing = line(reversal, "DEDUCTION", "100", null);
-        assertEquals("PAYROLL_REVERSAL_LINEAGE_INVALID",
-                assertThrows(BadRequestException.class,
-                        () -> calculator.calculate(List.of(reversal), id -> List.of(missing), id -> null, "USD")).getCode());
+        assertEquals(
+                "PAYROLL_REVERSAL_LINEAGE_INVALID",
+                assertThrows(
+                                BadRequestException.class,
+                                () -> calculator.calculate(
+                                        List.of(reversal), id -> List.of(missing), id -> null, "USD"))
+                        .getCode());
     }
 
     @Test
@@ -203,8 +212,11 @@ class PayrollGrossCalculatorTest {
     void headerSourceReconciliationIsMandatory() {
         var s = settlement("ORIGINAL", "999", null);
         var earning = line(s, "EARNING", "100", null);
-        assertEquals("PAYROLL_SETTLEMENT_RECONCILIATION_FAILED",
-                assertThrows(BadRequestException.class,
-                        () -> calculator.calculate(List.of(s), id -> List.of(earning), id -> null, "USD")).getCode());
+        assertEquals(
+                "PAYROLL_SETTLEMENT_RECONCILIATION_FAILED",
+                assertThrows(
+                                BadRequestException.class,
+                                () -> calculator.calculate(List.of(s), id -> List.of(earning), id -> null, "USD"))
+                        .getCode());
     }
 }

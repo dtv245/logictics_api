@@ -38,8 +38,8 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
             SELECT r.notification_id FROM public.notification_reads r
             WHERE r.reader_key = :readerKey AND r.notification_id IN (:notificationIds)
             """, nativeQuery = true)
-    List<UUID> findReadIds(@Param("readerKey") String readerKey,
-                           @Param("notificationIds") Collection<UUID> notificationIds);
+    List<UUID> findReadIds(
+            @Param("readerKey") String readerKey, @Param("notificationIds") Collection<UUID> notificationIds);
 
     @Query(value = """
             SELECT COUNT(*) > 0 FROM public.notification_reads r
@@ -75,8 +75,7 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
                   WHERE r.notification_id = n.id AND r.reader_key = :readerKey)
             ON CONFLICT (notification_id, reader_key) DO NOTHING
             """, nativeQuery = true)
-    int markPersonalAsRead(@Param("employeeId") UUID employeeId,
-                           @Param("readerKey") String readerKey);
+    int markPersonalAsRead(@Param("employeeId") UUID employeeId, @Param("readerKey") String readerKey);
 
     /** Keeps the legacy is_read column in sync for rows explicitly addressed to the caller. */
     @Transactional

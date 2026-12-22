@@ -17,7 +17,6 @@ import com.company.logicstic.mapper.DriverDependentMapper;
 import com.company.logicstic.repository.DriverDependentRepository;
 import com.company.logicstic.repository.EmployeeRepository;
 import java.time.LocalDate;
-import java.util.Locale;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
@@ -34,15 +33,15 @@ public class DriverDependentService {
     private final EmployeeRepository employees;
     private final DriverDependentMapper mapper;
 
-    public DriverDependentService(DriverDependentRepository dependents, EmployeeRepository employees,
-            DriverDependentMapper mapper) {
+    public DriverDependentService(
+            DriverDependentRepository dependents, EmployeeRepository employees, DriverDependentMapper mapper) {
         this.dependents = dependents;
         this.employees = employees;
         this.mapper = mapper;
     }
 
-    public PagedResponse<DriverDependentView> list(UUID driverId, int page, int pageSize,
-            String orderBy, boolean descending) {
+    public PagedResponse<DriverDependentView> list(
+            UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
         requireDriver(driverId);
         String property = switch (orderBy == null ? "createdAt" : orderBy) {
             case "fullName" -> "fullName";
@@ -51,9 +50,10 @@ public class DriverDependentService {
             case "createdAt" -> "createdAt";
             default -> throw new BadRequestException("INVALID_SORT_FIELD", "Choose a supported dependent sort field");
         };
-        var pageable = PaginationValidator.pageRequest(page, pageSize,
-                Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, property));
-        return PagedResponse.from(dependents.findByEmployee_Id(driverId, pageable).map(mapper::toView));
+        var pageable = PaginationValidator.pageRequest(
+                page, pageSize, Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, property));
+        return PagedResponse.from(
+                dependents.findByEmployee_Id(driverId, pageable).map(mapper::toView));
     }
 
     public DriverDependentView get(UUID driverId, UUID dependentId) {
@@ -71,8 +71,14 @@ public class DriverDependentService {
         Employee driver = requireDriverForUpdate(driverId);
         DriverDependent dependent = new DriverDependent();
         dependent.setEmployee(driver);
-        apply(dependent, request.fullName(), request.relationship(), request.dateOfBirth(),
-                request.nationalIdNumber(), request.taxCode(), request.deductionStartDate(),
+        apply(
+                dependent,
+                request.fullName(),
+                request.relationship(),
+                request.dateOfBirth(),
+                request.nationalIdNumber(),
+                request.taxCode(),
+                request.deductionStartDate(),
                 request.deductionEndDate());
         dependent.setActive(true);
         return mapper.toView(save(dependent));
@@ -82,8 +88,14 @@ public class DriverDependentService {
     public DriverDependentView update(UUID driverId, UUID dependentId, UpdateDriverDependentRequest request) {
         Employee driver = requireDriverForUpdate(driverId);
         DriverDependent dependent = requireDependent(driverId, dependentId);
-        apply(dependent, request.fullName(), request.relationship(), request.dateOfBirth(),
-                request.nationalIdNumber(), request.taxCode(), request.deductionStartDate(),
+        apply(
+                dependent,
+                request.fullName(),
+                request.relationship(),
+                request.dateOfBirth(),
+                request.nationalIdNumber(),
+                request.taxCode(),
+                request.deductionStartDate(),
                 request.deductionEndDate());
         dependent.setActive(Boolean.TRUE.equals(request.active()));
         dependent.setEmployee(driver);
@@ -98,10 +110,18 @@ public class DriverDependentService {
         save(dependent);
     }
 
-    private void apply(DriverDependent dependent, String fullName, String relationship, LocalDate dateOfBirth,
-            String nationalId, String taxCode, LocalDate deductionStart, LocalDate deductionEnd) {
+    private void apply(
+            DriverDependent dependent,
+            String fullName,
+            String relationship,
+            LocalDate dateOfBirth,
+            String nationalId,
+            String taxCode,
+            LocalDate deductionStart,
+            LocalDate deductionEnd) {
         if (deductionEnd != null && (deductionStart == null || deductionEnd.isBefore(deductionStart))) {
-            throw new BadRequestException("INVALID_DEDUCTION_DATES", "Deduction end date requires a start date and cannot precede it");
+            throw new BadRequestException(
+                    "INVALID_DEDUCTION_DATES", "Deduction end date requires a start date and cannot precede it");
         }
         dependent.setFullName(fullName.trim());
         dependent.setRelationship(relationship.trim());
@@ -119,13 +139,15 @@ public class DriverDependentService {
         if (normalized.matches("\\*{4}[0-9]{4}")) {
             String current = nationalId ? dependent.getNationalIdNumber() : dependent.getTaxCode();
             if (!StringUtils.hasText(current) || !mask(current).equals(normalized)) {
-                throw new BadRequestException("MASKED_IDENTIFIER_CANNOT_BE_CHANGED",
+                throw new BadRequestException(
+                        "MASKED_IDENTIFIER_CANNOT_BE_CHANGED",
                         "A masked dependent identifier can only be sent back unchanged");
             }
             return;
         }
         if (!normalized.matches(expected)) {
-            throw new BadRequestException("INVALID_DEPENDENT_IDENTIFIER", "The supplied dependent identifier is invalid");
+            throw new BadRequestException(
+                    "INVALID_DEPENDENT_IDENTIFIER", "The supplied dependent identifier is invalid");
         }
         String hmac = DriverIdentifierFingerprint.identifier(normalized, nationalId ? NATIONAL_ID_KIND : TAX_CODE_KIND);
         if (nationalId) {
@@ -146,13 +168,14 @@ public class DriverDependentService {
     }
 
     private DriverDependent requireDependent(UUID driverId, UUID dependentId) {
-        return dependents.findByIdAndEmployee_Id(dependentId, driverId)
+        return dependents
+                .findByIdAndEmployee_Id(dependentId, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver dependent not found: " + dependentId));
     }
 
     private Employee requireDriver(UUID id) {
-        Employee driver = employees.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
+        Employee driver =
+                employees.findById(id).orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
         if (driver.getEmployeeType() != EmployeeType.DRIVER) {
             throw new ResourceNotFoundException("Driver not found: " + id);
         }
@@ -160,7 +183,8 @@ public class DriverDependentService {
     }
 
     private Employee requireDriverForUpdate(UUID id) {
-        Employee driver = employees.findByIdForUpdate(id)
+        Employee driver = employees
+                .findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
         if (driver.getEmployeeType() != EmployeeType.DRIVER) {
             throw new ResourceNotFoundException("Driver not found: " + id);

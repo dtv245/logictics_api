@@ -12,10 +12,11 @@ import jakarta.validation.constraints.Size;
  * </ul>
  */
 public record LoadPricingProvenance(
-        @NotBlank @Pattern(regexp = "QUOTE|MANUAL", message = "pricing.source must be QUOTE or MANUAL") String source,
+        @NotBlank @Pattern(regexp = "QUOTE|MANUAL", message = "pricing.source must be QUOTE or MANUAL")
+        String source,
+
         @Size(max = 128) String quoteInputHash,
         @Size(max = 128) String quoteResultHash,
         @Size(max = 500) String reason,
         /** Ngày áp giá đã dùng khi báo giá (ngày lấy hàng theo lịch người dùng). Bắt buộc với QUOTE. */
-        java.time.LocalDate pricingDate
-) { }
+        java.time.LocalDate pricingDate) {}

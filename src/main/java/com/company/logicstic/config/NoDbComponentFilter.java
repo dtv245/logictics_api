@@ -33,7 +33,8 @@ public class NoDbComponentFilter implements TypeFilter, EnvironmentAware {
     @Override
     public boolean match(MetadataReader metadata, MetadataReaderFactory factory) {
         String name = metadata.getClassMetadata().getClassName();
-        return environment != null && environment.acceptsProfiles(Profiles.of("nodb"))
+        return environment != null
+                && environment.acceptsProfiles(Profiles.of("nodb"))
                 && name.startsWith("com.company.logicstic.")
                 && !AVAILABLE_COMPONENTS.contains(name);
     }

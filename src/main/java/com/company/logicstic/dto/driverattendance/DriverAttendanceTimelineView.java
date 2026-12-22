@@ -12,5 +12,4 @@ public record DriverAttendanceTimelineView(
         String timezone,
         AttendanceShiftView activeShift,
         AttendanceSummaryView summary,
-        List<AttendanceShiftView> shifts
-) {}
+        List<AttendanceShiftView> shifts) {}

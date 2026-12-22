@@ -30,20 +30,24 @@ public class DriverCertificationService {
     private final DocumentRepository documents;
     private final DriverCertificationMapper mapper;
 
-    public DriverCertificationService(DriverCertificationRepository certifications, EmployeeRepository employees,
-            DocumentRepository documents, DriverCertificationMapper mapper) {
+    public DriverCertificationService(
+            DriverCertificationRepository certifications,
+            EmployeeRepository employees,
+            DocumentRepository documents,
+            DriverCertificationMapper mapper) {
         this.certifications = certifications;
         this.employees = employees;
         this.documents = documents;
         this.mapper = mapper;
     }
 
-    public PagedResponse<DriverCertificationView> list(UUID driverId, int page, int pageSize,
-            String orderBy, boolean descending) {
+    public PagedResponse<DriverCertificationView> list(
+            UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
         requireDriver(driverId);
-        var pageable = PaginationValidator.pageRequest(page, pageSize,
-                Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, sortProperty(orderBy)));
-        return PagedResponse.from(certifications.findByEmployee_Id(driverId, pageable).map(mapper::toView));
+        var pageable = PaginationValidator.pageRequest(
+                page, pageSize, Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, sortProperty(orderBy)));
+        return PagedResponse.from(
+                certifications.findByEmployee_Id(driverId, pageable).map(mapper::toView));
     }
 
     public DriverCertificationView get(UUID driverId, UUID certificationId) {
@@ -57,19 +61,32 @@ public class DriverCertificationService {
         validateDates(request.issuedDate(), request.expiryDate());
         DriverCertification certification = new DriverCertification();
         certification.setEmployee(driver);
-        apply(certification, request.type(), request.name(), request.issuedDate(), request.expiryDate(), request.issuer());
+        apply(
+                certification,
+                request.type(),
+                request.name(),
+                request.issuedDate(),
+                request.expiryDate(),
+                request.issuer());
         certification.setDocument(requireDocument(request.documentId(), driverId));
         certification.setStatus("active");
         return mapper.toView(certifications.saveAndFlush(certification));
     }
 
     @Transactional
-    public DriverCertificationView update(UUID driverId, UUID certificationId, UpdateDriverCertificationRequest request) {
+    public DriverCertificationView update(
+            UUID driverId, UUID certificationId, UpdateDriverCertificationRequest request) {
         Employee driver = requireDriverForUpdate(driverId);
         DriverCertification certification = requireCertification(driverId, certificationId);
         validateDates(request.issuedDate(), request.expiryDate());
         certification.setEmployee(driver);
-        apply(certification, request.type(), request.name(), request.issuedDate(), request.expiryDate(), request.issuer());
+        apply(
+                certification,
+                request.type(),
+                request.name(),
+                request.issuedDate(),
+                request.expiryDate(),
+                request.issuer());
         certification.setDocument(requireDocument(request.documentId(), driverId));
         certification.setStatus(Boolean.TRUE.equals(request.active()) ? "active" : "inactive");
         return mapper.toView(certifications.saveAndFlush(certification));
@@ -83,8 +100,13 @@ public class DriverCertificationService {
         certifications.saveAndFlush(certification);
     }
 
-    private void apply(DriverCertification certification, String type, String name, LocalDate issuedDate,
-            LocalDate expiryDate, String issuer) {
+    private void apply(
+            DriverCertification certification,
+            String type,
+            String name,
+            LocalDate issuedDate,
+            LocalDate expiryDate,
+            String issuer) {
         certification.setType(type.trim().toUpperCase(Locale.ROOT));
         certification.setName(name.trim());
         certification.setIssuedDate(issuedDate);
@@ -94,29 +116,34 @@ public class DriverCertificationService {
 
     private Document requireDocument(UUID id, UUID driverId) {
         if (id == null) return null;
-        Document document = documents.findByIdAndEmployee_Id(id, driverId)
+        Document document = documents
+                .findByIdAndEmployee_Id(id, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver certification document not found: " + id));
-        String type = document.getType() == null ? "" : document.getType().trim().toUpperCase(Locale.ROOT);
+        String type =
+                document.getType() == null ? "" : document.getType().trim().toUpperCase(Locale.ROOT);
         if (!"CERTIFICATION".equals(type))
-            throw new BadRequestException("INVALID_DRIVER_DOCUMENT_TYPE", "Linked document must be a certification document");
+            throw new BadRequestException(
+                    "INVALID_DRIVER_DOCUMENT_TYPE", "Linked document must be a certification document");
         return document;
     }
 
     private DriverCertification requireCertification(UUID driverId, UUID certificationId) {
-        return certifications.findByIdAndEmployee_Id(certificationId, driverId)
+        return certifications
+                .findByIdAndEmployee_Id(certificationId, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver certification not found: " + certificationId));
     }
 
     private Employee requireDriver(UUID id) {
-        Employee driver = employees.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
+        Employee driver =
+                employees.findById(id).orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
         if (driver.getEmployeeType() != EmployeeType.DRIVER)
             throw new ResourceNotFoundException("Driver not found: " + id);
         return driver;
     }
 
     private Employee requireDriverForUpdate(UUID id) {
-        Employee driver = employees.findByIdForUpdate(id)
+        Employee driver = employees
+                .findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
         if (driver.getEmployeeType() != EmployeeType.DRIVER)
             throw new ResourceNotFoundException("Driver not found: " + id);
@@ -137,7 +164,8 @@ public class DriverCertificationService {
             case "expiryDate" -> "expiryDate";
             case "active" -> "status";
             case "createdAt" -> "createdAt";
-            default -> throw new BadRequestException("INVALID_SORT_FIELD", "Choose a supported certification sort field");
+            default ->
+                throw new BadRequestException("INVALID_SORT_FIELD", "Choose a supported certification sort field");
         };
     }
 }

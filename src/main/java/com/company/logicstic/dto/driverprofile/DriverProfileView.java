@@ -21,6 +21,4 @@ public record DriverProfileView(
         String temporaryAddress,
         String hometown,
         OffsetDateTime createdAt,
-        OffsetDateTime lastModifiedAt
-) {
-}
+        OffsetDateTime lastModifiedAt) {}

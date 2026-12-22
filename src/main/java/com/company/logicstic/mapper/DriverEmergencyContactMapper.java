@@ -7,8 +7,16 @@ import org.springframework.stereotype.Component;
 @Component
 public class DriverEmergencyContactMapper {
     public DriverEmergencyContactView toView(DriverEmergencyContact contact) {
-        return new DriverEmergencyContactView(contact.getId(), contact.getEmployee().getId(), contact.getFullName(),
-                contact.getRelationship(), contact.getPhoneNumber(), contact.getAddress(), contact.isPrimaryContact(),
-                contact.isActive(), contact.getCreatedAt(), contact.getLastModifiedAt());
+        return new DriverEmergencyContactView(
+                contact.getId(),
+                contact.getEmployee().getId(),
+                contact.getFullName(),
+                contact.getRelationship(),
+                contact.getPhoneNumber(),
+                contact.getAddress(),
+                contact.isPrimaryContact(),
+                contact.isActive(),
+                contact.getCreatedAt(),
+                contact.getLastModifiedAt());
     }
 }

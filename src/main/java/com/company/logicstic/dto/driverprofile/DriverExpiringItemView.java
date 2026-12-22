@@ -11,6 +11,4 @@ public record DriverExpiringItemView(
         String itemName,
         LocalDate expiryDate,
         long daysUntilExpiry,
-        ExpiryStatus expiryStatus
-) {
-}
+        ExpiryStatus expiryStatus) {}

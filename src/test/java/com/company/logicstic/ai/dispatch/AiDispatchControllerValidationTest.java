@@ -1,21 +1,5 @@
 package com.company.logicstic.ai.dispatch;
 
-import com.company.logicstic.ai.config.AiProperties;
-import com.company.logicstic.ai.dispatch.dto.AiDispatchDtos;
-import com.company.logicstic.exception.GlobalExceptionHandler;
-import com.company.logicstic.integration.lark.config.LarkProperties;
-import com.company.logicstic.repository.EmployeeRepository;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-
-import java.math.BigDecimal;
-import java.time.OffsetDateTime;
-import java.util.List;
-import java.util.UUID;
-
 import static org.hamcrest.Matchers.hasItem;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -26,20 +10,44 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.company.logicstic.ai.config.AiProperties;
+import com.company.logicstic.ai.dispatch.dto.AiDispatchDtos;
+import com.company.logicstic.exception.GlobalExceptionHandler;
+import com.company.logicstic.integration.lark.config.LarkProperties;
+import com.company.logicstic.repository.EmployeeRepository;
+import java.math.BigDecimal;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
 class AiDispatchControllerValidationTest {
 
     private final AiDispatchService dispatchService = mock(AiDispatchService.class);
     private final EmployeeRepository employeeRepository = mock(EmployeeRepository.class);
-    private final LarkProperties larkProperties = new LarkProperties(false, null, null, null,
-            "https://open.larksuite.com", null, "https://open.larksuite.com", null, null, "test-tenant", "", "");
+    private final LarkProperties larkProperties = new LarkProperties(
+            false,
+            null,
+            null,
+            null,
+            "https://open.larksuite.com",
+            null,
+            "https://open.larksuite.com",
+            null,
+            null,
+            "test-tenant",
+            "",
+            "");
     private final AiProperties aiProperties = AiProperties.defaults();
 
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
-        AiDispatchController controller = new AiDispatchController(
-                dispatchService, employeeRepository, larkProperties, aiProperties);
+        AiDispatchController controller =
+                new AiDispatchController(dispatchService, employeeRepository, larkProperties, aiProperties);
         mvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
@@ -100,8 +108,16 @@ class AiDispatchControllerValidationTest {
 
     private static AiDispatchDtos.Suggestion stubSuggestion(UUID id) {
         return new AiDispatchDtos.Suggestion(
-                id, 1, UUID.randomUUID(), "TRUCK-1", UUID.randomUUID(), "Driver 1",
-                BigDecimal.ONE, "HIGH", "Reasoning", null, "APPROVED"
-        );
+                id,
+                1,
+                UUID.randomUUID(),
+                "TRUCK-1",
+                UUID.randomUUID(),
+                "Driver 1",
+                BigDecimal.ONE,
+                "HIGH",
+                "Reasoning",
+                null,
+                "APPROVED");
     }
 }

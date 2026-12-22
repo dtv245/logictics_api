@@ -11,16 +11,30 @@ public class DriverBankAccountMapper {
 
     public DriverBankAccountView toView(DriverBankAccount account) {
         UUID employeeId = account.getEmployee().getId();
-        return new DriverBankAccountView(account.getId(), employeeId, account.getBankName(),
-                mask(account.getAccountNumber()), account.getAccountHolderName(),
-                account.isPrimary(), account.isActive(), account.getCreatedAt(), account.getLastModifiedAt());
+        return new DriverBankAccountView(
+                account.getId(),
+                employeeId,
+                account.getBankName(),
+                mask(account.getAccountNumber()),
+                account.getAccountHolderName(),
+                account.isPrimary(),
+                account.isActive(),
+                account.getCreatedAt(),
+                account.getLastModifiedAt());
     }
 
     public DriverBankAccountSensitiveView toSensitiveView(DriverBankAccount account) {
         UUID employeeId = account.getEmployee().getId();
-        return new DriverBankAccountSensitiveView(account.getId(), employeeId, account.getBankName(),
-                account.getAccountNumber(), account.getAccountHolderName(),
-                account.isPrimary(), account.isActive(), account.getCreatedAt(), account.getLastModifiedAt());
+        return new DriverBankAccountSensitiveView(
+                account.getId(),
+                employeeId,
+                account.getBankName(),
+                account.getAccountNumber(),
+                account.getAccountHolderName(),
+                account.isPrimary(),
+                account.isActive(),
+                account.getCreatedAt(),
+                account.getLastModifiedAt());
     }
 
     private static String mask(String value) {

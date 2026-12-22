@@ -23,16 +23,16 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 /** Runs the actual V54 SQL against a disposable PostgreSQL instance and a minimal V53-shaped fixture. */
 class EmployeeTypeMigrationPostgresTest {
     private static final String MIGRATION = "/db/migration/tenant/V54__add_employee_type_to_employees.sql";
-    private static final PostgreSQLContainer DATABASE = new PostgreSQLContainer("postgres:16-alpine")
-            .withDatabaseName("employee_type_test");
+    private static final PostgreSQLContainer DATABASE =
+            new PostgreSQLContainer("postgres:16-alpine").withDatabaseName("employee_type_test");
 
     private static JdbcTemplate jdbc;
 
     @BeforeAll
     static void startDatabaseAndPreparePreMigrationSchema() throws IOException {
         DATABASE.start();
-        DriverManagerDataSource dataSource = new DriverManagerDataSource(
-                DATABASE.getJdbcUrl(), DATABASE.getUsername(), DATABASE.getPassword());
+        DriverManagerDataSource dataSource =
+                new DriverManagerDataSource(DATABASE.getJdbcUrl(), DATABASE.getUsername(), DATABASE.getPassword());
         jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("""
                 CREATE TABLE public.tenant_roles (
@@ -51,11 +51,16 @@ class EmployeeTypeMigrationPostgresTest {
         UUID officeRoleId = UUID.fromString("10000000-0000-0000-0000-000000000002");
         jdbc.update("INSERT INTO public.tenant_roles (id, normalized_name) VALUES (?, ?)", driverRoleId, "DRIVER");
         jdbc.update("INSERT INTO public.tenant_roles (id, normalized_name) VALUES (?, ?)", officeRoleId, "DISPATCHER");
-        jdbc.update("INSERT INTO public.employees (id, role_id) VALUES (?, ?)",
-                UUID.fromString("20000000-0000-0000-0000-000000000001"), driverRoleId);
-        jdbc.update("INSERT INTO public.employees (id, role_id) VALUES (?, ?)",
-                UUID.fromString("20000000-0000-0000-0000-000000000002"), officeRoleId);
-        jdbc.update("INSERT INTO public.employees (id, role_id) VALUES (?, NULL)",
+        jdbc.update(
+                "INSERT INTO public.employees (id, role_id) VALUES (?, ?)",
+                UUID.fromString("20000000-0000-0000-0000-000000000001"),
+                driverRoleId);
+        jdbc.update(
+                "INSERT INTO public.employees (id, role_id) VALUES (?, ?)",
+                UUID.fromString("20000000-0000-0000-0000-000000000002"),
+                officeRoleId);
+        jdbc.update(
+                "INSERT INTO public.employees (id, role_id) VALUES (?, NULL)",
                 UUID.fromString("20000000-0000-0000-0000-000000000003"));
 
         var migrationDirectory = Files.createTempDirectory("employee-type-flyway-");
@@ -82,28 +87,39 @@ class EmployeeTypeMigrationPostgresTest {
 
     @Test
     void backfillsDriversAndOfficeStaffAndEnforcesTheEmployeeTypeDomain() throws Exception {
-        assertThat(jdbc.queryForObject("SELECT employee_type FROM public.employees WHERE id = ?",
-                String.class, UUID.fromString("20000000-0000-0000-0000-000000000001"))).isEqualTo("DRIVER");
-        assertThat(jdbc.queryForObject("SELECT employee_type FROM public.employees WHERE id = ?",
-                String.class, UUID.fromString("20000000-0000-0000-0000-000000000002"))).isEqualTo("OFFICE_STAFF");
-        assertThat(jdbc.queryForObject("SELECT employee_type FROM public.employees WHERE id = ?",
-                String.class, UUID.fromString("20000000-0000-0000-0000-000000000003"))).isEqualTo("OFFICE_STAFF");
+        assertThat(jdbc.queryForObject(
+                        "SELECT employee_type FROM public.employees WHERE id = ?",
+                        String.class,
+                        UUID.fromString("20000000-0000-0000-0000-000000000001")))
+                .isEqualTo("DRIVER");
+        assertThat(jdbc.queryForObject(
+                        "SELECT employee_type FROM public.employees WHERE id = ?",
+                        String.class,
+                        UUID.fromString("20000000-0000-0000-0000-000000000002")))
+                .isEqualTo("OFFICE_STAFF");
+        assertThat(jdbc.queryForObject(
+                        "SELECT employee_type FROM public.employees WHERE id = ?",
+                        String.class,
+                        UUID.fromString("20000000-0000-0000-0000-000000000003")))
+                .isEqualTo("OFFICE_STAFF");
         UUID defaultedEmployeeId = UUID.fromString("20000000-0000-0000-0000-000000000006");
         jdbc.update("INSERT INTO public.employees (id) VALUES (?)", defaultedEmployeeId);
-        assertThat(jdbc.queryForObject("SELECT employee_type FROM public.employees WHERE id = ?",
-                String.class, defaultedEmployeeId)).isEqualTo("OFFICE_STAFF");
+        assertThat(jdbc.queryForObject(
+                        "SELECT employee_type FROM public.employees WHERE id = ?", String.class, defaultedEmployeeId))
+                .isEqualTo("OFFICE_STAFF");
 
         assertThatThrownBy(() -> jdbc.update(
-                "INSERT INTO public.employees (id, employee_type) VALUES (?, ?)",
-                UUID.fromString("20000000-0000-0000-0000-000000000004"), "CONTRACTOR"))
+                        "INSERT INTO public.employees (id, employee_type) VALUES (?, ?)",
+                        UUID.fromString("20000000-0000-0000-0000-000000000004"),
+                        "CONTRACTOR"))
                 .isInstanceOf(Exception.class);
         assertThatThrownBy(() -> jdbc.update(
-                "INSERT INTO public.employees (id, employee_type) VALUES (?, NULL)",
-                UUID.fromString("20000000-0000-0000-0000-000000000005")))
+                        "INSERT INTO public.employees (id, employee_type) VALUES (?, NULL)",
+                        UUID.fromString("20000000-0000-0000-0000-000000000005")))
                 .isInstanceOf(Exception.class);
 
         try (Connection connection = DriverManager.getConnection(
-                DATABASE.getJdbcUrl(), DATABASE.getUsername(), DATABASE.getPassword());
+                        DATABASE.getJdbcUrl(), DATABASE.getUsername(), DATABASE.getPassword());
                 Statement statement = connection.createStatement();
                 ResultSet indexes = statement.executeQuery("""
                         SELECT indexname FROM pg_indexes

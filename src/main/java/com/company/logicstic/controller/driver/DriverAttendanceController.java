@@ -43,8 +43,7 @@ public class DriverAttendanceController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(required = false) String timezone,
             HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(
-                service.getTimeline(driverId, from, to, timezone), request));
+        return ResponseEntity.ok(ApiResponse.success(service.getTimeline(driverId, from, to, timezone), request));
     }
 
     @GetMapping("/{driverId}/attendance/summary")
@@ -54,15 +53,12 @@ public class DriverAttendanceController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(required = false) String timezone,
             HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(
-                service.getSummary(driverId, from, to, timezone), request));
+        return ResponseEntity.ok(ApiResponse.success(service.getSummary(driverId, from, to, timezone), request));
     }
 
     @PostMapping("/{driverId}/attendance/shifts")
     public ResponseEntity<ApiResponse<AttendanceShiftView>> createShift(
-            @PathVariable UUID driverId,
-            @Valid @RequestBody ManualShiftRequest body,
-            HttpServletRequest request) {
+            @PathVariable UUID driverId, @Valid @RequestBody ManualShiftRequest body, HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success(service.createManualShift(driverId, body), request));
     }
@@ -73,8 +69,7 @@ public class DriverAttendanceController {
             @PathVariable UUID shiftId,
             @Valid @RequestBody UpdateShiftRequest body,
             HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(
-                service.updateShift(driverId, shiftId, body), request));
+        return ResponseEntity.ok(ApiResponse.success(service.updateShift(driverId, shiftId, body), request));
     }
 
     @PostMapping("/{driverId}/attendance/shifts/{shiftId}/void")
@@ -83,8 +78,7 @@ public class DriverAttendanceController {
             @PathVariable UUID shiftId,
             @Valid @RequestBody VoidShiftRequest body,
             HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(
-                service.voidShift(driverId, shiftId, body), request));
+        return ResponseEntity.ok(ApiResponse.success(service.voidShift(driverId, shiftId, body), request));
     }
 
     @GetMapping("/attendance/overview")

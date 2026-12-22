@@ -46,9 +46,20 @@ class DriverInsuranceServiceTest {
 
     @Test
     void storesBothInsuranceIdentifiersAndOnlyReturnsMasks() {
-        var view = service.create(driverId, new CreateDriverInsuranceRequest("1234567890", "ABC1234567",
-                "Bệnh viện A", LocalDate.of(2025, 1, 1), null, "ACTIVE", "ACTIVE", "ACTIVE",
-                new BigDecimal("8000000.00"), LocalDate.of(2026, 12, 31), null));
+        var view = service.create(
+                driverId,
+                new CreateDriverInsuranceRequest(
+                        "1234567890",
+                        "ABC1234567",
+                        "Bệnh viện A",
+                        LocalDate.of(2025, 1, 1),
+                        null,
+                        "ACTIVE",
+                        "ACTIVE",
+                        "ACTIVE",
+                        new BigDecimal("8000000.00"),
+                        LocalDate.of(2026, 12, 31),
+                        null));
         assertEquals("****7890", view.socialInsuranceNumber());
         assertEquals("****4567", view.healthInsuranceCardNumber());
 
@@ -56,17 +67,32 @@ class DriverInsuranceServiceTest {
         verify(insurances).saveAndFlush(stored.capture());
         assertEquals("1234567890", stored.getValue().getSocialInsuranceNumber());
         assertEquals("ABC1234567", stored.getValue().getHealthInsuranceCardNumber());
-        assertEquals(DriverIdentifierFingerprint.identifier("1234567890", "driver-social-insurance-number"),
+        assertEquals(
+                DriverIdentifierFingerprint.identifier("1234567890", "driver-social-insurance-number"),
                 stored.getValue().getSocialInsuranceNumberHmac());
-        assertEquals(DriverIdentifierFingerprint.identifier("ABC1234567", "driver-health-insurance-card"),
+        assertEquals(
+                DriverIdentifierFingerprint.identifier("ABC1234567", "driver-health-insurance-card"),
                 stored.getValue().getHealthInsuranceCardNumberHmac());
     }
 
     @Test
     void rejectsEndBeforeStartWithoutPersistence() {
-        assertThrows(ApiException.class, () -> service.create(driverId, new CreateDriverInsuranceRequest(
-                null, null, null, LocalDate.of(2025, 2, 1), LocalDate.of(2025, 1, 1),
-                null, null, null, null, null, null)));
+        assertThrows(
+                ApiException.class,
+                () -> service.create(
+                        driverId,
+                        new CreateDriverInsuranceRequest(
+                                null,
+                                null,
+                                null,
+                                LocalDate.of(2025, 2, 1),
+                                LocalDate.of(2025, 1, 1),
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null)));
         verify(insurances, never()).saveAndFlush(any());
     }
 }

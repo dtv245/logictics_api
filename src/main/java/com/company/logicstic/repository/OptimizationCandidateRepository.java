@@ -1,12 +1,12 @@
 package com.company.logicstic.repository;
 
-import com.company.logicstic.integration.optimization.OptimizationInputProvider.RoutingContext;
-import com.company.logicstic.service.optimization.OptimizationForecastResolver.Revenue;
 import com.company.logicstic.domain.optimization.OptimizationAudit.Target;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.EntityKind;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Facts;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Location;
 import com.company.logicstic.domain.optimization.OptimizationQualifiedInput.Scope;
+import com.company.logicstic.integration.optimization.OptimizationInputProvider.RoutingContext;
+import com.company.logicstic.service.optimization.OptimizationForecastResolver.Revenue;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -22,16 +22,28 @@ import org.springframework.stereotype.Repository;
 import tools.jackson.databind.ObjectMapper;
 
 /** Bounded query projection over actual resources/assignments, never the full tenant history. */
-@Repository @RequiredArgsConstructor
+@Repository
+@RequiredArgsConstructor
 public class OptimizationCandidateRepository {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
-    public record RequestCandidate(Scope scope,Target target) {}
-    public record State(Scope scope,Facts facts,RoutingContext routing,Revenue revenue,boolean hazmatRequired,
-                        UUID assignedTruckId,String activeAssignmentsJson,String otherTruckTripsJson) {}
-    public Map<Scope,State> states(List<RequestCandidate> candidates,Instant start,Instant end) {
-        if(candidates.isEmpty()) return Map.of();
-        List<State> rows=jdbc.query("""
+
+    public record RequestCandidate(Scope scope, Target target) {}
+
+    public record State(
+            Scope scope,
+            Facts facts,
+            RoutingContext routing,
+            Revenue revenue,
+            boolean hazmatRequired,
+            UUID assignedTruckId,
+            String activeAssignmentsJson,
+            String otherTruckTripsJson) {}
+
+    public Map<Scope, State> states(List<RequestCandidate> candidates, Instant start, Instant end) {
+        if (candidates.isEmpty()) return Map.of();
+        List<State> rows = jdbc.query(
+                """
                 with scope as (select value from jsonb_array_elements(?::jsonb)),
                 period as (select ?::timestamptz start_at,?::timestamptz end_at)
                 select l.id load_id,t.id trip_id,d.id driver_id,v.id truck_id,
@@ -65,28 +77,81 @@ public class OptimizationCandidateRepository {
                 join trucks v on v.id=(scope.value #>> '{scope,truckId}')::uuid
                 left join trip_stops s on s.id=(scope.value #>> '{target,pickupStopId}')::uuid and s.trip_id=t.id and s.load_id=l.id and s.type='PICKUP'
                 left join accepted_rating_snapshots r on r.id=(scope.value #>> '{target,ratingSnapshotId}')::uuid and r.load_id=l.id
-                """,(rs,n)->{
-            Scope scope=new Scope(rs.getObject("load_id",UUID.class),rs.getObject("trip_id",UUID.class),rs.getObject("driver_id",UUID.class),rs.getObject("truck_id",UUID.class));
-            var statuses=new EnumMap<EntityKind,String>(EntityKind.class);
-            for(var entry:Map.of(EntityKind.LOAD,"load_status",EntityKind.TRIP,"trip_status",EntityKind.DRIVER,"driver_status",EntityKind.TRUCK,"truck_status").entrySet()) {
-                String value=rs.getString(entry.getValue());if(value!=null)statuses.put(entry.getKey(),value);
-            }
-            Location origin=new Location(rs.getBigDecimal("origin_location_latitude"),rs.getBigDecimal("origin_location_longitude"));
-            Location destination=new Location(rs.getBigDecimal("destination_location_latitude"),rs.getBigDecimal("destination_location_longitude"));
-            boolean routing=validLocation(origin) && validLocation(destination);
-            UUID rating=rs.getObject("rating_id",UUID.class);
-            Facts facts=new Facts(statuses,rs.getObject("requested_pickup_business_date",LocalDate.class),rating,rs.getBoolean("context_matches"),
-                    rs.getBoolean("load_pre_dispatch"),rs.getBoolean("trip_pre_dispatch"),routing,rs.getBoolean("assignment_conflict"));
-            return new State(scope,facts,new RoutingContext(origin,destination,rs.getObject("pickup_stop_id",UUID.class),
-                    instant(rs.getObject("appointment_start",OffsetDateTime.class)),instant(rs.getObject("appointment_end",OffsetDateTime.class))),
-                    rating==null?null:new Revenue(rating,scope.loadId(),rs.getString("currency"),rs.getBigDecimal("subtotal")),rs.getBoolean("is_hazmat"),
-                    rs.getObject("assigned_truck_id",UUID.class),rs.getString("active_assignments"),rs.getString("other_truck_trips"));
-        },json.writeValueAsString(candidates),start.atOffset(ZoneOffset.UTC),end.atOffset(ZoneOffset.UTC));
-        var result=new HashMap<Scope,State>();rows.forEach(s->result.put(s.scope(),s));return Map.copyOf(result);
+                """,
+                (rs, n) -> {
+                    Scope scope = new Scope(
+                            rs.getObject("load_id", UUID.class),
+                            rs.getObject("trip_id", UUID.class),
+                            rs.getObject("driver_id", UUID.class),
+                            rs.getObject("truck_id", UUID.class));
+                    var statuses = new EnumMap<EntityKind, String>(EntityKind.class);
+                    for (var entry : Map.of(
+                                    EntityKind.LOAD,
+                                    "load_status",
+                                    EntityKind.TRIP,
+                                    "trip_status",
+                                    EntityKind.DRIVER,
+                                    "driver_status",
+                                    EntityKind.TRUCK,
+                                    "truck_status")
+                            .entrySet()) {
+                        String value = rs.getString(entry.getValue());
+                        if (value != null) statuses.put(entry.getKey(), value);
+                    }
+                    Location origin = new Location(
+                            rs.getBigDecimal("origin_location_latitude"),
+                            rs.getBigDecimal("origin_location_longitude"));
+                    Location destination = new Location(
+                            rs.getBigDecimal("destination_location_latitude"),
+                            rs.getBigDecimal("destination_location_longitude"));
+                    boolean routing = validLocation(origin) && validLocation(destination);
+                    UUID rating = rs.getObject("rating_id", UUID.class);
+                    Facts facts = new Facts(
+                            statuses,
+                            rs.getObject("requested_pickup_business_date", LocalDate.class),
+                            rating,
+                            rs.getBoolean("context_matches"),
+                            rs.getBoolean("load_pre_dispatch"),
+                            rs.getBoolean("trip_pre_dispatch"),
+                            routing,
+                            rs.getBoolean("assignment_conflict"));
+                    return new State(
+                            scope,
+                            facts,
+                            new RoutingContext(
+                                    origin,
+                                    destination,
+                                    rs.getObject("pickup_stop_id", UUID.class),
+                                    instant(rs.getObject("appointment_start", OffsetDateTime.class)),
+                                    instant(rs.getObject("appointment_end", OffsetDateTime.class))),
+                            rating == null
+                                    ? null
+                                    : new Revenue(
+                                            rating,
+                                            scope.loadId(),
+                                            rs.getString("currency"),
+                                            rs.getBigDecimal("subtotal")),
+                            rs.getBoolean("is_hazmat"),
+                            rs.getObject("assigned_truck_id", UUID.class),
+                            rs.getString("active_assignments"),
+                            rs.getString("other_truck_trips"));
+                },
+                json.writeValueAsString(candidates),
+                start.atOffset(ZoneOffset.UTC),
+                end.atOffset(ZoneOffset.UTC));
+        var result = new HashMap<Scope, State>();
+        rows.forEach(s -> result.put(s.scope(), s));
+        return Map.copyOf(result);
     }
+
     private static boolean validLocation(Location p) {
-        return p.latitude()!=null && p.longitude()!=null && p.latitude().abs().compareTo(java.math.BigDecimal.valueOf(90))<=0
-                && p.longitude().abs().compareTo(java.math.BigDecimal.valueOf(180))<=0;
+        return p.latitude() != null
+                && p.longitude() != null
+                && p.latitude().abs().compareTo(java.math.BigDecimal.valueOf(90)) <= 0
+                && p.longitude().abs().compareTo(java.math.BigDecimal.valueOf(180)) <= 0;
     }
-    private static Instant instant(OffsetDateTime value){return value==null?null:value.toInstant();}
+
+    private static Instant instant(OffsetDateTime value) {
+        return value == null ? null : value.toInstant();
+    }
 }

@@ -1,9 +1,8 @@
 package com.company.logicstic.repository;
 
+import com.company.logicstic.entity.AccessorialCharge;
 import java.util.List;
 import java.util.UUID;
-
-import com.company.logicstic.entity.AccessorialCharge;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -15,7 +14,8 @@ public interface AccessorialChargeRepository extends JpaRepository<AccessorialCh
 
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @org.springframework.data.jpa.repository.Query("SELECT a FROM AccessorialCharge a WHERE a.id = :id")
-    java.util.Optional<AccessorialCharge> findByIdForUpdate(@org.springframework.data.repository.query.Param("id") UUID id);
+    java.util.Optional<AccessorialCharge> findByIdForUpdate(
+            @org.springframework.data.repository.query.Param("id") UUID id);
 
     List<AccessorialCharge> findByLoadId(UUID loadId);
 

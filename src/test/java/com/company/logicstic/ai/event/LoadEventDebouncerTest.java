@@ -1,20 +1,5 @@
 package com.company.logicstic.ai.event;
 
-import com.company.logicstic.ai.config.AiProperties;
-import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.test.util.ReflectionTestUtils;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -28,6 +13,20 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.company.logicstic.ai.config.AiProperties;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.test.util.ReflectionTestUtils;
+
 /** PERF-03: no state outlives a dispatched load, and a superseded timer never publishes. */
 class LoadEventDebouncerTest {
 
@@ -35,7 +34,8 @@ class LoadEventDebouncerTest {
     private final ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
     private final LoadEventDebouncer debouncer = new LoadEventDebouncer(
             new AiProperties(true, true, false, 30, 5, 3, "None", "", "", "", 4096, 15),
-            publisher, capturingScheduler());
+            publisher,
+            capturingScheduler());
 
     @Test
     void nothingIsRetainedAfterDispatchOrFlush() {
@@ -86,10 +86,11 @@ class LoadEventDebouncerTest {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private ScheduledExecutorService capturingScheduler() {
         ScheduledExecutorService scheduler = mock(ScheduledExecutorService.class);
-        when(scheduler.schedule(any(Runnable.class), anyLong(), eq(TimeUnit.SECONDS))).thenAnswer(call -> {
-            timers.add(call.getArgument(0));
-            return mock(ScheduledFuture.class);
-        });
+        when(scheduler.schedule(any(Runnable.class), anyLong(), eq(TimeUnit.SECONDS)))
+                .thenAnswer(call -> {
+                    timers.add(call.getArgument(0));
+                    return mock(ScheduledFuture.class);
+                });
         return scheduler;
     }
 }

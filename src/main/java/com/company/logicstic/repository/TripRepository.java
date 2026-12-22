@@ -1,13 +1,12 @@
 package com.company.logicstic.repository;
 
 import com.company.logicstic.entity.Trip;
+import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-
-import java.util.UUID;
 
 public interface TripRepository extends JpaRepository<Trip, UUID> {
 
@@ -37,8 +36,7 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
             @Param("status") String status,
             @Param("truckId") UUID truckId,
             @Param("loadId") UUID loadId,
-            Pageable pageable
-    );
+            Pageable pageable);
 
     @Query("""
             SELECT t FROM Trip t
@@ -46,9 +44,7 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
               AND t.cancelledAt IS NULL
             """)
     java.util.List<Trip> findCompletedBetween(
-            @Param("from") java.time.OffsetDateTime from,
-            @Param("to") java.time.OffsetDateTime to
-    );
+            @Param("from") java.time.OffsetDateTime from, @Param("to") java.time.OffsetDateTime to);
 
     @Query("""
             SELECT COUNT(DISTINCT t.truck.id) FROM Trip t
@@ -57,7 +53,5 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
               AND t.cancelledAt IS NULL
             """)
     long countDistinctTrucksDispatchedBetween(
-            @Param("from") java.time.OffsetDateTime from,
-            @Param("to") java.time.OffsetDateTime to
-    );
+            @Param("from") java.time.OffsetDateTime from, @Param("to") java.time.OffsetDateTime to);
 }

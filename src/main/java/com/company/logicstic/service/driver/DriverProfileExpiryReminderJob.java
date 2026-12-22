@@ -2,14 +2,13 @@ package com.company.logicstic.service.driver;
 
 import com.company.logicstic.common.enums.NotificationEventType;
 import com.company.logicstic.common.enums.NotificationSeverity;
-import com.company.logicstic.service.system.NotificationWriter;
-import com.company.logicstic.tenancy.TenantRegistryRecord;
 import com.company.logicstic.repository.DriverExpiringItemRepository;
 import com.company.logicstic.repository.DriverExpiringItemRepository.DriverExpiringItemRow;
+import com.company.logicstic.service.system.NotificationWriter;
 import com.company.logicstic.tenancy.TenantDataSourceService;
+import com.company.logicstic.tenancy.TenantRegistryRecord;
 import com.company.logicstic.tenancy.TenantRegistryService;
 import java.time.LocalDate;
-import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -65,7 +64,8 @@ public class DriverProfileExpiryReminderJob {
         this.notificationWriter = notificationWriter;
     }
 
-    @Scheduled(cron = "${app.driver-profile.expiry-scan-cron:0 0 8 * * *}",
+    @Scheduled(
+            cron = "${app.driver-profile.expiry-scan-cron:0 0 8 * * *}",
             zone = "${app.driver-profile.time-zone:Asia/Ho_Chi_Minh}")
     public void scanDaily() {
         if (!scanEnabled) {
@@ -94,8 +94,10 @@ public class DriverProfileExpiryReminderJob {
             scan(new DriverExpiringItemRepository(tenantJdbc), tenant.tenantId(), tenantJdbc);
         } catch (RuntimeException ex) {
             // Database URLs, registry credentials, and exception messages are deliberately omitted.
-            log.error("Driver profile expiry scan failed for tenantId={}, errorType={}",
-                    tenant.tenantId(), ex.getClass().getSimpleName());
+            log.error(
+                    "Driver profile expiry scan failed for tenantId={}, errorType={}",
+                    tenant.tenantId(),
+                    ex.getClass().getSimpleName());
         } finally {
             if (dataSource instanceof AutoCloseable closeable) {
                 try {
@@ -114,8 +116,13 @@ public class DriverProfileExpiryReminderJob {
             int page = 0;
             List<DriverExpiringItemRow> items;
             do {
-                items = target.findPage(expiryDate, expiryDate, null, null,
-                        statusCalculator.timeZoneId(), PageRequest.of(page++, PAGE_SIZE));
+                items = target.findPage(
+                        expiryDate,
+                        expiryDate,
+                        null,
+                        null,
+                        statusCalculator.timeZoneId(),
+                        PageRequest.of(page++, PAGE_SIZE));
                 for (DriverExpiringItemRow item : items) {
                     createReminder(targetJdbc, item, threshold, tenantId);
                 }
@@ -128,24 +135,36 @@ public class DriverProfileExpiryReminderJob {
         return daysRemaining <= 7 ? NotificationSeverity.HIGH : NotificationSeverity.MEDIUM;
     }
 
-    private void createReminder(NamedParameterJdbcTemplate targetJdbc, DriverExpiringItemRow item,
-                                int threshold, String tenantId) {
-        String dedupeKey = "driver-expiry:" + item.type() + ":" + item.itemId()
-                + ":" + item.expiryDate() + ":" + threshold;
+    private void createReminder(
+            NamedParameterJdbcTemplate targetJdbc, DriverExpiringItemRow item, int threshold, String tenantId) {
+        String dedupeKey =
+                "driver-expiry:" + item.type() + ":" + item.itemId() + ":" + item.expiryDate() + ":" + threshold;
         String title = "Driver document expiry reminder";
-        String message = String.format("%s expires on %s (%d days remaining).",
-                item.itemName(), item.expiryDate(), threshold);
+        String message =
+                String.format("%s expires on %s (%d days remaining).", item.itemName(), item.expiryDate(), threshold);
         try {
-            boolean created = notificationWriter.create(targetJdbc, item.driverId(), title, message, dedupeKey,
-                    expirySeverity(threshold), NotificationEventType.DRIVER_DOCUMENT_EXPIRY);
+            boolean created = notificationWriter.create(
+                    targetJdbc,
+                    item.driverId(),
+                    title,
+                    message,
+                    dedupeKey,
+                    expirySeverity(threshold),
+                    NotificationEventType.DRIVER_DOCUMENT_EXPIRY);
             if (created) {
-                log.info("Driver compliance expiry notification created: tenantId={}, type={}, daysUntilExpiry={}",
-                        tenantId, item.type(), threshold);
+                log.info(
+                        "Driver compliance expiry notification created: tenantId={}, type={}, daysUntilExpiry={}",
+                        tenantId,
+                        item.type(),
+                        threshold);
             }
         } catch (RuntimeException ex) {
             // One failed recipient must not abort the remaining reminders.
-            log.error("Driver compliance expiry notification failed: tenantId={}, type={}, errorType={}",
-                    tenantId, item.type(), ex.getClass().getSimpleName());
+            log.error(
+                    "Driver compliance expiry notification failed: tenantId={}, type={}, errorType={}",
+                    tenantId,
+                    item.type(),
+                    ex.getClass().getSimpleName());
         }
     }
 

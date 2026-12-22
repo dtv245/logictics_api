@@ -1,7 +1,14 @@
 package com.company.logicstic.controller.load;
 
+import com.company.logicstic.dto.ApiResponse;
+import com.company.logicstic.dto.PagedResponse;
+import com.company.logicstic.dto.load.CreateLoadRequest;
+import com.company.logicstic.dto.load.LoadView;
+import com.company.logicstic.dto.load.UpdateLoadRequest;
+import com.company.logicstic.service.load.LoadService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import java.util.UUID;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -13,16 +20,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.company.logicstic.dto.ApiResponse;
-import com.company.logicstic.dto.PagedResponse;
-import com.company.logicstic.dto.load.CreateLoadRequest;
-import com.company.logicstic.dto.load.UpdateLoadRequest;
-import com.company.logicstic.dto.load.LoadView;
-import com.company.logicstic.service.load.LoadService;
-
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/loads")
@@ -38,9 +35,10 @@ public class LoadController {
     }
 
     @org.springframework.beans.factory.annotation.Autowired
-    public LoadController(LoadService loadService,
-                          com.company.logicstic.service.rating.LoadPricingGuard pricingGuard,
-                          com.company.logicstic.service.load.LoadCreationService creation) {
+    public LoadController(
+            LoadService loadService,
+            com.company.logicstic.service.rating.LoadPricingGuard pricingGuard,
+            com.company.logicstic.service.load.LoadCreationService creation) {
         this.loadService = loadService;
         this.pricingGuard = pricingGuard;
         this.creation = creation;
@@ -57,9 +55,9 @@ public class LoadController {
             @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(defaultValue = "createdAt") String orderBy,
             @RequestParam(defaultValue = "true") boolean descending,
-            HttpServletRequest request
-    ) {
-        PagedResponse<LoadView> data = loadService.search(search, status, customerId, truckId, dispatcherId, page, pageSize, orderBy, descending);
+            HttpServletRequest request) {
+        PagedResponse<LoadView> data = loadService.search(
+                search, status, customerId, truckId, dispatcherId, page, pageSize, orderBy, descending);
         return ResponseEntity.ok(ApiResponse.success(data, request));
     }
 
@@ -71,9 +69,7 @@ public class LoadController {
 
     @PostMapping
     public ResponseEntity<ApiResponse<LoadView>> create(
-            @Valid @RequestBody CreateLoadRequest body,
-            HttpServletRequest request
-    ) {
+            @Valid @RequestBody CreateLoadRequest body, HttpServletRequest request) {
         LoadView data;
         if (pricingGuard == null || creation == null) {
             data = loadService.create(body);
@@ -89,10 +85,7 @@ public class LoadController {
 
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<LoadView>> update(
-            @PathVariable UUID id,
-            @Valid @RequestBody UpdateLoadRequest body,
-            HttpServletRequest request
-    ) {
+            @PathVariable UUID id, @Valid @RequestBody UpdateLoadRequest body, HttpServletRequest request) {
         LoadView data = loadService.update(id, body);
         return ResponseEntity.ok(ApiResponse.success(data, request));
     }

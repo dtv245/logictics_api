@@ -15,13 +15,16 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class ApiEnumController {
 
-    @Operation(summary = "List the allowed status/type values",
-            description = "Keys are <resource>.<field>; values are UPPER_SNAKE_CASE in display order. "
-                    + "Writes accept any letter case and store the canonical value; other values return 400 ENUM_VALUE_INVALID.",
+    @Operation(
+            summary = "List the allowed status/type values",
+            description =
+                    "Keys are <resource>.<field>; values are UPPER_SNAKE_CASE in display order. "
+                            + "Writes accept any letter case and store the canonical value; other values return 400 ENUM_VALUE_INVALID.",
             security = @SecurityRequirement(name = "bearerAuth"))
     @GetMapping("/api/meta/enums")
     public ResponseEntity<ApiResponse<Map<String, List<String>>>> enums(HttpServletRequest request) {
-        return ResponseEntity.ok().header("Cache-Control", "private, max-age=300")
+        return ResponseEntity.ok()
+                .header("Cache-Control", "private, max-age=300")
                 .body(ApiResponse.success(ApiEnumVocabulary.all(), request));
     }
 }

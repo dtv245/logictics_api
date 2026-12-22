@@ -1,13 +1,11 @@
 package com.company.logicstic.tenancy;
 
 import com.company.logicstic.config.SecurityResponses;
-
-import java.io.IOException;
-
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.Ordered;
@@ -32,32 +30,42 @@ public class TenantJwtClaimFilter extends OncePerRequestFilter {
     private final TenantDataSourceService tenantDataSourceService;
 
     @Override
-    protected void doFilterInternal(
-            HttpServletRequest request,
-            HttpServletResponse response,
-            FilterChain filterChain) throws ServletException, IOException {
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+            throws ServletException, IOException {
         try {
             String tenantId = resolveTenantId();
             if (SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken
                     && !StringUtils.hasText(tenantId)) {
-                SecurityResponses.write(request, response, 403, "INVALID_TENANT_CONTEXT", "Authenticated tenant is required");
+                SecurityResponses.write(
+                        request, response, 403, "INVALID_TENANT_CONTEXT", "Authenticated tenant is required");
                 return;
             }
             if (StringUtils.hasText(tenantId)) {
-                if (TenantContext.getTenantId().filter(bound -> !bound.equals(tenantId)).isPresent()) {
-                    SecurityResponses.write(request, response, 403, "IDENTITY_TENANT_MISMATCH", "Authenticated tenant boundary does not match");
+                if (TenantContext.getTenantId()
+                        .filter(bound -> !bound.equals(tenantId))
+                        .isPresent()) {
+                    SecurityResponses.write(
+                            request,
+                            response,
+                            403,
+                            "IDENTITY_TENANT_MISMATCH",
+                            "Authenticated tenant boundary does not match");
                     return;
                 }
                 TenantContext.setTenantId(tenantId);
                 try {
                     tenantDataSourceService.ensureTenantDataSource(tenantId);
                 } catch (IllegalArgumentException inactiveTenant) {
-                    com.company.logicstic.exception.ErrorLog.write(log, 403, "INVALID_TENANT_CONTEXT", inactiveTenant, request);
-                    SecurityResponses.write(request, response, 403, "INVALID_TENANT_CONTEXT", "Authenticated tenant is not available");
+                    com.company.logicstic.exception.ErrorLog.write(
+                            log, 403, "INVALID_TENANT_CONTEXT", inactiveTenant, request);
+                    SecurityResponses.write(
+                            request, response, 403, "INVALID_TENANT_CONTEXT", "Authenticated tenant is not available");
                     return;
                 } catch (IllegalStateException | org.springframework.dao.DataAccessException unavailable) {
-                    com.company.logicstic.exception.ErrorLog.write(log, 503, "TENANT_UNAVAILABLE", unavailable, request);
-                    SecurityResponses.write(request, response, 503, "TENANT_UNAVAILABLE", "Tenant persistence is unavailable");
+                    com.company.logicstic.exception.ErrorLog.write(
+                            log, 503, "TENANT_UNAVAILABLE", unavailable, request);
+                    SecurityResponses.write(
+                            request, response, 503, "TENANT_UNAVAILABLE", "Tenant persistence is unavailable");
                     return;
                 }
             }

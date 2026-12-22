@@ -1,13 +1,12 @@
 package com.company.logicstic.repository;
 
 import com.company.logicstic.entity.Payment;
+import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-
-import java.util.UUID;
 
 public interface PaymentRepository extends JpaRepository<Payment, UUID> {
 
@@ -17,11 +16,7 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
             WHERE (:status IS NULL OR p.status = :status)
               AND (:invoiceId IS NULL OR p.invoice.id = :invoiceId)
             """)
-    Page<Payment> search(
-            @Param("status") String status,
-            @Param("invoiceId") UUID invoiceId,
-            Pageable pageable
-    );
+    Page<Payment> search(@Param("status") String status, @Param("invoiceId") UUID invoiceId, Pageable pageable);
 
     java.util.List<Payment> findByInvoiceId(UUID invoiceId);
 

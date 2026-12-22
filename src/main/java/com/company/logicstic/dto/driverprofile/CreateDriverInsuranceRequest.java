@@ -9,16 +9,21 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public record CreateDriverInsuranceRequest(
-        @Pattern(regexp = "[A-Za-z0-9 -]{8,20}|\\*{4}[A-Za-z0-9]{4}") String socialInsuranceNumber,
-        @Pattern(regexp = "[A-Za-z0-9 -]{8,20}|\\*{4}[A-Za-z0-9]{4}") String healthInsuranceCardNumber,
+        @Pattern(regexp = "[A-Za-z0-9 -]{8,20}|\\*{4}[A-Za-z0-9]{4}")
+        String socialInsuranceNumber,
+
+        @Pattern(regexp = "[A-Za-z0-9 -]{8,20}|\\*{4}[A-Za-z0-9]{4}")
+        String healthInsuranceCardNumber,
+
         @Size(max = 255) String registeredClinic,
         @NotNull LocalDate participationStartDate,
         LocalDate participationEndDate,
         @Size(max = 32) String socialInsuranceStatus,
         @Size(max = 32) String healthInsuranceStatus,
         @Size(max = 32) String unemploymentInsuranceStatus,
-        @DecimalMin("0.00") @Digits(integer = 16, fraction = 2) BigDecimal insuredSalary,
+
+        @DecimalMin("0.00") @Digits(integer = 16, fraction = 2)
+        BigDecimal insuredSalary,
+
         LocalDate healthInsuranceExpiryDate,
-        @Size(max = 1000) String note
-) {
-}
+        @Size(max = 1000) String note) {}

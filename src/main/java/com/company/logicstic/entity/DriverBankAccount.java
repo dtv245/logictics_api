@@ -16,10 +16,14 @@ import lombok.Setter;
 import org.hibernate.annotations.UuidGenerator;
 
 @Entity
-@Table(name = "driver_bank_accounts", indexes = {
-        @Index(name = "ix_driver_bank_accounts_employee_active_created", columnList = "employee_id, active, created_at"),
-        @Index(name = "ix_driver_bank_accounts_account_number_hmac", columnList = "account_number_hmac")
-})
+@Table(
+        name = "driver_bank_accounts",
+        indexes = {
+            @Index(
+                    name = "ix_driver_bank_accounts_employee_active_created",
+                    columnList = "employee_id, active, created_at"),
+            @Index(name = "ix_driver_bank_accounts_account_number_hmac", columnList = "account_number_hmac")
+        })
 @Getter
 @Setter
 @NoArgsConstructor

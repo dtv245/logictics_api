@@ -24,7 +24,11 @@ class DriverExpiryStatusCalculatorTest {
     @Test
     void translatesTimestampToVietnamCalendarDateAndUsesConfiguredThreshold() {
         var timestamp = OffsetDateTime.of(2026, 10, 29, 18, 0, 0, 0, ZoneOffset.UTC);
-        assertEquals(today, timestamp.atZoneSameInstant(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).toLocalDate());
+        assertEquals(
+                today,
+                timestamp
+                        .atZoneSameInstant(java.time.ZoneId.of("Asia/Ho_Chi_Minh"))
+                        .toLocalDate());
         assertEquals(ExpiryStatus.EXPIRING_SOON, calculator.status(timestamp, today));
         assertEquals(30, calculator.warningDays());
     }

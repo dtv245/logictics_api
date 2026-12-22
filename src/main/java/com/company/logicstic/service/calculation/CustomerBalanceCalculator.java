@@ -1,13 +1,9 @@
 package com.company.logicstic.service.calculation;
 
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.UUID;
+import static com.company.logicstic.common.FinancialRoundingPolicy.Boundary.REPORT;
 
 import com.company.logicstic.common.CurrencyGuard;
 import com.company.logicstic.common.FinancialRoundingPolicy;
-import static com.company.logicstic.common.FinancialRoundingPolicy.Boundary.REPORT;
-import com.company.logicstic.common.MoneyRoundingPolicy;
 import com.company.logicstic.common.enums.InvoiceStatus;
 import com.company.logicstic.dto.report.CustomerBalanceReport;
 import com.company.logicstic.entity.Invoice;
@@ -16,6 +12,9 @@ import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.CustomerRepository;
 import com.company.logicstic.repository.InvoiceRepository;
 import com.company.logicstic.repository.PaymentRepository;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,7 +42,8 @@ public class CustomerBalanceCalculator {
             if (!InvoiceStatus.fromString(invoice.getStatus()).countsAsRevenue()) continue;
             CurrencyGuard.requireSameCurrency(currency, invoice.getTotalCurrency());
             count++;
-            if (invoice.getTotalAmount() != null) invoiced = invoiced.add(invoice.getTotalAmount().multiply(BigDecimal.valueOf(invoice.economicSign())));
+            if (invoice.getTotalAmount() != null)
+                invoiced = invoiced.add(invoice.getTotalAmount().multiply(BigDecimal.valueOf(invoice.economicSign())));
             List<Payment> payments = paymentRepository.findByInvoiceId(invoice.getId());
             if (payments == null) continue;
             for (Payment payment : payments) {
@@ -60,12 +60,13 @@ public class CustomerBalanceCalculator {
                 rounding.money(paid, currency, REPORT),
                 rounding.money(invoiced.subtract(paid), currency, REPORT),
                 currency,
-                count
-        );
+                count);
     }
 
     private boolean isSettled(String status) {
-        return "completed".equalsIgnoreCase(status) || "paid".equalsIgnoreCase(status)
-                || "succeeded".equalsIgnoreCase(status) || "settled".equalsIgnoreCase(status);
+        return "completed".equalsIgnoreCase(status)
+                || "paid".equalsIgnoreCase(status)
+                || "succeeded".equalsIgnoreCase(status)
+                || "settled".equalsIgnoreCase(status);
     }
 }

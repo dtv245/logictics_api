@@ -1,11 +1,22 @@
 package com.company.logicstic.entity;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.company.logicstic.common.ExpectedVersionGuard;
 import com.company.logicstic.dto.ApiProblemResponse;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.GlobalExceptionHandler;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.persistence.Version;
+import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -17,18 +28,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Arrays;
-
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class OptimisticLockingConcurrencyTest {
 
@@ -47,7 +46,8 @@ class OptimisticLockingConcurrencyTest {
         GlobalExceptionHandler handler = new GlobalExceptionHandler();
         MockHttpServletRequest request = new MockHttpServletRequest("PUT", "/api/loads/123");
 
-        OptimisticLockException jpaEx = new OptimisticLockException("Row was updated or deleted by another transaction");
+        OptimisticLockException jpaEx =
+                new OptimisticLockException("Row was updated or deleted by another transaction");
         ResponseEntity<ApiProblemResponse> response = handler.handleOptimisticLockException(jpaEx, request);
 
         assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
@@ -58,7 +58,8 @@ class OptimisticLockingConcurrencyTest {
         assertFalse(response.getBody().success());
         assertTrue(response.getBody().errors().isEmpty());
         assertEquals("VERSION", response.getBody().params().get("conflictType"));
-        assertEquals("CONCURRENT_MODIFICATION_CONFLICT", response.getBody().params().get("legacyCode"));
+        assertEquals(
+                "CONCURRENT_MODIFICATION_CONFLICT", response.getBody().params().get("legacyCode"));
 
         ObjectOptimisticLockingFailureException springEx =
                 new ObjectOptimisticLockingFailureException(Load.class, "123");
@@ -72,14 +73,17 @@ class OptimisticLockingConcurrencyTest {
         assertFalse(springResponse.getBody().success());
         assertTrue(springResponse.getBody().errors().isEmpty());
         assertEquals("VERSION", springResponse.getBody().params().get("conflictType"));
-        assertEquals("CONCURRENT_MODIFICATION_CONFLICT", springResponse.getBody().params().get("legacyCode"));
+        assertEquals(
+                "CONCURRENT_MODIFICATION_CONFLICT",
+                springResponse.getBody().params().get("legacyCode"));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"jpa", "spring", "expectedVersion"})
     void versionConflictSourcesProduceTheSameHttpContract(String source) throws Exception {
         var mvc = MockMvcBuilders.standaloneSetup(new VersionConflictController())
-                .setControllerAdvice(new GlobalExceptionHandler()).build();
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
 
         mvc.perform(put("/version-conflict/{source}", source))
                 .andExpect(status().isConflict())

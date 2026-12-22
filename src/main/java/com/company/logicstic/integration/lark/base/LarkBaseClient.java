@@ -24,91 +24,100 @@ import org.springframework.web.util.UriUtils;
 @Component
 public class LarkBaseClient {
 
-  private static final Logger log = LoggerFactory.getLogger(LarkBaseClient.class);
+    private static final Logger log = LoggerFactory.getLogger(LarkBaseClient.class);
 
-  private final LarkProperties properties;
-  private final LarkBaseTokenProvider tokenProvider;
-  private final RestTemplate restTemplate;
-  private final com.company.logicstic.integration.lark.LarkFailurePolicy failures;
+    private final LarkProperties properties;
+    private final LarkBaseTokenProvider tokenProvider;
+    private final RestTemplate restTemplate;
+    private final com.company.logicstic.integration.lark.LarkFailurePolicy failures;
 
-  public LarkBaseClient(
-      LarkProperties properties,
-      LarkBaseTokenProvider tokenProvider,
-      RestTemplate restTemplate) {
-    this(properties, tokenProvider, restTemplate, new com.company.logicstic.integration.lark.LarkFailurePolicy(30));
-  }
-
-  @org.springframework.beans.factory.annotation.Autowired
-  public LarkBaseClient(LarkProperties properties, LarkBaseTokenProvider tokenProvider, RestTemplate restTemplate, com.company.logicstic.integration.lark.LarkFailurePolicy failures) {
-    this.properties = properties;
-    this.tokenProvider = tokenProvider;
-    this.restTemplate = restTemplate;
-    this.failures = failures;
-  }
-
-  public List<LarkBaseRecord> listRecords(String appToken, String tableId, Integer pageSize, String pageToken) {
-    validateParams(appToken, tableId);
-    // Build the URI by hand: page tokens are opaque and may contain '+', '/', '=', '&',
-    // '?' or '#'; UriComponentsBuilder#encode leaves some of those unencoded in queries.
-    StringBuilder raw = new StringBuilder(properties.baseUrl().replaceAll("/+$", ""))
-        .append("/open-apis/bitable/v1/apps/")
-        .append(UriUtils.encodePathSegment(appToken, StandardCharsets.UTF_8))
-        .append("/tables/")
-        .append(UriUtils.encodePathSegment(tableId, StandardCharsets.UTF_8))
-        .append("/records");
-    if (pageSize != null && pageSize > 0) {
-      raw.append("?page_size=").append(pageSize);
+    public LarkBaseClient(LarkProperties properties, LarkBaseTokenProvider tokenProvider, RestTemplate restTemplate) {
+        this(properties, tokenProvider, restTemplate, new com.company.logicstic.integration.lark.LarkFailurePolicy(30));
     }
-    if (StringUtils.hasText(pageToken)) {
-      raw.append(pageSize != null && pageSize > 0 ? '&' : '?')
-          .append("page_token=")
-          .append(UriUtils.encode(pageToken, StandardCharsets.UTF_8));
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public LarkBaseClient(
+            LarkProperties properties,
+            LarkBaseTokenProvider tokenProvider,
+            RestTemplate restTemplate,
+            com.company.logicstic.integration.lark.LarkFailurePolicy failures) {
+        this.properties = properties;
+        this.tokenProvider = tokenProvider;
+        this.restTemplate = restTemplate;
+        this.failures = failures;
     }
-    var uri = URI.create(raw.toString());
 
-    HttpHeaders headers = createAuthorizedHeaders();
-    HttpEntity<Void> entity = new HttpEntity<>(headers);
+    public List<LarkBaseRecord> listRecords(String appToken, String tableId, Integer pageSize, String pageToken) {
+        validateParams(appToken, tableId);
+        // Build the URI by hand: page tokens are opaque and may contain '+', '/', '=', '&',
+        // '?' or '#'; UriComponentsBuilder#encode leaves some of those unencoded in queries.
+        StringBuilder raw = new StringBuilder(properties.baseUrl().replaceAll("/+$", ""))
+                .append("/open-apis/bitable/v1/apps/")
+                .append(UriUtils.encodePathSegment(appToken, StandardCharsets.UTF_8))
+                .append("/tables/")
+                .append(UriUtils.encodePathSegment(tableId, StandardCharsets.UTF_8))
+                .append("/records");
+        if (pageSize != null && pageSize > 0) {
+            raw.append("?page_size=").append(pageSize);
+        }
+        if (StringUtils.hasText(pageToken)) {
+            raw.append(pageSize != null && pageSize > 0 ? '&' : '?')
+                    .append("page_token=")
+                    .append(UriUtils.encode(pageToken, StandardCharsets.UTF_8));
+        }
+        var uri = URI.create(raw.toString());
 
-    try {
-      ResponseEntity<LarkRecordListResponse> response =
-          restTemplate.exchange(uri, HttpMethod.GET, entity, LarkRecordListResponse.class);
-      LarkRecordListResponse body = response.getBody();
+        HttpHeaders headers = createAuthorizedHeaders();
+        HttpEntity<Void> entity = new HttpEntity<>(headers);
 
-      if (body != null && body.code() == 0 && body.data() != null && body.data().items() != null) {
-        return body.data().items();
-      }
-      throw failures.body(body == null ? null : body.code(), com.company.logicstic.integration.lark.LarkFailurePolicy.Credential.BASE, response.getHeaders());
-    } catch (RestClientException ex) {
-      var failure = failures.transport(ex, com.company.logicstic.integration.lark.LarkFailurePolicy.Credential.BASE);
-      if (failure.getStatus().is5xxServerError()) log.error("Lark Base transport failed", com.company.logicstic.exception.ErrorLog.sanitized(ex));
-      else log.info("Lark request rejected code={}", failure.getCode());
-      throw failure;
+        try {
+            ResponseEntity<LarkRecordListResponse> response =
+                    restTemplate.exchange(uri, HttpMethod.GET, entity, LarkRecordListResponse.class);
+            LarkRecordListResponse body = response.getBody();
+
+            if (body != null
+                    && body.code() == 0
+                    && body.data() != null
+                    && body.data().items() != null) {
+                return body.data().items();
+            }
+            throw failures.body(
+                    body == null ? null : body.code(),
+                    com.company.logicstic.integration.lark.LarkFailurePolicy.Credential.BASE,
+                    response.getHeaders());
+        } catch (RestClientException ex) {
+            var failure =
+                    failures.transport(ex, com.company.logicstic.integration.lark.LarkFailurePolicy.Credential.BASE);
+            if (failure.getStatus().is5xxServerError())
+                log.error("Lark Base transport failed", com.company.logicstic.exception.ErrorLog.sanitized(ex));
+            else log.info("Lark request rejected code={}", failure.getCode());
+            throw failure;
+        }
     }
-  }
 
-  private HttpHeaders createAuthorizedHeaders() {
-    HttpHeaders headers = new HttpHeaders();
-    headers.setContentType(MediaType.APPLICATION_JSON);
-    headers.setBearerAuth(tokenProvider.getTenantAccessToken());
-    return headers;
-  }
-
-  private void validateParams(String appToken, String tableId) {
-    if (!StringUtils.hasText(appToken)) {
-      throw new ApiException(HttpStatus.BAD_REQUEST, "BAD_REQUEST", "Lark Base appToken must not be blank");
+    private HttpHeaders createAuthorizedHeaders() {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.setBearerAuth(tokenProvider.getTenantAccessToken());
+        return headers;
     }
-    if (!StringUtils.hasText(tableId)) {
-      throw new ApiException(HttpStatus.BAD_REQUEST, "BAD_REQUEST", "Lark Base tableId must not be blank");
+
+    private void validateParams(String appToken, String tableId) {
+        if (!StringUtils.hasText(appToken)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "BAD_REQUEST", "Lark Base appToken must not be blank");
+        }
+        if (!StringUtils.hasText(tableId)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "BAD_REQUEST", "Lark Base tableId must not be blank");
+        }
     }
-  }
 
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  record LarkRecordListResponse(int code, String msg, LarkRecordListWrapper data) {}
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record LarkRecordListResponse(int code, String msg, LarkRecordListWrapper data) {}
 
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  record LarkRecordListWrapper(
-      @JsonProperty("has_more") boolean hasMore,
-      @JsonProperty("page_token") String pageToken,
-      int total,
-      List<LarkBaseRecord> items) {}
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record LarkRecordListWrapper(
+            @JsonProperty("has_more") boolean hasMore,
+            @JsonProperty("page_token") String pageToken,
+            int total,
+            List<LarkBaseRecord> items) {}
 }

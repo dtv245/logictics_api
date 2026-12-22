@@ -36,5 +36,4 @@ public record AttendanceShiftView(
         @JsonProperty("isAdjusted") boolean isAdjusted,
         Long version,
         List<AttendanceBreakView> breaks,
-        List<AttendanceAdjustmentView> adjustments
-) {}
+        List<AttendanceAdjustmentView> adjustments) {}

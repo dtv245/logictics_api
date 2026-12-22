@@ -1,17 +1,5 @@
 package com.company.logicstic.service.calculation;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.LocalDate;
-import java.time.OffsetDateTime;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.stream.Collectors;
-
 import com.company.logicstic.common.CurrencyGuard;
 import com.company.logicstic.dto.report.DriverRankingItem;
 import com.company.logicstic.dto.report.DriverRankingReport;
@@ -27,6 +15,17 @@ import com.company.logicstic.repository.InvoiceRepository;
 import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.repository.TripDriverAssignmentRepository;
 import com.company.logicstic.repository.TripRepository;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,8 +47,7 @@ public class DriverRankingService {
             TripDriverAssignmentRepository tripDriverAssignmentRepository,
             LoadRepository loadRepository,
             InvoiceRepository invoiceRepository,
-            ZoneId appZoneId
-    ) {
+            ZoneId appZoneId) {
         this.employeeRepository = employeeRepository;
         this.tripRepository = tripRepository;
         this.tripDriverAssignmentRepository = tripDriverAssignmentRepository;
@@ -63,9 +61,14 @@ public class DriverRankingService {
             TripRepository tripRepository,
             TripDriverAssignmentRepository tripDriverAssignmentRepository,
             LoadRepository loadRepository,
-            InvoiceRepository invoiceRepository
-    ) {
-        this(employeeRepository, tripRepository, tripDriverAssignmentRepository, loadRepository, invoiceRepository, ZoneOffset.UTC);
+            InvoiceRepository invoiceRepository) {
+        this(
+                employeeRepository,
+                tripRepository,
+                tripDriverAssignmentRepository,
+                loadRepository,
+                invoiceRepository,
+                ZoneOffset.UTC);
     }
 
     @Transactional(readOnly = true)
@@ -75,7 +78,8 @@ public class DriverRankingService {
         int maxLimit = Math.max(1, limit > 0 ? limit : 10);
 
         OffsetDateTime start = from != null ? from.atStartOfDay(appZoneId).toOffsetDateTime() : null;
-        OffsetDateTime endExclusive = to != null ? to.plusDays(1).atStartOfDay(appZoneId).toOffsetDateTime() : null;
+        OffsetDateTime endExclusive =
+                to != null ? to.plusDays(1).atStartOfDay(appZoneId).toOffsetDateTime() : null;
 
         List<Employee> drivers = employeeRepository.findAllByEmployeeType(EmployeeType.DRIVER);
 
@@ -86,8 +90,7 @@ public class DriverRankingService {
                     sortCriterion,
                     List.of(),
                     DriverRankingWeights.DEFAULT,
-                    false
-            );
+                    false);
         }
 
         List<TripDriverAssignment> assignments = tripDriverAssignmentRepository.findAll();
@@ -112,7 +115,8 @@ public class DriverRankingService {
             for (TripDriverAssignment da : driverAssignments) {
                 Trip trip = da.getTrip();
                 if (trip == null) continue;
-                OffsetDateTime tripTime = trip.getCompletedAt() != null ? trip.getCompletedAt() : trip.getDispatchedAt();
+                OffsetDateTime tripTime =
+                        trip.getCompletedAt() != null ? trip.getCompletedAt() : trip.getDispatchedAt();
                 if (tripTime != null) {
                     if (start != null && tripTime.isBefore(start)) continue;
                     if (endExclusive != null && !tripTime.isBefore(endExclusive)) continue;
@@ -131,8 +135,14 @@ public class DriverRankingService {
             for (Load load : allLoads) {
                 boolean matchesDriver = false;
                 if (load.getAssignedTruck() != null) {
-                    if ((load.getAssignedTruck().getMainDriver() != null && driverId.equals(load.getAssignedTruck().getMainDriver().getId()))
-                            || (load.getAssignedTruck().getSecondaryDriver() != null && driverId.equals(load.getAssignedTruck().getSecondaryDriver().getId()))) {
+                    if ((load.getAssignedTruck().getMainDriver() != null
+                                    && driverId.equals(load.getAssignedTruck()
+                                            .getMainDriver()
+                                            .getId()))
+                            || (load.getAssignedTruck().getSecondaryDriver() != null
+                                    && driverId.equals(load.getAssignedTruck()
+                                            .getSecondaryDriver()
+                                            .getId()))) {
                         matchesDriver = true;
                     }
                 }
@@ -158,7 +168,8 @@ public class DriverRankingService {
                     var invoices = invoiceRepository.findAllByLoadId(load.getId());
                     for (var inv : invoices) {
                         if (inv.getSubtotalAmount() != null) {
-                            revenue = revenue.add(inv.getSubtotalAmount().multiply(BigDecimal.valueOf(inv.economicSign())));
+                            revenue = revenue.add(
+                                    inv.getSubtotalAmount().multiply(BigDecimal.valueOf(inv.economicSign())));
                         }
                     }
                 }
@@ -188,44 +199,51 @@ public class DriverRankingService {
                     driverPay,
                     rpm,
                     exceptionsCount,
-                    false
-            ));
+                    false));
         }
 
         // Calculate scores
-        double maxMiles = rawItems.stream().mapToDouble(i -> i.totalMiles().doubleValue()).max().orElse(15000.0);
+        double maxMiles = rawItems.stream()
+                .mapToDouble(i -> i.totalMiles().doubleValue())
+                .max()
+                .orElse(15000.0);
         if (maxMiles <= 0) maxMiles = 15000.0;
-        double maxRevenue = rawItems.stream().mapToDouble(i -> i.revenue().doubleValue()).max().orElse(50000.0);
+        double maxRevenue = rawItems.stream()
+                .mapToDouble(i -> i.revenue().doubleValue())
+                .max()
+                .orElse(50000.0);
         if (maxRevenue <= 0) maxRevenue = 50000.0;
 
         final double finalMaxMiles = maxMiles;
         final double finalMaxRevenue = maxRevenue;
 
-        List<DriverRankingItem> scoredItems = rawItems.stream().map(item -> {
-            double otdScore = Math.min(100.0, Math.max(0.0, item.onTimePercent().doubleValue())) * 0.4;
-            double prodScore = Math.min(1.0, item.totalMiles().doubleValue() / finalMaxMiles) * 0.3 * 100.0;
-            double revScore = Math.min(1.0, item.revenue().doubleValue() / finalMaxRevenue) * 0.3 * 100.0;
-            double penalty = item.exceptionsCount() * 2.0;
-            double rawScore = otdScore + prodScore + revScore - penalty;
-            double clamped = Math.max(0.0, Math.min(100.0, rawScore));
-            BigDecimal score = BigDecimal.valueOf(clamped).setScale(1, RoundingMode.HALF_UP);
+        List<DriverRankingItem> scoredItems = rawItems.stream()
+                .map(item -> {
+                    double otdScore =
+                            Math.min(100.0, Math.max(0.0, item.onTimePercent().doubleValue())) * 0.4;
+                    double prodScore = Math.min(1.0, item.totalMiles().doubleValue() / finalMaxMiles) * 0.3 * 100.0;
+                    double revScore = Math.min(1.0, item.revenue().doubleValue() / finalMaxRevenue) * 0.3 * 100.0;
+                    double penalty = item.exceptionsCount() * 2.0;
+                    double rawScore = otdScore + prodScore + revScore - penalty;
+                    double clamped = Math.max(0.0, Math.min(100.0, rawScore));
+                    BigDecimal score = BigDecimal.valueOf(clamped).setScale(1, RoundingMode.HALF_UP);
 
-            return new DriverRankingItem(
-                    item.driverId(),
-                    item.driverName(),
-                    item.avatarUrl(),
-                    0,
-                    score,
-                    item.completedLoads(),
-                    item.totalMiles(),
-                    item.onTimePercent(),
-                    item.revenue(),
-                    item.driverPay(),
-                    item.revenuePerMile(),
-                    item.exceptionsCount(),
-                    false
-            );
-        }).collect(Collectors.toList());
+                    return new DriverRankingItem(
+                            item.driverId(),
+                            item.driverName(),
+                            item.avatarUrl(),
+                            0,
+                            score,
+                            item.completedLoads(),
+                            item.totalMiles(),
+                            item.onTimePercent(),
+                            item.revenue(),
+                            item.driverPay(),
+                            item.revenuePerMile(),
+                            item.exceptionsCount(),
+                            false);
+                })
+                .collect(Collectors.toList());
 
         // Sort items
         scoredItems.sort((a, b) -> {
@@ -256,8 +274,7 @@ public class DriverRankingService {
                     item.driverPay(),
                     item.revenuePerMile(),
                     item.exceptionsCount(),
-                    false
-            ));
+                    false));
         }
 
         return new DriverRankingReport(
@@ -266,7 +283,6 @@ public class DriverRankingService {
                 sortCriterion,
                 finalDrivers,
                 DriverRankingWeights.DEFAULT,
-                false
-        );
+                false);
     }
 }

@@ -37,64 +37,98 @@ class DriverProfileExpiryReminderJobTest {
     @Test
     void scansOnlyThresholdDatesForSingleDatabaseMode() {
         var repository = mock(DriverExpiringItemRepository.class);
-        when(repository.findPage(any(), any(), isNull(), isNull(), anyString(), any(Pageable.class))).thenReturn(List.of());
+        when(repository.findPage(any(), any(), isNull(), isNull(), anyString(), any(Pageable.class)))
+                .thenReturn(List.of());
         var calculator = new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh") {
-            @Override public LocalDate currentDate() { return LocalDate.of(2026, 10, 30); }
+            @Override
+            public LocalDate currentDate() {
+                return LocalDate.of(2026, 10, 30);
+            }
         };
         var jdbc = mock(NamedParameterJdbcTemplate.class);
         var registry = registry();
         var tenants = tenants();
-        var job = new DriverProfileExpiryReminderJob(repository, calculator, false, true, "30,7",
-                registry, tenants, jdbc, mock(NotificationWriter.class));
+        var job = new DriverProfileExpiryReminderJob(
+                repository, calculator, false, true, "30,7", registry, tenants, jdbc, mock(NotificationWriter.class));
 
         job.scanDaily();
 
-        verify(repository).findPage(eq(LocalDate.of(2026, 11, 29)), eq(LocalDate.of(2026, 11, 29)),
-                isNull(), isNull(), eq("Asia/Ho_Chi_Minh"), any(Pageable.class));
-        verify(repository).findPage(eq(LocalDate.of(2026, 11, 6)), eq(LocalDate.of(2026, 11, 6)),
-                isNull(), isNull(), eq("Asia/Ho_Chi_Minh"), any(Pageable.class));
+        verify(repository)
+                .findPage(
+                        eq(LocalDate.of(2026, 11, 29)),
+                        eq(LocalDate.of(2026, 11, 29)),
+                        isNull(),
+                        isNull(),
+                        eq("Asia/Ho_Chi_Minh"),
+                        any(Pageable.class));
+        verify(repository)
+                .findPage(
+                        eq(LocalDate.of(2026, 11, 6)),
+                        eq(LocalDate.of(2026, 11, 6)),
+                        isNull(),
+                        isNull(),
+                        eq("Asia/Ho_Chi_Minh"),
+                        any(Pageable.class));
         verifyNoInteractions(registry, tenants);
     }
 
     @Test
     void createsOneIdempotentReminderPerDriverAndDocument() {
         var repository = mock(DriverExpiringItemRepository.class);
-        var item = new DriverExpiringItemRow(UUID.randomUUID(), UUID.randomUUID(), "Driver",
-                "LICENSE", "GPLX", LocalDate.of(2026, 11, 29));
+        var item = new DriverExpiringItemRow(
+                UUID.randomUUID(), UUID.randomUUID(), "Driver", "LICENSE", "GPLX", LocalDate.of(2026, 11, 29));
         when(repository.findPage(any(), any(), isNull(), isNull(), anyString(), any(Pageable.class)))
                 .thenReturn(List.of(item), List.of());
         var calculator = new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh") {
-            @Override public LocalDate currentDate() { return LocalDate.of(2026, 10, 30); }
+            @Override
+            public LocalDate currentDate() {
+                return LocalDate.of(2026, 10, 30);
+            }
         };
         var writer = mock(NotificationWriter.class);
         var jdbc = mock(NamedParameterJdbcTemplate.class);
-        var job = new DriverProfileExpiryReminderJob(repository, calculator, false, true, "30",
-                registry(), tenants(), jdbc, writer);
+        var job = new DriverProfileExpiryReminderJob(
+                repository, calculator, false, true, "30", registry(), tenants(), jdbc, writer);
 
         job.scanDaily();
 
-        verify(writer).create(eq(jdbc), eq(item.driverId()), eq("Driver document expiry reminder"),
-                contains("GPLX"), eq("driver-expiry:LICENSE:" + item.itemId() + ":2026-11-29:30"),
-                eq(com.company.logicstic.common.enums.NotificationSeverity.MEDIUM),
-                eq(com.company.logicstic.common.enums.NotificationEventType.DRIVER_DOCUMENT_EXPIRY));
+        verify(writer)
+                .create(
+                        eq(jdbc),
+                        eq(item.driverId()),
+                        eq("Driver document expiry reminder"),
+                        contains("GPLX"),
+                        eq("driver-expiry:LICENSE:" + item.itemId() + ":2026-11-29:30"),
+                        eq(com.company.logicstic.common.enums.NotificationSeverity.MEDIUM),
+                        eq(com.company.logicstic.common.enums.NotificationEventType.DRIVER_DOCUMENT_EXPIRY));
     }
 
     @Test
     void expiryReminderSeverityRisesInTheLastWeek() {
-        assertEquals(com.company.logicstic.common.enums.NotificationSeverity.MEDIUM,
+        assertEquals(
+                com.company.logicstic.common.enums.NotificationSeverity.MEDIUM,
                 DriverProfileExpiryReminderJob.expirySeverity(30));
-        assertEquals(com.company.logicstic.common.enums.NotificationSeverity.HIGH,
+        assertEquals(
+                com.company.logicstic.common.enums.NotificationSeverity.HIGH,
                 DriverProfileExpiryReminderJob.expirySeverity(7));
-        assertEquals(com.company.logicstic.common.enums.NotificationSeverity.HIGH,
+        assertEquals(
+                com.company.logicstic.common.enums.NotificationSeverity.HIGH,
                 DriverProfileExpiryReminderJob.expirySeverity(0));
     }
 
     @Test
     void skipsScanWhenDisabledByConfiguration() {
         var repository = mock(DriverExpiringItemRepository.class);
-        var job = new DriverProfileExpiryReminderJob(repository,
-                new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh"), false, false, "30,7",
-                registry(), tenants(), mock(NamedParameterJdbcTemplate.class), mock(NotificationWriter.class));
+        var job = new DriverProfileExpiryReminderJob(
+                repository,
+                new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh"),
+                false,
+                false,
+                "30,7",
+                registry(),
+                tenants(),
+                mock(NamedParameterJdbcTemplate.class),
+                mock(NotificationWriter.class));
 
         job.scanDaily();
 

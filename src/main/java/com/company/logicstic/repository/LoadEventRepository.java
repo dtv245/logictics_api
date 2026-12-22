@@ -1,8 +1,7 @@
 package com.company.logicstic.repository;
 
-import java.util.UUID;
-
 import com.company.logicstic.entity.LoadEvent;
+import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;

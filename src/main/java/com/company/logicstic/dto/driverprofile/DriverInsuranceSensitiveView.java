@@ -23,6 +23,4 @@ public record DriverInsuranceSensitiveView(
         boolean active,
         OffsetDateTime createdAt,
         OffsetDateTime lastModifiedAt,
-        ExpiryStatus expiryStatus
-) {
-}
+        ExpiryStatus expiryStatus) {}

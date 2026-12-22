@@ -10,44 +10,50 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties(prefix = "app.ai")
 @Validated
 public record AiProperties(
-    boolean gapEnabled,
-    boolean dispatchEnabled,
-    boolean dryRun,
-    @Positive int debounceSeconds,
-    @Positive int cooldownMinutes,
-    @Positive int maxAsks,
-    /** {@value #PROVIDER_NONE} (deterministic ranking only) or {@value #PROVIDER_GROQ}; no other provider has a client. */
-    @NotBlank String defaultProvider,
-    /** Provider model; blank means the provider's own default. */
-    String activeModel,
-    String apiKey,
-    String baseUrl,
-    @Positive int maxTokens,
-    @Positive int timeoutSeconds,
-    @NotNull Map<String, TenantAiConfig> tenants
-) {
-    public record TenantAiConfig(
-        Boolean gapEnabled,
-        Boolean dispatchEnabled,
-        Boolean dryRun
-    ) {}
-
-    public AiProperties(
         boolean gapEnabled,
         boolean dispatchEnabled,
         boolean dryRun,
-        int debounceSeconds,
-        int cooldownMinutes,
-        int maxAsks,
-        String defaultProvider,
+        @Positive int debounceSeconds,
+        @Positive int cooldownMinutes,
+        @Positive int maxAsks,
+        /** {@value #PROVIDER_NONE} (deterministic ranking only) or {@value #PROVIDER_GROQ}; no other provider has a client. */
+        @NotBlank String defaultProvider,
+        /** Provider model; blank means the provider's own default. */
         String activeModel,
         String apiKey,
         String baseUrl,
-        int maxTokens,
-        int timeoutSeconds
-    ) {
-        this(gapEnabled, dispatchEnabled, dryRun, debounceSeconds, cooldownMinutes, maxAsks,
-             defaultProvider, activeModel, apiKey, baseUrl, maxTokens, timeoutSeconds, Map.of());
+        @Positive int maxTokens,
+        @Positive int timeoutSeconds,
+        @NotNull Map<String, TenantAiConfig> tenants) {
+    public record TenantAiConfig(Boolean gapEnabled, Boolean dispatchEnabled, Boolean dryRun) {}
+
+    public AiProperties(
+            boolean gapEnabled,
+            boolean dispatchEnabled,
+            boolean dryRun,
+            int debounceSeconds,
+            int cooldownMinutes,
+            int maxAsks,
+            String defaultProvider,
+            String activeModel,
+            String apiKey,
+            String baseUrl,
+            int maxTokens,
+            int timeoutSeconds) {
+        this(
+                gapEnabled,
+                dispatchEnabled,
+                dryRun,
+                debounceSeconds,
+                cooldownMinutes,
+                maxAsks,
+                defaultProvider,
+                activeModel,
+                apiKey,
+                baseUrl,
+                maxTokens,
+                timeoutSeconds,
+                Map.of());
     }
 
     @org.springframework.boot.context.properties.bind.ConstructorBinding
@@ -55,7 +61,8 @@ public record AiProperties(
         debounceSeconds = debounceSeconds <= 0 ? 30 : debounceSeconds;
         cooldownMinutes = cooldownMinutes <= 0 ? 5 : cooldownMinutes;
         maxAsks = maxAsks <= 0 ? 3 : maxAsks;
-        defaultProvider = (defaultProvider == null || defaultProvider.isBlank()) ? PROVIDER_NONE : defaultProvider.trim();
+        defaultProvider =
+                (defaultProvider == null || defaultProvider.isBlank()) ? PROVIDER_NONE : defaultProvider.trim();
         activeModel = activeModel == null ? "" : activeModel.trim();
         apiKey = apiKey == null ? "" : apiKey;
         baseUrl = baseUrl == null ? "" : baseUrl;
@@ -102,6 +109,7 @@ public record AiProperties(
 
     @Override
     public String toString() {
-        return "AiProperties[gapEnabled=" + gapEnabled + ", dispatchEnabled=" + dispatchEnabled + ", dryRun=" + dryRun + ", provider=" + defaultProvider + ", model=" + activeModel + ", apiKey=<redacted>]";
+        return "AiProperties[gapEnabled=" + gapEnabled + ", dispatchEnabled=" + dispatchEnabled + ", dryRun=" + dryRun
+                + ", provider=" + defaultProvider + ", model=" + activeModel + ", apiKey=<redacted>]";
     }
 }

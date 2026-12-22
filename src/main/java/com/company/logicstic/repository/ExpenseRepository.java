@@ -1,16 +1,15 @@
 package com.company.logicstic.repository;
 
+import com.company.logicstic.entity.Expense;
+import jakarta.persistence.LockModeType;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
-
-import com.company.logicstic.entity.Expense;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.data.jpa.repository.Lock;
-import jakarta.persistence.LockModeType;
-import java.util.Optional;
 
 public interface ExpenseRepository extends JpaRepository<Expense, UUID> {
 
@@ -24,8 +23,8 @@ public interface ExpenseRepository extends JpaRepository<Expense, UUID> {
               AND e.expenseDate >= :from AND e.expenseDate < :to
             ORDER BY e.expenseDate
             """)
-    List<Expense> findApprovedByEmployeeAndPeriod(@Param("employeeId") UUID employeeId,
-            @Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
+    List<Expense> findApprovedByEmployeeAndPeriod(
+            @Param("employeeId") UUID employeeId, @Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
 
     List<Expense> findByLoadId(UUID loadId);
 
@@ -40,8 +39,7 @@ public interface ExpenseRepository extends JpaRepository<Expense, UUID> {
             @Param("status") String status,
             @Param("truckId") UUID truckId,
             @Param("from") OffsetDateTime from,
-            @Param("to") OffsetDateTime to
-    );
+            @Param("to") OffsetDateTime to);
 
     @Query("""
             SELECT e FROM Expense e
@@ -51,8 +49,5 @@ public interface ExpenseRepository extends JpaRepository<Expense, UUID> {
               AND (CAST(:to AS string) IS NULL OR e.expenseDate < :to)
             """)
     List<Expense> findApprovedExpenses(
-            @Param("category") String category,
-            @Param("from") OffsetDateTime from,
-            @Param("to") OffsetDateTime to
-    );
+            @Param("category") String category, @Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
 }

@@ -1,12 +1,11 @@
 package com.company.logicstic.dto.accessorial;
 
-import java.math.BigDecimal;
-import java.time.OffsetDateTime;
-import java.util.UUID;
-
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.UUID;
 
 public record CreateAccessorialChargeRequest(
         UUID tripId,
@@ -22,5 +21,4 @@ public record CreateAccessorialChargeRequest(
         @NotBlank String currency,
         OffsetDateTime occurredAt,
         UUID documentId,
-        String note
-) {}
+        String note) {}

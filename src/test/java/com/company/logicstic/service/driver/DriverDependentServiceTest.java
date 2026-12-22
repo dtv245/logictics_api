@@ -45,25 +45,38 @@ class DriverDependentServiceTest {
 
     @Test
     void storesDependentIdentifiersAndReturnsMaskedView() {
-        var view = service.create(driverId, new CreateDriverDependentRequest("Nguyễn An", "Child",
-                LocalDate.of(2015, 1, 2), "079123456789", "1234567890",
-                LocalDate.of(2025, 1, 1), null));
+        var view = service.create(
+                driverId,
+                new CreateDriverDependentRequest(
+                        "Nguyễn An",
+                        "Child",
+                        LocalDate.of(2015, 1, 2),
+                        "079123456789",
+                        "1234567890",
+                        LocalDate.of(2025, 1, 1),
+                        null));
         assertEquals("****6789", view.nationalIdNumber());
         assertEquals("****7890", view.taxCode());
         var stored = org.mockito.ArgumentCaptor.forClass(com.company.logicstic.entity.DriverDependent.class);
         verify(dependents).saveAndFlush(stored.capture());
         assertEquals("079123456789", stored.getValue().getNationalIdNumber());
         assertEquals("1234567890", stored.getValue().getTaxCode());
-        assertEquals(DriverIdentifierFingerprint.identifier("079123456789", "driver-dependent-national-id"),
+        assertEquals(
+                DriverIdentifierFingerprint.identifier("079123456789", "driver-dependent-national-id"),
                 stored.getValue().getNationalIdNumberHmac());
-        assertEquals(DriverIdentifierFingerprint.identifier("1234567890", "driver-dependent-tax-code"),
+        assertEquals(
+                DriverIdentifierFingerprint.identifier("1234567890", "driver-dependent-tax-code"),
                 stored.getValue().getTaxCodeHmac());
     }
 
     @Test
     void rejectsDeductionEndWithoutStartBeforePersistence() {
-        assertThrows(ApiException.class, () -> service.create(driverId, new CreateDriverDependentRequest(
-                "Nguyễn An", "Child", null, null, null, null, LocalDate.of(2025, 1, 1))));
+        assertThrows(
+                ApiException.class,
+                () -> service.create(
+                        driverId,
+                        new CreateDriverDependentRequest(
+                                "Nguyễn An", "Child", null, null, null, null, LocalDate.of(2025, 1, 1))));
         verify(dependents, never()).saveAndFlush(any());
     }
 }

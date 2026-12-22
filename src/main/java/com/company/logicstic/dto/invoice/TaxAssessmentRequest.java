@@ -14,10 +14,14 @@ public record TaxAssessmentRequest(
         @NotBlank String sourceType,
         @NotBlank String sourceReference,
         @NotBlank String jurisdiction,
-        @NotNull @jakarta.validation.constraints.DecimalMin("0") BigDecimal taxableBasis,
-        @NotNull @jakarta.validation.constraints.DecimalMin("0") BigDecimal taxAmount,
+
+        @NotNull @jakarta.validation.constraints.DecimalMin("0")
+        BigDecimal taxableBasis,
+
+        @NotNull @jakarta.validation.constraints.DecimalMin("0")
+        BigDecimal taxAmount,
+
         @NotBlank String currency,
         String policyVersion,
         OffsetDateTime assessedAt,
-        String assessedBy
-) { }
+        String assessedBy) {}

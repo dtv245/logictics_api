@@ -7,5 +7,4 @@ public record DeliveryDelayReport(
         int totalLateLoads,
         BigDecimal lateDeliveryPercentage,
         BigDecimal averageDelayMinutes,
-        BigDecimal maxDelayMinutes
-) {}
+        BigDecimal maxDelayMinutes) {}

@@ -1,7 +1,7 @@
 package com.company.logicstic.dto.report;
 
-import java.math.BigDecimal;
 import com.company.logicstic.common.MetricAvailability;
+import java.math.BigDecimal;
 
 public record MonthlyFinancialSummary(
         int year,
@@ -16,5 +16,4 @@ public record MonthlyFinancialSummary(
         String maintenanceCurrency,
         MetricAvailability maintenanceCurrencyAvailability,
         String maintenanceCurrencyReason,
-        MonthlyMileageSummary mileage
-) {}
+        MonthlyMileageSummary mileage) {}

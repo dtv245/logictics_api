@@ -18,8 +18,5 @@ public interface ContainerRepository extends JpaRepository<Container, UUID> {
             SELECT c FROM Container c
             WHERE (:currentTerminalId IS NULL OR c.currentTerminal.id = :currentTerminalId)
             """)
-    Page<Container> search(
-            @Param("currentTerminalId") UUID currentTerminalId,
-            Pageable pageable
-    );
+    Page<Container> search(@Param("currentTerminalId") UUID currentTerminalId, Pageable pageable);
 }

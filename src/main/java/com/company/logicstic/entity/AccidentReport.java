@@ -11,32 +11,29 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
-import org.hibernate.annotations.UuidGenerator;
-
 import java.math.BigDecimal;
-import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.UuidGenerator;
 
 @Entity
 @Table(
-    name = "accident_reports",
-    indexes = {
-        @Index(name = "ix_accident_reports_driver_id_accident_date_time", columnList = "driver_id,accident_date_time"),
-        @Index(name = "ix_accident_reports_reviewed_by_id", columnList = "reviewed_by_id"),
-        @Index(name = "ix_accident_reports_severity", columnList = "severity"),
-        @Index(name = "ix_accident_reports_status", columnList = "status"),
-        @Index(name = "ix_accident_reports_trip_id", columnList = "trip_id"),
-        @Index(name = "ix_accident_reports_truck_id", columnList = "truck_id")
-    }
-)
+        name = "accident_reports",
+        indexes = {
+            @Index(
+                    name = "ix_accident_reports_driver_id_accident_date_time",
+                    columnList = "driver_id,accident_date_time"),
+            @Index(name = "ix_accident_reports_reviewed_by_id", columnList = "reviewed_by_id"),
+            @Index(name = "ix_accident_reports_severity", columnList = "severity"),
+            @Index(name = "ix_accident_reports_status", columnList = "status"),
+            @Index(name = "ix_accident_reports_trip_id", columnList = "trip_id"),
+            @Index(name = "ix_accident_reports_truck_id", columnList = "truck_id")
+        })
 @Getter
 @Setter
 @NoArgsConstructor
@@ -155,16 +152,14 @@ public class AccidentReport extends BaseAuditableEntity {
     private String reviewNotes;
 
     @OneToMany(
-        mappedBy = "accidentReport",
-        cascade = {CascadeType.PERSIST, CascadeType.MERGE},
-        orphanRemoval = true
-    )
+            mappedBy = "accidentReport",
+            cascade = {CascadeType.PERSIST, CascadeType.MERGE},
+            orphanRemoval = true)
     private List<AccidentThirdParty> thirdParties = new ArrayList<>();
 
     @OneToMany(
-        mappedBy = "accidentReport",
-        cascade = {CascadeType.PERSIST, CascadeType.MERGE},
-        orphanRemoval = true
-    )
+            mappedBy = "accidentReport",
+            cascade = {CascadeType.PERSIST, CascadeType.MERGE},
+            orphanRemoval = true)
     private List<AccidentWitness> witnesses = new ArrayList<>();
 }

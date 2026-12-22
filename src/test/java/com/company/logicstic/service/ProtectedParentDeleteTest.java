@@ -6,8 +6,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.util.UUID;
-
 import com.company.logicstic.exception.ConflictException;
 import com.company.logicstic.mapper.CustomerMapper;
 import com.company.logicstic.mapper.TripMapper;
@@ -20,6 +18,7 @@ import com.company.logicstic.repository.TripStopRepository;
 import com.company.logicstic.repository.TruckRepository;
 import com.company.logicstic.service.customer.CustomerService;
 import com.company.logicstic.service.trip.TripService;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -28,15 +27,32 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class ProtectedParentDeleteTest {
 
-    @Mock CustomerRepository customers;
-    @Mock CustomerMapper customerMapper;
-    @Mock LoadRepository loads;
-    @Mock InvoiceRepository invoices;
-    @Mock TripRepository trips;
-    @Mock TruckRepository trucks;
-    @Mock TripMapper tripMapper;
-    @Mock TripDriverAssignmentRepository assignments;
-    @Mock TripStopRepository stops;
+    @Mock
+    CustomerRepository customers;
+
+    @Mock
+    CustomerMapper customerMapper;
+
+    @Mock
+    LoadRepository loads;
+
+    @Mock
+    InvoiceRepository invoices;
+
+    @Mock
+    TripRepository trips;
+
+    @Mock
+    TruckRepository trucks;
+
+    @Mock
+    TripMapper tripMapper;
+
+    @Mock
+    TripDriverAssignmentRepository assignments;
+
+    @Mock
+    TripStopRepository stops;
 
     @Test
     void customerDeleteExplainsWhenLoadsOrInvoicesPreserveTheCustomer() {

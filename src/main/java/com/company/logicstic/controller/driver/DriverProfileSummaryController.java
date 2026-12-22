@@ -21,8 +21,8 @@ public class DriverProfileSummaryController {
     private final DriverExpiryService expiryService;
     private final DriverProfileSummaryService summaryService;
 
-    public DriverProfileSummaryController(DriverExpiryService expiryService,
-                                          DriverProfileSummaryService summaryService) {
+    public DriverProfileSummaryController(
+            DriverExpiryService expiryService, DriverProfileSummaryService summaryService) {
         this.expiryService = expiryService;
         this.summaryService = summaryService;
     }

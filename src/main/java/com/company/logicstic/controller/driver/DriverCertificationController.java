@@ -32,11 +32,14 @@ public class DriverCertificationController {
 
     @GetMapping
     public ResponseEntity<ApiResponse<PagedResponse<DriverCertificationView>>> list(
-            @PathVariable UUID driverId, @RequestParam(defaultValue = "1") int page,
+            @PathVariable UUID driverId,
+            @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(defaultValue = "createdAt") String orderBy,
-            @RequestParam(defaultValue = "true") boolean descending, HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(service.list(driverId, page, pageSize, orderBy, descending), request));
+            @RequestParam(defaultValue = "true") boolean descending,
+            HttpServletRequest request) {
+        return ResponseEntity.ok(
+                ApiResponse.success(service.list(driverId, page, pageSize, orderBy, descending), request));
     }
 
     @GetMapping("/{certificationId}")
@@ -47,15 +50,19 @@ public class DriverCertificationController {
 
     @PostMapping
     public ResponseEntity<ApiResponse<DriverCertificationView>> create(
-            @PathVariable UUID driverId, @Valid @RequestBody CreateDriverCertificationRequest body,
+            @PathVariable UUID driverId,
+            @Valid @RequestBody CreateDriverCertificationRequest body,
             HttpServletRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(service.create(driverId, body), request));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success(service.create(driverId, body), request));
     }
 
     @PutMapping("/{certificationId}")
     public ResponseEntity<ApiResponse<DriverCertificationView>> update(
-            @PathVariable UUID driverId, @PathVariable UUID certificationId,
-            @Valid @RequestBody UpdateDriverCertificationRequest body, HttpServletRequest request) {
+            @PathVariable UUID driverId,
+            @PathVariable UUID certificationId,
+            @Valid @RequestBody UpdateDriverCertificationRequest body,
+            HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(service.update(driverId, certificationId, body), request));
     }
 

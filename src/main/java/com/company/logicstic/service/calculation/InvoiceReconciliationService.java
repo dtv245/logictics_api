@@ -1,14 +1,12 @@
 package com.company.logicstic.service.calculation;
 
-import java.math.BigDecimal;
-
-import com.company.logicstic.common.MoneyRoundingPolicy;
 import com.company.logicstic.common.CurrencyGuard;
 import com.company.logicstic.common.FinancialRoundingPolicy;
-import lombok.RequiredArgsConstructor;
 import com.company.logicstic.entity.Invoice;
 import com.company.logicstic.entity.InvoiceLineItem;
 import com.company.logicstic.exception.InvoiceReconciliationException;
+import java.math.BigDecimal;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -21,7 +19,8 @@ public class InvoiceReconciliationService {
             return;
         }
 
-        BigDecimal recordedSubtotal = invoice.getSubtotalAmount() == null ? BigDecimal.ZERO : invoice.getSubtotalAmount();
+        BigDecimal recordedSubtotal =
+                invoice.getSubtotalAmount() == null ? BigDecimal.ZERO : invoice.getSubtotalAmount();
         String currency = CurrencyGuard.normalize(invoice.getSubtotalCurrency());
 
         BigDecimal linesSum = BigDecimal.ZERO;
@@ -34,7 +33,8 @@ public class InvoiceReconciliationService {
             }
         }
 
-        BigDecimal roundedRecorded = rounding.money(recordedSubtotal, currency, FinancialRoundingPolicy.Boundary.INVOICE);
+        BigDecimal roundedRecorded =
+                rounding.money(recordedSubtotal, currency, FinancialRoundingPolicy.Boundary.INVOICE);
         BigDecimal roundedLines = rounding.money(linesSum, currency, FinancialRoundingPolicy.Boundary.INVOICE);
 
         if (roundedRecorded.compareTo(roundedLines) != 0) {

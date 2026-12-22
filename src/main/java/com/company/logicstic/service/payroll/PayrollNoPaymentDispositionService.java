@@ -21,8 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class PayrollNoPaymentDispositionService {
-    private static final Set<String> REASON_CODES = Set.of(
-            "ZERO_NET_PAY", "FULLY_OFFSET_BY_DEDUCTIONS", "MANUAL_ADJUSTMENT_ZERO_BALANCE");
+    private static final Set<String> REASON_CODES =
+            Set.of("ZERO_NET_PAY", "FULLY_OFFSET_BY_DEDUCTIONS", "MANUAL_ADJUSTMENT_ZERO_BALANCE");
     private final PayrollRunItemRepository items;
     private final PayrollRunRepository runs;
     private final EmployeeRepository employees;
@@ -35,12 +35,16 @@ public class PayrollNoPaymentDispositionService {
     @Transactional
     public PayrollRunView markNoPaymentRequired(UUID itemId, NoPaymentRequiredRequest request, UUID actor) {
         if (request == null || actor == null || !employees.existsById(actor)) {
-            throw new BadRequestException("PAYROLL_ACTOR_REQUIRED", "Persisted authenticated payroll actor and explicit disposition required");
+            throw new BadRequestException(
+                    "PAYROLL_ACTOR_REQUIRED",
+                    "Persisted authenticated payroll actor and explicit disposition required");
         }
-        var reasonCode = request.reasonCode() == null ? "" : request.reasonCode().trim();
+        var reasonCode =
+                request.reasonCode() == null ? "" : request.reasonCode().trim();
         var reason = request.reason() == null ? "" : request.reason().trim();
         if (!REASON_CODES.contains(reasonCode) || reason.isBlank() || reason.length() > 1000) {
-            throw new BadRequestException("PAYROLL_NO_PAYMENT_REASON_INVALID", "A supported reason code and audit explanation are required");
+            throw new BadRequestException(
+                    "PAYROLL_NO_PAYMENT_REASON_INVALID", "A supported reason code and audit explanation are required");
         }
 
         var runId = items.findPayrollRunId(itemId)
@@ -56,23 +60,33 @@ public class PayrollNoPaymentDispositionService {
                     && reason.equals(item.getNoPaymentReason())) {
                 return payroll.get(runId);
             }
-            throw new BadRequestException("PAYROLL_NO_PAYMENT_DISPOSITION_CONFLICT", "The item already has a different immutable disposition");
+            throw new BadRequestException(
+                    "PAYROLL_NO_PAYMENT_DISPOSITION_CONFLICT",
+                    "The item already has a different immutable disposition");
         }
         if (!Set.of("LOCKED", "PAYMENT_SCHEDULED").contains(run.getStatus())) {
-            throw new BadRequestException("PAYROLL_NO_PAYMENT_RUN_NOT_LOCKED", "No-payment disposition requires locked payroll");
+            throw new BadRequestException(
+                    "PAYROLL_NO_PAYMENT_RUN_NOT_LOCKED", "No-payment disposition requires locked payroll");
         }
         if (!Set.of("CALCULATED", "SCHEDULED").contains(item.getStatus())
-                || item.getNetAmount() == null || item.getNetAmount().signum() != 0) {
-            throw new BadRequestException("PAYROLL_NO_PAYMENT_NET_NOT_ZERO", "Only a locked, unscheduled payroll item with exactly zero net may be marked no-payment-required");
+                || item.getNetAmount() == null
+                || item.getNetAmount().signum() != 0) {
+            throw new BadRequestException(
+                    "PAYROLL_NO_PAYMENT_NET_NOT_ZERO",
+                    "Only a locked, unscheduled payroll item with exactly zero net may be marked no-payment-required");
         }
         if (events.hasUnresolvedCase(itemId)) {
-            throw new BadRequestException("PAYROLL_RECONCILIATION_REQUIRED", "Unresolved payment evidence blocks no-payment disposition");
+            throw new BadRequestException(
+                    "PAYROLL_RECONCILIATION_REQUIRED", "Unresolved payment evidence blocks no-payment disposition");
         }
         if (!payments.findByItemIdOrderByAttemptNumberAsc(itemId).isEmpty()) {
-            throw new BadRequestException("PAYROLL_PAYMENT_ATTEMPT_EXISTS", "An item with a payment attempt cannot be marked no-payment-required");
+            throw new BadRequestException(
+                    "PAYROLL_PAYMENT_ATTEMPT_EXISTS",
+                    "An item with a payment attempt cannot be marked no-payment-required");
         }
         if (payslips.findByItemId(itemId).isEmpty()) {
-            throw new BadRequestException("PAYROLL_NO_PAYMENT_PAYSLIP_REQUIRED", "The locked payroll payslip must exist before disposition");
+            throw new BadRequestException(
+                    "PAYROLL_NO_PAYMENT_PAYSLIP_REQUIRED", "The locked payroll payslip must exist before disposition");
         }
 
         item.setStatus("NO_PAYMENT_REQUIRED");

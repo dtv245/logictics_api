@@ -36,6 +36,7 @@ public final class IdempotencyKeyValidator {
                 INVALID_KEY_CODE,
                 INVALID_KEY_MESSAGE,
                 List.of(new ApiError(HEADER_NAME, INVALID_KEY_CODE, INVALID_KEY_MESSAGE)),
-                Map.<String, Object>of("minLength", 8, "maxLength", 128, "allowedCharacters", "A-Z, a-z, 0-9, _ and -"));
+                Map.<String, Object>of(
+                        "minLength", 8, "maxLength", 128, "allowedCharacters", "A-Z, a-z, 0-9, _ and -"));
     }
 }

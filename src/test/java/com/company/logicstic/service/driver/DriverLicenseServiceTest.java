@@ -49,23 +49,43 @@ class DriverLicenseServiceTest {
 
     @Test
     void createStoresLicenseAndReturnsOnlyMaskedNumber() {
-        var view = service.create(driverId, request("VN1234567", OffsetDateTime.parse("2024-01-01T00:00:00Z"),
-                OffsetDateTime.parse("2030-01-01T00:00:00Z"), 12));
+        var view = service.create(
+                driverId,
+                request(
+                        "VN1234567",
+                        OffsetDateTime.parse("2024-01-01T00:00:00Z"),
+                        OffsetDateTime.parse("2030-01-01T00:00:00Z"),
+                        12));
 
         assertEquals("****4567", view.licenseNumber());
         var stored = org.mockito.ArgumentCaptor.forClass(DriverLicense.class);
         verify(licenses).saveAndFlush(stored.capture());
         assertEquals("VN1234567", stored.getValue().getLicenseNumber());
-        assertEquals(DriverIdentifierFingerprint.license("VN1234567", driverId, "VN"),
+        assertEquals(
+                DriverIdentifierFingerprint.license("VN1234567", driverId, "VN"),
                 stored.getValue().getLicenseNumberHmac());
     }
 
     @Test
     void rejectsExpiryBeforeIssueAndInvalidPointsBeforePersistence() {
-        assertThrows(ApiException.class, () -> service.create(driverId, request("VN1234567",
-                OffsetDateTime.parse("2025-01-01T00:00:00Z"), OffsetDateTime.parse("2024-01-01T00:00:00Z"), 12)));
-        assertThrows(ApiException.class, () -> service.create(driverId, request("VN1234567",
-                OffsetDateTime.parse("2024-01-01T00:00:00Z"), OffsetDateTime.parse("2030-01-01T00:00:00Z"), 13)));
+        assertThrows(
+                ApiException.class,
+                () -> service.create(
+                        driverId,
+                        request(
+                                "VN1234567",
+                                OffsetDateTime.parse("2025-01-01T00:00:00Z"),
+                                OffsetDateTime.parse("2024-01-01T00:00:00Z"),
+                                12)));
+        assertThrows(
+                ApiException.class,
+                () -> service.create(
+                        driverId,
+                        request(
+                                "VN1234567",
+                                OffsetDateTime.parse("2024-01-01T00:00:00Z"),
+                                OffsetDateTime.parse("2030-01-01T00:00:00Z"),
+                                13)));
         verify(licenses, never()).saveAndFlush(any());
     }
 
@@ -75,15 +95,23 @@ class DriverLicenseServiceTest {
         when(licenses.existsByEmployee_IdAndLicenseNumberHmacAndIssuingCountry(driverId, hmac, "VN"))
                 .thenReturn(true);
 
-        ApiException error = assertThrows(ApiException.class, () -> service.create(driverId, request("VN1234567",
-                OffsetDateTime.parse("2024-01-01T00:00:00Z"), OffsetDateTime.parse("2030-01-01T00:00:00Z"), 12)));
+        ApiException error = assertThrows(
+                ApiException.class,
+                () -> service.create(
+                        driverId,
+                        request(
+                                "VN1234567",
+                                OffsetDateTime.parse("2024-01-01T00:00:00Z"),
+                                OffsetDateTime.parse("2030-01-01T00:00:00Z"),
+                                12)));
         assertEquals(409, error.getStatus().value());
         assertFalse(error.getMessage().contains("VN1234567"));
         verify(licenses, never()).saveAndFlush(any());
     }
 
-    private static CreateDriverLicenseRequest request(String number, OffsetDateTime issued, OffsetDateTime expiry, Integer points) {
-        return new CreateDriverLicenseRequest(number, "C", "", "VN", null, issued, expiry,
-                "Hà Nội", points, null, null, null, null);
+    private static CreateDriverLicenseRequest request(
+            String number, OffsetDateTime issued, OffsetDateTime expiry, Integer points) {
+        return new CreateDriverLicenseRequest(
+                number, "C", "", "VN", null, issued, expiry, "Hà Nội", points, null, null, null, null);
     }
 }

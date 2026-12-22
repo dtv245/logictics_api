@@ -25,9 +25,12 @@ public record RateRuleRequest(
         @NotNull LocalDate effectiveFrom,
         LocalDate effectiveTo,
         @NotNull RatingMethod method,
-        @NotNull @jakarta.validation.constraints.DecimalMin("0") BigDecimal baseRate,
+
+        @NotNull @jakarta.validation.constraints.DecimalMin("0")
+        BigDecimal baseRate,
+
         RatingMileageBasis linehaulMileageBasis,
         BigDecimal minimumCharge,
         BigDecimal maximumCharge,
-        @jakarta.validation.Valid IndexBasedFscPolicy fsc
-) implements EffectiveDateRangeAware { }
+        @jakarta.validation.Valid IndexBasedFscPolicy fsc)
+        implements EffectiveDateRangeAware {}

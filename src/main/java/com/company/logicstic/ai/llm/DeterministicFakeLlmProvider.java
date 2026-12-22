@@ -1,13 +1,10 @@
 package com.company.logicstic.ai.llm;
 
+import java.util.List;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 
 @Component
 @Profile({"test", "dev"})
@@ -45,7 +42,8 @@ public class DeterministicFakeLlmProvider implements LlmClient {
 
         // Check if this is a Gap Natural Question rewrite request
         if (request.systemPrompt() != null && request.systemPrompt().contains("GAP_REWRITE")) {
-            String naturalQuestion = "Hệ thống phát hiện thông tin đơn hàng chưa đầy đủ. Bạn vui lòng kiểm tra và cập nhật các trường còn thiếu nhé!";
+            String naturalQuestion =
+                    "Hệ thống phát hiện thông tin đơn hàng chưa đầy đủ. Bạn vui lòng kiểm tra và cập nhật các trường còn thiếu nhé!";
             return new Response(naturalQuestion, List.of(), 120, 45, request.model());
         }
 

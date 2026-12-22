@@ -55,9 +55,11 @@ class DriverProfileServiceTest {
         verify(profiles).saveAndFlush(stored.capture());
         assertEquals("123456789012", stored.getValue().getNationalIdNumber());
         assertEquals("1234567890", stored.getValue().getPersonalTaxCode());
-        assertEquals(DriverIdentifierFingerprint.identifier("123456789012", "driver-national-id"),
+        assertEquals(
+                DriverIdentifierFingerprint.identifier("123456789012", "driver-national-id"),
                 stored.getValue().getNationalIdNumberHmac());
-        assertEquals(DriverIdentifierFingerprint.identifier("1234567890", "driver-personal-tax-code"),
+        assertEquals(
+                DriverIdentifierFingerprint.identifier("1234567890", "driver-personal-tax-code"),
                 stored.getValue().getPersonalTaxCodeHmac());
     }
 
@@ -65,13 +67,15 @@ class DriverProfileServiceTest {
     void rejectsDuplicateIdentifierAndFutureIssuedDateWithoutPersistence() {
         String hmac = DriverIdentifierFingerprint.identifier("123456789012", "driver-national-id");
         when(profiles.existsByNationalIdNumberHmac(hmac)).thenReturn(true);
-        ApiException duplicate = assertThrows(ApiException.class,
-                () -> service.upsert(driverId, request("123456789012", null, null)));
+        ApiException duplicate =
+                assertThrows(ApiException.class, () -> service.upsert(driverId, request("123456789012", null, null)));
         assertEquals(409, duplicate.getStatus().value());
         assertFalse(duplicate.getMessage().contains("123456789012"));
 
-        ApiException futureDate = assertThrows(ApiException.class,
-                () -> service.upsert(driverId, request(null, null, LocalDate.now().plusDays(1))));
+        ApiException futureDate = assertThrows(
+                ApiException.class,
+                () -> service.upsert(
+                        driverId, request(null, null, LocalDate.now().plusDays(1))));
         assertEquals(400, futureDate.getStatus().value());
         verify(profiles, never()).saveAndFlush(any());
     }
@@ -98,7 +102,19 @@ class DriverProfileServiceTest {
     }
 
     private static UpsertDriverProfileRequest request(String nationalId, String taxCode, LocalDate issuedDate) {
-        return new UpsertDriverProfileRequest(LocalDate.of(1985, 5, 2), "MALE", "Vietnam", "MARRIED",
-                "HIGH_SCHOOL", nationalId, issuedDate, "Hà Nội", taxCode, null, null, null, null);
+        return new UpsertDriverProfileRequest(
+                LocalDate.of(1985, 5, 2),
+                "MALE",
+                "Vietnam",
+                "MARRIED",
+                "HIGH_SCHOOL",
+                nationalId,
+                issuedDate,
+                "Hà Nội",
+                taxCode,
+                null,
+                null,
+                null,
+                null);
     }
 }

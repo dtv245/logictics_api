@@ -33,8 +33,8 @@ class EmploymentContractServiceTest {
     void setUp() {
         contracts = mock(EmploymentContractRepository.class);
         var employees = mock(EmployeeRepository.class);
-        service = new EmploymentContractService(contracts, employees, mock(DocumentRepository.class),
-                new EmploymentContractMapper());
+        service = new EmploymentContractService(
+                contracts, employees, mock(DocumentRepository.class), new EmploymentContractMapper());
         Employee driver = new Employee();
         driver.setId(driverId);
         TenantRole role = new TenantRole();
@@ -47,9 +47,17 @@ class EmploymentContractServiceTest {
 
     @Test
     void createsNormalizedFixedTermContract() {
-        var view = service.create(driverId, new CreateEmploymentContractRequest(" hd-2026-01 ", "FIXED_TERM",
-                LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 2), LocalDate.of(2027, 1, 1),
-                null, null, null));
+        var view = service.create(
+                driverId,
+                new CreateEmploymentContractRequest(
+                        " hd-2026-01 ",
+                        "FIXED_TERM",
+                        LocalDate.of(2026, 1, 1),
+                        LocalDate.of(2026, 1, 2),
+                        LocalDate.of(2027, 1, 1),
+                        null,
+                        null,
+                        null));
         assertEquals("HD-2026-01", view.contractNumber());
         assertEquals("FIXED_TERM", view.contractType());
         assertTrue(view.active());
@@ -57,15 +65,45 @@ class EmploymentContractServiceTest {
 
     @Test
     void rejectsInvalidContractDateRulesBeforePersistence() {
-        assertThrows(ApiException.class, () -> service.create(driverId,
-                new CreateEmploymentContractRequest("HD-1", "FIXED_TERM", LocalDate.of(2026, 2, 1),
-                        LocalDate.of(2026, 1, 1), LocalDate.of(2027, 1, 1), null, null, null)));
-        assertThrows(ApiException.class, () -> service.create(driverId,
-                new CreateEmploymentContractRequest("HD-2", "INDEFINITE", LocalDate.of(2026, 1, 1),
-                        LocalDate.of(2026, 1, 1), LocalDate.of(2027, 1, 1), null, null, null)));
-        assertThrows(ApiException.class, () -> service.create(driverId,
-                new CreateEmploymentContractRequest("HD-3", "FIXED_TERM", LocalDate.of(2026, 1, 1),
-                        LocalDate.of(2026, 1, 1), null, null, null, null)));
+        assertThrows(
+                ApiException.class,
+                () -> service.create(
+                        driverId,
+                        new CreateEmploymentContractRequest(
+                                "HD-1",
+                                "FIXED_TERM",
+                                LocalDate.of(2026, 2, 1),
+                                LocalDate.of(2026, 1, 1),
+                                LocalDate.of(2027, 1, 1),
+                                null,
+                                null,
+                                null)));
+        assertThrows(
+                ApiException.class,
+                () -> service.create(
+                        driverId,
+                        new CreateEmploymentContractRequest(
+                                "HD-2",
+                                "INDEFINITE",
+                                LocalDate.of(2026, 1, 1),
+                                LocalDate.of(2026, 1, 1),
+                                LocalDate.of(2027, 1, 1),
+                                null,
+                                null,
+                                null)));
+        assertThrows(
+                ApiException.class,
+                () -> service.create(
+                        driverId,
+                        new CreateEmploymentContractRequest(
+                                "HD-3",
+                                "FIXED_TERM",
+                                LocalDate.of(2026, 1, 1),
+                                LocalDate.of(2026, 1, 1),
+                                null,
+                                null,
+                                null,
+                                null)));
         verify(contracts, never()).saveAndFlush(any());
     }
 }

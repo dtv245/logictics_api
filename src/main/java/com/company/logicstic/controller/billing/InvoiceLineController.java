@@ -25,10 +25,7 @@ public class InvoiceLineController {
     private final InvoiceRepository invoices;
 
     @GetMapping("/{id}/lines")
-    public ResponseEntity<ApiResponse<List<InvoiceLineView>>> list(
-            @PathVariable UUID id,
-            HttpServletRequest request
-    ) {
+    public ResponseEntity<ApiResponse<List<InvoiceLineView>>> list(@PathVariable UUID id, HttpServletRequest request) {
         if (!invoices.existsById(id)) {
             throw new ResourceNotFoundException("Invoice not found: " + id);
         }

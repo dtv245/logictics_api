@@ -2,7 +2,6 @@ package com.company.logicstic.dto.inspection;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -21,5 +20,4 @@ public record CreateInspectionRequest(
         Double latitude,
         Double longitude,
         @NotNull OffsetDateTime inspectedAt,
-        @NotNull UUID inspectedById
-) {}
+        @NotNull UUID inspectedById) {}

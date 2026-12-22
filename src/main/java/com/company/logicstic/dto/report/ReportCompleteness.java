@@ -10,14 +10,10 @@ import java.util.Map;
  * caller can tell a real zero from a source that was not read.
  */
 public record ReportCompleteness(
-        Map<String, Integer> sourceRowCounts,
-        List<String> unavailableMetrics,
-        List<String> limitations
-) {
+        Map<String, Integer> sourceRowCounts, List<String> unavailableMetrics, List<String> limitations) {
     public ReportCompleteness {
-        sourceRowCounts = sourceRowCounts == null
-                ? Map.of()
-                : Collections.unmodifiableMap(new LinkedHashMap<>(sourceRowCounts));
+        sourceRowCounts =
+                sourceRowCounts == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(sourceRowCounts));
         unavailableMetrics = unavailableMetrics == null ? List.of() : List.copyOf(unavailableMetrics);
         limitations = limitations == null ? List.of() : List.copyOf(limitations);
     }

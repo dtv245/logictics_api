@@ -27,10 +27,10 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.http.HttpStatus;
 
 class EmployeeServiceDriverTypeTest {
     private final EmployeeRepository employees = mock(EmployeeRepository.class);
@@ -99,8 +99,8 @@ class EmployeeServiceDriverTypeTest {
         when(employees.save(any(Employee.class))).thenAnswer(invocation -> invocation.getArgument(0));
         authenticate("DISPATCHER");
 
-        ForbiddenException denied = assertThrows(ForbiddenException.class,
-                () -> service.update(employeeId, request(null)));
+        ForbiddenException denied =
+                assertThrows(ForbiddenException.class, () -> service.update(employeeId, request(null)));
         assertEquals(HttpStatus.FORBIDDEN, denied.getStatus());
         verify(employees, never()).save(any(Employee.class));
     }
@@ -150,14 +150,28 @@ class EmployeeServiceDriverTypeTest {
     }
 
     private static void authenticate(String role) {
-        SecurityContextHolder.getContext().setAuthentication(
-                new UsernamePasswordAuthenticationToken("fixture", "",
-                        List.of(new SimpleGrantedAuthority("ROLE_" + role))));
+        SecurityContextHolder.getContext()
+                .setAuthentication(new UsernamePasswordAuthenticationToken(
+                        "fixture", "", List.of(new SimpleGrantedAuthority("ROLE_" + role))));
     }
 
     private static CreateEmployeeRequest request(UUID roleId) {
-        return new CreateEmployeeRequest("driver-type@example.test", "Test", "Driver", null,
-                "HOURLY", "ACTIVE", OffsetDateTime.parse("2026-01-01T00:00:00Z"), roleId,
-                BigDecimal.ZERO, "VND", null, null, null, null, null, null);
+        return new CreateEmployeeRequest(
+                "driver-type@example.test",
+                "Test",
+                "Driver",
+                null,
+                "HOURLY",
+                "ACTIVE",
+                OffsetDateTime.parse("2026-01-01T00:00:00Z"),
+                roleId,
+                BigDecimal.ZERO,
+                "VND",
+                null,
+                null,
+                null,
+                null,
+                null,
+                null);
     }
 }

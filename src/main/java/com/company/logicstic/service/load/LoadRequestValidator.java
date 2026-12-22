@@ -2,7 +2,6 @@ package com.company.logicstic.service.load;
 
 import com.company.logicstic.dto.load.LoadScheduleAware;
 import com.company.logicstic.exception.BadRequestException;
-
 import java.time.OffsetDateTime;
 
 /**
@@ -14,8 +13,7 @@ import java.time.OffsetDateTime;
  */
 public final class LoadRequestValidator {
 
-    private LoadRequestValidator() {
-    }
+    private LoadRequestValidator() {}
 
     /**
      * Determines whether the requested schedule is valid.
@@ -38,8 +36,7 @@ public final class LoadRequestValidator {
     public static void validate(LoadScheduleAware request) {
         if (!isValidSchedule(request)) {
             throw new BadRequestException(
-                    "LOAD_DELIVERY_BEFORE_PICKUP",
-                    "Requested delivery must be after requested pickup");
+                    "LOAD_DELIVERY_BEFORE_PICKUP", "Requested delivery must be after requested pickup");
         }
     }
 }

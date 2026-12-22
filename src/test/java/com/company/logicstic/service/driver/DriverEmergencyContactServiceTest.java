@@ -54,8 +54,8 @@ class DriverEmergencyContactServiceTest {
 
     @Test
     void promotingNewContactReleasesTheExistingPrimaryFirst() {
-        var view = service.create(driverId,
-                new CreateDriverEmergencyContactRequest("Nguyễn An", "Parent", "+84901234567", null, true));
+        var view = service.create(
+                driverId, new CreateDriverEmergencyContactRequest("Nguyễn An", "Parent", "+84901234567", null, true));
 
         assertTrue(view.primary());
         assertFalse(existingPrimary.isPrimaryContact());
@@ -67,7 +67,8 @@ class DriverEmergencyContactServiceTest {
 
     @Test
     void rejectsUnsupportedSortBeforeQueryingContactList() {
-        assertThrows(com.company.logicstic.exception.ApiException.class,
+        assertThrows(
+                com.company.logicstic.exception.ApiException.class,
                 () -> service.list(driverId, 1, 20, "phoneNumber", false));
         verify(contacts, never()).findByEmployee_IdAndActiveTrue(any(), any());
     }

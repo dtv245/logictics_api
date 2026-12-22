@@ -12,5 +12,4 @@ public record RatingContractRequest(
         @NotNull UUID customerId,
         @NotBlank String currency,
         @NotNull LocalDate effectiveFrom,
-        LocalDate effectiveTo
-) implements EffectiveDateRangeAware { }
+        LocalDate effectiveTo) implements EffectiveDateRangeAware {}

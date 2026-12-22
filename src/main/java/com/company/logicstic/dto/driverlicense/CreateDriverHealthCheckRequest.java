@@ -13,6 +13,4 @@ public record CreateDriverHealthCheckRequest(
         @NotNull LocalDate expiryDate,
         @NotBlank @Size(max = 255) String facility,
         @NotBlank @Pattern(regexp = "FIT|UNFIT") String conclusion,
-        UUID documentId
-) {
-}
+        UUID documentId) {}

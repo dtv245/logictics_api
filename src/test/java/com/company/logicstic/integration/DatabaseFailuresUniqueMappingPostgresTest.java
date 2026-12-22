@@ -1,7 +1,11 @@
 package com.company.logicstic.integration;
 
-import com.company.logicstic.exception.DatabaseFailures;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.company.logicstic.exception.DatabaseFailures;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,11 +21,6 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.opentest4j.AssertionFailedError;
 import org.testcontainers.postgresql.PostgreSQLContainer;
-
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Runs the real tenant migrations: PostgreSQL supplies implicit/truncated names and
@@ -42,14 +41,14 @@ class DatabaseFailuresUniqueMappingPostgresTest {
 
     @BeforeAll
     static void migrateTenantSchema() {
-        postgres = new PostgreSQLContainer("postgres:16-alpine")
-                .withDatabaseName("codex_unique_mapping");
+        postgres = new PostgreSQLContainer("postgres:16-alpine").withDatabaseName("codex_unique_mapping");
         try {
             postgres.start();
             Flyway.configure()
                     .dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
                     .locations("classpath:db/migration/tenant")
-                    .load().migrate();
+                    .load()
+                    .migrate();
         } catch (RuntimeException | Error failure) {
             postgres.stop();
             throw failure;
@@ -86,7 +85,8 @@ class DatabaseFailuresUniqueMappingPostgresTest {
         // FIELDS is immutable. Mutate only this snapshot, never the shared production map.
         var mappings = mappedConstraints();
         assertTrue(mappings.remove("ix_trucks_number"), "Session A truck mapping must exist");
-        var failure = assertThrows(AssertionFailedError.class,
+        var failure = assertThrows(
+                AssertionFailedError.class,
                 () -> assertCovered(uniqueIndexes(), mappings, allowlist().stringPropertyNames()));
         assertTrue(failure.getMessage().contains("trucks.ix_trucks_number"), failure::getMessage);
         assertTrue(mappedConstraints().contains("ix_trucks_number"), "Production mapping must remain intact");
@@ -95,11 +95,16 @@ class DatabaseFailuresUniqueMappingPostgresTest {
     @Test
     void newlyAddedCrudUniqueIndexIsDiscoveredAndFailsWithoutMapping() throws Exception {
         String name = "uq_session_e_trucks_status_probe";
-        try (var connection = postgres.createConnection(""); var statement = connection.createStatement()) {
+        try (var connection = postgres.createConnection("");
+                var statement = connection.createStatement()) {
             statement.execute("CREATE UNIQUE INDEX " + name + " ON public.trucks(status)");
             try {
-                var failure = assertThrows(AssertionFailedError.class,
-                        () -> assertCovered(uniqueIndexes(), mappedConstraints(), allowlist().stringPropertyNames()));
+                var failure = assertThrows(
+                        AssertionFailedError.class,
+                        () -> assertCovered(
+                                uniqueIndexes(),
+                                mappedConstraints(),
+                                allowlist().stringPropertyNames()));
                 assertTrue(failure.getMessage().contains("trucks." + name), failure::getMessage);
             } finally {
                 statement.execute("DROP INDEX public." + name);
@@ -109,7 +114,8 @@ class DatabaseFailuresUniqueMappingPostgresTest {
 
     private static List<UniqueIndex> uniqueIndexes() throws Exception {
         var indexes = new ArrayList<UniqueIndex>();
-        try (var connection = postgres.createConnection(""); var statement = connection.createStatement();
+        try (var connection = postgres.createConnection("");
+                var statement = connection.createStatement();
                 var rows = statement.executeQuery("""
                         SELECT tables.relname AS table_name, indexes.relname AS constraint_name
                         FROM pg_catalog.pg_index uniqueness
@@ -151,9 +157,13 @@ class DatabaseFailuresUniqueMappingPostgresTest {
     private static void assertCovered(List<UniqueIndex> indexes, Set<String> mappings, Set<String> exceptions) {
         var missing = indexes.stream()
                 .filter(index -> !mappings.contains(index.name()) && !exceptions.contains(index.name()))
-                .map(UniqueIndex::description).sorted().toList();
-        assertTrue(missing.isEmpty(), () -> "Unique constraints missing from DatabaseFailures.FIELDS: "
-                + String.join(", ", missing)
-                + ". Add the CRUD field mapping, or an exact allowlist entry with a command/history/non-CRUD reason.");
+                .map(UniqueIndex::description)
+                .sorted()
+                .toList();
+        assertTrue(
+                missing.isEmpty(),
+                () -> "Unique constraints missing from DatabaseFailures.FIELDS: "
+                        + String.join(", ", missing)
+                        + ". Add the CRUD field mapping, or an exact allowlist entry with a command/history/non-CRUD reason.");
     }
 }

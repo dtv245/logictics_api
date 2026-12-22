@@ -31,7 +31,6 @@ public class RoutePlanController {
             @PathVariable UUID tripId,
             @Valid @RequestBody(required = false) RoutePreviewRequest requestBody,
             HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(
-                routePreviewService.preview(tripId, requestBody), request));
+        return ResponseEntity.ok(ApiResponse.success(routePreviewService.preview(tripId, requestBody), request));
     }
 }

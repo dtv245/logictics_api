@@ -12,5 +12,4 @@ public record DetentionCalculationResult(
         BigDecimal driverPayAmount,
         String currency,
         BigDecimal dwellSeconds,
-        BigDecimal excessSeconds
-) {}
+        BigDecimal excessSeconds) {}

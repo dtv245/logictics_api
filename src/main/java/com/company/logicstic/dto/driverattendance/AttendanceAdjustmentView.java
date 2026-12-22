@@ -24,5 +24,4 @@ public record AttendanceAdjustmentView(
         UUID reviewedBy,
         OffsetDateTime reviewedAt,
         String reviewNote,
-        OffsetDateTime createdAt
-) {}
+        OffsetDateTime createdAt) {}

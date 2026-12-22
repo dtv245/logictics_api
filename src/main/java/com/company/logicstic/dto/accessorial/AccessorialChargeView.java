@@ -24,5 +24,4 @@ public record AccessorialChargeView(
         UUID approvedBy,
         UUID documentId,
         String note,
-        Long version
-) {}
+        Long version) {}

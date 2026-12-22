@@ -13,6 +13,4 @@ public record DriverProfileCounts(
         long operationalStatuses,
         long violations,
         long accidents,
-        long documents
-) {
-}
+        long documents) {}

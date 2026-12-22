@@ -1,11 +1,10 @@
 package com.company.logicstic.config;
 
-import com.company.logicstic.tenancy.TenancyProperties;
-import com.company.logicstic.tenancy.TenantDataSourceConfiguration;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.company.logicstic.tenancy.TenancyProperties;
+import com.company.logicstic.tenancy.TenantDataSourceConfiguration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -14,8 +13,7 @@ class DatabaseUrlUtilsTest {
     @Test
     @DisplayName("Returns existing jdbc:postgresql URL without changes")
     void normalize_standardJdbcPostgresUrl() {
-        var result = DatabaseUrlUtils.normalize(
-                "jdbc:postgresql://localhost:5432/logistics_db", "user1", "pass1");
+        var result = DatabaseUrlUtils.normalize("jdbc:postgresql://localhost:5432/logistics_db", "user1", "pass1");
 
         assertThat(result.jdbcUrl()).isEqualTo("jdbc:postgresql://localhost:5432/logistics_db");
         assertThat(result.username()).isEqualTo("user1");
@@ -30,7 +28,8 @@ class DatabaseUrlUtilsTest {
                 null,
                 null);
 
-        assertThat(result.jdbcUrl()).isEqualTo("jdbc:postgresql://dpg-abc-a.oregon-postgres.render.com:5432/logistics_db?sslmode=require");
+        assertThat(result.jdbcUrl())
+                .isEqualTo("jdbc:postgresql://dpg-abc-a.oregon-postgres.render.com:5432/logistics_db?sslmode=require");
         assertThat(result.username()).isEqualTo("render_user");
         assertThat(result.password()).isEqualTo("render_pass");
     }
@@ -38,8 +37,7 @@ class DatabaseUrlUtilsTest {
     @Test
     @DisplayName("Normalizes postgres:// scheme without port or user info")
     void normalize_postgresSchemeWithoutUserInfo() {
-        var result = DatabaseUrlUtils.normalize(
-                "postgres://localhost/tenant_test", "default_user", "default_pass");
+        var result = DatabaseUrlUtils.normalize("postgres://localhost/tenant_test", "default_user", "default_pass");
 
         assertThat(result.jdbcUrl()).isEqualTo("jdbc:postgresql://localhost/tenant_test");
         assertThat(result.username()).isEqualTo("default_user");

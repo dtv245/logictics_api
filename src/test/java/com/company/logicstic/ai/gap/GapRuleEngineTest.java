@@ -1,17 +1,16 @@
 package com.company.logicstic.ai.gap;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.Load;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 class GapRuleEngineTest {
 
@@ -96,7 +95,8 @@ class GapRuleEngineTest {
         load.setRequestedDeliveryDate(OffsetDateTime.now().plusDays(2));
 
         List<GapRuleEngine.GapViolation> violations = engine.evaluate(load);
-        assertTrue(violations.stream().anyMatch(v -> "INVALID_APPOINTMENT_WINDOW".equals(v.ruleCode()) && "BLOCKING".equals(v.severity())));
+        assertTrue(violations.stream()
+                .anyMatch(v -> "INVALID_APPOINTMENT_WINDOW".equals(v.ruleCode()) && "BLOCKING".equals(v.severity())));
     }
 
     @Test
@@ -106,7 +106,8 @@ class GapRuleEngineTest {
         load.setDeliveryCostAmount(BigDecimal.ZERO);
 
         List<GapRuleEngine.GapViolation> violations = engine.evaluate(load);
-        assertTrue(violations.stream().anyMatch(v -> "MISSING_REVENUE".equals(v.ruleCode()) && "BLOCKING".equals(v.severity())));
+        assertTrue(violations.stream()
+                .anyMatch(v -> "MISSING_REVENUE".equals(v.ruleCode()) && "BLOCKING".equals(v.severity())));
     }
 
     @Test
@@ -118,7 +119,8 @@ class GapRuleEngineTest {
         load.setUnNumber("");
 
         List<GapRuleEngine.GapViolation> violations = engine.evaluate(load);
-        assertTrue(violations.stream().anyMatch(v -> "HAZMAT_DETAILS_MISSING".equals(v.ruleCode()) && "BLOCKING".equals(v.severity())));
+        assertTrue(violations.stream()
+                .anyMatch(v -> "HAZMAT_DETAILS_MISSING".equals(v.ruleCode()) && "BLOCKING".equals(v.severity())));
     }
 
     @Test
@@ -129,7 +131,9 @@ class GapRuleEngineTest {
         load.setNotes("Lưu ý: Hàng thực phẩm cần xe đông lạnh giữ nhiệt độ -18C");
 
         List<GapRuleEngine.GapViolation> violations = engine.evaluate(load);
-        var conflict = violations.stream().filter(v -> "NOTE_CONFLICT".equals(v.ruleCode())).findFirst();
+        var conflict = violations.stream()
+                .filter(v -> "NOTE_CONFLICT".equals(v.ruleCode()))
+                .findFirst();
         assertTrue(conflict.isPresent());
         assertEquals("WARNING", conflict.get().severity());
         assertEquals("REEFER", conflict.get().proposedValue());
@@ -142,6 +146,7 @@ class GapRuleEngineTest {
         load.setAssignedDispatcher(null);
 
         List<GapRuleEngine.GapViolation> violations = engine.evaluate(load);
-        assertTrue(violations.stream().anyMatch(v -> "MISSING_DISPATCHER".equals(v.ruleCode()) && "WARNING".equals(v.severity())));
+        assertTrue(violations.stream()
+                .anyMatch(v -> "MISSING_DISPATCHER".equals(v.ruleCode()) && "WARNING".equals(v.severity())));
     }
 }

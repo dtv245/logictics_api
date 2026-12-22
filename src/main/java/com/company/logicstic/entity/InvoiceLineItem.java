@@ -9,25 +9,17 @@ import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
+import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.UuidGenerator;
-
-import java.math.BigDecimal;
-import java.time.Duration;
-import java.time.OffsetDateTime;
-import java.util.UUID;
 
 @Entity
 @Table(
-    name = "invoice_line_items",
-    indexes = {
-        @Index(name = "ix_invoice_line_items_invoice_id", columnList = "invoice_id")
-    }
-)
+        name = "invoice_line_items",
+        indexes = {@Index(name = "ix_invoice_line_items_invoice_id", columnList = "invoice_id")})
 @Getter
 @Setter
 @NoArgsConstructor

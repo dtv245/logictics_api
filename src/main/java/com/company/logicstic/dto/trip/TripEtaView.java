@@ -41,6 +41,5 @@ public record TripEtaView(
             OffsetDateTime appointmentEnd,
             Long lateMinutes,
             Long travelSecondsFromPrevious,
-            Double distanceMetersFromPrevious) {
-    }
+            Double distanceMetersFromPrevious) {}
 }

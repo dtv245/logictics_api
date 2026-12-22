@@ -8,7 +8,11 @@ import org.springframework.stereotype.Component;
 /** Versioned business-boundary rounding; deployment configuration is the source of truth. */
 @Component
 public class FinancialRoundingPolicy {
-    public enum Boundary { INVOICE, REPORT, ALLOCATION }
+    public enum Boundary {
+        INVOICE,
+        REPORT,
+        ALLOCATION
+    }
 
     private final String version;
     private final RoundingMode invoice;
@@ -29,7 +33,9 @@ public class FinancialRoundingPolicy {
         this.allocation = allocation;
     }
 
-    public String version() { return version; }
+    public String version() {
+        return version;
+    }
 
     public RoundingMode mode(Boundary boundary) {
         return switch (boundary) {
@@ -40,7 +46,9 @@ public class FinancialRoundingPolicy {
     }
 
     public BigDecimal money(BigDecimal amount, String currency, Boundary boundary) {
-        return amount == null ? null : amount.setScale(MoneyRoundingPolicy.getScaleForCurrency(currency), mode(boundary));
+        return amount == null
+                ? null
+                : amount.setScale(MoneyRoundingPolicy.getScaleForCurrency(currency), mode(boundary));
     }
 
     public BigDecimal divide(BigDecimal numerator, BigDecimal denominator, int scale, Boundary boundary) {

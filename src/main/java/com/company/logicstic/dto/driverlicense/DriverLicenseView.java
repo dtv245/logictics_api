@@ -24,6 +24,4 @@ public record DriverLicenseView(
         OffsetDateTime createdAt,
         OffsetDateTime lastModifiedAt,
         ExpiryStatus expiryStatus,
-        ExpiryStatus medicalCertificateExpiryStatus
-) {
-}
+        ExpiryStatus medicalCertificateExpiryStatus) {}

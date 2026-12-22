@@ -29,7 +29,7 @@ class RouteSolverSyntheticBenchmarkTest {
 
     @Test
     void measuresSmallMediumAndLargeSyntheticInstances() {
-        for (int size : new int[]{5, 10, 15, 20}) {
+        for (int size : new int[] {5, 10, 15, 20}) {
             for (int warmup = 0; warmup < 5; warmup++) {
                 solver().solve(problem(size));
             }
@@ -60,7 +60,12 @@ class RouteSolverSyntheticBenchmarkTest {
         for (int i = 0; i < size; i++) {
             stops.add(new StopInput(
                     UUID.nameUUIDFromBytes(("bench-" + i).getBytes(StandardCharsets.UTF_8)),
-                    StopType.OTHER, null, 0, 0, null, null));
+                    StopType.OTHER,
+                    null,
+                    0,
+                    0,
+                    null,
+                    null));
         }
         int points = size + 1;
         double[][] distances = new double[points][points];
@@ -75,7 +80,17 @@ class RouteSolverSyntheticBenchmarkTest {
                 distances[i][j] = duration * 12.5;
             }
         }
-        return new Problem(stops, new DistanceMatrix(distances, durations), T0, 0, 0, false,
-                Set.of(), true, Objective.MIN_DURATION, 8, 2_000);
+        return new Problem(
+                stops,
+                new DistanceMatrix(distances, durations),
+                T0,
+                0,
+                0,
+                false,
+                Set.of(),
+                true,
+                Objective.MIN_DURATION,
+                8,
+                2_000);
     }
 }

@@ -1,8 +1,10 @@
 package com.company.logicstic.repository;
+
 import com.company.logicstic.entity.Payslip;
-import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.Optional;
 import java.util.UUID;
-public interface PayslipRepository extends JpaRepository<Payslip,UUID> {
- Optional<Payslip> findByItemId(UUID id);
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface PayslipRepository extends JpaRepository<Payslip, UUID> {
+    Optional<Payslip> findByItemId(UUID id);
 }

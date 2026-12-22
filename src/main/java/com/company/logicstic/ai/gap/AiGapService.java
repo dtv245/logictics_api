@@ -5,6 +5,7 @@ import com.company.logicstic.ai.event.LoadChangedInternalEvent;
 import com.company.logicstic.ai.gap.dto.AiGapRequests;
 import com.company.logicstic.ai.gap.dto.AiGapView;
 import com.company.logicstic.common.ApiEnumVocabulary;
+import com.company.logicstic.dto.PageInfo;
 import com.company.logicstic.entity.AiLoadGap;
 import com.company.logicstic.entity.AiLoadGapHistory;
 import com.company.logicstic.entity.Load;
@@ -13,16 +14,6 @@ import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.AiLoadGapHistoryRepository;
 import com.company.logicstic.repository.AiLoadGapRepository;
 import com.company.logicstic.repository.LoadRepository;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.event.EventListener;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import com.company.logicstic.dto.PageInfo;
-
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Locale;
@@ -30,6 +21,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.event.EventListener;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -51,8 +50,10 @@ public class AiGapService {
             log.debug("AI Gap processing skipped because features are disabled for tenant={}", event.tenantId());
             return;
         }
-        log.info("Processing LoadChangedInternalEvent in AiGapService for loadId={} tenantId={}",
-            event.loadId(), event.tenantId());
+        log.info(
+                "Processing LoadChangedInternalEvent in AiGapService for loadId={} tenantId={}",
+                event.loadId(),
+                event.tenantId());
         try {
             evaluateLoad(event.loadId(), event.tenantId());
         } catch (Exception e) {
@@ -64,17 +65,17 @@ public class AiGapService {
     public AiGapRequests.CheckResult evaluateLoad(UUID loadId, String tenantId) {
         long startTime = System.currentTimeMillis();
         // Row lock per load to serialize concurrent evaluations across requests
-        Load load = loadRepository.findByIdForUpdate(loadId)
-            .orElseThrow(() -> new ResourceNotFoundException("Load not found: " + loadId));
+        Load load = loadRepository
+                .findByIdForUpdate(loadId)
+                .orElseThrow(() -> new ResourceNotFoundException("Load not found: " + loadId));
 
         List<GapRuleEngine.GapViolation> violations = ruleEngine.evaluate(load);
-        Set<String> activeViolationCodes = violations.stream()
-            .map(GapRuleEngine.GapViolation::ruleCode)
-            .collect(Collectors.toSet());
+        Set<String> activeViolationCodes =
+                violations.stream().map(GapRuleEngine.GapViolation::ruleCode).collect(Collectors.toSet());
 
         List<AiLoadGap> existingGaps = gapRepository.findByTenantIdAndLoadId(tenantId, loadId);
-        Map<String, AiLoadGap> existingByCode = existingGaps.stream()
-            .collect(Collectors.toMap(AiLoadGap::getRuleCode, g -> g, (a, b) -> a));
+        Map<String, AiLoadGap> existingByCode =
+                existingGaps.stream().collect(Collectors.toMap(AiLoadGap::getRuleCode, g -> g, (a, b) -> a));
 
         int newGapsCount = 0;
         int resolvedCount = 0;
@@ -87,8 +88,7 @@ public class AiGapService {
                 existing.setResolvedAt(now);
                 gapRepository.save(existing);
                 historyRepository.save(new AiLoadGapHistory(
-                    existing, "AUTO_RESOLVED", null, "SYSTEM", "Thông tin đã được bổ sung/sửa trên hệ thống"
-                ));
+                        existing, "AUTO_RESOLVED", null, "SYSTEM", "Thông tin đã được bổ sung/sửa trên hệ thống"));
                 resolvedCount++;
             }
         }
@@ -112,21 +112,24 @@ public class AiGapService {
                 newGap.setLastAskedAt(now);
                 AiLoadGap saved = gapRepository.save(newGap);
                 historyRepository.save(new AiLoadGapHistory(
-                    saved, "CREATED", null, "SYSTEM", "Phát hiện gap theo luật: " + violation.ruleCode()
-                ));
+                        saved, "CREATED", null, "SYSTEM", "Phát hiện gap theo luật: " + violation.ruleCode()));
                 newGapsCount++;
             } else if ("OPEN".equals(existing.getStatus())) {
                 // Check cooldown before incrementing ask count
                 long cooldownMins = properties.cooldownMinutes();
-                if (existing.getLastAskedAt() == null || existing.getLastAskedAt().plusMinutes(cooldownMins).isBefore(now)) {
+                if (existing.getLastAskedAt() == null
+                        || existing.getLastAskedAt().plusMinutes(cooldownMins).isBefore(now)) {
                     int nextAsks = existing.getAskCount() + 1;
                     existing.setAskCount(nextAsks);
                     existing.setLastAskedAt(now);
                     if (nextAsks > existing.getMaxAsks()) {
                         existing.setStatus("NEEDS_HUMAN");
                         historyRepository.save(new AiLoadGapHistory(
-                            existing, "ESCALATED_NEEDS_HUMAN", null, "SYSTEM", "Vượt quá số lần hỏi tối đa (" + existing.getMaxAsks() + ")"
-                        ));
+                                existing,
+                                "ESCALATED_NEEDS_HUMAN",
+                                null,
+                                "SYSTEM",
+                                "Vượt quá số lần hỏi tối đa (" + existing.getMaxAsks() + ")"));
                     }
                     gapRepository.save(existing);
                 }
@@ -142,32 +145,36 @@ public class AiGapService {
         audit.setModelName("rules-engine-v1");
         audit.setPromptVersion("DETERMINISTIC_RULES_V1");
         audit.setLatencyMs(latencyMs);
-        audit.setResultSummary("Violations: " + violations.size() + ", New: " + newGapsCount + ", Resolved: " + resolvedCount);
+        audit.setResultSummary(
+                "Violations: " + violations.size() + ", New: " + newGapsCount + ", Resolved: " + resolvedCount);
         runRepository.save(audit);
 
         return new AiGapRequests.CheckResult(1, violations.size(), newGapsCount, resolvedCount);
     }
 
     @Transactional(readOnly = true)
-    public AiGapView.Summary getGapsSummary(UUID loadId, String severity, String status, String tenantId, Pageable pageable) {
-        Load load = loadRepository.findById(loadId)
-            .orElseThrow(() -> new ResourceNotFoundException("Load not found: " + loadId));
+    public AiGapView.Summary getGapsSummary(
+            UUID loadId, String severity, String status, String tenantId, Pageable pageable) {
+        Load load = loadRepository
+                .findById(loadId)
+                .orElseThrow(() -> new ResourceNotFoundException("Load not found: " + loadId));
 
-        long blockingCount = gapRepository.countByTenantIdAndLoadIdAndSeverityAndStatus(tenantId, loadId, "BLOCKING", "OPEN");
-        long warningCount = gapRepository.countByTenantIdAndLoadIdAndSeverityAndStatus(tenantId, loadId, "WARNING", "OPEN");
-        Page<AiLoadGap> gaps = gapRepository.findGapPage(tenantId, loadId,
-            normalizeFilter(severity), normalizeFilter(status), pageable);
+        long blockingCount =
+                gapRepository.countByTenantIdAndLoadIdAndSeverityAndStatus(tenantId, loadId, "BLOCKING", "OPEN");
+        long warningCount =
+                gapRepository.countByTenantIdAndLoadIdAndSeverityAndStatus(tenantId, loadId, "WARNING", "OPEN");
+        Page<AiLoadGap> gaps = gapRepository.findGapPage(
+                tenantId, loadId, normalizeFilter(severity), normalizeFilter(status), pageable);
         List<AiGapView> views = gaps.map(this::toView).getContent();
 
         return new AiGapView.Summary(
-            loadId,
-            load.getNumber(),
-            blockingCount > 0,
-            blockingCount,
-            warningCount,
-            views,
-            PageInfo.ofOneBased(gaps)
-        );
+                loadId,
+                load.getNumber(),
+                blockingCount > 0,
+                blockingCount,
+                warningCount,
+                views,
+                PageInfo.ofOneBased(gaps));
     }
 
     private static String normalizeFilter(String value) {
@@ -182,17 +189,21 @@ public class AiGapService {
 
     @Transactional
     public AiGapView dismissGap(UUID gapId, String reason, UUID actorId, String tenantId) {
-        AiLoadGap gap = gapRepository.findById(gapId)
-            .filter(g -> g.getTenantId().equals(tenantId))
-            .orElseThrow(() -> new ResourceNotFoundException("Gap not found: " + gapId));
+        AiLoadGap gap = gapRepository
+                .findById(gapId)
+                .filter(g -> g.getTenantId().equals(tenantId))
+                .orElseThrow(() -> new ResourceNotFoundException("Gap not found: " + gapId));
 
         if ("BLOCKING".equals(gap.getSeverity())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "GAP_CANNOT_DISMISS_BLOCKING",
-                "Không thể bỏ qua (dismiss) gap có mức độ nghiêm trọng BLOCKING. Phải điền thông tin để giải quyết.");
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "GAP_CANNOT_DISMISS_BLOCKING",
+                    "Không thể bỏ qua (dismiss) gap có mức độ nghiêm trọng BLOCKING. Phải điền thông tin để giải quyết.");
         }
 
         if (!"OPEN".equals(gap.getStatus()) && !"NEEDS_HUMAN".equals(gap.getStatus())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "GAP_ALREADY_RESOLVED", "Gap đã ở trạng thái: " + gap.getStatus());
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST, "GAP_ALREADY_RESOLVED", "Gap đã ở trạng thái: " + gap.getStatus());
         }
 
         gap.setStatus("DISMISSED");
@@ -201,18 +212,17 @@ public class AiGapService {
         gap.setDismissReason(reason);
         AiLoadGap saved = gapRepository.save(gap);
 
-        historyRepository.save(new AiLoadGapHistory(
-            saved, "DISMISSED", actorId, "USER", "Lý do: " + reason
-        ));
+        historyRepository.save(new AiLoadGapHistory(saved, "DISMISSED", actorId, "USER", "Lý do: " + reason));
 
         return toView(saved);
     }
 
     @Transactional
     public AiGapView answerGap(UUID gapId, AiGapRequests.AnswerRequest request, UUID actorId, String tenantId) {
-        AiLoadGap gap = gapRepository.findById(gapId)
-            .filter(g -> g.getTenantId().equals(tenantId))
-            .orElseThrow(() -> new ResourceNotFoundException("Gap not found: " + gapId));
+        AiLoadGap gap = gapRepository
+                .findById(gapId)
+                .filter(g -> g.getTenantId().equals(tenantId))
+                .orElseThrow(() -> new ResourceNotFoundException("Gap not found: " + gapId));
 
         if ("RESOLVED".equals(gap.getStatus())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "GAP_ALREADY_RESOLVED", "Gap đã được giải quyết.");
@@ -227,12 +237,14 @@ public class AiGapService {
         // the free-text answer is never written into arbitrary load fields, so for any
         // other rule the load must be corrected first (or the gap dismissed).
         boolean stillViolated = ruleEngine.evaluate(load).stream()
-            .anyMatch(violation -> violation.ruleCode().equals(gap.getRuleCode()));
+                .anyMatch(violation -> violation.ruleCode().equals(gap.getRuleCode()));
         if (stillViolated) {
-            throw new ApiException(HttpStatus.CONFLICT, "GAP_STILL_VIOLATED",
-                "Đơn hàng vẫn vi phạm luật " + gap.getRuleCode()
-                    + ". Hãy cập nhật trường " + gap.getFieldName() + " của đơn hàng trước, hoặc bỏ qua gap.",
-                Map.of("ruleCode", gap.getRuleCode(), "fieldName", String.valueOf(gap.getFieldName())));
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "GAP_STILL_VIOLATED",
+                    "Đơn hàng vẫn vi phạm luật " + gap.getRuleCode() + ". Hãy cập nhật trường " + gap.getFieldName()
+                            + " của đơn hàng trước, hoặc bỏ qua gap.",
+                    Map.of("ruleCode", gap.getRuleCode(), "fieldName", String.valueOf(gap.getFieldName())));
         }
 
         gap.setStatus("RESOLVED");
@@ -240,8 +252,7 @@ public class AiGapService {
         AiLoadGap saved = gapRepository.save(gap);
 
         historyRepository.save(new AiLoadGapHistory(
-            saved, "ANSWERED", actorId, "USER", "Giá trị: " + request.value() + " | Ghi chú: " + request.notes()
-        ));
+                saved, "ANSWERED", actorId, "USER", "Giá trị: " + request.value() + " | Ghi chú: " + request.notes()));
 
         return toView(saved);
     }
@@ -256,22 +267,21 @@ public class AiGapService {
 
     private AiGapView toView(AiLoadGap gap) {
         return new AiGapView(
-            gap.getId(),
-            gap.getLoad().getId(),
-            gap.getRuleCode(),
-            gap.getFieldName(),
-            gap.getSeverity(),
-            gap.getStatus(),
-            gap.getQuestionTemplate(),
-            gap.getQuestionNatural() != null ? gap.getQuestionNatural() : gap.getQuestionTemplate(),
-            gap.getProposedValue(),
-            gap.getAskCount(),
-            gap.getMaxAsks(),
-            gap.getLastAskedAt(),
-            gap.getResolvedAt(),
-            gap.getDismissedAt(),
-            gap.getDismissReason(),
-            gap.getCreatedAt()
-        );
+                gap.getId(),
+                gap.getLoad().getId(),
+                gap.getRuleCode(),
+                gap.getFieldName(),
+                gap.getSeverity(),
+                gap.getStatus(),
+                gap.getQuestionTemplate(),
+                gap.getQuestionNatural() != null ? gap.getQuestionNatural() : gap.getQuestionTemplate(),
+                gap.getProposedValue(),
+                gap.getAskCount(),
+                gap.getMaxAsks(),
+                gap.getLastAskedAt(),
+                gap.getResolvedAt(),
+                gap.getDismissedAt(),
+                gap.getDismissReason(),
+                gap.getCreatedAt());
     }
 }

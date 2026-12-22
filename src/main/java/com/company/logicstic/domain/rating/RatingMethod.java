@@ -2,7 +2,8 @@ package com.company.logicstic.domain.rating;
 
 /** Business-approved V1 linehaul methods; advanced formulas are deliberately absent. */
 public enum RatingMethod {
-    FLAT, PER_MILE;
+    FLAT,
+    PER_MILE;
 
     @com.fasterxml.jackson.annotation.JsonCreator
     public static RatingMethod from(String value) {

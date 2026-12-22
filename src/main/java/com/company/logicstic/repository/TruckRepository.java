@@ -1,6 +1,9 @@
 package com.company.logicstic.repository;
 
 import com.company.logicstic.entity.Truck;
+import java.util.Collection;
+import java.util.List;
+import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -8,15 +11,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.Collection;
-import java.util.List;
-import java.util.UUID;
-
 public interface TruckRepository extends JpaRepository<Truck, UUID> {
 
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @org.springframework.data.jpa.repository.QueryHints({
-            @jakarta.persistence.QueryHint(name = "jakarta.persistence.lock.timeout", value = "3000")
+        @jakarta.persistence.QueryHint(name = "jakarta.persistence.lock.timeout", value = "3000")
     })
     @Query("SELECT t FROM Truck t WHERE t.id = :id")
     java.util.Optional<Truck> findByIdForUpdate(@Param("id") UUID id);
@@ -46,6 +45,5 @@ public interface TruckRepository extends JpaRepository<Truck, UUID> {
             @Param("search") String search,
             @Param("status") String status,
             @Param("type") String type,
-            Pageable pageable
-    );
+            Pageable pageable);
 }

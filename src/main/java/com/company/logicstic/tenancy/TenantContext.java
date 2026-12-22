@@ -1,15 +1,13 @@
 package com.company.logicstic.tenancy;
 
 import java.util.Optional;
-
 import org.springframework.util.StringUtils;
 
 public final class TenantContext {
 
     private static final ThreadLocal<String> CURRENT_TENANT = new ThreadLocal<>();
 
-    private TenantContext() {
-    }
+    private TenantContext() {}
 
     public static void setTenantId(String tenantId) {
         if (!StringUtils.hasText(tenantId)) {
@@ -23,8 +21,7 @@ public final class TenantContext {
     }
 
     public static String requireTenantId() {
-        return getTenantId()
-                .orElseThrow(() -> new IllegalStateException("No tenant is bound to the current request"));
+        return getTenantId().orElseThrow(() -> new IllegalStateException("No tenant is bound to the current request"));
     }
 
     public static void clear() {

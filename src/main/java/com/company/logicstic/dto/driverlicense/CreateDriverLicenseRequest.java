@@ -23,6 +23,4 @@ public record CreateDriverLicenseRequest(
         OffsetDateTime medicalCertificateExpiryDate,
         UUID documentId,
         UUID frontImageDocumentId,
-        UUID backImageDocumentId
-) {
-}
+        UUID backImageDocumentId) {}

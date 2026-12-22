@@ -12,5 +12,4 @@ public record ContractMileageRequest(
         Integer contractVersion,
         @NotNull BigDecimal originalValue,
         @NotBlank String originalUnit,
-        @NotBlank String provenance
-) { }
+        @NotBlank String provenance) {}

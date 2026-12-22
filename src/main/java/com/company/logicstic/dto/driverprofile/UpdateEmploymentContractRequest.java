@@ -9,13 +9,14 @@ import java.util.UUID;
 
 public record UpdateEmploymentContractRequest(
         @NotBlank @Size(max = 100) String contractNumber,
-        @NotBlank @Pattern(regexp = "PROBATION|FIXED_TERM|INDEFINITE") String contractType,
+
+        @NotBlank @Pattern(regexp = "PROBATION|FIXED_TERM|INDEFINITE")
+        String contractType,
+
         @NotNull LocalDate signedDate,
         @NotNull LocalDate effectiveDate,
         LocalDate expiryDate,
         UUID documentId,
         LocalDate terminationDate,
         @Size(max = 1000) String terminationReason,
-        @NotNull Boolean active
-) {
-}
+        @NotNull Boolean active) {}

@@ -3,7 +3,6 @@ package com.company.logicstic.service.driver;
 import com.company.logicstic.common.PaginationValidator;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverprofile.DriverExpiringItemView;
-import com.company.logicstic.dto.driverprofile.ExpiryStatus;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.repository.DriverExpiringItemRepository;
 import com.company.logicstic.repository.DriverExpiringItemRepository.DriverExpiringItemRow;
@@ -22,14 +21,19 @@ import org.springframework.transaction.annotation.Transactional;
 public class DriverExpiryService {
     public static final int MAX_DAYS = 365;
     public static final int SUMMARY_EXPIRY_PAGE_SIZE = 50;
-    private static final Set<String> TYPES = Set.of("LICENSE", "LICENSE_MEDICAL_CERTIFICATE", "HEALTH_CHECK",
-            "CERTIFICATION", "CONTRACT", "HEALTH_INSURANCE", "DOCUMENT");
+    private static final Set<String> TYPES = Set.of(
+            "LICENSE",
+            "LICENSE_MEDICAL_CERTIFICATE",
+            "HEALTH_CHECK",
+            "CERTIFICATION",
+            "CONTRACT",
+            "HEALTH_INSURANCE",
+            "DOCUMENT");
 
     private final DriverExpiringItemRepository repository;
     private final DriverExpiryStatusCalculator statusCalculator;
 
-    public DriverExpiryService(DriverExpiringItemRepository repository,
-                               DriverExpiryStatusCalculator statusCalculator) {
+    public DriverExpiryService(DriverExpiringItemRepository repository, DriverExpiryStatusCalculator statusCalculator) {
         this.repository = repository;
         this.statusCalculator = statusCalculator;
     }
@@ -42,23 +46,29 @@ public class DriverExpiryService {
         return findBetween(today, today.plusDays(days), normalizeType(type), null, page, pageSize);
     }
 
-    public PagedResponse<DriverExpiringItemView> findBetween(LocalDate fromDate, LocalDate toDate,
-                                                              String type, UUID driverId, int page, int pageSize) {
+    public PagedResponse<DriverExpiringItemView> findBetween(
+            LocalDate fromDate, LocalDate toDate, String type, UUID driverId, int page, int pageSize) {
         if (fromDate == null || toDate == null || toDate.isBefore(fromDate)) {
             throw new BadRequestException("INVALID_EXPIRY_WINDOW", "Expiry date window is invalid");
         }
         String normalizedType = normalizeType(type);
         var pageable = PaginationValidator.pageRequest(page, pageSize, Sort.unsorted());
-        var items = repository.findPage(fromDate, toDate, normalizedType, driverId,
-                statusCalculator.timeZoneId(), pageable);
+        var items = repository.findPage(
+                fromDate, toDate, normalizedType, driverId, statusCalculator.timeZoneId(), pageable);
         long total = repository.count(fromDate, toDate, normalizedType, driverId, statusCalculator.timeZoneId());
         var mapped = items.stream().map(row -> toView(row, fromDate)).toList();
         return PagedResponse.from(new PageImpl<>(mapped, pageable, total));
     }
 
     public DriverExpiringItemView toView(DriverExpiringItemRow row, LocalDate today) {
-        return new DriverExpiringItemView(row.itemId(), row.driverId(), row.driverName(), row.type(), row.itemName(),
-                row.expiryDate(), ChronoUnit.DAYS.between(today, row.expiryDate()),
+        return new DriverExpiringItemView(
+                row.itemId(),
+                row.driverId(),
+                row.driverName(),
+                row.type(),
+                row.itemName(),
+                row.expiryDate(),
+                ChronoUnit.DAYS.between(today, row.expiryDate()),
                 statusCalculator.status(row.expiryDate(), today));
     }
 

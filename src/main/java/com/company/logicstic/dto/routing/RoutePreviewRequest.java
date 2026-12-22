@@ -18,5 +18,4 @@ public record RoutePreviewRequest(
         RouteObjective objective,
         OffsetDateTime departureAt,
         @Min(0) @Max(240) Integer serviceMinutesPerStop,
-        Boolean respectTimeWindows) {
-}
+        Boolean respectTimeWindows) {}

@@ -34,38 +34,46 @@ public class DriverBankAccountController {
     }
 
     @GetMapping
-    public ResponseEntity<ApiResponse<PagedResponse<DriverBankAccountView>>> list(@PathVariable UUID driverId,
+    public ResponseEntity<ApiResponse<PagedResponse<DriverBankAccountView>>> list(
+            @PathVariable UUID driverId,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(defaultValue = "createdAt") String orderBy,
             @RequestParam(defaultValue = "true") boolean descending,
             HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(service.list(driverId, page, pageSize, orderBy, descending), request));
+        return ResponseEntity.ok(
+                ApiResponse.success(service.list(driverId, page, pageSize, orderBy, descending), request));
     }
 
     @GetMapping("/{accountId}")
-    public ResponseEntity<ApiResponse<DriverBankAccountView>> get(@PathVariable UUID driverId,
-            @PathVariable UUID accountId, HttpServletRequest request) {
+    public ResponseEntity<ApiResponse<DriverBankAccountView>> get(
+            @PathVariable UUID driverId, @PathVariable UUID accountId, HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(service.get(driverId, accountId), request));
     }
 
     @GetMapping("/{accountId}/sensitive")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ApiResponse<DriverBankAccountSensitiveView>> getSensitive(@PathVariable UUID driverId,
-            @PathVariable UUID accountId, HttpServletRequest request) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+    public ResponseEntity<ApiResponse<DriverBankAccountSensitiveView>> getSensitive(
+            @PathVariable UUID driverId, @PathVariable UUID accountId, HttpServletRequest request) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .body(ApiResponse.success(service.getSensitive(driverId, accountId), request));
     }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<DriverBankAccountView>> create(@PathVariable UUID driverId,
-            @Valid @RequestBody CreateDriverBankAccountRequest body, HttpServletRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(service.create(driverId, body), request));
+    public ResponseEntity<ApiResponse<DriverBankAccountView>> create(
+            @PathVariable UUID driverId,
+            @Valid @RequestBody CreateDriverBankAccountRequest body,
+            HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success(service.create(driverId, body), request));
     }
 
     @PutMapping("/{accountId}")
-    public ResponseEntity<ApiResponse<DriverBankAccountView>> update(@PathVariable UUID driverId,
-            @PathVariable UUID accountId, @Valid @RequestBody UpdateDriverBankAccountRequest body,
+    public ResponseEntity<ApiResponse<DriverBankAccountView>> update(
+            @PathVariable UUID driverId,
+            @PathVariable UUID accountId,
+            @Valid @RequestBody UpdateDriverBankAccountRequest body,
             HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(service.update(driverId, accountId, body), request));
     }

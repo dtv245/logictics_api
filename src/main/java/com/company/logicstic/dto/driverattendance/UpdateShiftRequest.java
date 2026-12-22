@@ -18,5 +18,4 @@ public record UpdateShiftRequest(
         @Size(max = 500) String note,
         @Size(max = 64) String timezone,
         @NotBlank @Size(max = 2000) String reason,
-        @NotNull Long expectedVersion
-) {}
+        @NotNull Long expectedVersion) {}

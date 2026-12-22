@@ -10,13 +10,13 @@ import static org.mockito.Mockito.when;
 
 import com.company.logicstic.dto.truck.CreateTruckRequest;
 import com.company.logicstic.entity.Employee;
+import com.company.logicstic.entity.Truck;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.TruckRepository;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import com.company.logicstic.entity.Truck;
 
 class TruckServiceDriverTypeTest {
     private final TruckRepository trucks = mock(TruckRepository.class);
@@ -29,9 +29,25 @@ class TruckServiceDriverTypeTest {
         when(employees.findById(officeStaffId)).thenReturn(Optional.of(new Employee()));
         when(trucks.existsByNumber("TRUCK-1")).thenReturn(false);
 
-        assertThrows(ResourceNotFoundException.class, () -> service.create(new CreateTruckRequest(
-                "TRUCK-1", "SEMI_TRUCK", 1, "AVAILABLE", null, null, null, null, null, null,
-                false, officeStaffId, null, false, "", null)));
+        assertThrows(
+                ResourceNotFoundException.class,
+                () -> service.create(new CreateTruckRequest(
+                        "TRUCK-1",
+                        "SEMI_TRUCK",
+                        1,
+                        "AVAILABLE",
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        false,
+                        officeStaffId,
+                        null,
+                        false,
+                        "",
+                        null)));
         verify(trucks, never()).save(any(Truck.class));
     }
 }
