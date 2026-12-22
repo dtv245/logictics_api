@@ -945,35 +945,24 @@ public class DriverPayEngine {
         return policyResolver.resolve(driverId, date);
     }
 
+    /** The policy at the period start, or else the first one in force on a day the driver worked. */
     private DriverPayPolicy resolveHeaderPolicy(
             UUID driverId,
             LocalDate from,
             LocalDate through,
             List<TripDriverAssignment> assignments,
             List<TimeEntry> entries) {
-        try {
-            return resolvePolicy(driverId, from);
-        } catch (BadRequestException noPolicyAtPeriodStart) {
-            if (!"DRIVER_PAY_POLICY_UNAVAILABLE".equals(noPolicyAtPeriodStart.getCode())) throw noPolicyAtPeriodStart;
-            for (TripDriverAssignment assignment : assignments) {
-                LocalDate date = tripWorkDate(assignment, from, through);
-                if (date == null || date.isBefore(from) || date.isAfter(through)) continue;
-                try {
-                    return resolvePolicy(driverId, date);
-                } catch (BadRequestException missing) {
-                    if (!"DRIVER_PAY_POLICY_UNAVAILABLE".equals(missing.getCode())) throw missing;
-                }
-            }
-            for (TimeEntry entry : entries) {
-                if (entry.getDate() == null) continue;
-                try {
-                    return resolvePolicy(driverId, utcDate(entry.getDate()));
-                } catch (BadRequestException missing) {
-                    if (!"DRIVER_PAY_POLICY_UNAVAILABLE".equals(missing.getCode())) throw missing;
-                }
-            }
-            throw noPolicyAtPeriodStart;
+        Optional<DriverPayPolicy> policy = policyResolver.find(driverId, from);
+        for (int i = 0; policy.isEmpty() && i < assignments.size(); i++) {
+            LocalDate date = tripWorkDate(assignments.get(i), from, through);
+            if (date == null || date.isBefore(from) || date.isAfter(through)) continue;
+            policy = policyResolver.find(driverId, date);
         }
+        for (int i = 0; policy.isEmpty() && i < entries.size(); i++) {
+            if (entries.get(i).getDate() == null) continue;
+            policy = policyResolver.find(driverId, utcDate(entries.get(i).getDate()));
+        }
+        return policy.orElseGet(() -> resolvePolicy(driverId, from));
     }
 
     private SettlementLine line(

@@ -1742,6 +1742,20 @@ class CostLedgerPostgresTest {
     }
 
     @Test
+    void aPolicyThatStartsDuringThePeriodPaysTheWorkFromItsFirstDay() {
+        var fixture = fixture();
+        var start = LocalDate.of(2026, 1, 1);
+        String code = UUID.randomUUID().toString();
+        payPolicies.create(payPolicyRequest(code, fixture.actor(), "1", start.plusDays(9), null));
+        var period = payPeriods.create(code, start, start.plusDays(30), null);
+        addAssignedTrip(fixture, "2026-01-15T12:00:00Z");
+
+        var result = driverPay.calculate(fixture.actor(), period.id());
+
+        assertEquals(new BigDecimal("100.00"), result.grossEarnings());
+    }
+
+    @Test
     void perLoadHourlyDailyAndFlatSettlementInputsAreExplicitAndDeduplicated() {
         var start = LocalDate.of(2026, 1, 1);
         for (String method : new String[] {"PER_LOAD", "HOURLY", "DAILY", "FLAT_RATE"}) {
