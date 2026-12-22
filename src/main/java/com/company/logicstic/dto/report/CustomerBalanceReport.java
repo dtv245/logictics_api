@@ -9,5 +9,4 @@ public record CustomerBalanceReport(
         BigDecimal totalPaid,
         BigDecimal openBalance,
         String currency,
-        int invoiceCount
-) {}
+        int invoiceCount) {}

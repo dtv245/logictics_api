@@ -43,8 +43,12 @@ public record LarkBotProperties(
                 throw new IllegalArgumentException("LARK_BOT_APP_URL must be an http(s) URL");
             }
         }
-        if (!maxAge.isPositive() || !leaseDuration.isPositive()
-                || batchSize < 1 || batchSize > 100 || maxAttempts < 1 || maxAttempts > MAX_ATTEMPTS) {
+        if (!maxAge.isPositive()
+                || !leaseDuration.isPositive()
+                || batchSize < 1
+                || batchSize > 100
+                || maxAttempts < 1
+                || maxAttempts > MAX_ATTEMPTS) {
             throw new IllegalArgumentException("app.lark.bot limits are out of range");
         }
     }

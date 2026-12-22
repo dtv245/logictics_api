@@ -8,7 +8,8 @@ public class CurrencyMismatchException extends ApiException {
         super(
                 HttpStatus.BAD_REQUEST,
                 "CURRENCY_MISMATCH",
-                String.format("Cannot perform calculation across different currencies: expected '%s', encountered '%s'", expectedCurrency, actualCurrency)
-        );
+                String.format(
+                        "Cannot perform calculation across different currencies: expected '%s', encountered '%s'",
+                        expectedCurrency, actualCurrency));
     }
 }

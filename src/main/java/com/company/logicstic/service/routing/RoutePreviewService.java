@@ -28,6 +28,7 @@ import com.company.logicstic.service.routing.RouteOptimizationSolver.Violation;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
@@ -37,6 +38,7 @@ import java.util.HexFormat;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -71,29 +73,29 @@ public class RoutePreviewService {
         if (tripId == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "TRIP_ID_REQUIRED", "A trip id is required");
         }
-        Trip trip = trips.findById(tripId)
-                .orElseThrow(() -> new ResourceNotFoundException("Trip", "id", tripId));
+        Trip trip = trips.findById(tripId).orElseThrow(() -> new ResourceNotFoundException("Trip", "id", tripId));
         if (trip.getStatus() != null && IMMUTABLE_TRIP_STATUSES.contains(trip.getStatus())) {
-            throw new ApiException(HttpStatus.CONFLICT, "TRIP_IMMUTABLE_STATUS",
-                    "A completed or cancelled trip cannot be re-planned");
+            throw new ApiException(
+                    HttpStatus.CONFLICT, "TRIP_IMMUTABLE_STATUS", "A completed or cancelled trip cannot be re-planned");
         }
         List<TripStop> all = tripStops.findByTripIdOrderByOrderAsc(tripId);
         if (all.isEmpty()) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "ROUTE_PLAN_NO_STOPS",
-                    "The trip has no stops to plan");
+            throw new ApiException(
+                    HttpStatus.UNPROCESSABLE_ENTITY, "ROUTE_PLAN_NO_STOPS", "The trip has no stops to plan");
         }
 
-        RouteObjective objective = request == null || request.objective() == null
-                ? RouteObjective.MIN_DURATION : request.objective();
-        boolean respectWindows = request == null || request.respectTimeWindows() == null
-                || request.respectTimeWindows();
-        int serviceSeconds = (request == null || request.serviceMinutesPerStop() == null
-                ? 0 : request.serviceMinutesPerStop()) * 60;
+        RouteObjective objective =
+                request == null || request.objective() == null ? RouteObjective.MIN_DURATION : request.objective();
+        boolean respectWindows =
+                request == null || request.respectTimeWindows() == null || request.respectTimeWindows();
+        int serviceSeconds =
+                (request == null || request.serviceMinutesPerStop() == null ? 0 : request.serviceMinutesPerStop()) * 60;
         OffsetDateTime requestedStart = request != null && request.departureAt() != null
                 ? request.departureAt().toInstant().atOffset(ZoneOffset.UTC).truncatedTo(ChronoUnit.SECONDS)
                 : OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.SECONDS);
 
-        List<TripStop> locked = all.stream().filter(RoutePreviewService::isLocked).toList();
+        List<TripStop> locked =
+                all.stream().filter(RoutePreviewService::isLocked).toList();
         List<TripStop> pending = all.stream().filter(stop -> !isLocked(stop)).toList();
         List<String> limitations = new ArrayList<>();
 
@@ -123,22 +125,21 @@ public class RoutePreviewService {
         Set<UUID> lockedPickupLoads = locked.stream()
                 .filter(stop -> isType(stop, "PICKUP"))
                 .map(RoutePreviewService::loadId)
-                .filter(java.util.Objects::nonNull)
+                .filter(Objects::nonNull)
                 .collect(Collectors.toCollection(HashSet::new));
         Set<UUID> pendingPickupLoads = pending.stream()
                 .filter(stop -> isType(stop, "PICKUP"))
                 .map(RoutePreviewService::loadId)
-                .filter(java.util.Objects::nonNull)
+                .filter(Objects::nonNull)
                 .collect(Collectors.toCollection(HashSet::new));
 
         List<ViolationView> hardViolations = new ArrayList<>();
         for (TripStop stop : pending) {
             if (isType(stop, "DELIVERY")) {
                 UUID loadId = loadId(stop);
-                if (loadId != null && !lockedPickupLoads.contains(loadId)
-                        && !pendingPickupLoads.contains(loadId)) {
-                    hardViolations.add(new ViolationView("PICKUP_STOP_MISSING", stop.getId(),
-                            "Delivery stop has no pickup stop for the same load"));
+                if (loadId != null && !lockedPickupLoads.contains(loadId) && !pendingPickupLoads.contains(loadId)) {
+                    hardViolations.add(new ViolationView(
+                            "PICKUP_STOP_MISSING", stop.getId(), "Delivery stop has no pickup stop for the same load"));
                 }
             }
         }
@@ -150,26 +151,62 @@ public class RoutePreviewService {
             if (truck == null) {
                 limitations.add("HAZMAT_PLACARD_NOT_VERIFIED");
             } else if (!Boolean.TRUE.equals(truck.getIsHazmatPlacarded())) {
-                hardViolations.add(new ViolationView("HAZMAT_TRUCK_NOT_PLACARDED", null,
+                hardViolations.add(new ViolationView(
+                        "HAZMAT_TRUCK_NOT_PLACARDED",
+                        null,
                         "The trip carries hazardous material but the assigned truck is not placarded"));
             }
         }
 
         if (!hardViolations.isEmpty()) {
-            return build(trip, all, locked, pending, planningStart, startSource, objective, respectWindows,
-                    serviceSeconds, capacityOf(truck), false, limitations, "NONE",
-                    properties.profile(), 0, null, hardViolations, false);
+            return build(
+                    trip,
+                    all,
+                    locked,
+                    pending,
+                    planningStart,
+                    startSource,
+                    objective,
+                    respectWindows,
+                    serviceSeconds,
+                    capacityOf(truck),
+                    false,
+                    limitations,
+                    "NONE",
+                    properties.profile(),
+                    0,
+                    null,
+                    hardViolations,
+                    false);
         }
 
         if (pending.isEmpty()) {
             limitations.add("NO_PENDING_STOPS");
-            return build(trip, all, locked, pending, planningStart, startSource, objective, respectWindows,
-                    serviceSeconds, capacityOf(truck), false, limitations, "NONE",
-                    properties.profile(), 0, null, List.of(), true);
+            return build(
+                    trip,
+                    all,
+                    locked,
+                    pending,
+                    planningStart,
+                    startSource,
+                    objective,
+                    respectWindows,
+                    serviceSeconds,
+                    capacityOf(truck),
+                    false,
+                    limitations,
+                    "NONE",
+                    properties.profile(),
+                    0,
+                    null,
+                    List.of(),
+                    true);
         }
 
         if (pending.size() > properties.maxStops()) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "ROUTE_PLAN_TOO_MANY_STOPS",
+            throw new ApiException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "ROUTE_PLAN_TOO_MANY_STOPS",
                     "The trip exceeds the configured optimisable stop limit",
                     Map.of("stopCount", pending.size(), "maxStops", properties.maxStops()));
         }
@@ -203,17 +240,24 @@ public class RoutePreviewService {
             StopType type = stopType(stop);
             UUID pendingLoadId = loadId(stop);
             if (type != StopType.OTHER && pendingLoadId == null) {
-                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "ROUTE_PLAN_LOAD_MISSING",
+                throw new ApiException(
+                        HttpStatus.UNPROCESSABLE_ENTITY,
+                        "ROUTE_PLAN_LOAD_MISSING",
                         "A pickup or delivery stop has no load reference",
                         Map.of("stopId", String.valueOf(stop.getId())));
             }
             Double rawWeight = weightOf(stop.getLoad());
             if (rawWeight != null && (!Double.isFinite(rawWeight) || rawWeight < 0)) {
-                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "ROUTE_PLAN_LOAD_WEIGHT_INVALID",
+                throw new ApiException(
+                        HttpStatus.UNPROCESSABLE_ENTITY,
+                        "ROUTE_PLAN_LOAD_WEIGHT_INVALID",
                         "A stop load has a non-finite or negative weight",
                         Map.of("stopId", String.valueOf(stop.getId())));
             }
-            stopInputs.add(new StopInput(stop.getId(), type, pendingLoadId,
+            stopInputs.add(new StopInput(
+                    stop.getId(),
+                    type,
+                    pendingLoadId,
                     rawWeight == null ? 0 : rawWeight,
                     serviceSeconds,
                     respectWindows ? epoch(stop.getAppointmentStart()) : null,
@@ -227,16 +271,39 @@ public class RoutePreviewService {
             throw providerFailure(exception);
         }
 
-        Problem problem = new Problem(stopInputs, matrix, planningStart.toEpochSecond(), initialLoad,
-                capacity, capacityApplicable, lockedPickupLoads, respectWindows,
+        Problem problem = new Problem(
+                stopInputs,
+                matrix,
+                planningStart.toEpochSecond(),
+                initialLoad,
+                capacity,
+                capacityApplicable,
+                lockedPickupLoads,
+                respectWindows,
                 objective == RouteObjective.MIN_DISTANCE ? Objective.MIN_DISTANCE : Objective.MIN_DURATION,
-                properties.exactSearchLimit(), properties.solverBudgetMillis());
+                properties.exactSearchLimit(),
+                properties.solverBudgetMillis());
         Solution solution = solver.solve(problem);
 
-        return build(trip, all, locked, pending, planningStart, startSource, objective, respectWindows,
-                serviceSeconds, capacityOf(truck), capacityApplicable, limitations,
-                matrices.providerName(), matrices.providerProfile(), points.size(), solution,
-                List.of(), false);
+        return build(
+                trip,
+                all,
+                locked,
+                pending,
+                planningStart,
+                startSource,
+                objective,
+                respectWindows,
+                serviceSeconds,
+                capacityOf(truck),
+                capacityApplicable,
+                limitations,
+                matrices.providerName(),
+                matrices.providerProfile(),
+                points.size(),
+                solution,
+                List.of(),
+                false);
     }
 
     private RoutePreviewView build(
@@ -260,41 +327,70 @@ public class RoutePreviewService {
             boolean noPendingStops) {
 
         boolean feasible = noPendingStops || (solution != null && solution.feasible());
-        boolean searchComplete = preViolations.isEmpty()
-                ? (noPendingStops || solution != null && solution.searchComplete())
-                : true;
+        boolean searchComplete =
+                preViolations.isEmpty() ? (noPendingStops || solution != null && solution.searchComplete()) : true;
         boolean optimal = noPendingStops || solution != null && solution.optimal();
-        String solverStatus = noPendingStops ? "NO_PENDING_STOPS"
-                : solution != null ? solution.solverStatus()
-                : preViolations.isEmpty() ? "NOT_REQUIRED" : "INFEASIBLE_PROVEN";
+        String solverStatus = noPendingStops
+                ? "NO_PENDING_STOPS"
+                : solution != null
+                        ? solution.solverStatus()
+                        : preViolations.isEmpty() ? "NOT_REQUIRED" : "INFEASIBLE_PROVEN";
         String status = feasible ? "FEASIBLE" : searchComplete ? "INFEASIBLE" : "UNKNOWN";
 
         List<StopPlan> currentOrder = new ArrayList<>();
         for (TripStop stop : all) {
-            currentOrder.add(new StopPlan(stop.getId(), stop.getType(), loadId(stop), stop.getStatus(),
-                    stop.getOrder() == null ? 0 : stop.getOrder(), null, isLocked(stop),
-                    null, stop.getAppointmentStart(), stop.getAppointmentEnd(), null, null));
+            currentOrder.add(new StopPlan(
+                    stop.getId(),
+                    stop.getType(),
+                    loadId(stop),
+                    stop.getStatus(),
+                    stop.getOrder() == null ? 0 : stop.getOrder(),
+                    null,
+                    isLocked(stop),
+                    null,
+                    stop.getAppointmentStart(),
+                    stop.getAppointmentEnd(),
+                    null,
+                    null));
         }
 
         List<StopPlan> proposedOrder = new ArrayList<>();
         int sequence = 0;
         for (TripStop stop : locked) {
-            proposedOrder.add(new StopPlan(stop.getId(), stop.getType(), loadId(stop), stop.getStatus(),
-                    stop.getOrder() == null ? 0 : stop.getOrder(), ++sequence, true,
-                    observedEta(stop), stop.getAppointmentStart(), stop.getAppointmentEnd(), null, null));
+            proposedOrder.add(new StopPlan(
+                    stop.getId(),
+                    stop.getType(),
+                    loadId(stop),
+                    stop.getStatus(),
+                    stop.getOrder() == null ? 0 : stop.getOrder(),
+                    ++sequence,
+                    true,
+                    observedEta(stop),
+                    stop.getAppointmentStart(),
+                    stop.getAppointmentEnd(),
+                    null,
+                    null));
         }
         if (solution != null && solution.feasible()) {
-            Map<UUID, TripStop> byId = pending.stream()
-                    .collect(Collectors.toMap(TripStop::getId, Function.identity()));
+            Map<UUID, TripStop> byId = pending.stream().collect(Collectors.toMap(TripStop::getId, Function.identity()));
             for (Timing timing : solution.timings()) {
                 TripStop stop = byId.get(timing.stopId());
                 if (stop == null) {
                     continue;
                 }
-                proposedOrder.add(new StopPlan(stop.getId(), stop.getType(), loadId(stop), stop.getStatus(),
-                        stop.getOrder() == null ? 0 : stop.getOrder(), ++sequence, false,
-                        at(timing.arrivalEpochSecond()), stop.getAppointmentStart(), stop.getAppointmentEnd(),
-                        timing.travelSecondsFromPrevious(), timing.distanceMetersFromPrevious()));
+                proposedOrder.add(new StopPlan(
+                        stop.getId(),
+                        stop.getType(),
+                        loadId(stop),
+                        stop.getStatus(),
+                        stop.getOrder() == null ? 0 : stop.getOrder(),
+                        ++sequence,
+                        false,
+                        at(timing.arrivalEpochSecond()),
+                        stop.getAppointmentStart(),
+                        stop.getAppointmentEnd(),
+                        timing.travelSecondsFromPrevious(),
+                        timing.distanceMetersFromPrevious()));
             }
         }
 
@@ -303,12 +399,20 @@ public class RoutePreviewService {
             OffsetDateTime completion = solution.timings().isEmpty()
                     ? planningStart
                     : at(solution.timings().get(solution.timings().size() - 1).departureEpochSecond());
-            totals = new Totals(solution.totalDistanceMeters(), solution.totalTravelSeconds(),
-                    solution.totalWaitSeconds(), solution.totalServiceSeconds(), completion);
+            totals = new Totals(
+                    solution.totalDistanceMeters(),
+                    solution.totalTravelSeconds(),
+                    solution.totalWaitSeconds(),
+                    solution.totalServiceSeconds(),
+                    completion);
         } else if (feasible) {
-            OffsetDateTime completion = locked.isEmpty() ? planningStart
-                    : at(lastObserved(locked.get(locked.size() - 1)) == null ? planningStart.toEpochSecond()
-                            : lastObserved(locked.get(locked.size() - 1)).toEpochSecond());
+            OffsetDateTime completion = locked.isEmpty()
+                    ? planningStart
+                    : at(
+                            lastObserved(locked.get(locked.size() - 1)) == null
+                                    ? planningStart.toEpochSecond()
+                                    : lastObserved(locked.get(locked.size() - 1))
+                                            .toEpochSecond());
             totals = new Totals(0, 0, 0, 0, completion);
         }
 
@@ -319,28 +423,52 @@ public class RoutePreviewService {
             }
         }
 
-        String fingerprint = fingerprint(trip, all, planningStart, objective, respectWindows,
-                serviceSeconds, provider, providerProfile);
+        String fingerprint = fingerprint(
+                trip, all, planningStart, objective, respectWindows, serviceSeconds, provider, providerProfile);
 
-        return new RoutePreviewView(fingerprint, trip.getId(), trip.getVersion(), trip.getStatus(), status,
-                feasible, optimal, searchComplete, solverStatus, objective.name(), provider, providerProfile,
-                startSource, matrixPoints, planningStart, capacityLbs, capacityEvaluated,
-                respectWindows, List.copyOf(new LinkedHashSet<>(limitations)), currentOrder, proposedOrder,
-                totals, violations);
+        return new RoutePreviewView(
+                fingerprint,
+                trip.getId(),
+                trip.getVersion(),
+                trip.getStatus(),
+                status,
+                feasible,
+                optimal,
+                searchComplete,
+                solverStatus,
+                objective.name(),
+                provider,
+                providerProfile,
+                startSource,
+                matrixPoints,
+                planningStart,
+                capacityLbs,
+                capacityEvaluated,
+                respectWindows,
+                List.copyOf(new LinkedHashSet<>(limitations)),
+                currentOrder,
+                proposedOrder,
+                totals,
+                violations);
     }
 
     private static ApiException providerFailure(RoutingUnavailableException exception) {
         HttpStatus status = exception.getReason() == RoutingUnavailableException.Reason.NOT_CONFIGURED
-                ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.BAD_GATEWAY;
+                ? HttpStatus.SERVICE_UNAVAILABLE
+                : HttpStatus.BAD_GATEWAY;
         return new ApiException(status, exception.code(), exception.getMessage());
     }
 
     private static Coordinate coordinateOf(TripStop stop) {
         Double latitude = stop.getLocationLatitude();
         Double longitude = stop.getLocationLongitude();
-        if (latitude == null || longitude == null
-                || !Coordinate.validLatitude(latitude) || !Coordinate.validLongitude(longitude)) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "ROUTE_PLAN_COORDINATES_INVALID",
+        if (latitude == null
+                || longitude == null
+                || !Coordinate.validLatitude(latitude)
+                || !Coordinate.validLongitude(longitude)) {
+            throw new ApiException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "ROUTE_PLAN_COORDINATES_INVALID",
                     "A trip stop has a missing or out-of-range WGS84 coordinate",
                     Map.of("stopId", String.valueOf(stop.getId())));
         }
@@ -375,12 +503,16 @@ public class RoutePreviewService {
     }
 
     private static Double capacityOf(Truck truck) {
-        return truck == null ? null : truck.getVehicleCapacity() == null
-                ? null : truck.getVehicleCapacity().doubleValue();
+        return truck == null
+                ? null
+                : truck.getVehicleCapacity() == null
+                        ? null
+                        : truck.getVehicleCapacity().doubleValue();
     }
 
     private static boolean hasUsableTruckLocation(Truck truck) {
-        return truck != null && truck.getCurrentLocationLatitude() != null
+        return truck != null
+                && truck.getCurrentLocationLatitude() != null
                 && truck.getCurrentLocationLongitude() != null
                 && Coordinate.validLatitude(truck.getCurrentLocationLatitude())
                 && Coordinate.validLongitude(truck.getCurrentLocationLongitude());
@@ -406,9 +538,10 @@ public class RoutePreviewService {
 
     private static OffsetDateTime lastObserved(TripStop stop) {
         OffsetDateTime latest = null;
-        for (OffsetDateTime value : new OffsetDateTime[]{
-                stop.getArrivedAt(), stop.getServiceStartedAt(),
-                stop.getServiceCompletedAt(), stop.getDepartedAt()}) {
+        for (OffsetDateTime value : new OffsetDateTime[] {
+            stop.getArrivedAt(), stop.getServiceStartedAt(),
+            stop.getServiceCompletedAt(), stop.getDepartedAt()
+        }) {
             if (value != null && (latest == null || value.isAfter(latest))) {
                 latest = value;
             }
@@ -431,7 +564,7 @@ public class RoutePreviewService {
     }
 
     private static OffsetDateTime at(long epochSecond) {
-        return OffsetDateTime.ofInstant(java.time.Instant.ofEpochSecond(epochSecond), ZoneOffset.UTC);
+        return OffsetDateTime.ofInstant(Instant.ofEpochSecond(epochSecond), ZoneOffset.UTC);
     }
 
     private static String fingerprint(
@@ -444,25 +577,43 @@ public class RoutePreviewService {
             String provider,
             String providerProfile) {
         StringBuilder canonical = new StringBuilder()
-                .append(trip.getId()).append('|')
-                .append(trip.getVersion()).append('|')
-                .append(trip.getStatus()).append('|')
-                .append(planningStart.toEpochSecond()).append('|')
-                .append(objective).append('|')
-                .append(respectWindows).append('|')
-                .append(serviceSeconds).append('|')
-                .append(provider).append('|')
+                .append(trip.getId())
+                .append('|')
+                .append(trip.getVersion())
+                .append('|')
+                .append(trip.getStatus())
+                .append('|')
+                .append(planningStart.toEpochSecond())
+                .append('|')
+                .append(objective)
+                .append('|')
+                .append(respectWindows)
+                .append('|')
+                .append(serviceSeconds)
+                .append('|')
+                .append(provider)
+                .append('|')
                 .append(providerProfile);
         for (TripStop stop : stops) {
-            canonical.append('|').append(stop.getId())
-                    .append(':').append(stop.getOrder())
-                    .append(':').append(stop.getStatus())
-                    .append(':').append(stop.getType())
-                    .append(':').append(loadId(stop))
-                    .append(':').append(stop.getLocationLatitude())
-                    .append(':').append(stop.getLocationLongitude())
-                    .append(':').append(epoch(stop.getAppointmentStart()))
-                    .append(':').append(epoch(stop.getAppointmentEnd()));
+            canonical
+                    .append('|')
+                    .append(stop.getId())
+                    .append(':')
+                    .append(stop.getOrder())
+                    .append(':')
+                    .append(stop.getStatus())
+                    .append(':')
+                    .append(stop.getType())
+                    .append(':')
+                    .append(loadId(stop))
+                    .append(':')
+                    .append(stop.getLocationLatitude())
+                    .append(':')
+                    .append(stop.getLocationLongitude())
+                    .append(':')
+                    .append(epoch(stop.getAppointmentStart()))
+                    .append(':')
+                    .append(epoch(stop.getAppointmentEnd()));
         }
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")

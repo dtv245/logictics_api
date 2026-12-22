@@ -27,7 +27,9 @@ public class LarkBotClient {
 
     /** How a receiver is identified; the names are the allowed values of the channel column. */
     public enum Channel {
-        OPEN_ID("open_id"), EMAIL("email"), GROUP("chat_id");
+        OPEN_ID("open_id"),
+        EMAIL("email"),
+        GROUP("chat_id");
 
         private final String receiveIdType;
 
@@ -42,6 +44,7 @@ public class LarkBotClient {
     private static final Set<Integer> UNREACHABLE = Set.of(230002, 230013, 230029, 230034, 230053, 232009);
     /** Frequency limits and "message is being sent". */
     private static final Set<Integer> TEMPORARY = Set.of(99991400, 230020, 230049);
+
     private static final Set<Integer> INVALID_TOKEN = Set.of(99991661, 99991663);
 
     private final LarkProperties properties;
@@ -60,16 +63,21 @@ public class LarkBotClient {
      * @return the Lark message id
      */
     public String send(Channel channel, String receiver, Map<String, Object> card, String requestKey) {
-        String url = properties.baseUrl().replaceAll("/+$", "")
-                + "/open-apis/im/v1/messages?receive_id_type=" + channel.receiveIdType;
+        String url = properties.baseUrl().replaceAll("/+$", "") + "/open-apis/im/v1/messages?receive_id_type="
+                + channel.receiveIdType;
         Map<String, String> body = Map.of(
-                "receive_id", receiver,
-                "msg_type", "interactive",
-                "content", JSON.writeValueAsString(card),
-                "uuid", requestKey);
+                "receive_id",
+                receiver,
+                "msg_type",
+                "interactive",
+                "content",
+                JSON.writeValueAsString(card),
+                "uuid",
+                requestKey);
         try {
-            SendResponse response = http.exchange(url, HttpMethod.POST, new HttpEntity<>(body, headers()),
-                    SendResponse.class).getBody();
+            SendResponse response = http.exchange(
+                            url, HttpMethod.POST, new HttpEntity<>(body, headers()), SendResponse.class)
+                    .getBody();
             if (response == null) {
                 throw new LarkBotException(Reason.RETRY, "EMPTY_RESPONSE");
             }
@@ -116,7 +124,8 @@ public class LarkBotClient {
         // An address Lark does not know is reported as a bad parameter; the group message that
         // follows carries the same card, so a genuinely invalid card still surfaces there.
         boolean unknownPerson = channel != Channel.GROUP && code == INVALID_PARAMETER;
-        Reason reason = TEMPORARY.contains(code) ? Reason.RETRY
+        Reason reason = TEMPORARY.contains(code)
+                ? Reason.RETRY
                 : UNREACHABLE.contains(code) || unknownPerson ? Reason.UNREACHABLE : Reason.REJECTED;
         return new LarkBotException(reason, "LARK_" + code);
     }
@@ -133,7 +142,6 @@ public class LarkBotClient {
     @JsonIgnoreProperties(ignoreUnknown = true)
     record SendResponse(Integer code, Data data) {
         @JsonIgnoreProperties(ignoreUnknown = true)
-        record Data(@JsonProperty("message_id") String messageId) {
-        }
+        record Data(@JsonProperty("message_id") String messageId) {}
     }
 }

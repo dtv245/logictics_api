@@ -1,16 +1,19 @@
 package com.company.logicstic.integration;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.net.URI;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.postgresql.ds.PGSimpleDataSource;
 import org.springframework.jdbc.core.JdbcTemplate;
-import static org.junit.jupiter.api.Assertions.*;
 
 /** Isolated V1-V54 schema proof for the current TripStop FK cardinalities. */
 @EnabledIfEnvironmentVariable(named = "TASK_DB_URL", matches = "jdbc:postgresql:.*codex_.*")
@@ -36,12 +39,19 @@ class TripStopRelationshipPostgresTest {
 
         PGSimpleDataSource isolated = source(url, System.getenv("TASK_DB_USER"), System.getenv("TASK_DB_PASSWORD"));
         isolated.setDatabaseName(database);
-        Flyway flyway = Flyway.configure().dataSource(isolated).locations("classpath:db/migration/tenant").target("54").load();
+        Flyway flyway = Flyway.configure()
+                .dataSource(isolated)
+                .locations("classpath:db/migration/tenant")
+                .target("54")
+                .load();
         flyway.migrate();
         assertTrue(flyway.validateWithResult().validationSuccessful);
         jdbc = new JdbcTemplate(isolated);
-        assertEquals("54", jdbc.queryForObject(
-                "select version from flyway_schema_history order by installed_rank desc limit 1", String.class));
+        assertEquals(
+                "54",
+                jdbc.queryForObject(
+                        "select version from flyway_schema_history order by installed_rank desc limit 1",
+                        String.class));
     }
 
     private static PGSimpleDataSource source(String url, String user, String password) {
@@ -66,11 +76,17 @@ class TripStopRelationshipPostgresTest {
 
         List<StopLink> links = jdbc.query(
                 "select id,trip_id,load_id,\"order\" from trip_stops where trip_id=? order by \"order\"",
-                (rs, row) -> new StopLink(rs.getObject("id", UUID.class), rs.getObject("trip_id", UUID.class),
-                        rs.getObject("load_id", UUID.class), rs.getInt("order")), trip);
+                (rs, row) -> new StopLink(
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("trip_id", UUID.class),
+                        rs.getObject("load_id", UUID.class),
+                        rs.getInt("order")),
+                trip);
         assertEquals(2, links.size());
         assertEquals(2, links.stream().map(StopLink::id).distinct().count());
-        assertEquals(List.of(firstLoad, secondLoad), links.stream().map(StopLink::loadId).toList());
+        assertEquals(
+                List.of(firstLoad, secondLoad),
+                links.stream().map(StopLink::loadId).toList());
         assertTrue(links.stream().allMatch(link -> trip.equals(link.tripId())));
         assertEquals(List.of(1, 2), links.stream().map(StopLink::order).toList());
     }
@@ -85,12 +101,17 @@ class TripStopRelationshipPostgresTest {
 
         List<StopLink> links = jdbc.query(
                 "select id,trip_id,load_id,\"order\" from trip_stops where load_id=? order by trip_id",
-                (rs, row) -> new StopLink(rs.getObject("id", UUID.class), rs.getObject("trip_id", UUID.class),
-                        rs.getObject("load_id", UUID.class), rs.getInt("order")), load);
+                (rs, row) -> new StopLink(
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("trip_id", UUID.class),
+                        rs.getObject("load_id", UUID.class),
+                        rs.getInt("order")),
+                load);
         assertEquals(2, links.size());
         assertEquals(2, links.stream().map(StopLink::id).distinct().count());
-        assertEquals(Set.of(firstTrip, secondTrip),
-                links.stream().map(StopLink::tripId).collect(java.util.stream.Collectors.toSet()));
+        assertEquals(
+                Set.of(firstTrip, secondTrip),
+                links.stream().map(StopLink::tripId).collect(Collectors.toSet()));
         assertTrue(links.stream().allMatch(link -> load.equals(link.loadId())));
     }
 
@@ -108,14 +129,17 @@ class TripStopRelationshipPostgresTest {
         jdbc.update("update trip_stops set \"order\"=2 where id=?", firstStop);
 
         List<UUID> orderedLoads = jdbc.query(
-                "select load_id from trip_stops where trip_id=? order by \"order\"", (rs, row) -> rs.getObject(1, UUID.class), trip);
+                "select load_id from trip_stops where trip_id=? order by \"order\"",
+                (rs, row) -> rs.getObject(1, UUID.class),
+                trip);
         assertEquals(List.of(secondLoad, firstLoad), orderedLoads);
         assertEquals(2, jdbc.queryForObject("select count(*) from trip_stops where trip_id=?", Integer.class, trip));
     }
 
     private static UUID createCustomer() {
         UUID id = UUID.randomUUID();
-        jdbc.update("insert into customers(id,name,status,is_vat_exempt) values (?,?,'ACTIVE',false)", id, "TASK-02 " + id);
+        jdbc.update(
+                "insert into customers(id,name,status,is_vat_exempt) values (?,?,'ACTIVE',false)", id, "TASK-02 " + id);
         return id;
     }
 
@@ -136,7 +160,8 @@ class TripStopRelationshipPostgresTest {
 
     private static UUID createTrip(String label) {
         UUID id = UUID.randomUUID();
-        jdbc.update("insert into trips(id,name,total_distance,status) values (?,?,0,'PLANNED')", id, "TASK-02 " + label);
+        jdbc.update(
+                "insert into trips(id,name,total_distance,status) values (?,?,0,'PLANNED')", id, "TASK-02 " + label);
         return id;
     }
 
@@ -150,5 +175,5 @@ class TripStopRelationshipPostgresTest {
         return id;
     }
 
-    private record StopLink(UUID id, UUID tripId, UUID loadId, int order) { }
+    private record StopLink(UUID id, UUID tripId, UUID loadId, int order) {}
 }

@@ -1,13 +1,12 @@
 package com.company.logicstic.controller.load;
 
-import java.util.UUID;
-
 import com.company.logicstic.dto.ApiResponse;
 import com.company.logicstic.dto.load.LoadItemsView;
 import com.company.logicstic.dto.load.ReplaceLoadItemsRequest;
 import com.company.logicstic.service.load.LoadItemService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -31,9 +30,8 @@ public class LoadItemController {
     }
 
     @PutMapping("/api/loads/{loadId}/items")
-    public ResponseEntity<ApiResponse<LoadItemsView>> replace(@PathVariable UUID loadId,
-                                                              @Valid @RequestBody ReplaceLoadItemsRequest body,
-                                                              HttpServletRequest request) {
+    public ResponseEntity<ApiResponse<LoadItemsView>> replace(
+            @PathVariable UUID loadId, @Valid @RequestBody ReplaceLoadItemsRequest body, HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(loadItems.replace(loadId, body.items()), request));
     }
 }

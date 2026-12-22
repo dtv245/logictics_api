@@ -13,5 +13,4 @@ public record AttendanceBreakView(
         BigDecimal latitude,
         BigDecimal longitude,
         String note,
-        boolean open
-) {}
+        boolean open) {}

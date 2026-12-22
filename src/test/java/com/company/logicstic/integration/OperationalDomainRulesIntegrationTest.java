@@ -1,5 +1,23 @@
 package com.company.logicstic.integration;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.company.logicstic.ai.config.AiDispatchProperties;
 import com.company.logicstic.ai.config.AiProperties;
 import com.company.logicstic.ai.dispatch.AiDispatchController;
@@ -9,10 +27,22 @@ import com.company.logicstic.ai.dispatch.evidence.DispatchEvidenceService;
 import com.company.logicstic.ai.gap.AiGapService;
 import com.company.logicstic.ai.llm.DeterministicFakeLlmProvider;
 import com.company.logicstic.ai.llm.PromptBuilder;
+import com.company.logicstic.common.FinancialRoundingPolicy;
+import com.company.logicstic.dto.ApiProblemResponse;
+import com.company.logicstic.dto.accessorial.DetentionCalculationRequest;
 import com.company.logicstic.dto.trip.AssignDriverRequest;
 import com.company.logicstic.dto.trip.TripDriverAssignmentView;
 import com.company.logicstic.dto.trip.TripStopView;
-import com.company.logicstic.entity.*;
+import com.company.logicstic.entity.AiDispatchDecision;
+import com.company.logicstic.entity.AiDispatchSession;
+import com.company.logicstic.entity.DriverHosStatus;
+import com.company.logicstic.entity.Employee;
+import com.company.logicstic.entity.EmployeeType;
+import com.company.logicstic.entity.Load;
+import com.company.logicstic.entity.Trip;
+import com.company.logicstic.entity.TripDriverAssignment;
+import com.company.logicstic.entity.TripStop;
+import com.company.logicstic.entity.Truck;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ConflictException;
@@ -21,44 +51,53 @@ import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.integration.lark.config.LarkProperties;
 import com.company.logicstic.mapper.LoadMapper;
 import com.company.logicstic.mapper.TripMapper;
-import com.company.logicstic.repository.*;
+import com.company.logicstic.repository.AiDispatchDecisionRepository;
+import com.company.logicstic.repository.AiDispatchSessionRepository;
+import com.company.logicstic.repository.AiLoadGapRepository;
+import com.company.logicstic.repository.AiRunRepository;
+import com.company.logicstic.repository.CustomerRepository;
+import com.company.logicstic.repository.DriverHosStatusRepository;
+import com.company.logicstic.repository.DriverPayPolicyRepository;
+import com.company.logicstic.repository.EmployeeRepository;
+import com.company.logicstic.repository.LoadRepository;
+import com.company.logicstic.repository.TripDriverAssignmentRepository;
+import com.company.logicstic.repository.TripRepository;
+import com.company.logicstic.repository.TripStopRepository;
+import com.company.logicstic.repository.TruckRepository;
+import com.company.logicstic.service.cost.DetentionCalculator;
 import com.company.logicstic.service.load.LoadService;
+import com.company.logicstic.service.rating.LoadPickupBusinessDateService;
 import com.company.logicstic.service.trip.TripExecutionService;
 import com.company.logicstic.service.trip.TripService;
-import com.company.logicstic.service.cost.DetentionCalculator;
-import com.company.logicstic.dto.accessorial.DetentionCalculationRequest;
-import com.company.logicstic.common.FinancialRoundingPolicy;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-
-import java.math.BigDecimal;
-import java.time.Duration;
-import java.time.LocalDate;
-import java.time.OffsetDateTime;
-import java.util.*;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import org.springframework.web.client.RestClient;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Integration and behavioral rule verification across:
@@ -81,27 +120,63 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class OperationalDomainRulesIntegrationTest {
 
     // Repositories
-    @Mock private LoadRepository loadRepository;
-    @Mock private CustomerRepository customerRepository;
-    @Mock private TruckRepository truckRepository;
-    @Mock private EmployeeRepository employeeRepository;
-    @Mock private TripRepository tripRepository;
-    @Mock private TripDriverAssignmentRepository assignmentRepository;
-    @Mock private TripStopRepository tripStopRepository;
-    @Mock private AiDispatchSessionRepository aiSessionRepository;
-    @Mock private AiDispatchDecisionRepository aiDecisionRepository;
-    @Mock private AiLoadGapRepository aiGapRepository;
-    @Mock private AiRunRepository aiRunRepository;
-    @Mock private DriverHosStatusRepository driverHosStatusRepository;
-    @Mock private DriverPayPolicyRepository driverPayPolicyRepository;
+    @Mock
+    private LoadRepository loadRepository;
+
+    @Mock
+    private CustomerRepository customerRepository;
+
+    @Mock
+    private TruckRepository truckRepository;
+
+    @Mock
+    private EmployeeRepository employeeRepository;
+
+    @Mock
+    private TripRepository tripRepository;
+
+    @Mock
+    private TripDriverAssignmentRepository assignmentRepository;
+
+    @Mock
+    private TripStopRepository tripStopRepository;
+
+    @Mock
+    private AiDispatchSessionRepository aiSessionRepository;
+
+    @Mock
+    private AiDispatchDecisionRepository aiDecisionRepository;
+
+    @Mock
+    private AiLoadGapRepository aiGapRepository;
+
+    @Mock
+    private AiRunRepository aiRunRepository;
+
+    @Mock
+    private DriverHosStatusRepository driverHosStatusRepository;
+
+    @Mock
+    private DriverPayPolicyRepository driverPayPolicyRepository;
 
     // Collaborators
-    @Mock private LoadMapper loadMapper;
-    @Mock private TripMapper tripMapper;
-    @Mock private com.company.logicstic.service.rating.LoadPickupBusinessDateService pickupDates;
-    @Mock private ApplicationEventPublisher eventPublisher;
-    @Mock private AiGapService aiGapService;
-    @Mock private DispatchEvidenceService dispatchEvidenceService;
+    @Mock
+    private LoadMapper loadMapper;
+
+    @Mock
+    private TripMapper tripMapper;
+
+    @Mock
+    private LoadPickupBusinessDateService pickupDates;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
+    @Mock
+    private AiGapService aiGapService;
+
+    @Mock
+    private DispatchEvidenceService dispatchEvidenceService;
 
     // Services under test
     private LoadService loadService;
@@ -119,46 +194,74 @@ class OperationalDomainRulesIntegrationTest {
     void setUp() {
         // Construct Domain Services
         loadService = new LoadService(
-                loadRepository, customerRepository, truckRepository, employeeRepository,
-                loadMapper, pickupDates, eventPublisher
-        );
+                loadRepository,
+                customerRepository,
+                truckRepository,
+                employeeRepository,
+                loadMapper,
+                pickupDates,
+                eventPublisher);
 
-        tripService = new TripService(
-                tripRepository, truckRepository, tripMapper, assignmentRepository, tripStopRepository
-        );
+        tripService =
+                new TripService(tripRepository, truckRepository, tripMapper, assignmentRepository, tripStopRepository);
 
-        tripExecutionService = new TripExecutionService(
-                tripRepository, employeeRepository, assignmentRepository, tripStopRepository
-        );
+        tripExecutionService =
+                new TripExecutionService(tripRepository, employeeRepository, assignmentRepository, tripStopRepository);
 
-        detentionCalculator = new DetentionCalculator(
-                new FinancialRoundingPolicy("TEST-V1", java.math.RoundingMode.HALF_UP, java.math.RoundingMode.HALF_UP, java.math.RoundingMode.HALF_UP)
-        );
+        detentionCalculator = new DetentionCalculator(new FinancialRoundingPolicy(
+                "TEST-V1", RoundingMode.HALF_UP, RoundingMode.HALF_UP, RoundingMode.HALF_UP));
 
         // Construct AI Dispatch Infrastructure
         aiProperties = new AiProperties(true, true, false, 30, 5, 3, "Anthropic", "claude-haiku-4-5", "", "", 4096, 15);
         dispatchProperties = new AiDispatchProperties(
-                true, true, 10, 20, 4000,
-                Duration.ofMinutes(30), Duration.ofHours(24), Duration.ofSeconds(45),
-                2048, BigDecimal.valueOf(0.2), "Anthropic", List.of("Anthropic"),
-                Map.of(), Map.of()
-        );
+                true,
+                true,
+                10,
+                20,
+                4000,
+                Duration.ofMinutes(30),
+                Duration.ofHours(24),
+                Duration.ofSeconds(45),
+                2048,
+                BigDecimal.valueOf(0.2),
+                "Anthropic",
+                List.of("Anthropic"),
+                Map.of(),
+                Map.of());
 
         aiDispatchService = new AiDispatchService(
-                aiSessionRepository, aiDecisionRepository, loadRepository, truckRepository,
-                employeeRepository, aiGapService, new DeterministicFakeLlmProvider(), new PromptBuilder(),
-                aiProperties, dispatchProperties, loadService, aiGapRepository, aiRunRepository,
-                dispatchEvidenceService, assignmentRepository
-        );
+                aiSessionRepository,
+                aiDecisionRepository,
+                loadRepository,
+                truckRepository,
+                employeeRepository,
+                aiGapService,
+                new DeterministicFakeLlmProvider(),
+                new PromptBuilder(),
+                aiProperties,
+                dispatchProperties,
+                loadService,
+                aiGapRepository,
+                aiRunRepository,
+                dispatchEvidenceService,
+                assignmentRepository);
 
         LarkProperties larkProperties = new LarkProperties(
-                false, null, null, null, "https://open.larksuite.com", null,
-                "https://open.larksuite.com", null, null, "default", "", ""
-        );
+                false,
+                null,
+                null,
+                null,
+                "https://open.larksuite.com",
+                null,
+                "https://open.larksuite.com",
+                null,
+                null,
+                "default",
+                "",
+                "");
 
-        aiDispatchController = new AiDispatchController(
-                aiDispatchService, employeeRepository, larkProperties, aiProperties
-        );
+        aiDispatchController =
+                new AiDispatchController(aiDispatchService, employeeRepository, larkProperties, aiProperties);
 
         aiDispatchMvc = MockMvcBuilders.standaloneSetup(aiDispatchController)
                 .setControllerAdvice(new GlobalExceptionHandler())
@@ -173,7 +276,8 @@ class OperationalDomainRulesIntegrationTest {
     class Rule1StateTransitions {
 
         @Test
-        @DisplayName("1.1 TripStop enforces strictly ordered forward transitions: PENDING -> ARRIVED -> SERVICE_STARTED -> SERVICE_COMPLETED -> DEPARTED")
+        @DisplayName(
+                "1.1 TripStop enforces strictly ordered forward transitions: PENDING -> ARRIVED -> SERVICE_STARTED -> SERVICE_COMPLETED -> DEPARTED")
         void tripStopStrictForwardTransitions() {
             UUID stopId = UUID.randomUUID();
             TripStop stop = new TripStop();
@@ -204,11 +308,15 @@ class OperationalDomainRulesIntegrationTest {
             assertNotNull(departed.departedAt());
 
             // 5. Invalid backwards transition: DEPARTED -> ARRIVED must be rejected
-            assertThrows(ApiException.class, () -> tripExecutionService.arriveStop(stopId),
+            assertThrows(
+                    ApiException.class,
+                    () -> tripExecutionService.arriveStop(stopId),
                     "Cannot arrive at already DEPARTED stop");
 
             // 6. Invalid backwards transition: DEPARTED -> SERVICE_STARTED must be rejected
-            assertThrows(ApiException.class, () -> tripExecutionService.startStopService(stopId),
+            assertThrows(
+                    ApiException.class,
+                    () -> tripExecutionService.startStopService(stopId),
                     "Cannot start service on DEPARTED stop");
         }
 
@@ -222,29 +330,27 @@ class OperationalDomainRulesIntegrationTest {
             when(tripStopRepository.findById(stopId)).thenReturn(Optional.of(stop));
 
             // Cannot depart when PENDING
-            ApiException ex = assertThrows(ApiException.class,
-                    () -> tripExecutionService.departStop(stopId));
+            ApiException ex = assertThrows(ApiException.class, () -> tripExecutionService.departStop(stopId));
             assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
             assertEquals("INVALID_STATE_TRANSITION", ex.getCode());
         }
 
         @Test
-        @DisplayName("1.3 TripService.delete protects operational history: rejects deletion when stops or driver assignments are attached")
+        @DisplayName(
+                "1.3 TripService.delete protects operational history: rejects deletion when stops or driver assignments are attached")
         void tripDeletionGuardedByStopsAndAssignments() {
             UUID tripId = UUID.randomUUID();
             when(tripRepository.existsById(tripId)).thenReturn(true);
 
             // Guard 1: Attached driver assignments prevent deletion
             when(assignmentRepository.existsByTripId(tripId)).thenReturn(true);
-            ConflictException exAssign = assertThrows(ConflictException.class,
-                    () -> tripService.delete(tripId));
+            ConflictException exAssign = assertThrows(ConflictException.class, () -> tripService.delete(tripId));
             assertEquals("TRIP_ASSIGNMENT_HISTORY_PROTECTED", exAssign.getCode());
 
             // Guard 2: Attached operational stops prevent deletion
             when(assignmentRepository.existsByTripId(tripId)).thenReturn(false);
             when(tripStopRepository.existsByTripId(tripId)).thenReturn(true);
-            ConflictException exStop = assertThrows(ConflictException.class,
-                    () -> tripService.delete(tripId));
+            ConflictException exStop = assertThrows(ConflictException.class, () -> tripService.delete(tripId));
             assertEquals("TRIP_STOP_HISTORY_PROTECTED", exStop.getCode());
 
             verify(tripRepository, never()).deleteById(any());
@@ -268,8 +374,10 @@ class OperationalDomainRulesIntegrationTest {
         }
 
         @Test
-        @Disabled("NOT_RUN: Requires real PostgreSQL with SELECT FOR UPDATE row-level locking across concurrent worker threads to test serialized state transitions. us_logisticsx is strictly excluded per project isolation safety rules.")
-        @DisplayName("1.6 [NOT_RUN] PostgreSQL concurrent load status transition race conditions under pessimistic lock")
+        @Disabled(
+                "NOT_RUN: Requires real PostgreSQL with SELECT FOR UPDATE row-level locking across concurrent worker threads to test serialized state transitions. us_logisticsx is strictly excluded per project isolation safety rules.")
+        @DisplayName(
+                "1.6 [NOT_RUN] PostgreSQL concurrent load status transition race conditions under pessimistic lock")
         void postgresConcurrentLoadStatusTransitionLocking() {
             // NOT_RUN: Multi-threaded transaction test requiring isolated disposable PostgreSQL instance
         }
@@ -283,7 +391,8 @@ class OperationalDomainRulesIntegrationTest {
     class Rule2StopOrderingAndDuplicateEvents {
 
         @Test
-        @DisplayName("2.1 Stop ordering: Arriving at stop twice is rejected, preventing double dwell or overwriting arrival")
+        @DisplayName(
+                "2.1 Stop ordering: Arriving at stop twice is rejected, preventing double dwell or overwriting arrival")
         void duplicateArriveStopCallIsRejected() {
             UUID stopId = UUID.randomUUID();
             TripStop stop = new TripStop();
@@ -299,29 +408,38 @@ class OperationalDomainRulesIntegrationTest {
             assertNotNull(firstArrivedAt);
 
             // Duplicate arriveStop on already ARRIVED stop must throw ApiException (422 INVALID_STATE_TRANSITION)
-            ApiException ex = assertThrows(ApiException.class,
-                    () -> tripExecutionService.arriveStop(stopId));
+            ApiException ex = assertThrows(ApiException.class, () -> tripExecutionService.arriveStop(stopId));
             assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
             assertEquals("INVALID_STATE_TRANSITION", ex.getCode());
             assertEquals(firstArrivedAt, stop.getArrivedAt(), "Original arrivedAt timestamp must not be overwritten");
         }
 
         @Test
-        @DisplayName("2.2 Duplicate event detention calculation: DetentionCalculator computes deterministic billable amount from dwell")
+        @DisplayName(
+                "2.2 Duplicate event detention calculation: DetentionCalculator computes deterministic billable amount from dwell")
         void detentionCalculationDeterministicAndNotDoubled() {
             // Free time: 120 minutes (2 hrs), block: 15 minutes, rate: $100.00/hour ($25.00/block)
             // Dwell: 180 minutes (3 hrs) -> 60 minutes excess -> 4 blocks -> $100.00
             var policy = new DetentionCalculationRequest(120, 15, new BigDecimal("100.00"), null, "USD");
             UUID stopId = UUID.randomUUID();
             OffsetDateTime arrived = OffsetDateTime.parse("2026-01-05T08:00:00Z");
-            BigDecimal detention1 = detentionCalculator.calculate(stopId, arrived, arrived.plusMinutes(180), policy).customerAmount();
-            BigDecimal detention2 = detentionCalculator.calculate(stopId, arrived, arrived.plusMinutes(180), policy).customerAmount();
+            BigDecimal detention1 = detentionCalculator
+                    .calculate(stopId, arrived, arrived.plusMinutes(180), policy)
+                    .customerAmount();
+            BigDecimal detention2 = detentionCalculator
+                    .calculate(stopId, arrived, arrived.plusMinutes(180), policy)
+                    .customerAmount();
 
             assertEquals(new BigDecimal("100.00"), detention1);
-            assertEquals(detention1, detention2, "Repeated calculation from single stop dwell produces exact same billable detention");
+            assertEquals(
+                    detention1,
+                    detention2,
+                    "Repeated calculation from single stop dwell produces exact same billable detention");
 
             // Zero excess dwell (e.g. 90 minutes dwell with 120 free minutes) results in $0.00
-            BigDecimal zeroDetention = detentionCalculator.calculate(stopId, arrived, arrived.plusMinutes(90), policy).customerAmount();
+            BigDecimal zeroDetention = detentionCalculator
+                    .calculate(stopId, arrived, arrived.plusMinutes(90), policy)
+                    .customerAmount();
             assertEquals(new BigDecimal("0.00"), zeroDetention);
         }
 
@@ -347,7 +465,8 @@ class OperationalDomainRulesIntegrationTest {
         }
 
         @Test
-        @Disabled("NOT_RUN: Requires real PostgreSQL with unique index (load_id, event_type, occurred_at) and transactional advisory locking to test concurrent duplicate event ingestion. us_logisticsx is strictly excluded per project safety rules.")
+        @Disabled(
+                "NOT_RUN: Requires real PostgreSQL with unique index (load_id, event_type, occurred_at) and transactional advisory locking to test concurrent duplicate event ingestion. us_logisticsx is strictly excluded per project safety rules.")
         @DisplayName("2.5 [NOT_RUN] PostgreSQL concurrent duplicate webhook event deduplication via DB constraints")
         void postgresConcurrentDuplicateWebhookDeduplication() {
             // NOT_RUN: Requires PostgreSQL instance with unique constraints across concurrent webhook deliveries
@@ -362,7 +481,8 @@ class OperationalDomainRulesIntegrationTest {
     class Rule3ExclusivityAndScheduling {
 
         @Test
-        @DisplayName("3.1 Driver assignment lifecycle: assignDriver sets effectiveFrom, unassignDriver soft-closes with effectiveTo")
+        @DisplayName(
+                "3.1 Driver assignment lifecycle: assignDriver sets effectiveFrom, unassignDriver soft-closes with effectiveTo")
         void driverAssignmentLifecycleAndSoftClose() {
             UUID tripId = UUID.randomUUID();
             UUID driverId = UUID.randomUUID();
@@ -385,7 +505,8 @@ class OperationalDomainRulesIntegrationTest {
             });
 
             // 1. Assign driver
-            AssignDriverRequest assignReq = new AssignDriverRequest(driverId, "PRIMARY", OffsetDateTime.now(), BigDecimal.valueOf(300));
+            AssignDriverRequest assignReq =
+                    new AssignDriverRequest(driverId, "PRIMARY", OffsetDateTime.now(), BigDecimal.valueOf(300));
             TripDriverAssignmentView assignedView = tripExecutionService.assignDriver(tripId, assignReq);
 
             assertNotNull(assignedView);
@@ -408,7 +529,9 @@ class OperationalDomainRulesIntegrationTest {
             assertNotNull(unassignedView.effectiveTo(), "Soft-close must populate effectiveTo");
 
             // 3. Attempting to unassign an already closed assignment is rejected
-            assertThrows(BadRequestException.class, () -> tripExecutionService.unassignDriver(tripId, assignmentId),
+            assertThrows(
+                    BadRequestException.class,
+                    () -> tripExecutionService.unassignDriver(tripId, assignmentId),
                     "Already closed assignment cannot be closed again");
         }
 
@@ -428,7 +551,8 @@ class OperationalDomainRulesIntegrationTest {
             when(tripRepository.findById(tripId)).thenReturn(Optional.of(trip));
             when(employeeRepository.findById(nonDriverId)).thenReturn(Optional.of(staff));
 
-            AssignDriverRequest req = new AssignDriverRequest(nonDriverId, "PRIMARY", OffsetDateTime.now(), BigDecimal.valueOf(100));
+            AssignDriverRequest req =
+                    new AssignDriverRequest(nonDriverId, "PRIMARY", OffsetDateTime.now(), BigDecimal.valueOf(100));
             assertThrows(ResourceNotFoundException.class, () -> tripExecutionService.assignDriver(tripId, req));
             verify(assignmentRepository, never()).save(any());
         }
@@ -457,7 +581,8 @@ class OperationalDomainRulesIntegrationTest {
             });
 
             // Assign driver to Trip 1
-            AssignDriverRequest req1 = new AssignDriverRequest(driverId, "PRIMARY", OffsetDateTime.now(), BigDecimal.valueOf(100));
+            AssignDriverRequest req1 =
+                    new AssignDriverRequest(driverId, "PRIMARY", OffsetDateTime.now(), BigDecimal.valueOf(100));
             TripDriverAssignmentView view1 = tripExecutionService.assignDriver(tripId, req1);
             assertNotNull(view1);
 
@@ -468,14 +593,16 @@ class OperationalDomainRulesIntegrationTest {
             when(assignmentRepository.findActiveAssignmentsForDriver(eq(driverId), any()))
                     .thenReturn(List.of(existing));
 
-            AssignDriverRequest req2 = new AssignDriverRequest(driverId, "PRIMARY", OffsetDateTime.now(), BigDecimal.valueOf(200));
+            AssignDriverRequest req2 =
+                    new AssignDriverRequest(driverId, "PRIMARY", OffsetDateTime.now(), BigDecimal.valueOf(200));
             ApiException ex = assertThrows(ApiException.class, () -> tripExecutionService.assignDriver(tripId, req2));
             assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
             assertEquals("DRIVER_SCHEDULE_CONFLICT", ex.getCode());
         }
 
         @Test
-        @Disabled("NOT_RUN: Requires real PostgreSQL with btree_gist extension and EXCLUDE USING gist (driver_id WITH =, tstzrange(effective_from, effective_to) WITH &&) to enforce database-level physical temporal exclusion under concurrent transactions. us_logisticsx is strictly excluded per project safety rules.")
+        @Disabled(
+                "NOT_RUN: Requires real PostgreSQL with btree_gist extension and EXCLUDE USING gist (driver_id WITH =, tstzrange(effective_from, effective_to) WITH &&) to enforce database-level physical temporal exclusion under concurrent transactions. us_logisticsx is strictly excluded per project safety rules.")
         @DisplayName("3.4 [NOT_RUN] PostgreSQL concurrent driver double-booking exclusion constraint test")
         void postgresConcurrentDriverDoubleBookingExclusion() {
             // NOT_RUN: Requires PostgreSQL with btree_gist extension and EXCLUDE USING gist constraint
@@ -490,7 +617,8 @@ class OperationalDomainRulesIntegrationTest {
     class Rule4AiDispatchGovernance {
 
         @Test
-        @DisplayName("4.1 Suggestion CANNOT be applied without dispatcher approval: runDispatch only creates 'Suggested' decisions")
+        @DisplayName(
+                "4.1 Suggestion CANNOT be applied without dispatcher approval: runDispatch only creates 'Suggested' decisions")
         void suggestionCannotBeAppliedWithoutApproval() {
             UUID loadId = UUID.randomUUID();
             UUID actorId = UUID.randomUUID();
@@ -514,10 +642,17 @@ class OperationalDomainRulesIntegrationTest {
             truck.setMainDriver(driver);
 
             DispatchEvidenceService.Candidate candidate = new DispatchEvidenceService.Candidate(
-                    truck, 15.0, 350.0, Duration.ofHours(6), OffsetDateTime.now().plusHours(7),
-                    480, BigDecimal.valueOf(500), "USD", BigDecimal.valueOf(85.5),
-                    "{\"deadhead\":15}", "Good candidate"
-            );
+                    truck,
+                    15.0,
+                    350.0,
+                    Duration.ofHours(6),
+                    OffsetDateTime.now().plusHours(7),
+                    480,
+                    BigDecimal.valueOf(500),
+                    "USD",
+                    BigDecimal.valueOf(85.5),
+                    "{\"deadhead\":15}",
+                    "Good candidate");
 
             when(dispatchEvidenceService.evaluate(eq(load), any(), any()))
                     .thenReturn(new DispatchEvidenceService.Assessment(List.of(candidate), List.of()));
@@ -536,9 +671,7 @@ class OperationalDomainRulesIntegrationTest {
 
             // Run AI Dispatch
             AiDispatchDtos.RunResult result = aiDispatchService.runDispatch(
-                    new AiDispatchDtos.RunRequest(loadId, "HumanInTheLoop", 5, "find truck"),
-                    actorId, tenantId
-            );
+                    new AiDispatchDtos.RunRequest(loadId, "HumanInTheLoop", 5, "find truck"), actorId, tenantId);
 
             assertNotNull(result);
             assertEquals(1, result.suggestions().size());
@@ -552,7 +685,8 @@ class OperationalDomainRulesIntegrationTest {
         }
 
         @Test
-        @DisplayName("4.2 Approval gate: approveDecision assigns truck, transitions decision to 'Executed', and records audit")
+        @DisplayName(
+                "4.2 Approval gate: approveDecision assigns truck, transitions decision to 'Executed', and records audit")
         void approveDecisionAppliesAssignmentAndTransitionsState() {
             UUID decisionId = UUID.randomUUID();
             UUID loadId = UUID.randomUUID();
@@ -589,7 +723,8 @@ class OperationalDomainRulesIntegrationTest {
             when(aiDecisionRepository.save(any(AiDispatchDecision.class))).thenAnswer(inv -> inv.getArgument(0));
 
             // Approve decision
-            AiDispatchDtos.Suggestion executed = aiDispatchService.approveDecision(decisionId, "Approved by dispatcher", actorId, tenantId);
+            AiDispatchDtos.Suggestion executed =
+                    aiDispatchService.approveDecision(decisionId, "Approved by dispatcher", actorId, tenantId);
 
             assertNotNull(executed);
             assertEquals("Executed", decision.getStatus());
@@ -601,7 +736,8 @@ class OperationalDomainRulesIntegrationTest {
         }
 
         @Test
-        @DisplayName("4.3 Stale suggestion protection: approveDecision fails with 409 CONFLICT if Load was modified and already assigned")
+        @DisplayName(
+                "4.3 Stale suggestion protection: approveDecision fails with 409 CONFLICT if Load was modified and already assigned")
         void staleDecisionRejectedIfLoadAlreadyAssigned() {
             UUID decisionId = UUID.randomUUID();
             UUID loadId = UUID.randomUUID();
@@ -630,7 +766,8 @@ class OperationalDomainRulesIntegrationTest {
             when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
             when(truckRepository.findById(truckId)).thenReturn(Optional.of(suggestedTruck));
 
-            ApiException ex = assertThrows(ApiException.class,
+            ApiException ex = assertThrows(
+                    ApiException.class,
                     () -> aiDispatchService.approveDecision(decisionId, "notes", UUID.randomUUID(), tenantId));
 
             assertEquals(HttpStatus.CONFLICT, ex.getStatus());
@@ -640,7 +777,8 @@ class OperationalDomainRulesIntegrationTest {
         }
 
         @Test
-        @DisplayName("4.4 Stale suggestion protection: approveDecision fails with 409 CONFLICT if Truck transitioned to MAINTENANCE")
+        @DisplayName(
+                "4.4 Stale suggestion protection: approveDecision fails with 409 CONFLICT if Truck transitioned to MAINTENANCE")
         void staleDecisionRejectedIfTruckInMaintenance() {
             UUID decisionId = UUID.randomUUID();
             UUID loadId = UUID.randomUUID();
@@ -666,7 +804,8 @@ class OperationalDomainRulesIntegrationTest {
             when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
             when(truckRepository.findById(truckId)).thenReturn(Optional.of(truck));
 
-            ApiException ex = assertThrows(ApiException.class,
+            ApiException ex = assertThrows(
+                    ApiException.class,
                     () -> aiDispatchService.approveDecision(decisionId, "notes", UUID.randomUUID(), tenantId));
 
             assertEquals(HttpStatus.CONFLICT, ex.getStatus());
@@ -688,26 +827,32 @@ class OperationalDomainRulesIntegrationTest {
 
             when(aiDecisionRepository.findByIdAndTenantId(decisionId, tenantId)).thenReturn(Optional.of(decision));
 
-            ApiException exApprove = assertThrows(ApiException.class,
+            ApiException exApprove = assertThrows(
+                    ApiException.class,
                     () -> aiDispatchService.approveDecision(decisionId, "notes", UUID.randomUUID(), tenantId));
             assertEquals("DECISION_NOT_PENDING", exApprove.getCode());
 
-            ApiException exReject = assertThrows(ApiException.class,
+            ApiException exReject = assertThrows(
+                    ApiException.class,
                     () -> aiDispatchService.rejectDecision(decisionId, "reason", UUID.randomUUID(), tenantId));
             assertEquals("DECISION_NOT_PENDING", exReject.getCode());
         }
 
         @Test
-        @DisplayName("4.6 HOS constraints checked: DispatchEvidenceService rejects drivers with expired HOS or active HOS violations")
+        @DisplayName(
+                "4.6 HOS constraints checked: DispatchEvidenceService rejects drivers with expired HOS or active HOS violations")
         void hosConstraintsCheckedDuringCandidateAssessment() {
             // Test DispatchEvidenceService HOS evaluation logic
             DispatchEvidenceService evidenceService = new DispatchEvidenceService(
-                    truckRepository, driverHosStatusRepository, driverPayPolicyRepository, loadRepository,
-                    tools.jackson.databind.json.JsonMapper.builder().build(),
-                    org.springframework.web.client.RestClient.builder(),
+                    truckRepository,
+                    driverHosStatusRepository,
+                    driverPayPolicyRepository,
+                    loadRepository,
+                    JsonMapper.builder().build(),
+                    RestClient.builder(),
                     "http://localhost:8089/routing",
                     "PT2H" // max age 2 hours
-            );
+                    );
 
             UUID driverId = UUID.randomUUID();
             Employee driver = new Employee();
@@ -767,19 +912,34 @@ class OperationalDomainRulesIntegrationTest {
         void aiDispatchControllerApproveEndpoint() throws Exception {
             UUID decisionId = UUID.randomUUID();
             AiDispatchDtos.Suggestion suggestion = new AiDispatchDtos.Suggestion(
-                    decisionId, 1, UUID.randomUUID(), "TRK-500", UUID.randomUUID(), "Joe Driver",
-                    BigDecimal.valueOf(90.0), "HIGH", "Approved candidate",
-                    new AiDispatchDtos.SuggestionMetric(10.0, null, 8.0, null), "Executed"
-            );
+                    decisionId,
+                    1,
+                    UUID.randomUUID(),
+                    "TRK-500",
+                    UUID.randomUUID(),
+                    "Joe Driver",
+                    BigDecimal.valueOf(90.0),
+                    "HIGH",
+                    "Approved candidate",
+                    new AiDispatchDtos.SuggestionMetric(10.0, null, 8.0, null),
+                    "Executed");
 
             AiDispatchService mockDispatchService = mock(AiDispatchService.class);
             LarkProperties larkProps = new LarkProperties(
-                    false, null, null, null, "https://open.larksuite.com", null,
-                    "https://open.larksuite.com", null, null, "default", "", ""
-            );
-            AiDispatchController standaloneController = new AiDispatchController(
-                    mockDispatchService, employeeRepository, larkProps, aiProperties
-            );
+                    false,
+                    null,
+                    null,
+                    null,
+                    "https://open.larksuite.com",
+                    null,
+                    "https://open.larksuite.com",
+                    null,
+                    null,
+                    "default",
+                    "",
+                    "");
+            AiDispatchController standaloneController =
+                    new AiDispatchController(mockDispatchService, employeeRepository, larkProps, aiProperties);
             MockMvc standaloneMvc = MockMvcBuilders.standaloneSetup(standaloneController)
                     .setControllerAdvice(new GlobalExceptionHandler())
                     .build();
@@ -787,7 +947,8 @@ class OperationalDomainRulesIntegrationTest {
             when(mockDispatchService.approveDecision(eq(decisionId), eq("Ready to roll"), any(), any()))
                     .thenReturn(suggestion);
 
-            standaloneMvc.perform(post("/api/ai/dispatch/decisions/{id}/approve", decisionId)
+            standaloneMvc
+                    .perform(post("/api/ai/dispatch/decisions/{id}/approve", decisionId)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"notes\":\"Ready to roll\"}"))
                     .andExpect(status().isOk())
@@ -812,7 +973,8 @@ class OperationalDomainRulesIntegrationTest {
 
             when(aiDecisionRepository.findByIdAndTenantId(decisionId, tenantId)).thenReturn(Optional.of(decision));
 
-            AiDispatchDtos.Suggestion result = aiDispatchService.approveDecision(decisionId, "notes", actorId, tenantId);
+            AiDispatchDtos.Suggestion result =
+                    aiDispatchService.approveDecision(decisionId, "notes", actorId, tenantId);
 
             assertNotNull(result);
             assertEquals(decisionId, result.decisionId());
@@ -821,7 +983,8 @@ class OperationalDomainRulesIntegrationTest {
         }
 
         @Test
-        @DisplayName("4.9 Decision expired by TTL: approveDecision fails with 409 FEASIBILITY_FAILED and marks decision Failed")
+        @DisplayName(
+                "4.9 Decision expired by TTL: approveDecision fails with 409 FEASIBILITY_FAILED and marks decision Failed")
         void expiredDecisionCannotBeApproved() {
             UUID decisionId = UUID.randomUUID();
             UUID actorId = UUID.randomUUID();
@@ -835,7 +998,8 @@ class OperationalDomainRulesIntegrationTest {
 
             when(aiDecisionRepository.findByIdAndTenantId(decisionId, tenantId)).thenReturn(Optional.of(decision));
 
-            ApiException ex = assertThrows(ApiException.class,
+            ApiException ex = assertThrows(
+                    ApiException.class,
                     () -> aiDispatchService.approveDecision(decisionId, "notes", actorId, tenantId));
 
             assertEquals(HttpStatus.CONFLICT, ex.getStatus());
@@ -875,7 +1039,8 @@ class OperationalDomainRulesIntegrationTest {
             // Truck is already running another active load!
             when(loadRepository.existsActiveLoadForTruck(truckId, loadId)).thenReturn(true);
 
-            ApiException ex = assertThrows(ApiException.class,
+            ApiException ex = assertThrows(
+                    ApiException.class,
                     () -> aiDispatchService.approveDecision(decisionId, "notes", actorId, tenantId));
 
             assertEquals(HttpStatus.CONFLICT, ex.getStatus());
@@ -885,7 +1050,8 @@ class OperationalDomainRulesIntegrationTest {
         }
 
         @Test
-        @DisplayName("4.11 Driver schedule overlap: rejects approval if driver has an overlapping assignment on another trip")
+        @DisplayName(
+                "4.11 Driver schedule overlap: rejects approval if driver has an overlapping assignment on another trip")
         void driverScheduleOverlapFailsRevalidation() {
             UUID decisionId = UUID.randomUUID();
             UUID loadId = UUID.randomUUID();
@@ -922,9 +1088,11 @@ class OperationalDomainRulesIntegrationTest {
             when(loadRepository.existsActiveLoadForTruck(truckId, loadId)).thenReturn(false);
 
             // Driver has overlapping assignment!
-            when(assignmentRepository.hasOverlappingAssignment(eq(driverId), any(), any())).thenReturn(true);
+            when(assignmentRepository.hasOverlappingAssignment(eq(driverId), any(), any()))
+                    .thenReturn(true);
 
-            ApiException ex = assertThrows(ApiException.class,
+            ApiException ex = assertThrows(
+                    ApiException.class,
                     () -> aiDispatchService.approveDecision(decisionId, "notes", actorId, tenantId));
 
             assertEquals(HttpStatus.CONFLICT, ex.getStatus());
@@ -934,17 +1102,16 @@ class OperationalDomainRulesIntegrationTest {
         }
 
         @Test
-        @DisplayName("4.12 Concurrency lock exception mapping: GlobalExceptionHandler maps PessimisticLockingFailureException to 409 CONCURRENT_MODIFICATION")
+        @DisplayName(
+                "4.12 Concurrency lock exception mapping: GlobalExceptionHandler maps PessimisticLockingFailureException to 409 CONCURRENT_MODIFICATION")
         void concurrencyLockExceptionMapsTo409() {
             GlobalExceptionHandler handler = new GlobalExceptionHandler();
-            org.springframework.mock.web.MockHttpServletRequest request = new org.springframework.mock.web.MockHttpServletRequest();
+            MockHttpServletRequest request = new MockHttpServletRequest();
             request.setRequestURI("/api/ai/dispatch/decisions/test/approve");
 
-            org.springframework.dao.PessimisticLockingFailureException ex =
-                    new org.springframework.dao.PessimisticLockingFailureException("Lock timeout");
+            PessimisticLockingFailureException ex = new PessimisticLockingFailureException("Lock timeout");
 
-            org.springframework.http.ResponseEntity<com.company.logicstic.dto.ApiProblemResponse> response =
-                    handler.handlePessimisticLockException(ex, request);
+            ResponseEntity<ApiProblemResponse> response = handler.handlePessimisticLockException(ex, request);
 
             assertNotNull(response);
             assertEquals(409, response.getStatusCode().value());
@@ -952,7 +1119,8 @@ class OperationalDomainRulesIntegrationTest {
         }
 
         @Test
-        @Disabled("NOT_RUN: Requires real PostgreSQL row-level locks on ai_dispatch_decisions and loads to verify concurrent approval serialization between multiple dispatchers. us_logisticsx is strictly excluded per project safety rules.")
+        @Disabled(
+                "NOT_RUN: Requires real PostgreSQL row-level locks on ai_dispatch_decisions and loads to verify concurrent approval serialization between multiple dispatchers. us_logisticsx is strictly excluded per project safety rules.")
         @DisplayName("4.13 [NOT_RUN] PostgreSQL concurrent AI decision approval race condition prevention")
         void postgresConcurrentAiDecisionApprovalRaceCondition() {
             // NOT_RUN: Requires PostgreSQL row locking during simultaneous dispatcher approval

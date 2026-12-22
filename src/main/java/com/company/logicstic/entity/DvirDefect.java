@@ -1,27 +1,29 @@
 package com.company.logicstic.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import java.time.OffsetDateTime;
+import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.UuidGenerator;
-
-import java.math.BigDecimal;
-import java.time.Duration;
-import java.time.OffsetDateTime;
-import java.util.UUID;
 
 @Entity
 @Table(
-    name = "dvir_defects",
-    indexes = {
-        @Index(name = "ix_dvir_defects_category_severity", columnList = "category,severity"),
-        @Index(name = "ix_dvir_defects_corrected_by_id", columnList = "corrected_by_id"),
-        @Index(name = "ix_dvir_defects_dvir_report_id", columnList = "dvir_report_id")
-    }
-)
+        name = "dvir_defects",
+        indexes = {
+            @Index(name = "ix_dvir_defects_category_severity", columnList = "category,severity"),
+            @Index(name = "ix_dvir_defects_corrected_by_id", columnList = "corrected_by_id"),
+            @Index(name = "ix_dvir_defects_dvir_report_id", columnList = "dvir_report_id")
+        })
 @Getter
 @Setter
 @NoArgsConstructor

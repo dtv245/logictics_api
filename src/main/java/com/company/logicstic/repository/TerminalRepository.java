@@ -1,13 +1,12 @@
 package com.company.logicstic.repository;
 
 import com.company.logicstic.entity.Terminal;
+import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-
-import java.util.UUID;
 
 public interface TerminalRepository extends JpaRepository<Terminal, UUID> {
 
@@ -28,6 +27,5 @@ public interface TerminalRepository extends JpaRepository<Terminal, UUID> {
             @Param("search") String search,
             @Param("type") String type,
             @Param("countryCode") String countryCode,
-            Pageable pageable
-    );
+            Pageable pageable);
 }

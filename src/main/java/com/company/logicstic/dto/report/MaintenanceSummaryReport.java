@@ -1,7 +1,7 @@
 package com.company.logicstic.dto.report;
 
-import java.math.BigDecimal;
 import com.company.logicstic.common.MetricAvailability;
+import java.math.BigDecimal;
 
 public record MaintenanceSummaryReport(
         BigDecimal totalLaborCost,
@@ -10,5 +10,4 @@ public record MaintenanceSummaryReport(
         String currency,
         int recordCount,
         MetricAvailability currencyAvailability,
-        String currencyAvailabilityReason
-) {}
+        String currencyAvailabilityReason) {}

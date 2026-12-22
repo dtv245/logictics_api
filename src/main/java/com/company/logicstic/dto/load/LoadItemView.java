@@ -1,8 +1,7 @@
 package com.company.logicstic.dto.load;
 
-import java.util.UUID;
-
 import com.company.logicstic.entity.LoadItem;
+import java.util.UUID;
 
 public record LoadItemView(
         UUID id,
@@ -15,7 +14,14 @@ public record LoadItemView(
         Double volumeCuft) {
 
     public static LoadItemView of(LoadItem item) {
-        return new LoadItemView(item.getId(), item.getLineNo(), item.getDescription(), item.getSku(),
-                item.getQuantity(), item.getUnit(), item.getWeightLbs(), item.getVolumeCuft());
+        return new LoadItemView(
+                item.getId(),
+                item.getLineNo(),
+                item.getDescription(),
+                item.getSku(),
+                item.getQuantity(),
+                item.getUnit(),
+                item.getWeightLbs(),
+                item.getVolumeCuft());
     }
 }

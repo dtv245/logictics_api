@@ -16,6 +16,8 @@ class DocumentViewExpiryStatusTest {
         document.setExpiryDate(LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")).plusDays(7));
         var calculator = new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh");
 
-        assertEquals(ExpiryStatus.EXPIRING_SOON, DocumentView.from(document, calculator).expiryStatus());
+        assertEquals(
+                ExpiryStatus.EXPIRING_SOON,
+                DocumentView.from(document, calculator).expiryStatus());
     }
 }

@@ -1,7 +1,13 @@
 package com.company.logicstic.controller.billing;
 
+import com.company.logicstic.dto.ApiResponse;
+import com.company.logicstic.dto.PagedResponse;
+import com.company.logicstic.dto.invoice.CreateInvoiceRequest;
+import com.company.logicstic.dto.invoice.InvoiceView;
+import com.company.logicstic.service.billing.InvoiceService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import java.util.UUID;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -13,15 +19,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.company.logicstic.dto.ApiResponse;
-import com.company.logicstic.dto.PagedResponse;
-import com.company.logicstic.dto.invoice.CreateInvoiceRequest;
-import com.company.logicstic.dto.invoice.InvoiceView;
-import com.company.logicstic.service.billing.InvoiceService;
-
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/invoices")
@@ -46,11 +43,19 @@ public class InvoiceController {
             @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(defaultValue = "createdAt") String orderBy,
             @RequestParam(defaultValue = "true") boolean descending,
-            HttpServletRequest request
-    ) {
-        PagedResponse<InvoiceView> data = invoiceService.search(status, type, customerId,
-                invoicePurpose, billingChainId, ratingSnapshotId, employeeId,
-                page, pageSize, orderBy, descending);
+            HttpServletRequest request) {
+        PagedResponse<InvoiceView> data = invoiceService.search(
+                status,
+                type,
+                customerId,
+                invoicePurpose,
+                billingChainId,
+                ratingSnapshotId,
+                employeeId,
+                page,
+                pageSize,
+                orderBy,
+                descending);
         return ResponseEntity.ok(ApiResponse.success(data, request));
     }
 
@@ -62,19 +67,14 @@ public class InvoiceController {
 
     @PostMapping
     public ResponseEntity<ApiResponse<InvoiceView>> create(
-            @Valid @RequestBody CreateInvoiceRequest body,
-            HttpServletRequest request
-    ) {
+            @Valid @RequestBody CreateInvoiceRequest body, HttpServletRequest request) {
         InvoiceView data = invoiceService.create(body);
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(data, request));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<InvoiceView>> update(
-            @PathVariable UUID id,
-            @Valid @RequestBody CreateInvoiceRequest body,
-            HttpServletRequest request
-    ) {
+            @PathVariable UUID id, @Valid @RequestBody CreateInvoiceRequest body, HttpServletRequest request) {
         InvoiceView data = invoiceService.update(id, body);
         return ResponseEntity.ok(ApiResponse.success(data, request));
     }

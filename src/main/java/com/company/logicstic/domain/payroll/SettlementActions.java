@@ -1,5 +1,6 @@
 package com.company.logicstic.domain.payroll;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,15 +32,15 @@ public final class SettlementActions {
     public static final String REVERSAL = "reversal";
 
     /** Statuses that can still be reviewed, and therefore sent back for validation. */
-    public static final Set<String> OPEN_STATUSES = Set.of("CALCULATED", "VALIDATION_REQUIRED", "IN_REVIEW", "APPROVED");
+    public static final Set<String> OPEN_STATUSES =
+            Set.of("CALCULATED", "VALIDATION_REQUIRED", "IN_REVIEW", "APPROVED");
 
     /** Statuses whose history is final; corrections are made through child settlements. */
     public static final Set<String> FINALIZED_STATUSES = Set.of("LOCKED", "PAYMENT_SCHEDULED", "PAID");
 
     private static final Map<String, Set<String>> SOURCE_STATUSES = sourceStatuses();
 
-    private SettlementActions() {
-    }
+    private SettlementActions() {}
 
     private static Map<String, Set<String>> sourceStatuses() {
         Map<String, Set<String>> map = new LinkedHashMap<>();
@@ -50,7 +51,7 @@ public final class SettlementActions {
         map.put(REQUIRE_VALIDATION, OPEN_STATUSES);
         map.put(ADJUSTMENTS, FINALIZED_STATUSES);
         map.put(REVERSAL, FINALIZED_STATUSES);
-        return java.util.Collections.unmodifiableMap(map);
+        return Collections.unmodifiableMap(map);
     }
 
     /** Actions the settlement accepts in {@code status}, in a stable order; empty when none. */

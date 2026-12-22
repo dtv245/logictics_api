@@ -11,13 +11,13 @@ import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.entity.Trip;
 import com.company.logicstic.exception.BadRequestException;
-import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverViolationMapper;
 import com.company.logicstic.repository.DocumentRepository;
 import com.company.logicstic.repository.DriverViolationRepository;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.TripDriverAssignmentRepository;
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.Locale;
 import java.util.Set;
@@ -37,8 +37,12 @@ public class DriverViolationService {
     private final TripDriverAssignmentRepository assignments;
     private final DriverViolationMapper mapper;
 
-    public DriverViolationService(DriverViolationRepository violations, EmployeeRepository employees,
-            DocumentRepository documents, TripDriverAssignmentRepository assignments, DriverViolationMapper mapper) {
+    public DriverViolationService(
+            DriverViolationRepository violations,
+            EmployeeRepository employees,
+            DocumentRepository documents,
+            TripDriverAssignmentRepository assignments,
+            DriverViolationMapper mapper) {
         this.violations = violations;
         this.employees = employees;
         this.documents = documents;
@@ -46,12 +50,13 @@ public class DriverViolationService {
         this.mapper = mapper;
     }
 
-    public PagedResponse<DriverViolationView> list(UUID driverId, int page, int pageSize,
-            String orderBy, boolean descending) {
+    public PagedResponse<DriverViolationView> list(
+            UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
         requireDriver(driverId);
         Sort sort = Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, sortProperty(orderBy));
-        return PagedResponse.from(violations.findByEmployee_IdAndActiveTrue(driverId,
-                PaginationValidator.pageRequest(page, pageSize, sort)).map(mapper::toView));
+        return PagedResponse.from(violations
+                .findByEmployee_IdAndActiveTrue(driverId, PaginationValidator.pageRequest(page, pageSize, sort))
+                .map(mapper::toView));
     }
 
     public DriverViolationView get(UUID driverId, UUID violationId) {
@@ -64,9 +69,18 @@ public class DriverViolationService {
         Employee driver = requireDriverForUpdate(driverId);
         DriverViolation violation = new DriverViolation();
         violation.setEmployee(driver);
-        apply(violation, request.violationDate(), request.violationType(), request.description(),
-                request.fineAmount(), request.fineCurrency(), request.tripId(), request.documentId(),
-                request.resolutionStatus() == null ? "OPEN" : request.resolutionStatus(), true, driverId);
+        apply(
+                violation,
+                request.violationDate(),
+                request.violationType(),
+                request.description(),
+                request.fineAmount(),
+                request.fineCurrency(),
+                request.tripId(),
+                request.documentId(),
+                request.resolutionStatus() == null ? "OPEN" : request.resolutionStatus(),
+                true,
+                driverId);
         return mapper.toView(violations.saveAndFlush(violation));
     }
 
@@ -74,9 +88,18 @@ public class DriverViolationService {
     public DriverViolationView update(UUID driverId, UUID violationId, UpdateDriverViolationRequest request) {
         Employee driver = requireDriverForUpdate(driverId);
         DriverViolation violation = requireViolation(driverId, violationId);
-        apply(violation, request.violationDate(), request.violationType(), request.description(),
-                request.fineAmount(), request.fineCurrency(), request.tripId(), request.documentId(),
-                request.resolutionStatus(), request.active(), driverId);
+        apply(
+                violation,
+                request.violationDate(),
+                request.violationType(),
+                request.description(),
+                request.fineAmount(),
+                request.fineCurrency(),
+                request.tripId(),
+                request.documentId(),
+                request.resolutionStatus(),
+                request.active(),
+                driverId);
         violation.setEmployee(driver);
         return mapper.toView(violations.saveAndFlush(violation));
     }
@@ -89,15 +112,24 @@ public class DriverViolationService {
         violations.saveAndFlush(violation);
     }
 
-    private void apply(DriverViolation violation, OffsetDateTime date, String type, String description,
-            java.math.BigDecimal fineAmount, String currency, UUID tripId, UUID documentId,
-            String resolutionStatus, boolean active, UUID driverId) {
+    private void apply(
+            DriverViolation violation,
+            OffsetDateTime date,
+            String type,
+            String description,
+            BigDecimal fineAmount,
+            String currency,
+            UUID tripId,
+            UUID documentId,
+            String resolutionStatus,
+            boolean active,
+            UUID driverId) {
         violation.setViolationDate(date);
         violation.setViolationType(type.trim());
         violation.setDescription(description.trim());
         violation.setFineAmount(fineAmount);
-        violation.setFineCurrency(currency == null || currency.isBlank()
-                ? "VND" : currency.trim().toUpperCase(Locale.ROOT));
+        violation.setFineCurrency(
+                currency == null || currency.isBlank() ? "VND" : currency.trim().toUpperCase(Locale.ROOT));
         violation.setTrip(resolveAssignedTrip(driverId, tripId, date));
         violation.setDocument(requireDocument(driverId, documentId));
         violation.setResolutionStatus(resolutionStatus.trim().toUpperCase(Locale.ROOT));
@@ -110,30 +142,34 @@ public class DriverViolationService {
                 .filter(assignment -> assignment.getTrip().getId().equals(tripId))
                 .map(assignment -> assignment.getTrip())
                 .findFirst()
-                .orElseThrow(() -> new BadRequestException("DRIVER_NOT_ASSIGNED_TO_TRIP",
+                .orElseThrow(() -> new BadRequestException(
+                        "DRIVER_NOT_ASSIGNED_TO_TRIP",
                         "The trip must be assigned to this driver at the violation time"));
     }
 
     private Document requireDocument(UUID driverId, UUID documentId) {
         if (documentId == null) return null;
-        Document document = documents.findByIdAndEmployee_Id(documentId, driverId)
+        Document document = documents
+                .findByIdAndEmployee_Id(documentId, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver document not found: " + documentId));
-        String type = document.getType() == null ? "" : document.getType().trim().toUpperCase(Locale.ROOT);
+        String type =
+                document.getType() == null ? "" : document.getType().trim().toUpperCase(Locale.ROOT);
         if (!DOCUMENT_TYPES.contains(type)) {
-            throw new BadRequestException("INVALID_DRIVER_DOCUMENT_TYPE",
-                    "Linked document must be a driver violation document");
+            throw new BadRequestException(
+                    "INVALID_DRIVER_DOCUMENT_TYPE", "Linked document must be a driver violation document");
         }
         return document;
     }
 
     private DriverViolation requireViolation(UUID driverId, UUID violationId) {
-        return violations.findByIdAndEmployee_Id(violationId, driverId)
+        return violations
+                .findByIdAndEmployee_Id(violationId, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver violation not found: " + violationId));
     }
 
     private Employee requireDriver(UUID id) {
-        Employee employee = employees.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
+        Employee employee =
+                employees.findById(id).orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
         if (employee.getEmployeeType() != EmployeeType.DRIVER) {
             throw new ResourceNotFoundException("Driver not found: " + id);
         }
@@ -141,7 +177,8 @@ public class DriverViolationService {
     }
 
     private Employee requireDriverForUpdate(UUID id) {
-        Employee employee = employees.findByIdForUpdate(id)
+        Employee employee = employees
+                .findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
         if (employee.getEmployeeType() != EmployeeType.DRIVER) {
             throw new ResourceNotFoundException("Driver not found: " + id);

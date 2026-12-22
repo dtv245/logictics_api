@@ -13,26 +13,32 @@ final class LarkNotificationCard {
 
     /** Keeps the card far below Lark's 30 KB limit whatever the notification contains. */
     private static final int MAX_TEXT = 2000;
-    private static final Pattern LOAD_ALERT = Pattern.compile(
-            "^load-[a-z]+:([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?::.*)?$");
 
-    private LarkNotificationCard() {
-    }
+    private static final Pattern LOAD_ALERT =
+            Pattern.compile("^load-[a-z]+:([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?::.*)?$");
+
+    private LarkNotificationCard() {}
 
     /** @param inGroup true for the shared group, where the reader is not the person concerned */
     static Map<String, Object> render(LarkNotificationDelivery delivery, boolean inGroup, String appUrl) {
         List<Object> elements = new ArrayList<>();
-        boolean driverDocument = NotificationEventType.DRIVER_DOCUMENT_EXPIRY.name().equals(delivery.eventType());
+        boolean driverDocument =
+                NotificationEventType.DRIVER_DOCUMENT_EXPIRY.name().equals(delivery.eventType());
         if (inGroup && driverDocument && delivery.recipientName() != null) {
             elements.add(text("Tài xế: " + delivery.recipientName()));
         }
         elements.add(text(delivery.message()));
         if (!appUrl.isEmpty()) {
-            path(delivery, inGroup).ifPresent(path -> elements.add(Map.of(
-                    "tag", "button",
-                    "type", "primary",
-                    "text", plainText("Mở trong LogisticsX"),
-                    "behaviors", List.of(Map.of("type", "open_url", "default_url", appUrl + path)))));
+            path(delivery, inGroup)
+                    .ifPresent(path -> elements.add(Map.of(
+                            "tag",
+                            "button",
+                            "type",
+                            "primary",
+                            "text",
+                            plainText("Mở trong LogisticsX"),
+                            "behaviors",
+                            List.of(Map.of("type", "open_url", "default_url", appUrl + path)))));
         }
         return Map.of(
                 "schema", "2.0",
@@ -62,7 +68,8 @@ final class LarkNotificationCard {
             return Optional.of("/invoices");
         }
         // Drivers do not sign in to the web app, so only the office gets the link.
-        if (inGroup && delivery.recipientId() != null
+        if (inGroup
+                && delivery.recipientId() != null
                 && NotificationEventType.DRIVER_DOCUMENT_EXPIRY.name().equals(delivery.eventType())) {
             return Optional.of("/drivers/" + delivery.recipientId());
         }

@@ -3,6 +3,7 @@ package com.company.logicstic.dto.load;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
 
 /**
  * Nguồn gốc giá cước khi tạo Load.
@@ -12,10 +13,11 @@ import jakarta.validation.constraints.Size;
  * </ul>
  */
 public record LoadPricingProvenance(
-        @NotBlank @Pattern(regexp = "QUOTE|MANUAL", message = "pricing.source must be QUOTE or MANUAL") String source,
+        @NotBlank @Pattern(regexp = "QUOTE|MANUAL", message = "pricing.source must be QUOTE or MANUAL")
+        String source,
+
         @Size(max = 128) String quoteInputHash,
         @Size(max = 128) String quoteResultHash,
         @Size(max = 500) String reason,
         /** Ngày áp giá đã dùng khi báo giá (ngày lấy hàng theo lịch người dùng). Bắt buộc với QUOTE. */
-        java.time.LocalDate pricingDate
-) { }
+        LocalDate pricingDate) {}

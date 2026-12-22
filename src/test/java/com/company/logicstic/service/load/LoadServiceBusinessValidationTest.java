@@ -1,5 +1,17 @@
 package com.company.logicstic.service.load;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.company.logicstic.ai.event.LoadChangedInternalEvent;
 import com.company.logicstic.dto.load.CreateLoadRequest;
 import com.company.logicstic.dto.load.LoadView;
 import com.company.logicstic.dto.load.UpdateLoadRequest;
@@ -8,49 +20,62 @@ import com.company.logicstic.entity.Load;
 import com.company.logicstic.entity.Truck;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.ResourceNotFoundException;
+import com.company.logicstic.integration.lark.config.LarkProperties;
 import com.company.logicstic.mapper.LoadMapper;
 import com.company.logicstic.repository.CustomerRepository;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.repository.TruckRepository;
 import com.company.logicstic.service.rating.LoadPickupBusinessDateService;
+import java.time.Duration;
+import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 
-import java.math.BigDecimal;
-import java.time.OffsetDateTime;
-import java.util.Optional;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
-
 @ExtendWith(MockitoExtension.class)
 class LoadServiceBusinessValidationTest {
 
-    @Mock private LoadRepository loadRepository;
-    @Mock private CustomerRepository customerRepository;
-    @Mock private TruckRepository truckRepository;
-    @Mock private EmployeeRepository employeeRepository;
-    @Mock private LoadMapper loadMapper;
-    @Mock private LoadPickupBusinessDateService pickupDates;
-    @Mock private ApplicationEventPublisher eventPublisher;
+    @Mock
+    private LoadRepository loadRepository;
+
+    @Mock
+    private CustomerRepository customerRepository;
+
+    @Mock
+    private TruckRepository truckRepository;
+
+    @Mock
+    private EmployeeRepository employeeRepository;
+
+    @Mock
+    private LoadMapper loadMapper;
+
+    @Mock
+    private LoadPickupBusinessDateService pickupDates;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     private LoadService loadService;
 
     @BeforeEach
     void setUp() {
         loadService = new LoadService(
-                loadRepository, customerRepository, truckRepository, employeeRepository,
-                loadMapper, pickupDates, eventPublisher
-        );
+                loadRepository,
+                customerRepository,
+                truckRepository,
+                employeeRepository,
+                loadMapper,
+                pickupDates,
+                eventPublisher);
     }
 
     @Test
@@ -356,11 +381,26 @@ class LoadServiceBusinessValidationTest {
     @Test
     @DisplayName("BUG-02: load-changed events use the configured default tenant, not \"default\"")
     void loadChangedEvent_usesConfiguredDefaultTenant() {
-        var lark = new com.company.logicstic.integration.lark.config.LarkProperties(false, "", "", "",
-                "https://open.larksuite.com", null, "https://open.larksuite.com",
-                java.time.Duration.ofHours(8), java.time.Duration.ofMinutes(15), "acme");
-        LoadService service = new LoadService(loadRepository, customerRepository, truckRepository,
-                employeeRepository, loadMapper, pickupDates, eventPublisher, lark);
+        var lark = new LarkProperties(
+                false,
+                "",
+                "",
+                "",
+                "https://open.larksuite.com",
+                null,
+                "https://open.larksuite.com",
+                Duration.ofHours(8),
+                Duration.ofMinutes(15),
+                "acme");
+        LoadService service = new LoadService(
+                loadRepository,
+                customerRepository,
+                truckRepository,
+                employeeRepository,
+                loadMapper,
+                pickupDates,
+                eventPublisher,
+                lark);
         UUID loadId = UUID.randomUUID();
         Truck truck = new Truck();
         truck.setId(UUID.randomUUID());
@@ -372,9 +412,9 @@ class LoadServiceBusinessValidationTest {
 
         service.assignTruck(loadId, truck.getId());
 
-        var captor = org.mockito.ArgumentCaptor.forClass(Object.class);
+        var captor = ArgumentCaptor.forClass(Object.class);
         verify(eventPublisher).publishEvent(captor.capture());
-        assertEquals("acme", ((com.company.logicstic.ai.event.LoadChangedInternalEvent) captor.getValue()).tenantId());
+        assertEquals("acme", ((LoadChangedInternalEvent) captor.getValue()).tenantId());
     }
 
     @Test

@@ -1,7 +1,5 @@
 package com.company.logicstic.integration.routing;
 
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
 import java.net.URI;
 import java.util.List;
 import java.util.Locale;
@@ -11,6 +9,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * OSRM-compatible road routing adapter.
@@ -65,9 +65,12 @@ public class OsrmRoutingProvider implements RoadRoutingProvider {
         JsonNode route = routes.get(0);
         JsonNode distance = route.path("distance");
         JsonNode duration = route.path("duration");
-        if (!distance.isNumber() || !duration.isNumber()
-                || !Double.isFinite(distance.asDouble()) || distance.asDouble() < 0
-                || !Double.isFinite(duration.asDouble()) || duration.asDouble() < 0) {
+        if (!distance.isNumber()
+                || !duration.isNumber()
+                || !Double.isFinite(distance.asDouble())
+                || distance.asDouble() < 0
+                || !Double.isFinite(duration.asDouble())
+                || duration.asDouble() < 0) {
             throw invalidResponse();
         }
         return new RouteLeg(distance.asDouble(), (long) Math.ceil(duration.asDouble()));
@@ -89,15 +92,16 @@ public class OsrmRoutingProvider implements RoadRoutingProvider {
             }
             joined.add(coordinate(coordinate));
         }
-        String url = baseUrl + "/table/v1/" + properties.profile() + "/" + joined
-                + "?annotations=distance,duration";
+        String url = baseUrl + "/table/v1/" + properties.profile() + "/" + joined + "?annotations=distance,duration";
         JsonNode root = fetch(url);
         requireOk(root, "table");
         JsonNode distanceRows = root.path("distances");
         JsonNode durationRows = root.path("durations");
         int size = coordinates.size();
-        if (!distanceRows.isArray() || !durationRows.isArray()
-                || distanceRows.size() != size || durationRows.size() != size) {
+        if (!distanceRows.isArray()
+                || !durationRows.isArray()
+                || distanceRows.size() != size
+                || durationRows.size() != size) {
             throw invalidResponse();
         }
         double[][] distances = new double[size][size];
@@ -105,8 +109,10 @@ public class OsrmRoutingProvider implements RoadRoutingProvider {
         for (int i = 0; i < size; i++) {
             JsonNode distanceRow = distanceRows.get(i);
             JsonNode durationRow = durationRows.get(i);
-            if (!distanceRow.isArray() || !durationRow.isArray()
-                    || distanceRow.size() != size || durationRow.size() != size) {
+            if (!distanceRow.isArray()
+                    || !durationRow.isArray()
+                    || distanceRow.size() != size
+                    || durationRow.size() != size) {
                 throw invalidResponse();
             }
             for (int j = 0; j < size; j++) {
@@ -117,9 +123,12 @@ public class OsrmRoutingProvider implements RoadRoutingProvider {
                     durations[i][j] = DistanceMatrix.UNREACHABLE_DURATION;
                     continue;
                 }
-                if (!distance.isNumber() || !duration.isNumber()
-                        || !Double.isFinite(distance.asDouble()) || distance.asDouble() < 0
-                        || !Double.isFinite(duration.asDouble()) || duration.asDouble() < 0) {
+                if (!distance.isNumber()
+                        || !duration.isNumber()
+                        || !Double.isFinite(distance.asDouble())
+                        || distance.asDouble() < 0
+                        || !Double.isFinite(duration.asDouble())
+                        || duration.asDouble() < 0) {
                     throw invalidResponse();
                 }
                 distances[i][j] = distance.asDouble();
@@ -135,8 +144,8 @@ public class OsrmRoutingProvider implements RoadRoutingProvider {
 
     private void requireConfigured() {
         if (!properties.configured()) {
-            throw new RoutingUnavailableException(RoutingUnavailableException.Reason.NOT_CONFIGURED,
-                    "No road routing provider is configured");
+            throw new RoutingUnavailableException(
+                    RoutingUnavailableException.Reason.NOT_CONFIGURED, "No road routing provider is configured");
         }
     }
 
@@ -146,8 +155,8 @@ public class OsrmRoutingProvider implements RoadRoutingProvider {
             body = restClient.get().uri(URI.create(url)).retrieve().body(String.class);
         } catch (Exception exception) {
             log.warn("OSRM request failed type={}", exception.getClass().getSimpleName());
-            throw new RoutingUnavailableException(RoutingUnavailableException.Reason.UNAVAILABLE,
-                    "Road routing provider is unavailable");
+            throw new RoutingUnavailableException(
+                    RoutingUnavailableException.Reason.UNAVAILABLE, "Road routing provider is unavailable");
         }
         if (body == null || body.isBlank() || body.length() > MAX_RESPONSE_CHARS) {
             throw invalidResponse();
@@ -161,7 +170,9 @@ public class OsrmRoutingProvider implements RoadRoutingProvider {
         } catch (RoutingUnavailableException exception) {
             throw exception;
         } catch (Exception exception) {
-            log.warn("OSRM response could not be parsed type={}", exception.getClass().getSimpleName());
+            log.warn(
+                    "OSRM response could not be parsed type={}",
+                    exception.getClass().getSimpleName());
             throw invalidResponse();
         }
     }
@@ -169,13 +180,15 @@ public class OsrmRoutingProvider implements RoadRoutingProvider {
     private static void requireOk(JsonNode root, String operation) {
         String code = root.path("code").asString("");
         if (!"Ok".equals(code)) {
-            throw new RoutingUnavailableException(RoutingUnavailableException.Reason.REJECTED,
+            throw new RoutingUnavailableException(
+                    RoutingUnavailableException.Reason.REJECTED,
                     "Road routing provider rejected the " + operation + " request");
         }
     }
 
     private static RoutingUnavailableException invalidResponse() {
-        return new RoutingUnavailableException(RoutingUnavailableException.Reason.INVALID_RESPONSE,
+        return new RoutingUnavailableException(
+                RoutingUnavailableException.Reason.INVALID_RESPONSE,
                 "Road routing provider returned an invalid response");
     }
 
@@ -194,10 +207,13 @@ public class OsrmRoutingProvider implements RoadRoutingProvider {
             throw new IllegalStateException("app.routing.base-url is not a valid URI");
         }
         String scheme = uri.getScheme();
-        if (scheme == null || uri.getHost() == null
+        if (scheme == null
+                || uri.getHost() == null
                 || (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme))
-                || uri.getRawQuery() != null || uri.getRawFragment() != null) {
-            throw new IllegalStateException("app.routing.base-url must be an absolute http(s) URL without query or fragment");
+                || uri.getRawQuery() != null
+                || uri.getRawFragment() != null) {
+            throw new IllegalStateException(
+                    "app.routing.base-url must be an absolute http(s) URL without query or fragment");
         }
         String normalized = configuredBaseUrl.trim();
         while (normalized.endsWith("/")) {

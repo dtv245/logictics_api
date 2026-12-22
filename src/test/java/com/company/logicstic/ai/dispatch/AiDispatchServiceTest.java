@@ -1,5 +1,23 @@
 package com.company.logicstic.ai.dispatch;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.argThat;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.isNull;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
 import com.company.logicstic.ai.config.AiDispatchProperties;
 import com.company.logicstic.ai.config.AiProperties;
 import com.company.logicstic.ai.dispatch.dto.AiDispatchDtos;
@@ -8,38 +26,79 @@ import com.company.logicstic.ai.gap.AiGapService;
 import com.company.logicstic.ai.llm.DeterministicFakeLlmProvider;
 import com.company.logicstic.ai.llm.LlmClient;
 import com.company.logicstic.ai.llm.PromptBuilder;
-import com.company.logicstic.entity.*;
+import com.company.logicstic.entity.AiDispatchDecision;
+import com.company.logicstic.entity.AiDispatchSession;
+import com.company.logicstic.entity.AiLoadGap;
+import com.company.logicstic.entity.AiRun;
+import com.company.logicstic.entity.Employee;
+import com.company.logicstic.entity.Load;
+import com.company.logicstic.entity.Truck;
 import com.company.logicstic.exception.ApiException;
-import com.company.logicstic.repository.*;
+import com.company.logicstic.repository.AiDispatchDecisionRepository;
+import com.company.logicstic.repository.AiDispatchSessionRepository;
+import com.company.logicstic.repository.AiLoadGapRepository;
+import com.company.logicstic.repository.AiRunRepository;
+import com.company.logicstic.repository.EmployeeRepository;
+import com.company.logicstic.repository.LoadRepository;
+import com.company.logicstic.repository.TruckRepository;
+import com.company.logicstic.service.load.LoadService;
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.SimpleTransactionStatus;
+import tools.jackson.databind.json.JsonMapper;
 
 @ExtendWith(MockitoExtension.class)
 class AiDispatchServiceTest {
 
-    @Mock private AiDispatchSessionRepository sessionRepository;
-    @Mock private AiDispatchDecisionRepository decisionRepository;
-    @Mock private LoadRepository loadRepository;
-    @Mock private TruckRepository truckRepository;
-    @Mock private EmployeeRepository employeeRepository;
-    @Mock private AiGapService gapService;
-    @Mock private com.company.logicstic.service.load.LoadService loadService;
-    @Mock private com.company.logicstic.repository.AiLoadGapRepository gapRepository;
-    @Mock private com.company.logicstic.repository.AiRunRepository runRepository;
-    @Mock private DispatchEvidenceService dispatchEvidenceService;
+    @Mock
+    private AiDispatchSessionRepository sessionRepository;
+
+    @Mock
+    private AiDispatchDecisionRepository decisionRepository;
+
+    @Mock
+    private LoadRepository loadRepository;
+
+    @Mock
+    private TruckRepository truckRepository;
+
+    @Mock
+    private EmployeeRepository employeeRepository;
+
+    @Mock
+    private AiGapService gapService;
+
+    @Mock
+    private LoadService loadService;
+
+    @Mock
+    private AiLoadGapRepository gapRepository;
+
+    @Mock
+    private AiRunRepository runRepository;
+
+    @Mock
+    private DispatchEvidenceService dispatchEvidenceService;
 
     private DeterministicFakeLlmProvider fakeLlm;
     private PromptBuilder promptBuilder;
@@ -56,38 +115,68 @@ class AiDispatchServiceTest {
         // The disabled-gate case is covered explicitly below.
         dispatchProperties = dispatchProperties(true);
         service = new AiDispatchService(
-            sessionRepository, decisionRepository, loadRepository, truckRepository,
-            employeeRepository, gapService, fakeLlm, promptBuilder, properties,
-            dispatchProperties, loadService, gapRepository, runRepository, dispatchEvidenceService
-        );
-        lenient().when(dispatchEvidenceService.evaluate(any(), any(), any())).thenReturn(
-            new DispatchEvidenceService.Assessment(List.of(), List.of("Thiếu dữ liệu định tuyến đã xác thực.")));
+                sessionRepository,
+                decisionRepository,
+                loadRepository,
+                truckRepository,
+                employeeRepository,
+                gapService,
+                fakeLlm,
+                promptBuilder,
+                properties,
+                dispatchProperties,
+                loadService,
+                gapRepository,
+                runRepository,
+                dispatchEvidenceService);
+        lenient()
+                .when(dispatchEvidenceService.evaluate(any(), any(), any()))
+                .thenReturn(new DispatchEvidenceService.Assessment(
+                        List.of(), List.of("Thiếu dữ liệu định tuyến đã xác thực.")));
     }
 
     private static AiDispatchProperties dispatchProperties(boolean approvalEnabled) {
         return new AiDispatchProperties(
-            true, approvalEnabled, 10, 20, 4000,
-            java.time.Duration.ofMinutes(30), java.time.Duration.ofHours(24),
-            java.time.Duration.ofSeconds(45), 2048, BigDecimal.valueOf(0.2),
-            "Anthropic", List.of("Anthropic"), java.util.Map.of(), java.util.Map.of()
-        );
+                true,
+                approvalEnabled,
+                10,
+                20,
+                4000,
+                Duration.ofMinutes(30),
+                Duration.ofHours(24),
+                Duration.ofSeconds(45),
+                2048,
+                BigDecimal.valueOf(0.2),
+                "Anthropic",
+                List.of("Anthropic"),
+                Map.of(),
+                Map.of());
     }
 
     private void rebindService(AiDispatchProperties props) {
         service = new AiDispatchService(
-            sessionRepository, decisionRepository, loadRepository, truckRepository,
-            employeeRepository, gapService, fakeLlm, promptBuilder, properties,
-            props, loadService, gapRepository, runRepository, dispatchEvidenceService
-        );
+                sessionRepository,
+                decisionRepository,
+                loadRepository,
+                truckRepository,
+                employeeRepository,
+                gapService,
+                fakeLlm,
+                promptBuilder,
+                properties,
+                props,
+                loadService,
+                gapRepository,
+                runRepository,
+                dispatchEvidenceService);
     }
 
     @Test
     @DisplayName("runDispatch locks Autonomous mode and throws AUTONOMOUS_MODE_LOCKED")
     void runDispatch_autonomousLocked() {
         var req = new AiDispatchDtos.RunRequest(UUID.randomUUID(), "Autonomous", 5, "instruction");
-        ApiException ex = assertThrows(ApiException.class, () ->
-            service.runDispatch(req, UUID.randomUUID(), "tenant-1")
-        );
+        ApiException ex =
+                assertThrows(ApiException.class, () -> service.runDispatch(req, UUID.randomUUID(), "tenant-1"));
         assertEquals("AUTONOMOUS_MODE_LOCKED", ex.getCode());
     }
 
@@ -104,9 +193,7 @@ class AiDispatchServiceTest {
         when(gapService.hasBlockingGaps(loadId, tenantId)).thenReturn(true);
 
         var req = new AiDispatchDtos.RunRequest(loadId, "HumanInTheLoop", 5, null);
-        ApiException ex = assertThrows(ApiException.class, () ->
-            service.runDispatch(req, UUID.randomUUID(), tenantId)
-        );
+        ApiException ex = assertThrows(ApiException.class, () -> service.runDispatch(req, UUID.randomUUID(), tenantId));
         assertEquals("BLOCKED_BY_GAP", ex.getCode());
     }
 
@@ -158,7 +245,7 @@ class AiDispatchServiceTest {
         assertEquals(0, BigDecimal.ZERO.compareTo(result.estimatedCostUsd()));
         verify(sessionRepository).saveAndFlush(any(AiDispatchSession.class));
         verify(decisionRepository, never()).save(any(AiDispatchDecision.class));
-        org.mockito.ArgumentCaptor<AiRun> auditCaptor = org.mockito.ArgumentCaptor.forClass(AiRun.class);
+        ArgumentCaptor<AiRun> auditCaptor = ArgumentCaptor.forClass(AiRun.class);
         verify(runRepository).save(auditCaptor.capture());
         assertEquals("FALLBACK", auditCaptor.getValue().getStatus());
         assertEquals("evidence_unavailable", auditCaptor.getValue().getPromptVersion());
@@ -197,10 +284,20 @@ class AiDispatchServiceTest {
 
         LlmClient llm = mock(LlmClient.class);
         service = new AiDispatchService(
-            sessionRepository, decisionRepository, loadRepository, truckRepository,
-            employeeRepository, gapService, llm, promptBuilder, properties,
-            dispatchProperties, loadService, gapRepository, runRepository, dispatchEvidenceService
-        );
+                sessionRepository,
+                decisionRepository,
+                loadRepository,
+                truckRepository,
+                employeeRepository,
+                gapService,
+                llm,
+                promptBuilder,
+                properties,
+                dispatchProperties,
+                loadService,
+                gapRepository,
+                runRepository,
+                dispatchEvidenceService);
 
         var req = new AiDispatchDtos.RunRequest(loadId, "HumanInTheLoop", 5, null);
         var result = service.runDispatch(req, UUID.randomUUID(), tenantId);
@@ -219,39 +316,73 @@ class AiDispatchServiceTest {
     void runDispatch_persistsDeterministicCandidate() {
         UUID loadId = UUID.randomUUID();
         String tenantId = "tenant-1";
-        Employee driver = new Employee(); driver.setId(UUID.randomUUID()); driver.setFirstName("Lan"); driver.setLastName("Nguyen");
-        Truck truck = new Truck(); truck.setId(UUID.randomUUID()); truck.setNumber("TRK-REAL-1"); truck.setMainDriver(driver);
-        Load load = new Load(); load.setId(loadId); load.setNumber(1003L);
+        Employee driver = new Employee();
+        driver.setId(UUID.randomUUID());
+        driver.setFirstName("Lan");
+        driver.setLastName("Nguyen");
+        Truck truck = new Truck();
+        truck.setId(UUID.randomUUID());
+        truck.setNumber("TRK-REAL-1");
+        truck.setMainDriver(driver);
+        Load load = new Load();
+        load.setId(loadId);
+        load.setNumber(1003L);
         when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
         when(gapService.hasBlockingGaps(loadId, tenantId)).thenReturn(false);
         when(sessionRepository.saveAndFlush(any(AiDispatchSession.class))).thenAnswer(i -> {
-            AiDispatchSession session = i.getArgument(0); session.setId(UUID.randomUUID()); return session;
+            AiDispatchSession session = i.getArgument(0);
+            session.setId(UUID.randomUUID());
+            return session;
         });
         when(decisionRepository.save(any(AiDispatchDecision.class))).thenAnswer(i -> {
-            AiDispatchDecision decision = i.getArgument(0); decision.setId(UUID.randomUUID()); return decision;
+            AiDispatchDecision decision = i.getArgument(0);
+            decision.setId(UUID.randomUUID());
+            return decision;
         });
-        var candidate = new DispatchEvidenceService.Candidate(truck, 4.0, 84.0,
-                java.time.Duration.ofHours(2), java.time.OffsetDateTime.now().plusHours(4),
-                480, new BigDecimal("42.00"), "USD", new BigDecimal("100.00"),
-                "{\"source\":\"configured routing and DB\"}", "ETA lấy từ tuyến; đơn giá theo policy đã lưu.");
-        when(dispatchEvidenceService.evaluate(eq(load), any(), eq(5))).thenReturn(new DispatchEvidenceService.Assessment(
-                List.of(candidate), List.of("Chưa có cấu hình nhiên liệu/tiêu hao xe.")));
+        var candidate = new DispatchEvidenceService.Candidate(
+                truck,
+                4.0,
+                84.0,
+                Duration.ofHours(2),
+                OffsetDateTime.now().plusHours(4),
+                480,
+                new BigDecimal("42.00"),
+                "USD",
+                new BigDecimal("100.00"),
+                "{\"source\":\"configured routing and DB\"}",
+                "ETA lấy từ tuyến; đơn giá theo policy đã lưu.");
+        when(dispatchEvidenceService.evaluate(eq(load), any(), eq(5)))
+                .thenReturn(new DispatchEvidenceService.Assessment(
+                        List.of(candidate), List.of("Chưa có cấu hình nhiên liệu/tiêu hao xe.")));
         LlmClient llm = mock(LlmClient.class);
-        service = new AiDispatchService(sessionRepository, decisionRepository, loadRepository, truckRepository,
-                employeeRepository, gapService, llm, promptBuilder, properties, dispatchProperties,
-                loadService, gapRepository, runRepository, dispatchEvidenceService);
+        service = new AiDispatchService(
+                sessionRepository,
+                decisionRepository,
+                loadRepository,
+                truckRepository,
+                employeeRepository,
+                gapService,
+                llm,
+                promptBuilder,
+                properties,
+                dispatchProperties,
+                loadService,
+                gapRepository,
+                runRepository,
+                dispatchEvidenceService);
 
-        var result = service.runDispatch(new AiDispatchDtos.RunRequest(loadId, "HumanInTheLoop", 5, null),
-                UUID.randomUUID(), tenantId);
+        var result = service.runDispatch(
+                new AiDispatchDtos.RunRequest(loadId, "HumanInTheLoop", 5, null), UUID.randomUUID(), tenantId);
 
         assertEquals("deterministic_evidence_v1", result.rankingSource());
         assertEquals("LLM_UNAVAILABLE", result.resultCode());
         assertEquals("SUCCESS", result.runStatus());
         assertEquals(1, result.suggestions().size());
         assertEquals(truck.getId(), result.suggestions().getFirst().truckId());
-        verify(decisionRepository).save(argThat(d -> "Suggested".equals(d.getStatus())
-                && "deterministic_dispatch_v1".equals(d.getToolName())
-                && d.getToolInput().contains("configured routing")));
+        verify(decisionRepository)
+                .save(argThat(d -> "Suggested".equals(d.getStatus())
+                        && "deterministic_dispatch_v1".equals(d.getToolName())
+                        && d.getToolInput().contains("configured routing")));
         verifyNoInteractions(llm);
     }
 
@@ -283,34 +414,72 @@ class AiDispatchServiceTest {
             decision.setId(UUID.randomUUID());
             return decision;
         });
-        var candidate = new DispatchEvidenceService.Candidate(truck, 4.0, 84.0,
-                java.time.Duration.ofHours(2), java.time.OffsetDateTime.now().plusHours(4),
-                480, new BigDecimal("42.00"), "USD", new BigDecimal("100.00"),
-                "{\"source\":\"verified routing and DB\"}", "ETA theo tuyến đã xác minh.");
-        when(dispatchEvidenceService.evaluate(eq(load), any(), eq(5))).thenReturn(new DispatchEvidenceService.Assessment(
-                List.of(candidate), List.of()));
-        properties = new AiProperties(true, true, false, 30, 5, 3, "Groq", "openai/gpt-oss-20b",
-                "test-key", "https://api.groq.com/openai/v1", 512, 15);
+        var candidate = new DispatchEvidenceService.Candidate(
+                truck,
+                4.0,
+                84.0,
+                Duration.ofHours(2),
+                OffsetDateTime.now().plusHours(4),
+                480,
+                new BigDecimal("42.00"),
+                "USD",
+                new BigDecimal("100.00"),
+                "{\"source\":\"verified routing and DB\"}",
+                "ETA theo tuyến đã xác minh.");
+        when(dispatchEvidenceService.evaluate(eq(load), any(), eq(5)))
+                .thenReturn(new DispatchEvidenceService.Assessment(List.of(candidate), List.of()));
+        properties = new AiProperties(
+                true,
+                true,
+                false,
+                30,
+                5,
+                3,
+                "Groq",
+                "openai/gpt-oss-20b",
+                "test-key",
+                "https://api.groq.com/openai/v1",
+                512,
+                15);
         LlmClient llm = mock(LlmClient.class);
-        when(llm.chat(any(LlmClient.Request.class))).thenReturn(new LlmClient.Response(
-                "{\"summary\":\"Groq đã xếp hạng ứng viên.\",\"rankings\":[{\"rank\":1,\"confidence\":\"HIGH\",\"reasoning\":\"Phù hợp nhất theo ETA và chi phí.\"}]}",
-                List.of(), 90, 40, "openai/gpt-oss-20b"));
-        service = new AiDispatchService(sessionRepository, decisionRepository, loadRepository, truckRepository,
-                employeeRepository, gapService, llm, promptBuilder, properties, dispatchProperties,
-                loadService, gapRepository, runRepository, dispatchEvidenceService);
+        when(llm.chat(any(LlmClient.Request.class)))
+                .thenReturn(new LlmClient.Response(
+                        "{\"summary\":\"Groq đã xếp hạng ứng viên.\",\"rankings\":[{\"rank\":1,\"confidence\":\"HIGH\",\"reasoning\":\"Phù hợp nhất theo ETA và chi phí.\"}]}",
+                        List.of(),
+                        90,
+                        40,
+                        "openai/gpt-oss-20b"));
+        service = new AiDispatchService(
+                sessionRepository,
+                decisionRepository,
+                loadRepository,
+                truckRepository,
+                employeeRepository,
+                gapService,
+                llm,
+                promptBuilder,
+                properties,
+                dispatchProperties,
+                loadService,
+                gapRepository,
+                runRepository,
+                dispatchEvidenceService);
 
-        var result = service.runDispatch(new AiDispatchDtos.RunRequest(loadId, "HumanInTheLoop", 5, null),
-                UUID.randomUUID(), tenantId);
+        var result = service.runDispatch(
+                new AiDispatchDtos.RunRequest(loadId, "HumanInTheLoop", 5, null), UUID.randomUUID(), tenantId);
 
         assertEquals("groq_llm_evidence_rerank_v1", result.rankingSource());
         assertEquals("GROQ_RERANKED", result.resultCode());
         assertEquals("openai/gpt-oss-20b", result.modelUsed());
         assertTrue(result.tokensUsed().measured());
         assertEquals("HIGH", result.suggestions().getFirst().confidence());
-        assertEquals("Phù hợp nhất theo ETA và chi phí.", result.suggestions().getFirst().reasoning());
+        assertEquals(
+                "Phù hợp nhất theo ETA và chi phí.",
+                result.suggestions().getFirst().reasoning());
         verify(llm).chat(any(LlmClient.Request.class));
-        verify(decisionRepository).save(argThat(d -> "groq_dispatch_rerank_v1".equals(d.getToolName())
-                && d.getToolOutput().contains("HIGH")));
+        verify(decisionRepository)
+                .save(argThat(d -> "groq_dispatch_rerank_v1".equals(d.getToolName())
+                        && d.getToolOutput().contains("HIGH")));
     }
 
     @Test
@@ -320,18 +489,28 @@ class AiDispatchServiceTest {
         UUID truckId = UUID.randomUUID();
         String tenantId = "tenant-1";
         AiDispatchDecision decision = new AiDispatchDecision();
-        decision.setId(decisionId); decision.setTenantId(tenantId); decision.setTruckId(truckId);
-        decision.setStatus("Suggested"); decision.setToolName("deterministic_dispatch_v1");
-        decision.setToolOutput("{\"rank\":2,\"score\":87.25,\"deadheadMiles\":4.5,\"hosRemainingHours\":7.0,\"confidence\":\"DETERMINISTIC\"}");
+        decision.setId(decisionId);
+        decision.setTenantId(tenantId);
+        decision.setTruckId(truckId);
+        decision.setStatus("Suggested");
+        decision.setToolName("deterministic_dispatch_v1");
+        decision.setToolOutput(
+                "{\"rank\":2,\"score\":87.25,\"deadheadMiles\":4.5,\"hosRemainingHours\":7.0,\"confidence\":\"DETERMINISTIC\"}");
         decision.setReasoning("ETA theo dịch vụ định tuyến; HOS theo ELD.");
-        Truck truck = new Truck(); truck.setId(truckId); truck.setNumber("TRK-1");
-        Employee driver = new Employee(); driver.setId(UUID.randomUUID()); driver.setFirstName("Lan"); driver.setLastName("Nguyen");
+        Truck truck = new Truck();
+        truck.setId(truckId);
+        truck.setNumber("TRK-1");
+        Employee driver = new Employee();
+        driver.setId(UUID.randomUUID());
+        driver.setFirstName("Lan");
+        driver.setLastName("Nguyen");
         truck.setMainDriver(driver);
         when(decisionRepository.findByIdAndTenantId(decisionId, tenantId)).thenReturn(Optional.of(decision));
         when(decisionRepository.save(decision)).thenReturn(decision);
         when(truckRepository.findById(truckId)).thenReturn(Optional.of(truck));
 
-        AiDispatchDtos.Suggestion suggestion = service.rejectDecision(decisionId, "Chọn chuyến khác", UUID.randomUUID(), tenantId);
+        AiDispatchDtos.Suggestion suggestion =
+                service.rejectDecision(decisionId, "Chọn chuyến khác", UUID.randomUUID(), tenantId);
 
         assertEquals(2, suggestion.rank());
         assertEquals(new BigDecimal("87.25"), suggestion.score());
@@ -366,9 +545,9 @@ class AiDispatchServiceTest {
         when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
         when(truckRepository.findById(truckId)).thenReturn(Optional.of(truck));
 
-        ApiException ex = assertThrows(ApiException.class, () ->
-            service.approveDecision(decisionId, "Approve note", UUID.randomUUID(), tenantId)
-        );
+        ApiException ex = assertThrows(
+                ApiException.class,
+                () -> service.approveDecision(decisionId, "Approve note", UUID.randomUUID(), tenantId));
         assertEquals("FEASIBILITY_FAILED", ex.getCode());
         assertEquals("Failed", decision.getStatus());
         verify(decisionRepository).save(decision);
@@ -421,11 +600,10 @@ class AiDispatchServiceTest {
 
         when(decisionRepository.findByIdAndTenantId(decisionId, tenantId)).thenReturn(Optional.of(decision));
 
-        ApiException ex = assertThrows(ApiException.class, () ->
-            service.approveDecision(decisionId, "Note", UUID.randomUUID(), tenantId)
-        );
+        ApiException ex = assertThrows(
+                ApiException.class, () -> service.approveDecision(decisionId, "Note", UUID.randomUUID(), tenantId));
         assertEquals("DECISION_NOT_PENDING", ex.getCode());
-        assertEquals(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
+        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
         assertEquals("Executed", ex.getParams().get("currentStatus"));
         assertEquals("Suggested", ex.getParams().get("expectedStatus"));
         verify(loadService, never()).assignTruck(any(), any());
@@ -444,11 +622,11 @@ class AiDispatchServiceTest {
 
         when(decisionRepository.findByIdAndTenantId(decisionId, tenantId)).thenReturn(Optional.of(decision));
 
-        ApiException ex = assertThrows(ApiException.class, () ->
-            service.rejectDecision(decisionId, "Another reason", UUID.randomUUID(), tenantId)
-        );
+        ApiException ex = assertThrows(
+                ApiException.class,
+                () -> service.rejectDecision(decisionId, "Another reason", UUID.randomUUID(), tenantId));
         assertEquals("DECISION_NOT_PENDING", ex.getCode());
-        assertEquals(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
+        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
         assertEquals("Rejected", ex.getParams().get("currentStatus"));
         assertEquals("Suggested", ex.getParams().get("expectedStatus"));
     }
@@ -479,9 +657,9 @@ class AiDispatchServiceTest {
         when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
         when(truckRepository.findById(truckId)).thenReturn(Optional.of(truck));
 
-        ApiException ex = assertThrows(ApiException.class, () ->
-            service.approveDecision(decisionId, "Approve note", UUID.randomUUID(), tenantId)
-        );
+        ApiException ex = assertThrows(
+                ApiException.class,
+                () -> service.approveDecision(decisionId, "Approve note", UUID.randomUUID(), tenantId));
         assertEquals("FEASIBILITY_FAILED", ex.getCode());
         assertEquals("Failed", decision.getStatus());
         verify(decisionRepository).save(decision);
@@ -515,9 +693,9 @@ class AiDispatchServiceTest {
         when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
         when(truckRepository.findById(truckId)).thenReturn(Optional.of(truck));
 
-        ApiException ex = assertThrows(ApiException.class, () ->
-            service.approveDecision(decisionId, "Approve note", UUID.randomUUID(), tenantId)
-        );
+        ApiException ex = assertThrows(
+                ApiException.class,
+                () -> service.approveDecision(decisionId, "Approve note", UUID.randomUUID(), tenantId));
         assertEquals("FEASIBILITY_FAILED", ex.getCode());
         assertEquals("Failed", decision.getStatus());
         verify(decisionRepository).save(decision);
@@ -551,9 +729,9 @@ class AiDispatchServiceTest {
         when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
         when(truckRepository.findById(truckId)).thenReturn(Optional.of(truck));
 
-        ApiException ex = assertThrows(ApiException.class, () ->
-            service.approveDecision(decisionId, "Approve note", UUID.randomUUID(), tenantId)
-        );
+        ApiException ex = assertThrows(
+                ApiException.class,
+                () -> service.approveDecision(decisionId, "Approve note", UUID.randomUUID(), tenantId));
         assertEquals("FEASIBILITY_FAILED", ex.getCode());
         assertEquals("Failed", decision.getStatus());
         verify(decisionRepository).save(decision);
@@ -586,9 +764,9 @@ class AiDispatchServiceTest {
         when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
         when(truckRepository.findById(truckId)).thenReturn(Optional.of(truck));
 
-        ApiException ex = assertThrows(ApiException.class, () ->
-            service.approveDecision(decisionId, "Approve note", UUID.randomUUID(), tenantId)
-        );
+        ApiException ex = assertThrows(
+                ApiException.class,
+                () -> service.approveDecision(decisionId, "Approve note", UUID.randomUUID(), tenantId));
         assertEquals("FEASIBILITY_FAILED", ex.getCode());
         assertEquals("Failed", decision.getStatus());
         verify(decisionRepository).save(decision);
@@ -598,9 +776,8 @@ class AiDispatchServiceTest {
     @DisplayName("rejectDecision requires non-blank reason")
     void rejectDecision_requiresReason() {
         UUID decisionId = UUID.randomUUID();
-        ApiException ex = assertThrows(ApiException.class, () ->
-            service.rejectDecision(decisionId, "  ", UUID.randomUUID(), "tenant-1")
-        );
+        ApiException ex = assertThrows(
+                ApiException.class, () -> service.rejectDecision(decisionId, "  ", UUID.randomUUID(), "tenant-1"));
         assertEquals("REJECTION_REASON_REQUIRED", ex.getCode());
     }
 
@@ -611,9 +788,9 @@ class AiDispatchServiceTest {
 
         UUID decisionId = UUID.randomUUID();
 
-        ApiException ex = assertThrows(ApiException.class, () ->
-            service.approveDecision(decisionId, "Approve note", UUID.randomUUID(), "tenant-1")
-        );
+        ApiException ex = assertThrows(
+                ApiException.class,
+                () -> service.approveDecision(decisionId, "Approve note", UUID.randomUUID(), "tenant-1"));
         assertEquals("AI_APPROVAL_DISABLED", ex.getCode());
         verify(decisionRepository, never()).findByIdAndTenantId(any(), any());
         verify(loadService, never()).assignTruck(any(), any());
@@ -630,15 +807,15 @@ class AiDispatchServiceTest {
         when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
         when(gapRepository.findByTenantIdAndLoadId(tenantId, loadId)).thenReturn(List.of());
         when(decisionRepository.findByLoadIdAndStatusAndTenantId(loadId, "Suggested", tenantId))
-            .thenReturn(List.of());
+                .thenReturn(List.of());
         var latestRun = new AiRun();
         latestRun.setId(UUID.randomUUID());
         latestRun.setStatus("FALLBACK");
         latestRun.setPromptVersion("evidence_unavailable");
         latestRun.setResultSummary("Chưa thể tạo đề xuất điều phối vì thiếu dữ liệu đã xác thực.");
-        latestRun.setCreatedAt(java.time.OffsetDateTime.parse("2026-11-04T10:00:00Z"));
+        latestRun.setCreatedAt(OffsetDateTime.parse("2026-11-04T10:00:00Z"));
         when(runRepository.searchRuns(eq(tenantId), eq(loadId), eq("DISPATCH_OPTIMIZATION"), isNull(), any()))
-            .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(latestRun)));
+                .thenReturn(new PageImpl<>(List.of(latestRun)));
 
         var status = service.getLoadStatus(loadId, tenantId);
 
@@ -663,13 +840,16 @@ class AiDispatchServiceTest {
         decision.setStatus("Suggested");
         decision.setTruckId(UUID.randomUUID());
         decision.setToolName("groq_dispatch_rerank_v1");
-        decision.setToolOutput("{\"rank\":2,\"score\":81.5,\"deadheadMiles\":12.5,\"hosRemainingHours\":7.5,\"confidence\":\"HIGH\"}");
+        decision.setToolOutput(
+                "{\"rank\":2,\"score\":81.5,\"deadheadMiles\":12.5,\"hosRemainingHours\":7.5,\"confidence\":\"HIGH\"}");
         when(decisionRepository.findPageByTenantIdAndStatus(eq(tenantId), eq("Suggested"), any()))
-            .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(decision)));
-        when(truckRepository.findAllWithMainDriverByIdIn(List.of(decision.getTruckId()))).thenReturn(List.of());
+                .thenReturn(new PageImpl<>(List.of(decision)));
+        when(truckRepository.findAllWithMainDriverByIdIn(List.of(decision.getTruckId())))
+                .thenReturn(List.of());
 
-        var suggestion = service.getPendingDecisions(tenantId, org.springframework.data.domain.PageRequest.of(0, 10))
-            .getContent().getFirst();
+        var suggestion = service.getPendingDecisions(tenantId, PageRequest.of(0, 10))
+                .getContent()
+                .getFirst();
 
         assertEquals(2, suggestion.rank());
         assertEquals(0, new BigDecimal("81.5").compareTo(suggestion.score()));
@@ -687,13 +867,14 @@ class AiDispatchServiceTest {
         load.setId(loadId);
         when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
         when(gapRepository.findByTenantIdAndLoadId(tenantId, loadId)).thenReturn(List.of());
-        when(decisionRepository.findByLoadIdAndStatusAndTenantId(loadId, "Suggested", tenantId)).thenReturn(List.of());
+        when(decisionRepository.findByLoadIdAndStatusAndTenantId(loadId, "Suggested", tenantId))
+                .thenReturn(List.of());
         var latestRun = new AiRun();
         latestRun.setId(UUID.randomUUID());
         latestRun.setStatus("SUCCESS");
         latestRun.setPromptVersion("groq_llm_evidence_rerank_v1");
         when(runRepository.searchRuns(eq(tenantId), eq(loadId), eq("DISPATCH_OPTIMIZATION"), isNull(), any()))
-            .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(latestRun)));
+                .thenReturn(new PageImpl<>(List.of(latestRun)));
 
         assertEquals("GROQ_RERANKED", service.getLoadStatus(loadId, tenantId).latestRunResultCode());
     }
@@ -703,26 +884,49 @@ class AiDispatchServiceTest {
     void perf02_overviewUsesBulkQueries() {
         String tenantId = "tenant-1";
         UUID suggestedId = UUID.randomUUID(), assignedId = UUID.randomUUID(), unknownId = UUID.randomUUID();
-        Load suggested = new Load(); suggested.setId(suggestedId); suggested.setStatus("OPEN");
-        Truck assignedTruck = new Truck(); assignedTruck.setId(UUID.randomUUID()); assignedTruck.setNumber("T-9");
-        Load assigned = new Load(); assigned.setId(assignedId); assigned.setStatus("ASSIGNED"); assigned.setAssignedTruck(assignedTruck);
-        AiDispatchSession session = new AiDispatchSession(); session.setId(UUID.randomUUID());
-        Truck suggestedTruck = new Truck(); suggestedTruck.setId(UUID.randomUUID()); suggestedTruck.setNumber("T-1");
+        Load suggested = new Load();
+        suggested.setId(suggestedId);
+        suggested.setStatus("OPEN");
+        Truck assignedTruck = new Truck();
+        assignedTruck.setId(UUID.randomUUID());
+        assignedTruck.setNumber("T-9");
+        Load assigned = new Load();
+        assigned.setId(assignedId);
+        assigned.setStatus("ASSIGNED");
+        assigned.setAssignedTruck(assignedTruck);
+        AiDispatchSession session = new AiDispatchSession();
+        session.setId(UUID.randomUUID());
+        Truck suggestedTruck = new Truck();
+        suggestedTruck.setId(UUID.randomUUID());
+        suggestedTruck.setNumber("T-1");
         AiDispatchDecision pending = new AiDispatchDecision();
-        pending.setId(UUID.randomUUID()); pending.setLoadId(suggestedId); pending.setTruckId(suggestedTruck.getId()); pending.setSession(session);
-        AiLoadGap blocking = new AiLoadGap(); blocking.setLoad(assigned); blocking.setStatus("OPEN"); blocking.setSeverity("BLOCKING");
-        AiRun run = new AiRun(); run.setId(UUID.randomUUID()); run.setLoadId(suggestedId); run.setStatus("SUCCESS");
+        pending.setId(UUID.randomUUID());
+        pending.setLoadId(suggestedId);
+        pending.setTruckId(suggestedTruck.getId());
+        pending.setSession(session);
+        AiLoadGap blocking = new AiLoadGap();
+        blocking.setLoad(assigned);
+        blocking.setStatus("OPEN");
+        blocking.setSeverity("BLOCKING");
+        AiRun run = new AiRun();
+        run.setId(UUID.randomUUID());
+        run.setLoadId(suggestedId);
+        run.setStatus("SUCCESS");
         run.setPromptVersion("deterministic_evidence_v1");
         List<UUID> ids = List.of(suggestedId, unknownId, assignedId);
         when(loadRepository.findAllWithAssignedTruckByIdIn(ids)).thenReturn(List.of(assigned, suggested));
         when(gapRepository.findByTenantIdAndLoad_IdIn(tenantId, ids)).thenReturn(List.of(blocking));
-        when(decisionRepository.findByLoadIdInAndStatusAndTenantId(ids, "Suggested", tenantId)).thenReturn(List.of(pending));
-        when(runRepository.findLatestRunsForLoads(tenantId, ids, "DISPATCH_OPTIMIZATION")).thenReturn(List.of(run));
-        when(truckRepository.findAllById(java.util.Set.of(suggestedTruck.getId()))).thenReturn(List.of(suggestedTruck));
+        when(decisionRepository.findByLoadIdInAndStatusAndTenantId(ids, "Suggested", tenantId))
+                .thenReturn(List.of(pending));
+        when(runRepository.findLatestRunsForLoads(tenantId, ids, "DISPATCH_OPTIMIZATION"))
+                .thenReturn(List.of(run));
+        when(truckRepository.findAllById(Set.of(suggestedTruck.getId()))).thenReturn(List.of(suggestedTruck));
 
         var overview = service.getLoadsOverview(ids, tenantId);
 
-        assertEquals(List.of(suggestedId, assignedId), overview.stream().map(AiDispatchDtos.LoadStatusView::loadId).toList());
+        assertEquals(
+                List.of(suggestedId, assignedId),
+                overview.stream().map(AiDispatchDtos.LoadStatusView::loadId).toList());
         var first = overview.get(0);
         assertEquals("SUGGESTED", first.dispatchStatus());
         assertEquals("T-1", first.suggestedTruckNumber());
@@ -744,16 +948,36 @@ class AiDispatchServiceTest {
     void perf01_networkPhaseRunsOutsideTransactions() {
         UUID loadId = UUID.randomUUID();
         String tenantId = "tenant-1";
-        Load load = new Load(); load.setId(loadId);
+        Load load = new Load();
+        load.setId(loadId);
         var transactions = new RecordingTransactionManager();
         var preparation = new DispatchEvidenceService.Preparation(List.of(), List.of(), true);
         service = new AiDispatchService(
-            sessionRepository, decisionRepository, loadRepository, truckRepository,
-            employeeRepository, gapService, fakeLlm, promptBuilder, properties,
-            dispatchProperties, loadService, gapRepository, runRepository, dispatchEvidenceService, null,
-            tools.jackson.databind.json.JsonMapper.builder().build(), transactions);
-        when(loadRepository.findById(loadId)).thenAnswer(call -> { assertTrue(transactions.active); return Optional.of(load); });
-        when(dispatchEvidenceService.prepare(load)).thenAnswer(call -> { assertTrue(transactions.active); return preparation; });
+                sessionRepository,
+                decisionRepository,
+                loadRepository,
+                truckRepository,
+                employeeRepository,
+                gapService,
+                fakeLlm,
+                promptBuilder,
+                properties,
+                dispatchProperties,
+                loadService,
+                gapRepository,
+                runRepository,
+                dispatchEvidenceService,
+                null,
+                JsonMapper.builder().build(),
+                transactions);
+        when(loadRepository.findById(loadId)).thenAnswer(call -> {
+            assertTrue(transactions.active);
+            return Optional.of(load);
+        });
+        when(dispatchEvidenceService.prepare(load)).thenAnswer(call -> {
+            assertTrue(transactions.active);
+            return preparation;
+        });
         when(dispatchEvidenceService.evaluate(load, preparation, 5)).thenAnswer(call -> {
             assertFalse(transactions.active, "routing must not run inside a transaction");
             return new DispatchEvidenceService.Assessment(List.of(), List.of("Thiếu dữ liệu"));
@@ -765,30 +989,34 @@ class AiDispatchServiceTest {
             return saved;
         });
 
-        service.runDispatch(new AiDispatchDtos.RunRequest(loadId, "HumanInTheLoop", 5, null), UUID.randomUUID(), tenantId);
+        service.runDispatch(
+                new AiDispatchDtos.RunRequest(loadId, "HumanInTheLoop", 5, null), UUID.randomUUID(), tenantId);
 
         assertEquals(List.of("read-only", "read-write"), transactions.started);
         assertFalse(transactions.active);
     }
 
     /** Records each transaction it starts; the test asserts which calls happen inside one. */
-    private static final class RecordingTransactionManager implements org.springframework.transaction.PlatformTransactionManager {
-        final List<String> started = new java.util.ArrayList<>();
+    private static final class RecordingTransactionManager implements PlatformTransactionManager {
+        final List<String> started = new ArrayList<>();
         boolean active;
 
         @Override
-        public org.springframework.transaction.TransactionStatus getTransaction(
-                org.springframework.transaction.TransactionDefinition definition) {
+        public TransactionStatus getTransaction(TransactionDefinition definition) {
             started.add(definition != null && definition.isReadOnly() ? "read-only" : "read-write");
             active = true;
-            return new org.springframework.transaction.support.SimpleTransactionStatus();
+            return new SimpleTransactionStatus();
         }
 
         @Override
-        public void commit(org.springframework.transaction.TransactionStatus status) { active = false; }
+        public void commit(TransactionStatus status) {
+            active = false;
+        }
 
         @Override
-        public void rollback(org.springframework.transaction.TransactionStatus status) { active = false; }
+        public void rollback(TransactionStatus status) {
+            active = false;
+        }
     }
 
     @Test

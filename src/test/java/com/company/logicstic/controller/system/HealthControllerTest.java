@@ -42,7 +42,8 @@ class HealthControllerTest {
         DataSource datasource = mock(DataSource.class);
         when(datasource.getConnection()).thenThrow(new SQLException("down"));
 
-        ResponseEntity<Map<String, String>> response = controllerWith(datasource).readiness();
+        ResponseEntity<Map<String, String>> response =
+                controllerWith(datasource).readiness();
 
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, response.getStatusCode());
         assertEquals("DOWN", response.getBody().get("status"));
@@ -54,8 +55,7 @@ class HealthControllerTest {
     @Test
     void readinessReportsDisabledDatabaseWhenNoDataSourceIsConfigured() {
         Environment environment = environment();
-        HealthController controller = new HealthController(
-                environment, emptyProvider(), emptyProvider());
+        HealthController controller = new HealthController(environment, emptyProvider(), emptyProvider());
 
         ResponseEntity<Map<String, String>> response = controller.readiness();
 
@@ -98,7 +98,7 @@ class HealthControllerTest {
         Environment environment = mock(Environment.class);
         when(environment.getProperty("spring.application.name", "logicstic")).thenReturn("logicstic");
         when(environment.getActiveProfiles()).thenReturn(new String[0]);
-        when(environment.getDefaultProfiles()).thenReturn(new String[]{"default"});
+        when(environment.getDefaultProfiles()).thenReturn(new String[] {"default"});
         return environment;
     }
 

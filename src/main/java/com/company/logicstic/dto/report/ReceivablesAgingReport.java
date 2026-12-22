@@ -22,16 +22,10 @@ public record ReceivablesAgingReport(
         int invoicesWithStatusPaymentMismatch,
         int unresolvedPaymentStatusCount,
         int overpaidInvoiceCount,
-        ReportCompleteness completeness
-) {
+        ReportCompleteness completeness) {
     public ReceivablesAgingReport {
         buckets = buckets == null ? List.of() : List.copyOf(buckets);
     }
 
-    public record AgingBucket(
-            String id,
-            MetricDto amount,
-            MetricDto shareOfOutstanding,
-            int invoiceCount
-    ) {}
+    public record AgingBucket(String id, MetricDto amount, MetricDto shareOfOutstanding, int invoiceCount) {}
 }

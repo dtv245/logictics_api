@@ -3,7 +3,6 @@ package com.company.logicstic.dto.employee;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -24,5 +23,4 @@ public record CreateEmployeeRequest(
         String addressCity,
         String addressState,
         String addressZipCode,
-        String addressCountry
-) {}
+        String addressCountry) {}

@@ -1,10 +1,20 @@
 package com.company.logicstic.service.payroll.payment;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.company.logicstic.dto.payroll.ManualPayrollBankReconciliationRequest;
-import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.PayrollPayment;
 import com.company.logicstic.entity.PayrollPaymentEvent;
 import com.company.logicstic.entity.PayrollRun;
+import com.company.logicstic.entity.PayrollRunItem;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.PayrollPaymentEventRepository;
@@ -16,9 +26,6 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.ObjectMapper;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
 
 class PayrollManualBankReconciliationTest {
     private record Fixture(
@@ -33,7 +40,7 @@ class PayrollManualBankReconciliationTest {
         var actorId = UUID.randomUUID();
         var paymentId = UUID.randomUUID();
         var runId = UUID.randomUUID();
-        var item = new com.company.logicstic.entity.PayrollRunItem();
+        var item = new PayrollRunItem();
         item.setId(UUID.randomUUID());
         var payment = new PayrollPayment();
         payment.setId(paymentId);
@@ -72,15 +79,22 @@ class PayrollManualBankReconciliationTest {
         when(events.hasAppliedResolution(caseEvent.getId(), "APPLIED")).thenReturn(false);
         when(employees.existsById(actorId)).thenReturn(true);
         when(json.writeValueAsString(any())).thenReturn("{}");
-        var service = new PayrollManualBankReconciliationService(
-                payments, runs, events, employees, outcomes, json);
+        var service = new PayrollManualBankReconciliationService(payments, runs, events, employees, outcomes, json);
         return new Fixture(service, payment, caseEvent, events, outcomes, actorId);
     }
 
     private ManualPayrollBankReconciliationRequest request(UUID caseId, String outcome, String amount) {
         return new ManualPayrollBankReconciliationRequest(
-                "idem-1", caseId, "bank-main", "bank-tx-1", new BigDecimal(amount), "usd", outcome,
-                "account-123", "statement:2026-10-01:row-17", "Statement confirms transaction outcome",
+                "idem-1",
+                caseId,
+                "bank-main",
+                "bank-tx-1",
+                new BigDecimal(amount),
+                "usd",
+                outcome,
+                "account-123",
+                "statement:2026-10-01:row-17",
+                "Statement confirms transaction outcome",
                 OffsetDateTime.parse("2026-10-01T10:20:30+07:00"));
     }
 
@@ -90,29 +104,35 @@ class PayrollManualBankReconciliationTest {
         when(fixture.events().saveAndFlush(any(PayrollPaymentEvent.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        var result = fixture.service().reconcile(
-                fixture.payment().getId(), request(fixture.caseEvent().getId(), "SUCCEEDED", "125.2500"),
-                fixture.actorId());
+        var result = fixture.service()
+                .reconcile(
+                        fixture.payment().getId(),
+                        request(fixture.caseEvent().getId(), "SUCCEEDED", "125.2500"),
+                        fixture.actorId());
 
         assertEquals("APPLIED", result.status());
-        verify(fixture.events()).saveAndFlush(argThat(event ->
-                "BANK".equals(event.getSourceType())
+        verify(fixture.events())
+                .saveAndFlush(argThat(event -> "BANK".equals(event.getSourceType())
                         && fixture.actorId().equals(event.getActorId())
                         && fixture.caseEvent().equals(event.getResolvesEvent())
                         && "bank-tx-1".equals(event.getProviderReference())
                         && "125.2500".equals(event.getAmount().toPlainString())
                         && "USD".equals(event.getCurrency())));
-        verify(fixture.outcomes()).apply(any(PayrollPayment.class), any(PayrollRun.class),
-                any(), eq(fixture.actorId()), eq("bank-tx-1"));
+        verify(fixture.outcomes())
+                .apply(any(PayrollPayment.class), any(PayrollRun.class), any(), eq(fixture.actorId()), eq("bank-tx-1"));
     }
 
     @Test
     void rejectsAmountDriftWithoutWritingEvidenceOrChangingPayment() {
         var fixture = fixture("FAILED");
 
-        var error = assertThrows(BadRequestException.class, () -> fixture.service().reconcile(
-                fixture.payment().getId(), request(fixture.caseEvent().getId(), "SUCCEEDED", "125.26"),
-                fixture.actorId()));
+        var error = assertThrows(
+                BadRequestException.class,
+                () -> fixture.service()
+                        .reconcile(
+                                fixture.payment().getId(),
+                                request(fixture.caseEvent().getId(), "SUCCEEDED", "125.26"),
+                                fixture.actorId()));
 
         assertEquals("PAYMENT_AMOUNT_MISMATCH", error.getCode());
         verify(fixture.events(), never()).saveAndFlush(any());
@@ -124,9 +144,13 @@ class PayrollManualBankReconciliationTest {
     void neverDowngradesAnAlreadySuccessfulPayment() {
         var fixture = fixture("SUCCEEDED");
 
-        var error = assertThrows(BadRequestException.class, () -> fixture.service().reconcile(
-                fixture.payment().getId(), request(fixture.caseEvent().getId(), "FAILED", "125.2500"),
-                fixture.actorId()));
+        var error = assertThrows(
+                BadRequestException.class,
+                () -> fixture.service()
+                        .reconcile(
+                                fixture.payment().getId(),
+                                request(fixture.caseEvent().getId(), "FAILED", "125.2500"),
+                                fixture.actorId()));
 
         assertEquals("PAYMENT_SUCCESS_HISTORY_IMMUTABLE", error.getCode());
         verify(fixture.events(), never()).saveAndFlush(any());

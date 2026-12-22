@@ -27,8 +27,7 @@ public class LoadOperationalController {
     public ResponseEntity<ApiResponse<PagedResponse<LoadOperationalRiskView>>> findAtRisk(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
-            HttpServletRequest request
-    ) {
+            HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(service.findAtRisk(page, pageSize), request));
     }
 
@@ -36,8 +35,7 @@ public class LoadOperationalController {
     public ResponseEntity<ApiResponse<PagedResponse<LoadView>>> findUnassigned(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
-            HttpServletRequest request
-    ) {
+            HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(service.findUnassigned(page, pageSize), request));
     }
 }

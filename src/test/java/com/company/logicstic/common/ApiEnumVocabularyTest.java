@@ -14,10 +14,23 @@ class ApiEnumVocabularyTest {
 
     @Test
     void publishesTheFifteenContractFieldsInUpperSnakeCase() {
-        assertEquals(List.of("trucks.status", "trucks.type", "loads.status", "loads.type", "loads.source",
-                "trips.status", "customers.status", "employees.status", "employees.salaryType",
-                "invoices.status", "invoices.type", "invoices.taxBehavior", "payments.status", "terminals.type",
-                "loadExceptions.type"),
+        assertEquals(
+                List.of(
+                        "trucks.status",
+                        "trucks.type",
+                        "loads.status",
+                        "loads.type",
+                        "loads.source",
+                        "trips.status",
+                        "customers.status",
+                        "employees.status",
+                        "employees.salaryType",
+                        "invoices.status",
+                        "invoices.type",
+                        "invoices.taxBehavior",
+                        "payments.status",
+                        "terminals.type",
+                        "loadExceptions.type"),
                 List.copyOf(ApiEnumVocabulary.all().keySet()));
         ApiEnumVocabulary.all().forEach((field, values) -> {
             assertTrue(!values.isEmpty(), field);
@@ -30,18 +43,21 @@ class ApiEnumVocabularyTest {
         assertEquals("IN_USE", ApiEnumVocabulary.require(ApiEnumVocabulary.TRUCKS_STATUS, "in_use"));
         assertEquals("IN_USE", ApiEnumVocabulary.require(ApiEnumVocabulary.TRUCKS_STATUS, " In Use "));
         assertEquals("OUT_OF_SERVICE", ApiEnumVocabulary.require(ApiEnumVocabulary.TRUCKS_STATUS, "out-of-service"));
-        assertEquals("EXCLUSIVE",
+        assertEquals(
+                "EXCLUSIVE",
                 ApiEnumVocabulary.requireOrDefault(ApiEnumVocabulary.INVOICES_TAX_BEHAVIOR, null, "EXCLUSIVE"));
     }
 
     @Test
     void unknownOrBlankValuesAreRejectedWithTheAllowedList() {
-        var error = assertThrows(ApiException.class,
-                () -> ApiEnumVocabulary.require(ApiEnumVocabulary.TRUCKS_STATUS, "parked"));
+        var error = assertThrows(
+                ApiException.class, () -> ApiEnumVocabulary.require(ApiEnumVocabulary.TRUCKS_STATUS, "parked"));
         assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
         assertEquals("ENUM_VALUE_INVALID", error.getCode());
         assertEquals("status", error.getErrors().getFirst().field());
-        assertEquals(ApiEnumVocabulary.values(ApiEnumVocabulary.TRUCKS_STATUS), error.getParams().get("allowed"));
+        assertEquals(
+                ApiEnumVocabulary.values(ApiEnumVocabulary.TRUCKS_STATUS),
+                error.getParams().get("allowed"));
         assertThrows(ApiException.class, () -> ApiEnumVocabulary.require(ApiEnumVocabulary.TRUCKS_STATUS, " "));
     }
 

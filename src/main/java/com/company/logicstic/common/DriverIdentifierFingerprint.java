@@ -12,13 +12,13 @@ import java.util.UUID;
  * Changing the text that is hashed breaks the unique indexes for rows already stored.
  */
 public final class DriverIdentifierFingerprint {
-    private DriverIdentifierFingerprint() {
-    }
+    private DriverIdentifierFingerprint() {}
 
     /** A licence number is unique per driver and issuing country; the country defaults to VN. */
     public static String license(String licenseNumber, UUID employeeId, String country) {
         requireText(licenseNumber, "Driver license number is required");
-        String issuingCountry = country == null || country.isBlank() ? "VN" : country.trim().toUpperCase(Locale.ROOT);
+        String issuingCountry =
+                country == null || country.isBlank() ? "VN" : country.trim().toUpperCase(Locale.ROOT);
         String normalized = licenseNumber.trim().replaceAll("\\s+", "").toUpperCase(Locale.ROOT);
         return sha256Hex(employeeId + ":" + issuingCountry + ":" + normalized);
     }

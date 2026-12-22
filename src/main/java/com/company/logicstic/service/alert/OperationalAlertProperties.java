@@ -12,19 +12,14 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  */
 @ConfigurationProperties(prefix = "app.alerts")
 public record OperationalAlertProperties(
-        boolean enabled,
-        Duration lookback,
-        Integer draftInvoiceHour,
-        Duration draftInvoiceAge,
-        ZoneId timeZone) {
+        boolean enabled, Duration lookback, Integer draftInvoiceHour, Duration draftInvoiceAge, ZoneId timeZone) {
 
     public OperationalAlertProperties {
         lookback = lookback == null ? Duration.ofDays(3) : lookback;
         draftInvoiceHour = draftInvoiceHour == null ? 8 : draftInvoiceHour;
         draftInvoiceAge = draftInvoiceAge == null ? Duration.ofHours(24) : draftInvoiceAge;
         timeZone = timeZone == null ? ZoneId.of("Asia/Ho_Chi_Minh") : timeZone;
-        if (!lookback.isPositive() || draftInvoiceAge.isNegative()
-                || draftInvoiceHour < 0 || draftInvoiceHour > 23) {
+        if (!lookback.isPositive() || draftInvoiceAge.isNegative() || draftInvoiceHour < 0 || draftInvoiceHour > 23) {
             throw new IllegalArgumentException("app.alerts limits are out of range");
         }
     }

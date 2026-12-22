@@ -12,5 +12,4 @@ public record LoadRevenueSummary(
         BigDecimal openBalance,
         String currency,
         String distanceBasis,
-        BigDecimal revenuePerMile
-) {}
+        BigDecimal revenuePerMile) {}

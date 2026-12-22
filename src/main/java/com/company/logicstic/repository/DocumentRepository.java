@@ -1,20 +1,20 @@
 package com.company.logicstic.repository;
 
 import com.company.logicstic.entity.Document;
+import java.util.Optional;
+import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-
-import java.util.UUID;
-import java.util.Optional;
 
 public interface DocumentRepository extends JpaRepository<Document, UUID> {
 
     Optional<Document> findByIdAndEmployee_Id(UUID id, UUID employeeId);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"uploadedBy", "load", "truck", "employee"})
+    @EntityGraph(attributePaths = {"uploadedBy", "load", "truck", "employee"})
     @Query("""
             SELECT d FROM Document d
             WHERE (:type IS NULL OR d.type = :type)
@@ -29,6 +29,5 @@ public interface DocumentRepository extends JpaRepository<Document, UUID> {
             @Param("loadId") UUID loadId,
             @Param("truckId") UUID truckId,
             @Param("employeeId") UUID employeeId,
-            Pageable pageable
-    );
+            Pageable pageable);
 }

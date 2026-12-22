@@ -23,8 +23,7 @@ public record TerminalView(
         LocalTime workingHoursOpen,
         LocalTime workingHoursClose,
         OffsetDateTime createdAt,
-        OffsetDateTime lastModifiedAt
-) {
+        OffsetDateTime lastModifiedAt) {
     public static TerminalView from(Terminal t) {
         if (t == null) {
             return null;
@@ -47,7 +46,6 @@ public record TerminalView(
                 t.getWorkingHoursOpen(),
                 t.getWorkingHoursClose(),
                 t.getCreatedAt(),
-                t.getLastModifiedAt()
-        );
+                t.getLastModifiedAt());
     }
 }

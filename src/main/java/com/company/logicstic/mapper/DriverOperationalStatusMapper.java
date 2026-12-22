@@ -8,9 +8,16 @@ import org.springframework.stereotype.Component;
 @Component
 public class DriverOperationalStatusMapper {
     public DriverOperationalStatusView toView(DriverOperationalStatus status, UUID currentTripId) {
-        return new DriverOperationalStatusView(status.getEmployee().getId(), status.getAvailability(),
-                status.getDefaultVehicleId(), currentTripId, status.getLastKnownLatitude(),
-                status.getLastKnownLongitude(), status.getLastKnownAt(), status.getLeaveBalanceDays(),
-                status.getCreatedAt(), status.getLastModifiedAt());
+        return new DriverOperationalStatusView(
+                status.getEmployee().getId(),
+                status.getAvailability(),
+                status.getDefaultVehicleId(),
+                currentTripId,
+                status.getLastKnownLatitude(),
+                status.getLastKnownLongitude(),
+                status.getLastKnownAt(),
+                status.getLeaveBalanceDays(),
+                status.getCreatedAt(),
+                status.getLastModifiedAt());
     }
 }

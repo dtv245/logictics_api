@@ -52,17 +52,14 @@ public record RoutePreviewView(
             OffsetDateTime windowStart,
             OffsetDateTime windowEnd,
             Long travelSecondsFromPrevious,
-            Double distanceMetersFromPrevious) {
-    }
+            Double distanceMetersFromPrevious) {}
 
     public record Totals(
             double distanceMeters,
             long travelSeconds,
             long waitSeconds,
             long serviceSeconds,
-            OffsetDateTime estimatedCompletion) {
-    }
+            OffsetDateTime estimatedCompletion) {}
 
-    public record ViolationView(String code, UUID stopId, String message) {
-    }
+    public record ViolationView(String code, UUID stopId, String message) {}
 }

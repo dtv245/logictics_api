@@ -34,38 +34,46 @@ public class DriverDependentController {
     }
 
     @GetMapping
-    public ResponseEntity<ApiResponse<PagedResponse<DriverDependentView>>> list(@PathVariable UUID driverId,
+    public ResponseEntity<ApiResponse<PagedResponse<DriverDependentView>>> list(
+            @PathVariable UUID driverId,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(defaultValue = "createdAt") String orderBy,
             @RequestParam(defaultValue = "true") boolean descending,
             HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(service.list(driverId, page, pageSize, orderBy, descending), request));
+        return ResponseEntity.ok(
+                ApiResponse.success(service.list(driverId, page, pageSize, orderBy, descending), request));
     }
 
     @GetMapping("/{dependentId}")
-    public ResponseEntity<ApiResponse<DriverDependentView>> get(@PathVariable UUID driverId,
-            @PathVariable UUID dependentId, HttpServletRequest request) {
+    public ResponseEntity<ApiResponse<DriverDependentView>> get(
+            @PathVariable UUID driverId, @PathVariable UUID dependentId, HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(service.get(driverId, dependentId), request));
     }
 
     @GetMapping("/{dependentId}/sensitive")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ApiResponse<DriverDependentSensitiveView>> getSensitive(@PathVariable UUID driverId,
-            @PathVariable UUID dependentId, HttpServletRequest request) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+    public ResponseEntity<ApiResponse<DriverDependentSensitiveView>> getSensitive(
+            @PathVariable UUID driverId, @PathVariable UUID dependentId, HttpServletRequest request) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .body(ApiResponse.success(service.getSensitive(driverId, dependentId), request));
     }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<DriverDependentView>> create(@PathVariable UUID driverId,
-            @Valid @RequestBody CreateDriverDependentRequest body, HttpServletRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(service.create(driverId, body), request));
+    public ResponseEntity<ApiResponse<DriverDependentView>> create(
+            @PathVariable UUID driverId,
+            @Valid @RequestBody CreateDriverDependentRequest body,
+            HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success(service.create(driverId, body), request));
     }
 
     @PutMapping("/{dependentId}")
-    public ResponseEntity<ApiResponse<DriverDependentView>> update(@PathVariable UUID driverId,
-            @PathVariable UUID dependentId, @Valid @RequestBody UpdateDriverDependentRequest body,
+    public ResponseEntity<ApiResponse<DriverDependentView>> update(
+            @PathVariable UUID driverId,
+            @PathVariable UUID dependentId,
+            @Valid @RequestBody UpdateDriverDependentRequest body,
             HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(service.update(driverId, dependentId, body), request));
     }

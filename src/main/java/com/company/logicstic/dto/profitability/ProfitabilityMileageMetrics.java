@@ -8,5 +8,4 @@ public record ProfitabilityMileageMetrics(
         MetricDto emptyMiles,
         MetricDto revenuePerTotalMile,
         MetricDto costPerTotalMile,
-        MetricDto breakEvenLoadedRate
-) {}
+        MetricDto breakEvenLoadedRate) {}

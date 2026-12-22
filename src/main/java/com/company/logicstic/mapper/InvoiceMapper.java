@@ -57,9 +57,18 @@ public interface InvoiceMapper {
      * or use a custom expression to handle null-safety.
      */
     @Mapping(target = "loadId", expression = "java(invoice.getLoad() != null ? invoice.getLoad().getId() : null)")
-    @Mapping(target = "customerId", expression = "java(invoice.getCustomer() != null ? invoice.getCustomer().getId() : null)")
-    @Mapping(target = "customerName", expression = "java(invoice.getCustomer() != null ? invoice.getCustomer().getName() : null)")
-    @Mapping(target = "employeeId", expression = "java(invoice.getEmployee() != null ? invoice.getEmployee().getId() : null)")
-    @Mapping(target = "employeeName", expression = "java(invoice.getEmployee() != null ? invoice.getEmployee().getFirstName() + \" \" + invoice.getEmployee().getLastName() : null)")
+    @Mapping(
+            target = "customerId",
+            expression = "java(invoice.getCustomer() != null ? invoice.getCustomer().getId() : null)")
+    @Mapping(
+            target = "customerName",
+            expression = "java(invoice.getCustomer() != null ? invoice.getCustomer().getName() : null)")
+    @Mapping(
+            target = "employeeId",
+            expression = "java(invoice.getEmployee() != null ? invoice.getEmployee().getId() : null)")
+    @Mapping(
+            target = "employeeName",
+            expression =
+                    "java(invoice.getEmployee() != null ? invoice.getEmployee().getFirstName() + \" \" + invoice.getEmployee().getLastName() : null)")
     InvoiceView toView(Invoice invoice);
 }

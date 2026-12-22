@@ -35,7 +35,9 @@ public class DriverExpiryStatusCalculator {
     }
 
     public ExpiryStatus status(OffsetDateTime expiryDate, LocalDate today) {
-        return expiryDate == null ? null : status(expiryDate.atZoneSameInstant(zoneId).toLocalDate(), today, warningDays);
+        return expiryDate == null
+                ? null
+                : status(expiryDate.atZoneSameInstant(zoneId).toLocalDate(), today, warningDays);
     }
 
     static ExpiryStatus status(LocalDate expiryDate, LocalDate today, int warningDays) {

@@ -7,5 +7,6 @@ import java.time.OffsetDateTime;
  */
 public interface LoadScheduleAware {
     OffsetDateTime requestedPickupDate();
+
     OffsetDateTime requestedDeliveryDate();
 }

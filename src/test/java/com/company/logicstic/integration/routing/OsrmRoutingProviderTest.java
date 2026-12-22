@@ -5,8 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -17,6 +15,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Synthetic OSRM fixture. Every payload below is fabricated for the test; it is not measured road
@@ -73,8 +73,7 @@ class OsrmRoutingProviderTest {
     void routeParsesDistanceAndCeilsDuration() {
         OsrmRoutingProvider provider = provider(Duration.ofSeconds(2));
         RoadRoutingProvider.RouteLeg leg = provider.route(
-                new RoadRoutingProvider.Coordinate(10.0, 106.0),
-                new RoadRoutingProvider.Coordinate(10.1, 106.1));
+                new RoadRoutingProvider.Coordinate(10.0, 106.0), new RoadRoutingProvider.Coordinate(10.1, 106.1));
         assertEquals(1200.5, leg.distanceMeters(), 0.0001);
         assertEquals(91, leg.durationSeconds());
     }
@@ -108,9 +107,10 @@ class OsrmRoutingProviderTest {
                 {"code":"NoRoute","routes":[]}
                 """;
         OsrmRoutingProvider provider = provider(Duration.ofSeconds(2));
-        RoutingUnavailableException exception = assertThrows(RoutingUnavailableException.class,
-                () -> provider.route(new RoadRoutingProvider.Coordinate(1, 1),
-                        new RoadRoutingProvider.Coordinate(2, 2)));
+        RoutingUnavailableException exception = assertThrows(
+                RoutingUnavailableException.class,
+                () -> provider.route(
+                        new RoadRoutingProvider.Coordinate(1, 1), new RoadRoutingProvider.Coordinate(2, 2)));
         assertEquals(RoutingUnavailableException.Reason.REJECTED, exception.getReason());
         assertEquals("ROUTE_PROVIDER_REJECTED", exception.code());
     }
@@ -121,10 +121,10 @@ class OsrmRoutingProviderTest {
                 {"code":"Ok","distances":[[0,100],[120,0]]}
                 """;
         OsrmRoutingProvider provider = provider(Duration.ofSeconds(2));
-        RoutingUnavailableException exception = assertThrows(RoutingUnavailableException.class,
-                () -> provider.table(List.of(
-                        new RoadRoutingProvider.Coordinate(1, 1),
-                        new RoadRoutingProvider.Coordinate(2, 2))));
+        RoutingUnavailableException exception = assertThrows(
+                RoutingUnavailableException.class,
+                () -> provider.table(
+                        List.of(new RoadRoutingProvider.Coordinate(1, 1), new RoadRoutingProvider.Coordinate(2, 2))));
         assertEquals(RoutingUnavailableException.Reason.INVALID_RESPONSE, exception.getReason());
     }
 
@@ -132,9 +132,10 @@ class OsrmRoutingProviderTest {
     void httpFailureIsReportedAsUnavailableWithoutLeakingTheUrl() {
         responseStatus = 500;
         OsrmRoutingProvider provider = provider(Duration.ofSeconds(2));
-        RoutingUnavailableException exception = assertThrows(RoutingUnavailableException.class,
-                () -> provider.route(new RoadRoutingProvider.Coordinate(1, 1),
-                        new RoadRoutingProvider.Coordinate(2, 2)));
+        RoutingUnavailableException exception = assertThrows(
+                RoutingUnavailableException.class,
+                () -> provider.route(
+                        new RoadRoutingProvider.Coordinate(1, 1), new RoadRoutingProvider.Coordinate(2, 2)));
         assertEquals(RoutingUnavailableException.Reason.UNAVAILABLE, exception.getReason());
         assertFalse(exception.getMessage().contains("127.0.0.1"));
         assertFalse(exception.getMessage().contains("localhost"));
@@ -144,16 +145,18 @@ class OsrmRoutingProviderTest {
     void readTimeoutIsReportedAsUnavailable() {
         delayMillis = 400;
         OsrmRoutingProvider provider = provider(Duration.ofMillis(100));
-        RoutingUnavailableException exception = assertThrows(RoutingUnavailableException.class,
-                () -> provider.route(new RoadRoutingProvider.Coordinate(1, 1),
-                        new RoadRoutingProvider.Coordinate(2, 2)));
+        RoutingUnavailableException exception = assertThrows(
+                RoutingUnavailableException.class,
+                () -> provider.route(
+                        new RoadRoutingProvider.Coordinate(1, 1), new RoadRoutingProvider.Coordinate(2, 2)));
         assertEquals(RoutingUnavailableException.Reason.UNAVAILABLE, exception.getReason());
     }
 
     @Test
     void unconfiguredProviderFailsExplicitlyInsteadOfInventingDistances() {
         OsrmRoutingProvider provider = new OsrmRoutingProvider(properties("", Duration.ofSeconds(1)), objectMapper);
-        RoutingUnavailableException exception = assertThrows(RoutingUnavailableException.class,
+        RoutingUnavailableException exception = assertThrows(
+                RoutingUnavailableException.class,
                 () -> provider.table(List.of(new RoadRoutingProvider.Coordinate(1, 1))));
         assertEquals(RoutingUnavailableException.Reason.NOT_CONFIGURED, exception.getReason());
         assertEquals("ROUTE_PROVIDER_NOT_CONFIGURED", exception.code());
@@ -168,12 +171,17 @@ class OsrmRoutingProviderTest {
 
     @Test
     void baseUrlMustBeAnAbsoluteHttpUrlWithoutQuery() {
-        assertThrows(IllegalStateException.class,
-                () -> new OsrmRoutingProvider(properties("ftp://routing.example.test", Duration.ofSeconds(1)), objectMapper));
-        assertThrows(IllegalStateException.class,
+        assertThrows(
+                IllegalStateException.class,
+                () -> new OsrmRoutingProvider(
+                        properties("ftp://routing.example.test", Duration.ofSeconds(1)), objectMapper));
+        assertThrows(
+                IllegalStateException.class,
                 () -> new OsrmRoutingProvider(properties("routing.example.test", Duration.ofSeconds(1)), objectMapper));
-        assertThrows(IllegalStateException.class,
-                () -> new OsrmRoutingProvider(properties("https://routing.example.test?token=secret", Duration.ofSeconds(1)), objectMapper));
+        assertThrows(
+                IllegalStateException.class,
+                () -> new OsrmRoutingProvider(
+                        properties("https://routing.example.test?token=secret", Duration.ofSeconds(1)), objectMapper));
     }
 
     @Test
@@ -182,8 +190,7 @@ class OsrmRoutingProviderTest {
         server.createContext("/route/v1/driving/106.000000,10.000000;106.100000,10.100000", exchange -> {
             requestCount.incrementAndGet();
             String query = exchange.getRequestURI().getQuery();
-            String body = "overview=false&steps=false".equals(query)
-                    ? """
+            String body = "overview=false&steps=false".equals(query) ? """
                     {"code":"Ok","routes":[{"distance":1,"duration":1}]}
                     """ : """
                     {"code":"InvalidUrl","routes":[]}
@@ -194,14 +201,14 @@ class OsrmRoutingProviderTest {
             exchange.close();
         });
         OsrmRoutingProvider provider = provider(Duration.ofSeconds(2));
-        provider.route(new RoadRoutingProvider.Coordinate(10.0, 106.0),
-                new RoadRoutingProvider.Coordinate(10.1, 106.1));
+        provider.route(
+                new RoadRoutingProvider.Coordinate(10.0, 106.0), new RoadRoutingProvider.Coordinate(10.1, 106.1));
         assertEquals(1, requestCount.get());
     }
 
     private OsrmRoutingProvider provider(Duration timeout) {
-        return new OsrmRoutingProvider(properties(
-                "http://127.0.0.1:" + server.getAddress().getPort(), timeout), objectMapper);
+        return new OsrmRoutingProvider(
+                properties("http://127.0.0.1:" + server.getAddress().getPort(), timeout), objectMapper);
     }
 
     private static RoutingProperties properties(String baseUrl, Duration timeout) {

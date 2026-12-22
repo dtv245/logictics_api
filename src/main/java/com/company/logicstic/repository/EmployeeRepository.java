@@ -2,29 +2,32 @@ package com.company.logicstic.repository;
 
 import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.EmployeeType;
+import jakarta.persistence.LockModeType;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.Optional;
-import java.util.UUID;
-
 public interface EmployeeRepository extends JpaRepository<Employee, UUID> {
-    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT e FROM Employee e WHERE e.id = :id")
     Optional<Employee> findByIdForUpdate(@Param("id") UUID id);
 
     Optional<Employee> findByEmail(String email);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "role")
+    @EntityGraph(attributePaths = "role")
     @Query("SELECT e FROM Employee e WHERE e.id = :id")
     Optional<Employee> findByIdWithRole(@Param("id") UUID id);
 
     boolean existsByEmail(String email);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "role")
+    @EntityGraph(attributePaths = "role")
     @Query("""
             SELECT e FROM Employee e
             WHERE (:search IS NULL OR :search = ''
@@ -38,10 +41,9 @@ public interface EmployeeRepository extends JpaRepository<Employee, UUID> {
             @Param("search") String search,
             @Param("status") String status,
             @Param("employeeType") EmployeeType employeeType,
-            Pageable pageable
-    );
+            Pageable pageable);
 
-    java.util.List<Employee> findAllByEmployeeType(EmployeeType employeeType);
+    List<Employee> findAllByEmployeeType(EmployeeType employeeType);
 
     @Query("""
             SELECT e FROM Employee e
@@ -56,6 +58,5 @@ public interface EmployeeRepository extends JpaRepository<Employee, UUID> {
             @Param("search") String search,
             @Param("status") String status,
             @Param("roleId") UUID roleId,
-            Pageable pageable
-    );
+            Pageable pageable);
 }

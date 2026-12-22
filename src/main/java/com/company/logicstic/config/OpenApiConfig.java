@@ -29,11 +29,14 @@ public class OpenApiConfig {
                                 + "Bearer authentication is required unless an operation is explicitly public. "
                                 + "Shared response and error examples are documented in docs/api-error-contracts.md.")
                         .version("v1.0"))
-                .components(new Components().addSecuritySchemes("bearerAuth", new SecurityScheme()
-                        .type(SecurityScheme.Type.HTTP)
-                        .scheme("bearer")
-                        .bearerFormat("JWT")
-                        .description("JWT access token")))
+                .components(new Components()
+                        .addSecuritySchemes(
+                                "bearerAuth",
+                                new SecurityScheme()
+                                        .type(SecurityScheme.Type.HTTP)
+                                        .scheme("bearer")
+                                        .bearerFormat("JWT")
+                                        .description("JWT access token")))
                 .addSecurityItem(new SecurityRequirement().addList("bearerAuth"));
     }
 
@@ -44,11 +47,12 @@ public class OpenApiConfig {
             if (openApi.getPaths() == null) {
                 return;
             }
-            openApi.getPaths().forEach((path, pathItem) -> pathItem.readOperationsMap().forEach((method, operation) -> {
-                if (isPublic(path, method)) {
-                    operation.setSecurity(new ArrayList<>());
-                }
-            }));
+            openApi.getPaths()
+                    .forEach((path, pathItem) -> pathItem.readOperationsMap().forEach((method, operation) -> {
+                        if (isPublic(path, method)) {
+                            operation.setSecurity(new ArrayList<>());
+                        }
+                    }));
             ensureUniqueOperationIds(openApi);
         };
     }
@@ -58,7 +62,8 @@ public class OpenApiConfig {
     public OperationCustomizer operationMetadata() {
         return (operation, handlerMethod) -> {
             if (operation.getTags() == null || operation.getTags().isEmpty()) {
-                operation.setTags(List.of(humanize(handlerMethod.getBeanType().getSimpleName().replaceFirst("Controller$", ""))));
+                operation.setTags(List.of(
+                        humanize(handlerMethod.getBeanType().getSimpleName().replaceFirst("Controller$", ""))));
             }
             if (operation.getSummary() == null || operation.getSummary().isBlank()) {
                 operation.setSummary(humanize(handlerMethod.getMethod().getName()));
@@ -69,8 +74,15 @@ public class OpenApiConfig {
 
     private static boolean isPublic(String path, PathItem.HttpMethod method) {
         if (method == PathItem.HttpMethod.GET) {
-            return List.of("/actuator/health", "/health", "/health/live", "/health/ready",
-                    "/api/health", "/api/health/live", "/api/health/ready").contains(path)
+            return List.of(
+                                    "/actuator/health",
+                                    "/health",
+                                    "/health/live",
+                                    "/health/ready",
+                                    "/api/health",
+                                    "/api/health/live",
+                                    "/api/health/ready")
+                            .contains(path)
                     || "/api/auth/lark/authorize".equals(path)
                     || "/api/auth/lark/login".equals(path);
         }
@@ -84,19 +96,20 @@ public class OpenApiConfig {
 
     private static void ensureUniqueOperationIds(OpenAPI openApi) {
         Set<String> used = new HashSet<>();
-        openApi.getPaths().forEach((path, pathItem) -> pathItem.readOperationsMap().forEach((method, operation) -> {
-            String existing = operation.getOperationId();
-            if (existing != null && !existing.isBlank() && used.add(existing)) {
-                return;
-            }
-            String base = method.name().toLowerCase(Locale.ROOT) + toPascalCase(path);
-            String candidate = base;
-            int suffix = 2;
-            while (!used.add(candidate)) {
-                candidate = base + suffix++;
-            }
-            operation.setOperationId(candidate);
-        }));
+        openApi.getPaths()
+                .forEach((path, pathItem) -> pathItem.readOperationsMap().forEach((method, operation) -> {
+                    String existing = operation.getOperationId();
+                    if (existing != null && !existing.isBlank() && used.add(existing)) {
+                        return;
+                    }
+                    String base = method.name().toLowerCase(Locale.ROOT) + toPascalCase(path);
+                    String candidate = base;
+                    int suffix = 2;
+                    while (!used.add(candidate)) {
+                        candidate = base + suffix++;
+                    }
+                    operation.setOperationId(candidate);
+                }));
     }
 
     private static String toPascalCase(String path) {
@@ -107,7 +120,8 @@ public class OpenApiConfig {
     }
 
     private static String humanize(String identifier) {
-        String spaced = identifier.replaceFirst("Controller$", "")
+        String spaced = identifier
+                .replaceFirst("Controller$", "")
                 .replaceAll("([a-z0-9])([A-Z])", "$1 $2")
                 .replace('_', ' ')
                 .replace('-', ' ')
@@ -120,8 +134,8 @@ public class OpenApiConfig {
             if (!result.isEmpty()) {
                 result.append(' ');
             }
-            result.append(word.equalsIgnoreCase("ai") ? "AI"
-                    : Character.toUpperCase(word.charAt(0)) + word.substring(1));
+            result.append(
+                    word.equalsIgnoreCase("ai") ? "AI" : Character.toUpperCase(word.charAt(0)) + word.substring(1));
         }
         return result.toString();
     }

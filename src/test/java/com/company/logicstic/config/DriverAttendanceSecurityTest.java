@@ -10,11 +10,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.company.logicstic.integration.lark.auth.LarkAuthService;
 import com.company.logicstic.integration.lark.auth.LarkAuthenticationFilter;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.MapPropertySource;
 import org.springframework.mock.web.MockServletContext;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -35,13 +37,15 @@ class DriverAttendanceSecurityTest {
     void setup() {
         context = new AnnotationConfigWebApplicationContext();
         context.setServletContext(new MockServletContext());
-        context.getEnvironment().getPropertySources().addFirst(
-                new org.springframework.core.env.MapPropertySource(
-                        "cors-fixture", java.util.Map.of("app.security.allowed-origins",
-                                "https://client.example.test")));
+        context.getEnvironment()
+                .getPropertySources()
+                .addFirst(new MapPropertySource(
+                        "cors-fixture", Map.of("app.security.allowed-origins", "https://client.example.test")));
         context.register(SecurityConfig.class, Fixtures.class);
         context.refresh();
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        mvc = MockMvcBuilders.webAppContextSetup(context)
+                .apply(springSecurity())
+                .build();
     }
 
     @AfterEach
@@ -51,13 +55,13 @@ class DriverAttendanceSecurityTest {
 
     @Test
     void payrollRolesAreReadOnlyOnTimelineSummaryAndOverview() throws Exception {
-        for (String role : new String[]{"PAYROLL", "PAYROLL_MANAGER"}) {
-            for (String path : new String[]{
-                    "/api/drivers/attendance/overview",
-                    "/api/drivers/driver-1/attendance/timeline",
-                    "/api/drivers/driver-1/attendance/summary"}) {
-                mvc.perform(get(path).with(user("payroll").roles(role)))
-                        .andExpect(status().isOk());
+        for (String role : new String[] {"PAYROLL", "PAYROLL_MANAGER"}) {
+            for (String path : new String[] {
+                "/api/drivers/attendance/overview",
+                "/api/drivers/driver-1/attendance/timeline",
+                "/api/drivers/driver-1/attendance/summary"
+            }) {
+                mvc.perform(get(path).with(user("payroll").roles(role))).andExpect(status().isOk());
             }
             mvc.perform(post("/api/drivers/driver-1/attendance/shifts")
                             .with(user("payroll").roles(role)))
@@ -73,18 +77,23 @@ class DriverAttendanceSecurityTest {
 
     @Test
     void adminAndDispatcherCanReadAndWriteAttendance() throws Exception {
-        for (String role : new String[]{"ADMIN", "DISPATCHER"}) {
+        for (String role : new String[] {"ADMIN", "DISPATCHER"}) {
             mvc.perform(get("/api/drivers/attendance/overview").with(user("ops").roles(role)))
                     .andExpect(status().isOk());
-            mvc.perform(get("/api/drivers/driver-1/attendance/timeline").with(user("ops").roles(role)))
+            mvc.perform(get("/api/drivers/driver-1/attendance/timeline")
+                            .with(user("ops").roles(role)))
                     .andExpect(status().isOk());
-            mvc.perform(get("/api/drivers/driver-1/attendance/summary").with(user("ops").roles(role)))
+            mvc.perform(get("/api/drivers/driver-1/attendance/summary")
+                            .with(user("ops").roles(role)))
                     .andExpect(status().isOk());
-            mvc.perform(post("/api/drivers/driver-1/attendance/shifts").with(user("ops").roles(role)))
+            mvc.perform(post("/api/drivers/driver-1/attendance/shifts")
+                            .with(user("ops").roles(role)))
                     .andExpect(status().isOk());
-            mvc.perform(put("/api/drivers/driver-1/attendance/shifts/shift-1").with(user("ops").roles(role)))
+            mvc.perform(put("/api/drivers/driver-1/attendance/shifts/shift-1")
+                            .with(user("ops").roles(role)))
                     .andExpect(status().isOk());
-            mvc.perform(post("/api/drivers/driver-1/attendance/shifts/shift-1/void").with(user("ops").roles(role)))
+            mvc.perform(post("/api/drivers/driver-1/attendance/shifts/shift-1/void")
+                            .with(user("ops").roles(role)))
                     .andExpect(status().isOk());
         }
     }
@@ -100,12 +109,10 @@ class DriverAttendanceSecurityTest {
 
     @Test
     void anonymousAndAccountantAreDeniedAttendanceEndpoints() throws Exception {
-        for (String path : new String[]{
-                "/api/drivers/attendance/overview",
-                "/api/drivers/driver-1/attendance/timeline"}) {
+        for (String path :
+                new String[] {"/api/drivers/attendance/overview", "/api/drivers/driver-1/attendance/timeline"}) {
             mvc.perform(get(path)).andExpect(status().isUnauthorized());
-            mvc.perform(get(path).with(user("accountant").roles("ACCOUNTANT")))
-                    .andExpect(status().isForbidden());
+            mvc.perform(get(path).with(user("accountant").roles("ACCOUNTANT"))).andExpect(status().isForbidden());
         }
     }
 
@@ -125,17 +132,34 @@ class DriverAttendanceSecurityTest {
 
     @RestController
     static class AttendanceProbe {
-        @GetMapping("/api/drivers/attendance/overview") String overview() { return "ok"; }
+        @GetMapping("/api/drivers/attendance/overview")
+        String overview() {
+            return "ok";
+        }
 
-        @GetMapping("/api/drivers/{driverId}/attendance/timeline") String timeline(
-                @PathVariable String driverId) { return "ok"; }
-        @GetMapping("/api/drivers/{driverId}/attendance/summary") String summary(
-                @PathVariable String driverId) { return "ok"; }
-        @PostMapping("/api/drivers/{driverId}/attendance/shifts") String createShift(
-                @PathVariable String driverId) { return "ok"; }
-        @PutMapping("/api/drivers/{driverId}/attendance/shifts/{shiftId}") String updateShift(
-                @PathVariable String driverId, @PathVariable String shiftId) { return "ok"; }
-        @PostMapping("/api/drivers/{driverId}/attendance/shifts/{shiftId}/void") String voidShift(
-                @PathVariable String driverId, @PathVariable String shiftId) { return "ok"; }
+        @GetMapping("/api/drivers/{driverId}/attendance/timeline")
+        String timeline(@PathVariable String driverId) {
+            return "ok";
+        }
+
+        @GetMapping("/api/drivers/{driverId}/attendance/summary")
+        String summary(@PathVariable String driverId) {
+            return "ok";
+        }
+
+        @PostMapping("/api/drivers/{driverId}/attendance/shifts")
+        String createShift(@PathVariable String driverId) {
+            return "ok";
+        }
+
+        @PutMapping("/api/drivers/{driverId}/attendance/shifts/{shiftId}")
+        String updateShift(@PathVariable String driverId, @PathVariable String shiftId) {
+            return "ok";
+        }
+
+        @PostMapping("/api/drivers/{driverId}/attendance/shifts/{shiftId}/void")
+        String voidShift(@PathVariable String driverId, @PathVariable String shiftId) {
+            return "ok";
+        }
     }
 }

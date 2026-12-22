@@ -21,8 +21,7 @@ public interface DriverDirectoryRepository extends Repository<Employee, UUID> {
                    OR LOWER(e.email) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
               AND (:employeeStatus IS NULL OR e.status = :employeeStatus)
               AND operational.availability = :availability
-            """,
-            countQuery = """
+            """, countQuery = """
             SELECT COUNT(e) FROM Employee e
             LEFT JOIN DriverOperationalStatus operational ON operational.employee.id = e.id
             WHERE e.employeeType = :employeeType
@@ -33,7 +32,8 @@ public interface DriverDirectoryRepository extends Repository<Employee, UUID> {
               AND (:employeeStatus IS NULL OR e.status = :employeeStatus)
               AND operational.availability = :availability
             """)
-    Page<Employee> searchByAvailability(@Param("employeeType") EmployeeType employeeType,
+    Page<Employee> searchByAvailability(
+            @Param("employeeType") EmployeeType employeeType,
             @Param("search") String search,
             @Param("employeeStatus") String employeeStatus,
             @Param("availability") String availability,

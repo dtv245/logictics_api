@@ -29,8 +29,8 @@ public class DatasourceUrlEnvironmentPostProcessor implements EnvironmentPostPro
         if (!StringUtils.hasText(rawUrl) || rawUrl.trim().startsWith("jdbc:")) {
             return;
         }
-        DatabaseUrlUtils.NormalizedJdbcUrl normalized = DatabaseUrlUtils.normalize(
-                rawUrl, safeGet(environment, USERNAME), safeGet(environment, PASSWORD));
+        DatabaseUrlUtils.NormalizedJdbcUrl normalized =
+                DatabaseUrlUtils.normalize(rawUrl, safeGet(environment, USERNAME), safeGet(environment, PASSWORD));
 
         Map<String, Object> overrides = new HashMap<>();
         overrides.put(URL, normalized.jdbcUrl());

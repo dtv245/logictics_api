@@ -4,9 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-
 import javax.sql.DataSource;
-
 import org.springframework.jdbc.datasource.lookup.AbstractRoutingDataSource;
 
 public class TenantRoutingDataSource extends AbstractRoutingDataSource implements AutoCloseable {

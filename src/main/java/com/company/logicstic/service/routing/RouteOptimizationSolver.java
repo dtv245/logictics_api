@@ -3,7 +3,6 @@ package com.company.logicstic.service.routing;
 import com.company.logicstic.integration.routing.DistanceMatrix;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -30,9 +29,16 @@ public class RouteOptimizationSolver {
     private static final double EPSILON = 1e-9;
     private static final int MAX_TWO_OPT_PASSES = 100;
 
-    public enum Objective { MIN_DURATION, MIN_DISTANCE }
+    public enum Objective {
+        MIN_DURATION,
+        MIN_DISTANCE
+    }
 
-    public enum StopType { PICKUP, DELIVERY, OTHER }
+    public enum StopType {
+        PICKUP,
+        DELIVERY,
+        OTHER
+    }
 
     public record StopInput(
             UUID stopId,
@@ -57,7 +63,8 @@ public class RouteOptimizationSolver {
             if (serviceSeconds < 0) {
                 throw new IllegalArgumentException("service time must be non-negative");
             }
-            if (windowStartEpochSecond != null && windowEndEpochSecond != null
+            if (windowStartEpochSecond != null
+                    && windowEndEpochSecond != null
                     && windowStartEpochSecond > windowEndEpochSecond) {
                 throw new IllegalArgumentException("window start must not be after window end");
             }
@@ -83,8 +90,10 @@ public class RouteOptimizationSolver {
             if (matrix == null || matrix.size() != stops.size() + 1) {
                 throw new IllegalArgumentException("matrix size must equal stops + 1");
             }
-            if (!Double.isFinite(initialLoadLbs) || initialLoadLbs < 0
-                    || !Double.isFinite(capacityLbs) || capacityLbs < 0) {
+            if (!Double.isFinite(initialLoadLbs)
+                    || initialLoadLbs < 0
+                    || !Double.isFinite(capacityLbs)
+                    || capacityLbs < 0) {
                 throw new IllegalArgumentException("load and capacity must be finite non-negative values");
             }
             if (exactSearchLimit < 1) {
@@ -105,11 +114,9 @@ public class RouteOptimizationSolver {
             long departureEpochSecond,
             long travelSecondsFromPrevious,
             double distanceMetersFromPrevious,
-            long waitSeconds) {
-    }
+            long waitSeconds) {}
 
-    public record Violation(String code, UUID stopId, String message) {
-    }
+    public record Violation(String code, UUID stopId, String message) {}
 
     public record Solution(
             boolean feasible,
@@ -132,14 +139,15 @@ public class RouteOptimizationSolver {
 
     public Solution solve(Problem problem) {
         if (problem.stops().isEmpty()) {
-            return new Solution(true, true, true, "EXACT_OPTIMAL", List.of(),
-                    0, 0, 0, 0, List.of(), 0);
+            return new Solution(true, true, true, "EXACT_OPTIMAL", List.of(), 0, 0, 0, 0, List.of(), 0);
         }
         Map<UUID, List<Integer>> pickupsByLoad = new HashMap<>();
         for (int i = 0; i < problem.stops().size(); i++) {
             StopInput stop = problem.stops().get(i);
             if (stop.type() == StopType.PICKUP) {
-                pickupsByLoad.computeIfAbsent(stop.loadId(), ignored -> new ArrayList<>()).add(i);
+                pickupsByLoad
+                        .computeIfAbsent(stop.loadId(), ignored -> new ArrayList<>())
+                        .add(i);
             }
         }
         List<Violation> inputViolations = new ArrayList<>();
@@ -147,13 +155,13 @@ public class RouteOptimizationSolver {
             if (stop.type() == StopType.DELIVERY
                     && !problem.loadsAlreadyPickedUp().contains(stop.loadId())
                     && pickupsByLoad.getOrDefault(stop.loadId(), List.of()).isEmpty()) {
-                inputViolations.add(new Violation("PICKUP_STOP_MISSING", stop.stopId(),
-                        "Delivery stop has no pickup stop for the same load"));
+                inputViolations.add(new Violation(
+                        "PICKUP_STOP_MISSING", stop.stopId(), "Delivery stop has no pickup stop for the same load"));
             }
         }
         if (problem.capacityApplicable() && problem.initialLoadLbs() > problem.capacityLbs() + EPSILON) {
-            inputViolations.add(new Violation("CAPACITY_EXCEEDED", null,
-                    "Load already on the vehicle exceeds the vehicle capacity"));
+            inputViolations.add(new Violation(
+                    "CAPACITY_EXCEEDED", null, "Load already on the vehicle exceeds the vehicle capacity"));
         }
         if (!inputViolations.isEmpty()) {
             return infeasible(inputViolations, true, 0, "INFEASIBLE_PROVEN");
@@ -168,8 +176,19 @@ public class RouteOptimizationSolver {
                 return feasible(replay, !search.budgetExceeded, !search.budgetExceeded, status, search.nodes);
             }
             if (!search.searchComplete) {
-                return new Solution(false, false, false, "BUDGET_EXHAUSTED", List.of(),
-                        0, 0, 0, 0, List.of(new Violation("SOLVER_BUDGET_EXHAUSTED", null,
+                return new Solution(
+                        false,
+                        false,
+                        false,
+                        "BUDGET_EXHAUSTED",
+                        List.of(),
+                        0,
+                        0,
+                        0,
+                        0,
+                        List.of(new Violation(
+                                "SOLVER_BUDGET_EXHAUSTED",
+                                null,
                                 "The exact search budget elapsed before a route could be proven infeasible")),
                         search.nodes);
             }
@@ -188,17 +207,24 @@ public class RouteOptimizationSolver {
         return feasible(replay, true, false, "HEURISTIC_GREEDY_2OPT", search.nodes);
     }
 
-    private static Solution feasible(Replay replay, boolean searchComplete, boolean optimal,
-                                     String status, long nodes) {
-        return new Solution(true, searchComplete, optimal, status, replay.timings(),
-                replay.totalDistanceMeters(), replay.totalTravelSeconds(), replay.totalWaitSeconds(),
-                replay.totalServiceSeconds(), List.of(), nodes);
+    private static Solution feasible(
+            Replay replay, boolean searchComplete, boolean optimal, String status, long nodes) {
+        return new Solution(
+                true,
+                searchComplete,
+                optimal,
+                status,
+                replay.timings(),
+                replay.totalDistanceMeters(),
+                replay.totalTravelSeconds(),
+                replay.totalWaitSeconds(),
+                replay.totalServiceSeconds(),
+                List.of(),
+                nodes);
     }
 
-    private static Solution infeasible(List<Violation> violations, boolean searchComplete,
-                                       long nodes, String status) {
-        return new Solution(false, searchComplete, false, status, List.of(),
-                0, 0, 0, 0, violations, nodes);
+    private static Solution infeasible(List<Violation> violations, boolean searchComplete, long nodes, String status) {
+        return new Solution(false, searchComplete, false, status, List.of(), 0, 0, 0, 0, violations, nodes);
     }
 
     private record Replay(
@@ -209,8 +235,7 @@ public class RouteOptimizationSolver {
             long totalWaitSeconds,
             long totalServiceSeconds,
             String failureCode,
-            UUID failureStopId) {
-    }
+            UUID failureStopId) {}
 
     private static final class Search {
 
@@ -242,13 +267,20 @@ public class RouteOptimizationSolver {
 
         private void runExact() {
             dfs(0, problem.departureEpochSecond(), problem.initialLoadLbs(), 0, 0, 0, 0, 0);
-                if (budgetExceeded) {
+            if (budgetExceeded) {
                 searchComplete = false;
             }
         }
 
-        private void dfs(int current, long time, double load, long travelSeconds, double distance,
-                         long waitSeconds, long serviceSeconds, int depth) {
+        private void dfs(
+                int current,
+                long time,
+                double load,
+                long travelSeconds,
+                double distance,
+                long waitSeconds,
+                long serviceSeconds,
+                int depth) {
             nodes++;
             if (System.nanoTime() > deadlineNanos) {
                 budgetExceeded = true;
@@ -277,9 +309,15 @@ public class RouteOptimizationSolver {
                 double nextLoad = load + loadDelta(stop);
                 visited[candidate] = true;
                 currentOrder[depth] = candidate;
-                dfs(candidate + 1, serviceStart + stop.serviceSeconds(), nextLoad,
-                        travelSeconds + legSeconds, distance + legDistance,
-                        waitSeconds + wait, serviceSeconds + stop.serviceSeconds(), depth + 1);
+                dfs(
+                        candidate + 1,
+                        serviceStart + stop.serviceSeconds(),
+                        nextLoad,
+                        travelSeconds + legSeconds,
+                        distance + legDistance,
+                        waitSeconds + wait,
+                        serviceSeconds + stop.serviceSeconds(),
+                        depth + 1);
                 visited[candidate] = false;
                 if (budgetExceeded) {
                     return;
@@ -504,8 +542,8 @@ public class RouteOptimizationSolver {
                     return failure("LOAD_BALANCE_INCONSISTENT", stop.stopId());
                 }
                 long departure = serviceStart + stop.serviceSeconds();
-                timings.add(new Timing(stop.stopId(), index + 1, arrival, serviceStart, departure,
-                        legSeconds, legDistance, wait));
+                timings.add(new Timing(
+                        stop.stopId(), index + 1, arrival, serviceStart, departure, legSeconds, legDistance, wait));
                 totalTravel += legSeconds;
                 totalDistance += legDistance;
                 totalWait += wait;
@@ -574,30 +612,33 @@ public class RouteOptimizationSolver {
                 }
                 StopInput stop = stops.get(j);
                 if (!precedenceWith(used, j)) {
-                    violations.add(new Violation("PICKUP_BEFORE_DELIVERY_VIOLATION", stop.stopId(),
+                    violations.add(new Violation(
+                            "PICKUP_BEFORE_DELIVERY_VIOLATION",
+                            stop.stopId(),
                             "Delivery cannot be served before its pickup"));
                 } else if (!anyReachableInbound(current, used, j)) {
-                    violations.add(new Violation("STOP_UNREACHABLE", stop.stopId(),
-                            "No road leg to or from this stop is reachable"));
-                } else if (problem.capacityApplicable()
-                        && load + loadDelta(stop) > problem.capacityLbs() + EPSILON) {
-                    violations.add(new Violation("CAPACITY_EXCEEDED", stop.stopId(),
-                            "Serving this stop would exceed the vehicle capacity"));
+                    violations.add(new Violation(
+                            "STOP_UNREACHABLE", stop.stopId(), "No road leg to or from this stop is reachable"));
+                } else if (problem.capacityApplicable() && load + loadDelta(stop) > problem.capacityLbs() + EPSILON) {
+                    violations.add(new Violation(
+                            "CAPACITY_EXCEEDED", stop.stopId(), "Serving this stop would exceed the vehicle capacity"));
                 } else {
                     Long windowEnd = windowEnd(stop);
                     long earliest = time + earliestInbound(current, used, j);
                     if (windowEnd != null && earliest > windowEnd) {
-                        violations.add(new Violation("TIME_WINDOW_MISSED", stop.stopId(),
+                        violations.add(new Violation(
+                                "TIME_WINDOW_MISSED",
+                                stop.stopId(),
                                 "The earliest reachable arrival is after the appointment window end"));
                     } else {
-                        violations.add(new Violation("NO_FEASIBLE_TRANSITION", stop.stopId(),
-                                "No feasible position remains for this stop"));
+                        violations.add(new Violation(
+                                "NO_FEASIBLE_TRANSITION", stop.stopId(), "No feasible position remains for this stop"));
                     }
                 }
             }
             if (violations.isEmpty()) {
-                violations.add(new Violation("NO_FEASIBLE_ROUTE", null,
-                        "No feasible stop sequence exists for the supplied constraints"));
+                violations.add(new Violation(
+                        "NO_FEASIBLE_ROUTE", null, "No feasible stop sequence exists for the supplied constraints"));
             }
             return List.copyOf(violations);
         }
@@ -616,7 +657,8 @@ public class RouteOptimizationSolver {
 
         private long earliestInbound(int current, boolean[] used, int stopIndex) {
             long earliest = matrix.reachable(current, stopIndex + 1)
-                    ? matrix.durationSeconds(current, stopIndex + 1) : Long.MAX_VALUE;
+                    ? matrix.durationSeconds(current, stopIndex + 1)
+                    : Long.MAX_VALUE;
             for (int j = 0; j < size; j++) {
                 if (j != stopIndex && !used[j] && matrix.reachable(j + 1, stopIndex + 1)) {
                     earliest = Math.min(earliest, matrix.durationSeconds(j + 1, stopIndex + 1));

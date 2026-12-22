@@ -1,26 +1,28 @@
 package com.company.logicstic.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import java.time.OffsetDateTime;
+import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.UuidGenerator;
-
-import java.math.BigDecimal;
-import java.time.Duration;
-import java.time.OffsetDateTime;
-import java.util.UUID;
 
 @Entity
 @Table(
-    name = "trip_stops",
-    indexes = {
-        @Index(name = "ix_trip_stops_load_id", columnList = "load_id"),
-        @Index(name = "ix_trip_stops_trip_id", columnList = "trip_id")
-    }
-)
+        name = "trip_stops",
+        indexes = {
+            @Index(name = "ix_trip_stops_load_id", columnList = "load_id"),
+            @Index(name = "ix_trip_stops_trip_id", columnList = "trip_id")
+        })
 @Getter
 @Setter
 @NoArgsConstructor

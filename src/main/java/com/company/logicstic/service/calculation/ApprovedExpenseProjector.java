@@ -1,19 +1,21 @@
 package com.company.logicstic.service.calculation;
 
-import java.math.BigDecimal;
-import java.util.Optional;
 import com.company.logicstic.common.CurrencyGuard;
 import com.company.logicstic.common.FinancialRoundingPolicy;
 import com.company.logicstic.entity.Expense;
 import com.company.logicstic.entity.ShipmentCost;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.repository.ShipmentCostRepository;
+import java.math.BigDecimal;
+import java.util.Objects;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Projects a single approved, attributed expense exactly once into the canonical ledger. */
-@Service("approvedExpenseProjector") @RequiredArgsConstructor
+@Service("approvedExpenseProjector")
+@RequiredArgsConstructor
 public class ApprovedExpenseProjector {
     private final ShipmentCostRepository shipmentCostRepository;
     private final FinancialRoundingPolicy rounding;
@@ -21,25 +23,54 @@ public class ApprovedExpenseProjector {
     @Transactional
     public ShipmentCost projectApprovedExpense(Expense expense) {
         if (expense.getId() == null || expense.getLoad() == null) {
-            throw new BadRequestException("SHIPMENT_COST_SOURCE_INVALID", "An attributed expense with an id and load is required");
+            throw new BadRequestException(
+                    "SHIPMENT_COST_SOURCE_INVALID", "An attributed expense with an id and load is required");
         }
         if (!"APPROVED".equalsIgnoreCase(expense.getStatus())) {
-            throw new BadRequestException("SHIPMENT_COST_SOURCE_NOT_APPROVED", "Only approved expenses may be projected");
+            throw new BadRequestException(
+                    "SHIPMENT_COST_SOURCE_NOT_APPROVED", "Only approved expenses may be projected");
         }
-        Optional<ShipmentCost> existing = shipmentCostRepository.findBySourceTypeAndSourceId("EXPENSE", expense.getId());
+        Optional<ShipmentCost> existing =
+                shipmentCostRepository.findBySourceTypeAndSourceId("EXPENSE", expense.getId());
         if (existing.isPresent()) {
             ShipmentCost projected = existing.get();
-            boolean matches = projected.getAmount().compareTo(rounding.money(requireAmount(expense), expense.getAmountCurrency(), FinancialRoundingPolicy.Boundary.INVOICE)) == 0
+            boolean matches = projected
+                                    .getAmount()
+                                    .compareTo(rounding.money(
+                                            requireAmount(expense),
+                                            expense.getAmountCurrency(),
+                                            FinancialRoundingPolicy.Boundary.INVOICE))
+                            == 0
                     && projected.getCurrency().equals(CurrencyGuard.normalize(expense.getAmountCurrency()))
                     && projected.getCategory().equals(mapCategory(expense.getCategory()))
-                    && java.util.Objects.equals(projected.getLoad().getId(), expense.getLoad().getId())
-                    && java.util.Objects.equals(projected.getTrip() == null ? null : projected.getTrip().getId(), expense.getTrip() == null ? null : expense.getTrip().getId())
-                    && java.util.Objects.equals(projected.getTruck() == null ? null : projected.getTruck().getId(), expense.getTruck() == null ? null : expense.getTruck().getId())
-                    && java.util.Objects.equals(projected.getDriver() == null ? null : projected.getDriver().getId(), expense.getEmployee() == null ? null : expense.getEmployee().getId())
-                    && java.util.Objects.equals(projected.getIncurredAt(), expense.getExpenseDate());
-            if ("APPROVED".equalsIgnoreCase(projected.getStatus()) || "POSTED".equalsIgnoreCase(projected.getStatus())
+                    && Objects.equals(
+                            projected.getLoad().getId(), expense.getLoad().getId())
+                    && Objects.equals(
+                            projected.getTrip() == null
+                                    ? null
+                                    : projected.getTrip().getId(),
+                            expense.getTrip() == null ? null : expense.getTrip().getId())
+                    && Objects.equals(
+                            projected.getTruck() == null
+                                    ? null
+                                    : projected.getTruck().getId(),
+                            expense.getTruck() == null
+                                    ? null
+                                    : expense.getTruck().getId())
+                    && Objects.equals(
+                            projected.getDriver() == null
+                                    ? null
+                                    : projected.getDriver().getId(),
+                            expense.getEmployee() == null
+                                    ? null
+                                    : expense.getEmployee().getId())
+                    && Objects.equals(projected.getIncurredAt(), expense.getExpenseDate());
+            if ("APPROVED".equalsIgnoreCase(projected.getStatus())
+                    || "POSTED".equalsIgnoreCase(projected.getStatus())
                     || "VOIDED".equalsIgnoreCase(projected.getStatus())) {
-                if (!matches) throw new BadRequestException("FINALIZED_SHIPMENT_COST_IMMUTABLE", "Finalized cost differs from its source expense");
+                if (!matches)
+                    throw new BadRequestException(
+                            "FINALIZED_SHIPMENT_COST_IMMUTABLE", "Finalized cost differs from its source expense");
                 return projected;
             }
             projected.setLoad(expense.getLoad());
@@ -49,7 +80,8 @@ public class ApprovedExpenseProjector {
             String category = mapCategory(expense.getCategory());
             projected.setCategory(category);
             projected.setAllocationMethod(allocationMethodFor(category));
-            projected.setAmount(rounding.money(requireAmount(expense), expense.getAmountCurrency(), FinancialRoundingPolicy.Boundary.INVOICE));
+            projected.setAmount(rounding.money(
+                    requireAmount(expense), expense.getAmountCurrency(), FinancialRoundingPolicy.Boundary.INVOICE));
             projected.setCurrency(CurrencyGuard.normalize(expense.getAmountCurrency()));
             projected.setIncurredAt(expense.getExpenseDate());
             return shipmentCostRepository.save(projected);
@@ -69,14 +101,17 @@ public class ApprovedExpenseProjector {
         cost.setStatus("VERIFIED");
         cost.setSourceType("EXPENSE");
         cost.setSourceId(expense.getId());
-        cost.setAmount(rounding.money(requireAmount(expense), expense.getAmountCurrency(), FinancialRoundingPolicy.Boundary.INVOICE));
+        cost.setAmount(rounding.money(
+                requireAmount(expense), expense.getAmountCurrency(), FinancialRoundingPolicy.Boundary.INVOICE));
         cost.setCurrency(CurrencyGuard.normalize(expense.getAmountCurrency()));
         cost.setIncurredAt(expense.getExpenseDate());
         return shipmentCostRepository.save(cost);
     }
 
     private BigDecimal requireAmount(Expense expense) {
-        if (expense.getAmountAmount() == null || expense.getAmountAmount().signum() < 0 || expense.getAmountCurrency() == null) {
+        if (expense.getAmountAmount() == null
+                || expense.getAmountAmount().signum() < 0
+                || expense.getAmountCurrency() == null) {
             throw new BadRequestException("SHIPMENT_COST_SOURCE_INVALID", "Expense amount and currency are required");
         }
         return expense.getAmountAmount();

@@ -32,24 +32,25 @@ public class DriverBankAccountService {
     private final EmployeeRepository employees;
     private final DriverBankAccountMapper mapper;
 
-    public DriverBankAccountService(DriverBankAccountRepository accounts, EmployeeRepository employees,
-            DriverBankAccountMapper mapper) {
+    public DriverBankAccountService(
+            DriverBankAccountRepository accounts, EmployeeRepository employees, DriverBankAccountMapper mapper) {
         this.accounts = accounts;
         this.employees = employees;
         this.mapper = mapper;
     }
 
-    public PagedResponse<DriverBankAccountView> list(UUID driverId, int page, int pageSize,
-            String orderBy, boolean descending) {
+    public PagedResponse<DriverBankAccountView> list(
+            UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
         requireDriver(driverId);
         String property = switch (orderBy == null ? "createdAt" : orderBy) {
             case "bankName" -> "bankName";
             case "createdAt" -> "createdAt";
             case "primary" -> "primary";
-            default -> throw new BadRequestException("INVALID_SORT_FIELD", "Choose a supported bank account sort field");
+            default ->
+                throw new BadRequestException("INVALID_SORT_FIELD", "Choose a supported bank account sort field");
         };
-        var pageable = PaginationValidator.pageRequest(page, pageSize,
-                Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, property));
+        var pageable = PaginationValidator.pageRequest(
+                page, pageSize, Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, property));
         return PagedResponse.from(accounts.findByEmployee_Id(driverId, pageable).map(mapper::toView));
     }
 
@@ -107,15 +108,15 @@ public class DriverBankAccountService {
                 });
     }
 
-    private void apply(DriverBankAccount account, String bankName, String submittedNumber,
-            String accountHolderName) {
+    private void apply(DriverBankAccount account, String bankName, String submittedNumber, String accountHolderName) {
         account.setBankName(bankName.trim());
         account.setAccountHolderName(accountHolderName.trim());
         String normalized = submittedNumber.trim();
         if (normalized.matches("\\*{4}[A-Za-z0-9]{4}")) {
             String current = account.getAccountNumber();
             if (!StringUtils.hasText(current) || !mask(current).equals(normalized.toUpperCase(Locale.ROOT))) {
-                throw new BadRequestException("MASKED_IDENTIFIER_CANNOT_BE_CHANGED",
+                throw new BadRequestException(
+                        "MASKED_IDENTIFIER_CANNOT_BE_CHANGED",
                         "A masked bank account number can only be sent back unchanged");
             }
             return;
@@ -142,8 +143,8 @@ public class DriverBankAccountService {
     }
 
     private Employee requireDriver(UUID id) {
-        Employee driver = employees.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
+        Employee driver =
+                employees.findById(id).orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
         if (driver.getEmployeeType() != EmployeeType.DRIVER) {
             throw new ResourceNotFoundException("Driver not found: " + id);
         }
@@ -151,7 +152,8 @@ public class DriverBankAccountService {
     }
 
     private Employee requireDriverForUpdate(UUID id) {
-        Employee driver = employees.findByIdForUpdate(id)
+        Employee driver = employees
+                .findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
         if (driver.getEmployeeType() != EmployeeType.DRIVER) {
             throw new ResourceNotFoundException("Driver not found: " + id);

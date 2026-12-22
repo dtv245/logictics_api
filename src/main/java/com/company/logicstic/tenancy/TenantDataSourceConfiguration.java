@@ -1,11 +1,9 @@
 package com.company.logicstic.tenancy;
 
 import com.company.logicstic.config.DatabaseUrlUtils;
-
-import javax.sql.DataSource;
-
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
+import javax.sql.DataSource;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -32,12 +30,12 @@ public class TenantDataSourceConfiguration {
         String rawUrl = registry.getUrl();
         if (!StringUtils.hasText(rawUrl)) {
             throw new IllegalStateException(
-                "Missing required configuration: 'app.tenancy.registry.url' (environment variable: TENANT_REGISTRY_DB_URL). "
-                + "When TENANCY_ENABLED=true, a valid PostgreSQL JDBC URL is required for the tenant registry database.");
+                    "Missing required configuration: 'app.tenancy.registry.url' (environment variable: TENANT_REGISTRY_DB_URL). "
+                            + "When TENANCY_ENABLED=true, a valid PostgreSQL JDBC URL is required for the tenant registry database.");
         }
 
-        DatabaseUrlUtils.NormalizedJdbcUrl normalized = DatabaseUrlUtils.normalize(
-                rawUrl, registry.getUsername(), registry.getPassword());
+        DatabaseUrlUtils.NormalizedJdbcUrl normalized =
+                DatabaseUrlUtils.normalize(rawUrl, registry.getUsername(), registry.getPassword());
 
         HikariConfig config = new HikariConfig();
         config.setPoolName("tenant-registry");
@@ -63,9 +61,7 @@ public class TenantDataSourceConfiguration {
     }
 
     @Bean
-    public JdbcTemplate controlJdbcTemplate(
-            @Qualifier("controlDataSource") DataSource controlDataSource) {
+    public JdbcTemplate controlJdbcTemplate(@Qualifier("controlDataSource") DataSource controlDataSource) {
         return new JdbcTemplate(controlDataSource);
     }
-
 }

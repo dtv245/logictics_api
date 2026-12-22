@@ -27,5 +27,4 @@ public record RatingQuoteRequest(
         @NotNull @DecimalMin("-90") @DecimalMax("90") Double originLatitude,
         @NotNull @DecimalMin("-180") @DecimalMax("180") Double originLongitude,
         @NotNull @DecimalMin("-90") @DecimalMax("90") Double destinationLatitude,
-        @NotNull @DecimalMin("-180") @DecimalMax("180") Double destinationLongitude
-) { }
+        @NotNull @DecimalMin("-180") @DecimalMax("180") Double destinationLongitude) {}

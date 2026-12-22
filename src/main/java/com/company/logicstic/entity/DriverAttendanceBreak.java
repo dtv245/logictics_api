@@ -20,9 +20,9 @@ import lombok.Setter;
 import org.hibernate.annotations.UuidGenerator;
 
 @Entity
-@Table(name = "driver_attendance_breaks", indexes = {
-        @Index(name = "ix_driver_attendance_breaks_shift_started", columnList = "shift_id, started_at")
-})
+@Table(
+        name = "driver_attendance_breaks",
+        indexes = {@Index(name = "ix_driver_attendance_breaks_shift_started", columnList = "shift_id, started_at")})
 @Getter
 @Setter
 @NoArgsConstructor

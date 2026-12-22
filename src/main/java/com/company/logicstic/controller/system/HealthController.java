@@ -1,6 +1,7 @@
 package com.company.logicstic.controller.system;
 
 import java.sql.Connection;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Arrays;
 import java.util.Map;
@@ -28,9 +29,10 @@ public class HealthController {
     private final ObjectProvider<DataSource> dataSourceProvider;
     private final ObjectProvider<DataSource> controlDataSourceProvider;
 
-    public HealthController(Environment environment,
-                            ObjectProvider<DataSource> dataSourceProvider,
-                            @Qualifier("controlDataSource") ObjectProvider<DataSource> controlDataSourceProvider) {
+    public HealthController(
+            Environment environment,
+            ObjectProvider<DataSource> dataSourceProvider,
+            @Qualifier("controlDataSource") ObjectProvider<DataSource> controlDataSourceProvider) {
         this.environment = environment;
         this.dataSourceProvider = dataSourceProvider;
         this.controlDataSourceProvider = controlDataSourceProvider;
@@ -39,11 +41,14 @@ public class HealthController {
     @GetMapping({"/actuator/health", "/health", "/health/live", "/api/health/live"})
     public ResponseEntity<Map<String, String>> liveness() {
         return ResponseEntity.ok(Map.of(
-            "application", applicationName(),
-            "database", dataSourceProvider.getIfAvailable() == null ? "disabled" : "enabled",
-            "profiles", profiles(),
-            "status", "UP"
-        ));
+                "application",
+                applicationName(),
+                "database",
+                dataSourceProvider.getIfAvailable() == null ? "disabled" : "enabled",
+                "profiles",
+                profiles(),
+                "status",
+                "UP"));
     }
 
     /**
@@ -64,17 +69,11 @@ public class HealthController {
         if (databaseIsReachable(datasource)) {
             return ResponseEntity.ok(readinessBody("UP", "enabled"));
         }
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(readinessBody("DOWN", "DOWN"));
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(readinessBody("DOWN", "DOWN"));
     }
 
     private Map<String, String> readinessBody(String status, String database) {
-        return Map.of(
-            "application", applicationName(),
-            "database", database,
-            "profiles", profiles(),
-            "status", status
-        );
+        return Map.of("application", applicationName(), "database", database, "profiles", profiles(), "status", status);
     }
 
     private String applicationName() {
@@ -83,19 +82,17 @@ public class HealthController {
 
     private String profiles() {
         String[] activeProfiles = environment.getActiveProfiles();
-        return Arrays.stream(
-                activeProfiles.length > 0 ? activeProfiles : environment.getDefaultProfiles()
-            )
-            .sorted()
-            .reduce((left, right) -> left + "," + right)
-            .orElse("default");
+        return Arrays.stream(activeProfiles.length > 0 ? activeProfiles : environment.getDefaultProfiles())
+                .sorted()
+                .reduce((left, right) -> left + "," + right)
+                .orElse("default");
     }
 
     private boolean databaseIsReachable(DataSource datasource) {
         try (Connection connection = datasource.getConnection();
-             Statement statement = connection.createStatement()) {
+                Statement statement = connection.createStatement()) {
             return statement.execute("SELECT 1");
-        } catch (RuntimeException | java.sql.SQLException ex) {
+        } catch (RuntimeException | SQLException ex) {
             // Never log JDBC URLs or credentials.
             log.warn("Readiness database check failed: {}", ex.getClass().getSimpleName());
             return false;

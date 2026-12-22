@@ -1,7 +1,11 @@
 package com.company.logicstic.ai;
 
-import org.junit.jupiter.api.DisplayName;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -12,14 +16,10 @@ import org.springframework.web.context.WebApplicationContext;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.json.JsonMapper;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-
 @SpringBootTest(properties = {"spring.jpa.hibernate.ddl-auto=none", "spring.flyway.enabled=false"})
 class AiOpenApiTest {
-    private static final PostgreSQLContainer DATABASE = new PostgreSQLContainer("postgres:16-alpine")
-        .withDatabaseName("ai_openapi_test");
+    private static final PostgreSQLContainer DATABASE =
+            new PostgreSQLContainer("postgres:16-alpine").withDatabaseName("ai_openapi_test");
 
     static {
         DATABASE.start();
@@ -37,17 +37,17 @@ class AiOpenApiTest {
         DATABASE.stop();
     }
 
-
     @Autowired
     private WebApplicationContext context;
 
     @Test
     @DisplayName("OpenAPI v3 api-docs generates and exposes all AI Gap and AI Dispatch endpoints")
     void openApiIncludesAllAiEndpoints() throws Exception {
-        var response = MockMvcBuilders.webAppContextSetup(context).build()
-            .perform(get("/v3/api-docs"))
-            .andReturn()
-            .getResponse();
+        var response = MockMvcBuilders.webAppContextSetup(context)
+                .build()
+                .perform(get("/v3/api-docs"))
+                .andReturn()
+                .getResponse();
 
         assertEquals(200, response.getStatus());
 
@@ -71,8 +71,11 @@ class AiOpenApiTest {
         assertTrue(paths.has("/api/ai/dispatch/sessions"), "Missing /api/ai/dispatch/sessions");
         assertTrue(paths.has("/api/ai/dispatch/sessions/{id}"), "Missing /api/ai/dispatch/sessions/{id}");
         assertTrue(paths.has("/api/ai/dispatch/pending"), "Missing /api/ai/dispatch/pending");
-        assertTrue(paths.has("/api/ai/dispatch/decisions/{id}/approve"), "Missing /api/ai/dispatch/decisions/{id}/approve");
-        assertTrue(paths.has("/api/ai/dispatch/decisions/{id}/reject"), "Missing /api/ai/dispatch/decisions/{id}/reject");
+        assertTrue(
+                paths.has("/api/ai/dispatch/decisions/{id}/approve"),
+                "Missing /api/ai/dispatch/decisions/{id}/approve");
+        assertTrue(
+                paths.has("/api/ai/dispatch/decisions/{id}/reject"), "Missing /api/ai/dispatch/decisions/{id}/reject");
         assertTrue(paths.has("/api/ai/dispatch/sessions/{id}/cancel"), "Missing /api/ai/dispatch/sessions/{id}/cancel");
         assertTrue(paths.has("/api/ai/config"), "Missing /api/ai/config");
     }

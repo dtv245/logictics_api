@@ -29,19 +29,15 @@ public class LoadOperationalReadService {
             Sort.Order.asc("requestedPickupDate").nullsLast(),
             Sort.Order.asc("requestedDeliveryDate").nullsLast(),
             Sort.Order.asc("number"));
-    private static final Sort UNASSIGNED_SORT = Sort.by(
-            Sort.Order.asc("requestedDeliveryDate").nullsLast(),
-            Sort.Order.asc("number"));
+    private static final Sort UNASSIGNED_SORT =
+            Sort.by(Sort.Order.asc("requestedDeliveryDate").nullsLast(), Sort.Order.asc("number"));
 
     private final LoadOperationalReadRepository loads;
     private final OpenLoadExceptionReadRepository exceptions;
     private final LoadMapper mapper;
 
     public LoadOperationalReadService(
-            LoadOperationalReadRepository loads,
-            OpenLoadExceptionReadRepository exceptions,
-            LoadMapper mapper
-    ) {
+            LoadOperationalReadRepository loads, OpenLoadExceptionReadRepository exceptions, LoadMapper mapper) {
         this.loads = loads;
         this.exceptions = exceptions;
         this.mapper = mapper;
@@ -55,9 +51,11 @@ public class LoadOperationalReadService {
         Map<UUID, List<LoadException>> openByLoad = loadIds.isEmpty()
                 ? Map.of()
                 : exceptions.findOpenByLoadIds(loadIds).stream()
-                        .collect(Collectors.groupingBy(exception -> exception.getLoad().getId()));
+                        .collect(Collectors.groupingBy(
+                                exception -> exception.getLoad().getId()));
 
-        return PagedResponse.from(result.map(load -> toRiskView(load, openByLoad.getOrDefault(load.getId(), List.of()), now)));
+        return PagedResponse.from(
+                result.map(load -> toRiskView(load, openByLoad.getOrDefault(load.getId(), List.of()), now)));
     }
 
     public PagedResponse<LoadView> findUnassigned(int page, int pageSize) {
@@ -78,18 +76,32 @@ public class LoadOperationalReadService {
                     null));
         }
 
-        if (load.getCancelledAt() == null && load.getDeliveredAt() == null
-                && load.getPickedUpAt() == null && load.getRequestedPickupDate() != null
+        if (load.getCancelledAt() == null
+                && load.getDeliveredAt() == null
+                && load.getPickedUpAt() == null
+                && load.getRequestedPickupDate() != null
                 && load.getRequestedPickupDate().isBefore(now)) {
             reasons.add(new LoadOperationalRiskView.RiskReason(
-                    "PICKUP_OVERDUE", "Pickup deadline passed before pickup was recorded",
-                    null, null, null, now, load.getRequestedPickupDate()));
+                    "PICKUP_OVERDUE",
+                    "Pickup deadline passed before pickup was recorded",
+                    null,
+                    null,
+                    null,
+                    now,
+                    load.getRequestedPickupDate()));
         }
-        if (load.getCancelledAt() == null && load.getDeliveredAt() == null
-                && load.getRequestedDeliveryDate() != null && load.getRequestedDeliveryDate().isBefore(now)) {
+        if (load.getCancelledAt() == null
+                && load.getDeliveredAt() == null
+                && load.getRequestedDeliveryDate() != null
+                && load.getRequestedDeliveryDate().isBefore(now)) {
             reasons.add(new LoadOperationalRiskView.RiskReason(
-                    "DELIVERY_OVERDUE", "Delivery deadline passed before delivery was recorded",
-                    null, null, null, now, load.getRequestedDeliveryDate()));
+                    "DELIVERY_OVERDUE",
+                    "Delivery deadline passed before delivery was recorded",
+                    null,
+                    null,
+                    null,
+                    now,
+                    load.getRequestedDeliveryDate()));
         }
 
         return new LoadOperationalRiskView(mapper.toView(load), load.getAssignedTruck() == null, reasons);

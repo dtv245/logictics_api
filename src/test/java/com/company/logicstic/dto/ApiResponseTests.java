@@ -1,15 +1,15 @@
 package com.company.logicstic.dto;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockHttpServletRequest;
-
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
 
 class ApiResponseTests {
 
@@ -30,21 +30,18 @@ class ApiResponseTests {
     @Test
     void shouldCreateImmutableFailureEnvelopeWithoutData() {
         MockHttpServletRequest request = request();
-        List<ApiError> source = new java.util.ArrayList<>();
+        List<ApiError> source = new ArrayList<>();
         source.add(new ApiError("name", "NotBlank", "must not be blank"));
 
-        ApiResponse<Void> response = ApiResponse.failure(
-                "VALIDATION_FAILED",
-                "Request validation failed",
-                source,
-                request
-        );
+        ApiResponse<Void> response =
+                ApiResponse.failure("VALIDATION_FAILED", "Request validation failed", source, request);
         source.clear();
 
         assertFalse(response.success());
         assertNull(response.data());
         assertEquals(1, response.errors().size());
-        assertThrows(UnsupportedOperationException.class, () -> response.errors().clear());
+        assertThrows(
+                UnsupportedOperationException.class, () -> response.errors().clear());
     }
 
     private MockHttpServletRequest request() {

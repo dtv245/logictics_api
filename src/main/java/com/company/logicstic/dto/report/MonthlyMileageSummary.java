@@ -17,5 +17,4 @@ public record MonthlyMileageSummary(
         int excludedTripCount,
         MetricAvailability availability,
         String reason,
-        String basis
-) {}
+        String basis) {}

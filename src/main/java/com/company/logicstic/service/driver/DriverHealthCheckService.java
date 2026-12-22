@@ -21,7 +21,6 @@ import java.util.UUID;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 
 @Service
 @Transactional(readOnly = true)
@@ -31,18 +30,22 @@ public class DriverHealthCheckService {
     private final DocumentRepository documents;
     private final DriverHealthCheckMapper mapper;
 
-    public DriverHealthCheckService(DriverHealthCheckRepository checks, EmployeeRepository employees,
-            DocumentRepository documents, DriverHealthCheckMapper mapper) {
+    public DriverHealthCheckService(
+            DriverHealthCheckRepository checks,
+            EmployeeRepository employees,
+            DocumentRepository documents,
+            DriverHealthCheckMapper mapper) {
         this.checks = checks;
         this.employees = employees;
         this.documents = documents;
         this.mapper = mapper;
     }
 
-    public PagedResponse<DriverHealthCheckView> list(UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
+    public PagedResponse<DriverHealthCheckView> list(
+            UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
         requireDriver(driverId);
-        var pageable = PaginationValidator.pageRequest(page, pageSize,
-                Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, sortProperty(orderBy)));
+        var pageable = PaginationValidator.pageRequest(
+                page, pageSize, Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, sortProperty(orderBy)));
         return PagedResponse.from(checks.findByEmployee_Id(driverId, pageable).map(mapper::toView));
     }
 
@@ -91,11 +94,14 @@ public class DriverHealthCheckService {
 
     private Document requireDocument(UUID id, UUID driverId) {
         if (id == null) return null;
-        Document document = documents.findByIdAndEmployee_Id(id, driverId)
+        Document document = documents
+                .findByIdAndEmployee_Id(id, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver health document not found: " + id));
-        String type = document.getType() == null ? "" : document.getType().trim().toUpperCase(Locale.ROOT);
+        String type =
+                document.getType() == null ? "" : document.getType().trim().toUpperCase(Locale.ROOT);
         if (!"HEALTH_CHECK".equals(type)) {
-            throw new BadRequestException("INVALID_DRIVER_DOCUMENT_TYPE", "Linked document must be a health check document");
+            throw new BadRequestException(
+                    "INVALID_DRIVER_DOCUMENT_TYPE", "Linked document must be a health check document");
         }
         return document;
     }
@@ -106,15 +112,16 @@ public class DriverHealthCheckService {
     }
 
     private Employee requireDriver(UUID id) {
-        Employee driver = employees.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
+        Employee driver =
+                employees.findById(id).orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
         if (driver.getEmployeeType() != EmployeeType.DRIVER)
             throw new ResourceNotFoundException("Driver not found: " + id);
         return driver;
     }
 
     private Employee requireDriverForUpdate(UUID id) {
-        Employee driver = employees.findByIdForUpdate(id)
+        Employee driver = employees
+                .findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
         if (driver.getEmployeeType() != EmployeeType.DRIVER)
             throw new ResourceNotFoundException("Driver not found: " + id);
@@ -123,7 +130,8 @@ public class DriverHealthCheckService {
 
     private static void validateDates(LocalDate checkedDate, LocalDate expiryDate) {
         if (checkedDate.isAfter(LocalDate.now()) || !expiryDate.isAfter(checkedDate))
-            throw new BadRequestException("INVALID_HEALTH_CHECK_DATES", "Expiry date must be after a non-future check date");
+            throw new BadRequestException(
+                    "INVALID_HEALTH_CHECK_DATES", "Expiry date must be after a non-future check date");
     }
 
     private static String sortProperty(String field) {
@@ -134,7 +142,8 @@ public class DriverHealthCheckService {
             case "facility" -> "facility";
             case "active" -> "status";
             case "createdAt" -> "createdAt";
-            default -> throw new BadRequestException("INVALID_SORT_FIELD", "Choose a supported health check sort field");
+            default ->
+                throw new BadRequestException("INVALID_SORT_FIELD", "Choose a supported health check sort field");
         };
     }
 }

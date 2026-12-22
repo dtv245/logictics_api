@@ -1,9 +1,14 @@
 package com.company.logicstic.service.calculation;
 
-import java.util.UUID;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.company.logicstic.entity.CalculationSnapshot;
 import com.company.logicstic.repository.CalculationSnapshotRepository;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -12,13 +17,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class CalculationSnapshotServiceTest {
@@ -61,8 +59,7 @@ class CalculationSnapshotServiceTest {
                 resultJson,
                 "USD",
                 UUID.randomUUID(),
-                "corr-12345"
-        );
+                "corr-12345");
 
         assertNotNull(snapshot);
         assertEquals("LOAD", snapshot.getEntityType());

@@ -1,31 +1,35 @@
 package com.company.logicstic.entity;
 
-import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
-import org.hibernate.annotations.UuidGenerator;
-
-import java.math.BigDecimal;
-import java.time.Duration;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.UuidGenerator;
 
 @Entity
 @Table(
-    name = "load_condition_reports",
-    indexes = {
-        @Index(name = "ix_load_condition_reports_container_number", columnList = "container_number"),
-        @Index(name = "ix_load_condition_reports_inspected_at", columnList = "inspected_at"),
-        @Index(name = "ix_load_condition_reports_inspected_by_id", columnList = "inspected_by_id"),
-        @Index(name = "ix_load_condition_reports_load_id", columnList = "load_id"),
-        @Index(name = "ix_load_condition_reports_vin", columnList = "vin")
-    }
-)
+        name = "load_condition_reports",
+        indexes = {
+            @Index(name = "ix_load_condition_reports_container_number", columnList = "container_number"),
+            @Index(name = "ix_load_condition_reports_inspected_at", columnList = "inspected_at"),
+            @Index(name = "ix_load_condition_reports_inspected_by_id", columnList = "inspected_by_id"),
+            @Index(name = "ix_load_condition_reports_load_id", columnList = "load_id"),
+            @Index(name = "ix_load_condition_reports_vin", columnList = "vin")
+        })
 @Getter
 @Setter
 @NoArgsConstructor
@@ -85,9 +89,8 @@ public class LoadConditionReport extends BaseAuditableEntity {
     private Employee inspectedBy;
 
     @OneToMany(
-        mappedBy = "loadConditionReport",
-        cascade = {CascadeType.PERSIST, CascadeType.MERGE},
-        orphanRemoval = true
-    )
+            mappedBy = "loadConditionReport",
+            cascade = {CascadeType.PERSIST, CascadeType.MERGE},
+            orphanRemoval = true)
     private List<ConditionDefect> defects = new ArrayList<>();
 }

@@ -18,6 +18,8 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface DeliveryAfterPickup {
     String message() default "Requested delivery must be after requested pickup";
+
     Class<?>[] groups() default {};
+
     Class<? extends Payload>[] payload() default {};
 }

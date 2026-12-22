@@ -1,10 +1,35 @@
 package com.company.logicstic.controller.report;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.company.logicstic.common.MetricAvailability;
 import com.company.logicstic.common.MetricDto;
-import com.company.logicstic.dto.report.*;
-import com.company.logicstic.exception.GlobalExceptionHandler;
-import com.company.logicstic.service.calculation.*;
 import com.company.logicstic.domain.fleet.FleetHistory;
+import com.company.logicstic.dto.report.CostBreakdownReport;
+import com.company.logicstic.dto.report.CustomerConcentrationReport;
+import com.company.logicstic.dto.report.DriverRankingItem;
+import com.company.logicstic.dto.report.DriverRankingReport;
+import com.company.logicstic.dto.report.DriverRankingWeights;
+import com.company.logicstic.dto.report.ExecutiveSummaryReport;
+import com.company.logicstic.dto.report.ExpenseSummaryReport;
+import com.company.logicstic.dto.report.MaintenanceSummaryReport;
+import com.company.logicstic.dto.report.MonthlyMileageSummary;
+import com.company.logicstic.dto.report.OtdReport;
+import com.company.logicstic.dto.report.ReceivablesAgingReport;
+import com.company.logicstic.dto.report.ReportCompleteness;
+import com.company.logicstic.dto.report.ReportPeriodDto;
+import com.company.logicstic.exception.GlobalExceptionHandler;
+import com.company.logicstic.service.calculation.DriverRankingService;
+import com.company.logicstic.service.calculation.OperatingCostCalculator;
+import com.company.logicstic.service.calculation.OperationsMetricsService;
+import com.company.logicstic.service.calculation.RevenueCalculator;
+import com.company.logicstic.service.calculation.TransitTimeCalculator;
 import com.company.logicstic.service.fleet.FleetHistoryService;
 import com.company.logicstic.service.profitability.ProfitabilityService;
 import com.company.logicstic.service.report.CostBreakdownService;
@@ -12,52 +37,78 @@ import com.company.logicstic.service.report.CustomerConcentrationService;
 import com.company.logicstic.service.report.ExecutiveSummaryService;
 import com.company.logicstic.service.report.MonthlyMileageService;
 import com.company.logicstic.service.report.ReceivablesAgingService;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @ExtendWith(MockitoExtension.class)
 class ReportControllerWebMvcTest {
 
     private MockMvc mockMvc;
 
-    @Mock private RevenueCalculator revenueCalculator;
-    @Mock private TransitTimeCalculator transitTimeCalculator;
-    @Mock private OperationsMetricsService operationsMetricsService;
-    @Mock private OperatingCostCalculator operatingCostCalculator;
-    @Mock private ProfitabilityService profitabilityService;
-    @Mock private FleetHistoryService fleetHistory;
-    @Mock private DriverRankingService driverRankingService;
-    @Mock private ExecutiveSummaryService executiveSummaryService;
-    @Mock private CostBreakdownService costBreakdownService;
-    @Mock private CustomerConcentrationService customerConcentrationService;
-    @Mock private ReceivablesAgingService receivablesAgingService;
-    @Mock private MonthlyMileageService monthlyMileageService;
+    @Mock
+    private RevenueCalculator revenueCalculator;
+
+    @Mock
+    private TransitTimeCalculator transitTimeCalculator;
+
+    @Mock
+    private OperationsMetricsService operationsMetricsService;
+
+    @Mock
+    private OperatingCostCalculator operatingCostCalculator;
+
+    @Mock
+    private ProfitabilityService profitabilityService;
+
+    @Mock
+    private FleetHistoryService fleetHistory;
+
+    @Mock
+    private DriverRankingService driverRankingService;
+
+    @Mock
+    private ExecutiveSummaryService executiveSummaryService;
+
+    @Mock
+    private CostBreakdownService costBreakdownService;
+
+    @Mock
+    private CustomerConcentrationService customerConcentrationService;
+
+    @Mock
+    private ReceivablesAgingService receivablesAgingService;
+
+    @Mock
+    private MonthlyMileageService monthlyMileageService;
 
     @BeforeEach
     void setUp() {
-        org.mockito.Mockito.lenient().when(monthlyMileageService.calculate(any(), any()))
-                .thenReturn(new MonthlyMileageSummary(null, null, null, 0, 0,
-                        com.company.logicstic.common.MetricAvailability.UNAVAILABLE,
-                        "NO_COMPLETED_TRIPS_IN_PERIOD", "TRIPS_COMPLETED_AT_IN_PERIOD"));
+        Mockito.lenient()
+                .when(monthlyMileageService.calculate(any(), any()))
+                .thenReturn(new MonthlyMileageSummary(
+                        null,
+                        null,
+                        null,
+                        0,
+                        0,
+                        MetricAvailability.UNAVAILABLE,
+                        "NO_COMPLETED_TRIPS_IN_PERIOD",
+                        "TRIPS_COMPLETED_AT_IN_PERIOD"));
         ReportController controller = new ReportController(
                 revenueCalculator,
                 transitTimeCalculator,
@@ -71,8 +122,7 @@ class ReportControllerWebMvcTest {
                 customerConcentrationService,
                 receivablesAgingService,
                 monthlyMileageService,
-                java.time.ZoneId.of("Asia/Ho_Chi_Minh")
-        );
+                ZoneId.of("Asia/Ho_Chi_Minh"));
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
@@ -96,8 +146,10 @@ class ReportControllerWebMvcTest {
     @Test
     @DisplayName("GET /api/reports/expenses with valid YYYY-MM-DD returns 200")
     void testExpensesValidDate() throws Exception {
-        ExpenseSummaryReport report = new ExpenseSummaryReport(new BigDecimal("1500.00"), "USD", Map.of("FUEL", new BigDecimal("1500.00")), 5);
-        when(operatingCostCalculator.calculateApprovedExpenses(eq(LocalDate.of(2026, 9, 16)), eq(LocalDate.of(2026, 10, 16)), eq("USD")))
+        ExpenseSummaryReport report = new ExpenseSummaryReport(
+                new BigDecimal("1500.00"), "USD", Map.of("FUEL", new BigDecimal("1500.00")), 5);
+        when(operatingCostCalculator.calculateApprovedExpenses(
+                        eq(LocalDate.of(2026, 9, 16)), eq(LocalDate.of(2026, 10, 16)), eq("USD")))
                 .thenReturn(report);
 
         mockMvc.perform(get("/api/reports/expenses")
@@ -113,19 +165,28 @@ class ReportControllerWebMvcTest {
     @DisplayName("GET /api/reports/drivers/ranking with valid parameters returns 200")
     void testDriverRankingValid() throws Exception {
         DriverRankingItem item = new DriverRankingItem(
-                "d-1", "Alice", null, 1, new BigDecimal("95.5"), 10,
-                new BigDecimal("2500.0"), new BigDecimal("98.0"), new BigDecimal("8000.00"),
-                new BigDecimal("2400.00"), new BigDecimal("3.20"), 0, false
-        );
+                "d-1",
+                "Alice",
+                null,
+                1,
+                new BigDecimal("95.5"),
+                10,
+                new BigDecimal("2500.0"),
+                new BigDecimal("98.0"),
+                new BigDecimal("8000.00"),
+                new BigDecimal("2400.00"),
+                new BigDecimal("3.20"),
+                0,
+                false);
         DriverRankingReport report = new DriverRankingReport(
                 new ReportPeriodDto("2026-09-16", "2026-10-16"),
                 "USD",
                 "score",
                 List.of(item),
                 DriverRankingWeights.DEFAULT,
-                false
-        );
-        when(driverRankingService.getRanking(eq(LocalDate.of(2026, 9, 16)), eq(LocalDate.of(2026, 10, 16)), eq("USD"), eq("score"), eq(5)))
+                false);
+        when(driverRankingService.getRanking(
+                        eq(LocalDate.of(2026, 9, 16)), eq(LocalDate.of(2026, 10, 16)), eq("USD"), eq("score"), eq(5)))
                 .thenReturn(report);
 
         mockMvc.perform(get("/api/reports/drivers/ranking")
@@ -149,7 +210,10 @@ class ReportControllerWebMvcTest {
                         .param("to", "2026-10-16"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"))
-                .andExpect(jsonPath("$.message").value("Request parameter 'from' with value 'invalid-date-string' is invalid; expected type 'LocalDate'"))
+                .andExpect(
+                        jsonPath("$.message")
+                                .value(
+                                        "Request parameter 'from' with value 'invalid-date-string' is invalid; expected type 'LocalDate'"))
                 .andExpect(jsonPath("$.errors[0].field").value("from"))
                 .andExpect(jsonPath("$.errors[0].code").value("TYPE_MISMATCH"))
                 .andExpect(jsonPath("$.errors[0].params.expectedType").value("LocalDate"));
@@ -173,11 +237,19 @@ class ReportControllerWebMvcTest {
     void testMonthlyFinancialsEmptyReturns200() throws Exception {
         when(revenueCalculator.calculateRevenueForPeriod(any(), any(), eq("USD")))
                 .thenReturn(BigDecimal.ZERO);
-        when(operatingCostCalculator.calculateApprovedExpenses(any(java.time.OffsetDateTime.class), any(java.time.OffsetDateTime.class), eq("USD")))
+        when(operatingCostCalculator.calculateApprovedExpenses(
+                        any(OffsetDateTime.class), any(OffsetDateTime.class), eq("USD")))
                 .thenReturn(new ExpenseSummaryReport(BigDecimal.ZERO, "USD", Map.of(), 0));
-        when(operatingCostCalculator.calculateMaintenance(any(java.time.OffsetDateTime.class), any(java.time.OffsetDateTime.class), isNull(), eq("USD")))
-                .thenReturn(new MaintenanceSummaryReport(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, null, 0,
-                        com.company.logicstic.common.MetricAvailability.PARTIAL, "MAINTENANCE_CURRENCY_NOT_STORED_IN_LEGACY_SCHEMA"));
+        when(operatingCostCalculator.calculateMaintenance(
+                        any(OffsetDateTime.class), any(OffsetDateTime.class), isNull(), eq("USD")))
+                .thenReturn(new MaintenanceSummaryReport(
+                        BigDecimal.ZERO,
+                        BigDecimal.ZERO,
+                        BigDecimal.ZERO,
+                        null,
+                        0,
+                        MetricAvailability.PARTIAL,
+                        "MAINTENANCE_CURRENCY_NOT_STORED_IN_LEGACY_SCHEMA"));
 
         mockMvc.perform(get("/api/reports/financials/monthly")
                         .param("year", "2026")
@@ -201,11 +273,20 @@ class ReportControllerWebMvcTest {
     void testMonthlyFinancialsDefaultsToUsd() throws Exception {
         when(revenueCalculator.calculateRevenueForPeriod(any(), any(), eq("USD")))
                 .thenReturn(new BigDecimal("1200.00"));
-        when(operatingCostCalculator.calculateApprovedExpenses(any(java.time.OffsetDateTime.class), any(java.time.OffsetDateTime.class), eq("USD")))
-                .thenReturn(new ExpenseSummaryReport(new BigDecimal("400.00"), "USD", Map.of("FUEL", new BigDecimal("400.00")), 2));
-        when(operatingCostCalculator.calculateMaintenance(any(java.time.OffsetDateTime.class), any(java.time.OffsetDateTime.class), isNull(), eq("USD")))
-                .thenReturn(new MaintenanceSummaryReport(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, null, 0,
-                        com.company.logicstic.common.MetricAvailability.PARTIAL, "MAINTENANCE_CURRENCY_NOT_STORED_IN_LEGACY_SCHEMA"));
+        when(operatingCostCalculator.calculateApprovedExpenses(
+                        any(OffsetDateTime.class), any(OffsetDateTime.class), eq("USD")))
+                .thenReturn(new ExpenseSummaryReport(
+                        new BigDecimal("400.00"), "USD", Map.of("FUEL", new BigDecimal("400.00")), 2));
+        when(operatingCostCalculator.calculateMaintenance(
+                        any(OffsetDateTime.class), any(OffsetDateTime.class), isNull(), eq("USD")))
+                .thenReturn(new MaintenanceSummaryReport(
+                        BigDecimal.ZERO,
+                        BigDecimal.ZERO,
+                        BigDecimal.ZERO,
+                        null,
+                        0,
+                        MetricAvailability.PARTIAL,
+                        "MAINTENANCE_CURRENCY_NOT_STORED_IN_LEGACY_SCHEMA"));
 
         mockMvc.perform(get("/api/reports/financials/monthly")
                         .param("year", "2026")
@@ -246,13 +327,21 @@ class ReportControllerWebMvcTest {
         var period = new FleetHistory.Period(
                 Instant.parse("2026-10-01T00:00:00Z"), Instant.parse("2026-10-02T00:00:00Z"), "Asia/Ho_Chi_Minh");
         var report = new FleetHistory.Report(
-                policyId, "FLEET_REPORTING_V1", 1, "FLEET_REPORTING_V1", 1, period, List.of(truckId), List.of(),
+                policyId,
+                "FLEET_REPORTING_V1",
+                1,
+                "FLEET_REPORTING_V1",
+                1,
+                period,
+                List.of(truckId),
+                List.of(),
                 MetricDto.unavailable("UTILIZATION", "ratio", "NO_AVAILABILITY_HISTORY"),
                 MetricDto.unavailable("LOADED_MILES_PERCENT", "ratio", "NO_ODOMETER_SOURCE"),
                 MetricDto.unavailable("DEADHEAD_PERCENT", "ratio", "NO_ODOMETER_SOURCE"),
                 List.of(MetricDto.unavailable("UNPLANNED_DOWNTIME_PERCENT", "ratio", "NO_DOWNTIME_INTERVALS")),
                 Instant.parse("2026-10-02T01:00:00Z"));
-        when(fleetHistory.report(any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(report);
+        when(fleetHistory.report(any(), any(), any(), any(), any(), any(), any(), any()))
+                .thenReturn(report);
 
         mockMvc.perform(get("/api/reports/fleet/health")
                         .param("policyId", policyId.toString())
@@ -273,14 +362,12 @@ class ReportControllerWebMvcTest {
         UUID policyId = UUID.randomUUID();
         UUID truckId = UUID.randomUUID();
 
-        mockMvc.perform(get("/api/reports/fleet/health")
-                        .param("policyId", policyId.toString()))
+        mockMvc.perform(get("/api/reports/fleet/health").param("policyId", policyId.toString()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("MISSING_REQUEST_PARAMETER"))
                 .andExpect(jsonPath("$.errors[0].field").value("truckIds"));
 
-        mockMvc.perform(get("/api/reports/fleet/health")
-                        .param("truckIds", truckId.toString()))
+        mockMvc.perform(get("/api/reports/fleet/health").param("truckIds", truckId.toString()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("MISSING_REQUEST_PARAMETER"))
                 .andExpect(jsonPath("$.errors[0].field").value("policyId"));
@@ -291,17 +378,29 @@ class ReportControllerWebMvcTest {
     void testExecutiveSummaryShape() throws Exception {
         var report = new ExecutiveSummaryReport(
                 new ReportPeriodDto("2026-10-01", "2026-10-31"),
-                java.time.OffsetDateTime.parse("2026-11-01T00:00:00Z"),
+                OffsetDateTime.parse("2026-11-01T00:00:00Z"),
                 MetricDto.available("FLEET_SIZE", new BigDecimal("2"), "VEHICLES", "TRUCK_TABLE_ALL_STATUSES"),
                 MetricDto.available("ACTIVE_CUSTOMERS", new BigDecimal("10"), "CUSTOMERS", "CUSTOMER_STATUS_ACTIVE"),
-                MetricDto.available("ON_TIME_DELIVERY_PCT", new BigDecimal("90.00"), "PERCENT",
-                        new BigDecimal("9"), new BigDecimal("10"), "DELIVERED_LOADS_WITH_REQUESTED_DELIVERY_DATE"),
-                MetricDto.available("TRUCKS_WITH_LOADS_PCT", new BigDecimal("50.00"), "PERCENT",
-                        BigDecimal.ONE, new BigDecimal("2"), "DISPATCHED_TRIPS_IN_PERIOD_OVER_ALL_TRUCKS"),
+                MetricDto.available(
+                        "ON_TIME_DELIVERY_PCT",
+                        new BigDecimal("90.00"),
+                        "PERCENT",
+                        new BigDecimal("9"),
+                        new BigDecimal("10"),
+                        "DELIVERED_LOADS_WITH_REQUESTED_DELIVERY_DATE"),
+                MetricDto.available(
+                        "TRUCKS_WITH_LOADS_PCT",
+                        new BigDecimal("50.00"),
+                        "PERCENT",
+                        BigDecimal.ONE,
+                        new BigDecimal("2"),
+                        "DISPATCHED_TRIPS_IN_PERIOD_OVER_ALL_TRUCKS"),
                 MetricDto.unavailable("LOADED_MILES_PCT", "PERCENT", "NO_COMPLETED_TRIPS_IN_PERIOD"),
                 MetricDto.unavailable("FLEET_UTILIZATION_PCT", "PERCENT", "NO_VEHICLE_AVAILABILITY_HISTORY"),
                 MetricDto.unavailable("DIFOT_PCT", "PERCENT", "DIFOT_NOT_DEFINED_IN_SYSTEM"),
-                new ReportCompleteness(Map.of("trucks", 2), List.of("FLEET_UTILIZATION_PCT"),
+                new ReportCompleteness(
+                        Map.of("trucks", 2),
+                        List.of("FLEET_UTILIZATION_PCT"),
                         List.of("FLEET_UTILIZATION_REQUIRES_A_VEHICLE_AVAILABILITY_HISTORY")));
         when(executiveSummaryService.calculate(any(), any(), any())).thenReturn(report);
 
@@ -313,7 +412,8 @@ class ReportControllerWebMvcTest {
                 .andExpect(jsonPath("$.data.fleetSize.availability").value("AVAILABLE"))
                 .andExpect(jsonPath("$.data.fleetUtilizationPct.availability").value("UNAVAILABLE"))
                 .andExpect(jsonPath("$.data.fleetUtilizationPct.reason").value("NO_VEHICLE_AVAILABILITY_HISTORY"))
-                .andExpect(jsonPath("$.data.completeness.sourceRowCounts.trucks").value(2));
+                .andExpect(
+                        jsonPath("$.data.completeness.sourceRowCounts.trucks").value(2));
     }
 
     @Test
@@ -323,19 +423,36 @@ class ReportControllerWebMvcTest {
                 "USD",
                 new ReportPeriodDto("2026-10-01", "2026-10-31"),
                 new ReportPeriodDto("2026-09-01", "2026-09-30"),
-                MetricDto.partial("TOTAL_COST", new BigDecimal("150.00"), "USD", "APPROVED_EXPENSES",
+                MetricDto.partial(
+                        "TOTAL_COST",
+                        new BigDecimal("150.00"),
+                        "USD",
+                        "APPROVED_EXPENSES",
                         "MAINTENANCE_RECORDS_EXCLUDED_CURRENCY_NOT_STORED"),
                 MetricDto.unavailable("MAINTENANCE_COST", "USD", "MAINTENANCE_CURRENCY_NOT_STORED"),
                 1,
                 0,
-                List.of(new CostBreakdownReport.CostCategoryItem("FUEL",
-                        MetricDto.available("CATEGORY_COST", new BigDecimal("100.00"), "USD", "APPROVED_EXPENSES_BY_CATEGORY"),
-                        MetricDto.available("CATEGORY_COST_PREVIOUS", new BigDecimal("80.00"), "USD", "APPROVED_EXPENSES_BY_CATEGORY_PREVIOUS_PERIOD"),
-                        MetricDto.partial("COST_CATEGORY_SHARE", new BigDecimal("66.67"), "PERCENT",
-                                new BigDecimal("100.00"), new BigDecimal("150.00"), "APPROVED_EXPENSES_BY_CATEGORY",
+                List.of(new CostBreakdownReport.CostCategoryItem(
+                        "FUEL",
+                        MetricDto.available(
+                                "CATEGORY_COST", new BigDecimal("100.00"), "USD", "APPROVED_EXPENSES_BY_CATEGORY"),
+                        MetricDto.available(
+                                "CATEGORY_COST_PREVIOUS",
+                                new BigDecimal("80.00"),
+                                "USD",
+                                "APPROVED_EXPENSES_BY_CATEGORY_PREVIOUS_PERIOD"),
+                        MetricDto.partial(
+                                "COST_CATEGORY_SHARE",
+                                new BigDecimal("66.67"),
+                                "PERCENT",
+                                new BigDecimal("100.00"),
+                                new BigDecimal("150.00"),
+                                "APPROVED_EXPENSES_BY_CATEGORY",
                                 "MAINTENANCE_RECORDS_EXCLUDED_CURRENCY_NOT_STORED"),
-                        2, 1)),
-                new ReportCompleteness(Map.of("approvedExpenseRowsCurrentPeriod", 3),
+                        2,
+                        1)),
+                new ReportCompleteness(
+                        Map.of("approvedExpenseRowsCurrentPeriod", 3),
                         List.of("MAINTENANCE_COST"),
                         List.of("SHIPMENT_COSTS_EXCLUDED_AS_DERIVED_FROM_APPROVED_EXPENSES")));
         when(costBreakdownService.calculate(any(), any(), any(), any())).thenReturn(report);
@@ -358,21 +475,69 @@ class ReportControllerWebMvcTest {
         var report = new CustomerConcentrationReport(
                 "USD",
                 new ReportPeriodDto("2026-10-01", "2026-10-31"),
-                MetricDto.available("TOTAL_REVENUE", new BigDecimal("1700.00"), "USD", "ATTRIBUTED_PLUS_UNLINKED_INVOICE_REVENUE"),
-                MetricDto.available("ATTRIBUTED_REVENUE", new BigDecimal("1500.00"), "USD", "INVOICE_SUBTOTAL_TIMES_ECONOMIC_SIGN_WITH_CUSTOMER_LINK"),
+                MetricDto.available(
+                        "TOTAL_REVENUE", new BigDecimal("1700.00"), "USD", "ATTRIBUTED_PLUS_UNLINKED_INVOICE_REVENUE"),
+                MetricDto.available(
+                        "ATTRIBUTED_REVENUE",
+                        new BigDecimal("1500.00"),
+                        "USD",
+                        "INVOICE_SUBTOTAL_TIMES_ECONOMIC_SIGN_WITH_CUSTOMER_LINK"),
                 MetricDto.available("UNLINKED_REVENUE", new BigDecimal("200.00"), "USD", "INVOICES_WITHOUT_CUSTOMER"),
-                MetricDto.available("TOP_1_SHARE", new BigDecimal("66.67"), "PERCENT", new BigDecimal("1000.00"), new BigDecimal("1500.00"), "ATTRIBUTED_REVENUE_FULL_DATASET"),
-                MetricDto.available("TOP_3_SHARE", new BigDecimal("100.00"), "PERCENT", new BigDecimal("1500.00"), new BigDecimal("1500.00"), "ATTRIBUTED_REVENUE_FULL_DATASET"),
-                MetricDto.available("TOP_5_SHARE", new BigDecimal("100.00"), "PERCENT", new BigDecimal("1500.00"), new BigDecimal("1500.00"), "ATTRIBUTED_REVENUE_FULL_DATASET"),
-                MetricDto.available("HHI", new BigDecimal("5555.56"), "INDEX_0_TO_10000", null, null, "ATTRIBUTED_REVENUE_FULL_DATASET"),
-                2, 2, 0, 1, 10,
-                List.of(new CustomerConcentrationReport.CustomerConcentrationRow(customerId, "Acme",
-                        MetricDto.available("CUSTOMER_REVENUE", new BigDecimal("1000.00"), "USD", "INVOICE_SUBTOTAL_TIMES_ECONOMIC_SIGN_BY_INVOICE_CREATED_AT"),
-                        MetricDto.available("CUSTOMER_REVENUE_SHARE", new BigDecimal("66.67"), "PERCENT", new BigDecimal("1000.00"), new BigDecimal("1500.00"), "ATTRIBUTED_REVENUE"),
+                MetricDto.available(
+                        "TOP_1_SHARE",
+                        new BigDecimal("66.67"),
+                        "PERCENT",
+                        new BigDecimal("1000.00"),
+                        new BigDecimal("1500.00"),
+                        "ATTRIBUTED_REVENUE_FULL_DATASET"),
+                MetricDto.available(
+                        "TOP_3_SHARE",
+                        new BigDecimal("100.00"),
+                        "PERCENT",
+                        new BigDecimal("1500.00"),
+                        new BigDecimal("1500.00"),
+                        "ATTRIBUTED_REVENUE_FULL_DATASET"),
+                MetricDto.available(
+                        "TOP_5_SHARE",
+                        new BigDecimal("100.00"),
+                        "PERCENT",
+                        new BigDecimal("1500.00"),
+                        new BigDecimal("1500.00"),
+                        "ATTRIBUTED_REVENUE_FULL_DATASET"),
+                MetricDto.available(
+                        "HHI",
+                        new BigDecimal("5555.56"),
+                        "INDEX_0_TO_10000",
+                        null,
+                        null,
+                        "ATTRIBUTED_REVENUE_FULL_DATASET"),
+                2,
+                2,
+                0,
+                1,
+                10,
+                List.of(new CustomerConcentrationReport.CustomerConcentrationRow(
+                        customerId,
+                        "Acme",
+                        MetricDto.available(
+                                "CUSTOMER_REVENUE",
+                                new BigDecimal("1000.00"),
+                                "USD",
+                                "INVOICE_SUBTOTAL_TIMES_ECONOMIC_SIGN_BY_INVOICE_CREATED_AT"),
+                        MetricDto.available(
+                                "CUSTOMER_REVENUE_SHARE",
+                                new BigDecimal("66.67"),
+                                "PERCENT",
+                                new BigDecimal("1000.00"),
+                                new BigDecimal("1500.00"),
+                                "ATTRIBUTED_REVENUE"),
                         1)),
-                new ReportCompleteness(Map.of("customersWithRevenue", 2), List.of("GROSS_MARGIN_PERCENT"),
+                new ReportCompleteness(
+                        Map.of("customersWithRevenue", 2),
+                        List.of("GROSS_MARGIN_PERCENT"),
                         List.of("SHARES_AND_HHI_USE_ATTRIBUTED_REVENUE_ONLY")));
-        when(customerConcentrationService.calculate(any(), any(), any(), eq(10), any())).thenReturn(report);
+        when(customerConcentrationService.calculate(any(), any(), any(), eq(10), any()))
+                .thenReturn(report);
 
         mockMvc.perform(get("/api/reports/customers/concentration")
                         .param("from", "2026-10-01")
@@ -387,22 +552,63 @@ class ReportControllerWebMvcTest {
     @DisplayName("GET /api/reports/receivables/aging keeps noDueDate separate and reports mismatches")
     void testReceivablesAgingShape() throws Exception {
         var report = new ReceivablesAgingReport(
-                "USD", LocalDate.of(2026, 11, 15), new ReportPeriodDto("2026-11-01", "2026-11-30"),
-                MetricDto.available("OUTSTANDING_TOTAL", new BigDecimal("1800.00"), "USD", "INVOICE_TOTAL_MINUS_SETTLED_PAYMENTS"),
-                MetricDto.available("OVERDUE_TOTAL", new BigDecimal("1300.00"), "USD", "OUTSTANDING_WITH_DUE_DATE_BEFORE_AS_OF"),
-                MetricDto.partial("DSO_DAYS", new BigDecimal("23.48"), "DAYS", new BigDecimal("1800.00"), new BigDecimal("2300.00"),
-                        "OUTSTANDING_AT_AS_OF_OVER_WINDOW_REVENUE", "PERIOD_END_DSO_APPROXIMATION"),
+                "USD",
+                LocalDate.of(2026, 11, 15),
+                new ReportPeriodDto("2026-11-01", "2026-11-30"),
+                MetricDto.available(
+                        "OUTSTANDING_TOTAL", new BigDecimal("1800.00"), "USD", "INVOICE_TOTAL_MINUS_SETTLED_PAYMENTS"),
+                MetricDto.available(
+                        "OVERDUE_TOTAL", new BigDecimal("1300.00"), "USD", "OUTSTANDING_WITH_DUE_DATE_BEFORE_AS_OF"),
+                MetricDto.partial(
+                        "DSO_DAYS",
+                        new BigDecimal("23.48"),
+                        "DAYS",
+                        new BigDecimal("1800.00"),
+                        new BigDecimal("2300.00"),
+                        "OUTSTANDING_AT_AS_OF_OVER_WINDOW_REVENUE",
+                        "PERIOD_END_DSO_APPROXIMATION"),
                 List.of(
-                        new ReceivablesAgingReport.AgingBucket("current",
-                                MetricDto.available("AGING_BUCKET_AMOUNT", new BigDecimal("300.00"), "USD", "OUTSTANDING_IN_BUCKET"),
-                                MetricDto.available("AGING_BUCKET_SHARE", new BigDecimal("16.67"), "PERCENT", new BigDecimal("300.00"), new BigDecimal("1800.00"), "TOTAL_OUTSTANDING"), 1),
-                        new ReceivablesAgingReport.AgingBucket("noDueDate",
-                                MetricDto.available("AGING_BUCKET_AMOUNT", new BigDecimal("200.00"), "USD", "OUTSTANDING_IN_BUCKET"),
-                                MetricDto.available("AGING_BUCKET_SHARE", new BigDecimal("11.11"), "PERCENT", new BigDecimal("200.00"), new BigDecimal("1800.00"), "TOTAL_OUTSTANDING"), 1)),
-                4, 1, 1, 0, 0,
-                new ReportCompleteness(Map.of("openInvoices", 4), List.of(),
+                        new ReceivablesAgingReport.AgingBucket(
+                                "current",
+                                MetricDto.available(
+                                        "AGING_BUCKET_AMOUNT",
+                                        new BigDecimal("300.00"),
+                                        "USD",
+                                        "OUTSTANDING_IN_BUCKET"),
+                                MetricDto.available(
+                                        "AGING_BUCKET_SHARE",
+                                        new BigDecimal("16.67"),
+                                        "PERCENT",
+                                        new BigDecimal("300.00"),
+                                        new BigDecimal("1800.00"),
+                                        "TOTAL_OUTSTANDING"),
+                                1),
+                        new ReceivablesAgingReport.AgingBucket(
+                                "noDueDate",
+                                MetricDto.available(
+                                        "AGING_BUCKET_AMOUNT",
+                                        new BigDecimal("200.00"),
+                                        "USD",
+                                        "OUTSTANDING_IN_BUCKET"),
+                                MetricDto.available(
+                                        "AGING_BUCKET_SHARE",
+                                        new BigDecimal("11.11"),
+                                        "PERCENT",
+                                        new BigDecimal("200.00"),
+                                        new BigDecimal("1800.00"),
+                                        "TOTAL_OUTSTANDING"),
+                                1)),
+                4,
+                1,
+                1,
+                0,
+                0,
+                new ReportCompleteness(
+                        Map.of("openInvoices", 4),
+                        List.of(),
                         List.of("NO_DUE_DATE_IS_A_SEPARATE_BUCKET_AND_NOT_CURRENT")));
-        when(receivablesAgingService.calculate(any(), any(), any(), any(), any())).thenReturn(report);
+        when(receivablesAgingService.calculate(any(), any(), any(), any(), any()))
+                .thenReturn(report);
 
         mockMvc.perform(get("/api/reports/receivables/aging")
                         .param("asOf", "2026-11-15")

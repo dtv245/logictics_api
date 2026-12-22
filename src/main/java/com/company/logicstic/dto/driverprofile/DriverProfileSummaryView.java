@@ -11,6 +11,4 @@ public record DriverProfileSummaryView(
         DriverComplianceStatusView contract,
         DriverComplianceStatusView healthInsurance,
         List<DriverExpiringItemView> upcomingExpirations,
-        boolean upcomingExpirationsTruncated
-) {
-}
+        boolean upcomingExpirationsTruncated) {}

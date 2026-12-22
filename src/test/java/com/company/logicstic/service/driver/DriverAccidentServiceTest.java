@@ -1,12 +1,20 @@
 package com.company.logicstic.service.driver;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.company.logicstic.dto.driverprofile.CreateDriverAccidentRequest;
 import com.company.logicstic.entity.AccidentReport;
 import com.company.logicstic.entity.Employee;
+import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.entity.TenantRole;
 import com.company.logicstic.entity.Truck;
 import com.company.logicstic.exception.ApiException;
@@ -37,13 +45,18 @@ class DriverAccidentServiceTest {
         accidents = mock(AccidentReportProfileRepository.class);
         employees = mock(EmployeeRepository.class);
         trucks = mock(TruckRepository.class);
-        service = new DriverAccidentService(accidents, employees, trucks, mock(DocumentRepository.class),
-                mock(TripDriverAssignmentRepository.class), new DriverAccidentMapper());
+        service = new DriverAccidentService(
+                accidents,
+                employees,
+                trucks,
+                mock(DocumentRepository.class),
+                mock(TripDriverAssignmentRepository.class),
+                new DriverAccidentMapper());
         Employee driver = new Employee();
         driver.setId(driverId);
         TenantRole role = new TenantRole();
         role.setNormalizedName("DRIVER");
-        driver.setEmployeeType(com.company.logicstic.entity.EmployeeType.DRIVER);
+        driver.setEmployeeType(EmployeeType.DRIVER);
         driver.setRole(role);
         when(employees.findByIdForUpdate(driverId)).thenReturn(Optional.of(driver));
         Truck truck = new Truck();
@@ -77,9 +90,31 @@ class DriverAccidentServiceTest {
     }
 
     private CreateDriverAccidentRequest request(boolean injuries, Integer count, boolean damaged, BigDecimal cost) {
-        return new CreateDriverAccidentRequest(truckId, null, "collision", "minor",
-                OffsetDateTime.parse("2026-10-01T09:00:00Z"), 10.762622, 106.660172,
-                "Ho Chi Minh City", "Road collision", null, null, injuries, count, null,
-                damaged, null, cost, true, false, null, false, null, null, null, null);
+        return new CreateDriverAccidentRequest(
+                truckId,
+                null,
+                "collision",
+                "minor",
+                OffsetDateTime.parse("2026-10-01T09:00:00Z"),
+                10.762622,
+                106.660172,
+                "Ho Chi Minh City",
+                "Road collision",
+                null,
+                null,
+                injuries,
+                count,
+                null,
+                damaged,
+                null,
+                cost,
+                true,
+                false,
+                null,
+                false,
+                null,
+                null,
+                null,
+                null);
     }
 }

@@ -10,15 +10,26 @@ import java.util.UUID;
 public record CurrentUserResponse(
         @Schema(description = "Subject of the authenticated principal", requiredMode = Schema.RequiredMode.REQUIRED)
         String subject,
-        @Schema(description = "Authenticated email, if present", nullable = true, requiredMode = Schema.RequiredMode.REQUIRED)
+
+        @Schema(
+                description = "Authenticated email, if present",
+                nullable = true,
+                requiredMode = Schema.RequiredMode.REQUIRED)
         String email,
+
         @Schema(description = "Authenticated tenant bound to this request", requiredMode = Schema.RequiredMode.REQUIRED)
         String tenantId,
-        @Schema(description = "Current role authorities without the ROLE_ prefix; no semantic aliases", requiredMode = Schema.RequiredMode.REQUIRED)
+
+        @Schema(
+                description = "Current role authorities without the ROLE_ prefix; no semantic aliases",
+                requiredMode = Schema.RequiredMode.REQUIRED)
         List<String> roles,
-        @Schema(description = "Employee mapped within this tenant, or null", nullable = true, requiredMode = Schema.RequiredMode.REQUIRED)
-        UUID employeeId
-) {
+
+        @Schema(
+                description = "Employee mapped within this tenant, or null",
+                nullable = true,
+                requiredMode = Schema.RequiredMode.REQUIRED)
+        UUID employeeId) {
     public CurrentUserResponse {
         roles = List.copyOf(roles);
     }

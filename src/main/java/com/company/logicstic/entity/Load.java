@@ -1,35 +1,41 @@
 package com.company.logicstic.entity;
 
-import org.hibernate.generator.EventType;
-import org.hibernate.annotations.Generated;
-import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
-import org.hibernate.annotations.UuidGenerator;
-
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.math.BigDecimal;
-import java.time.Duration;
-import java.time.OffsetDateTime;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.Generated;
+import org.hibernate.annotations.UuidGenerator;
+import org.hibernate.generator.EventType;
 
 @Entity
 @Table(
-    name = "loads",
-    indexes = {
-        @Index(name = "ix_loads_assigned_dispatcher_id", columnList = "assigned_dispatcher_id"),
-        @Index(name = "ix_loads_assigned_truck_id", columnList = "assigned_truck_id"),
-        @Index(name = "ix_loads_container_id", columnList = "container_id"),
-        @Index(name = "ix_loads_customer_id", columnList = "customer_id"),
-        @Index(name = "ix_loads_destination_terminal_id", columnList = "destination_terminal_id"),
-        @Index(name = "ix_loads_origin_terminal_id", columnList = "origin_terminal_id")
-    }
-)
+        name = "loads",
+        indexes = {
+            @Index(name = "ix_loads_assigned_dispatcher_id", columnList = "assigned_dispatcher_id"),
+            @Index(name = "ix_loads_assigned_truck_id", columnList = "assigned_truck_id"),
+            @Index(name = "ix_loads_container_id", columnList = "container_id"),
+            @Index(name = "ix_loads_customer_id", columnList = "customer_id"),
+            @Index(name = "ix_loads_destination_terminal_id", columnList = "destination_terminal_id"),
+            @Index(name = "ix_loads_origin_terminal_id", columnList = "origin_terminal_id")
+        })
 @Getter
 @Setter
 @NoArgsConstructor
@@ -201,9 +207,15 @@ public class Load extends BaseAuditableEntity {
     @Column(name = "origin_location_longitude", nullable = false)
     private Double originLocationLongitude;
 
-    @OneToMany(mappedBy = "load", cascade = {CascadeType.PERSIST, CascadeType.MERGE}, orphanRemoval = true)
+    @OneToMany(
+            mappedBy = "load",
+            cascade = {CascadeType.PERSIST, CascadeType.MERGE},
+            orphanRemoval = true)
     private List<TrackingLink> trackingLinks = new ArrayList<>();
 
-    @OneToMany(mappedBy = "load", cascade = {CascadeType.PERSIST, CascadeType.MERGE}, orphanRemoval = true)
+    @OneToMany(
+            mappedBy = "load",
+            cascade = {CascadeType.PERSIST, CascadeType.MERGE},
+            orphanRemoval = true)
     private List<LoadException> exceptions = new ArrayList<>();
 }

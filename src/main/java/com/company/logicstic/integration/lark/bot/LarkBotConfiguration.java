@@ -10,5 +10,4 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableScheduling
 @ConditionalOnProperty(prefix = "app.lark.bot", name = "enabled", havingValue = "true")
 @EnableConfigurationProperties(LarkBotProperties.class)
-public class LarkBotConfiguration {
-}
+public class LarkBotConfiguration {}

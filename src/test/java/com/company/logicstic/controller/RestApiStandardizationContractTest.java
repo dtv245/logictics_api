@@ -11,14 +11,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.util.List;
-import java.util.UUID;
-
 import com.company.logicstic.common.PaginationValidator;
 import com.company.logicstic.common.QuerySortPolicy;
 import com.company.logicstic.controller.load.LoadController;
 import com.company.logicstic.controller.load.TerminalController;
 import com.company.logicstic.controller.trip.TripController;
+import com.company.logicstic.dto.ApiError;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.load.CreateLoadRequest;
 import com.company.logicstic.dto.load.LoadView;
@@ -34,12 +32,16 @@ import com.company.logicstic.exception.GlobalExceptionHandler;
 import com.company.logicstic.service.load.LoadService;
 import com.company.logicstic.service.load.TerminalService;
 import com.company.logicstic.service.trip.TripService;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -49,9 +51,14 @@ class RestApiStandardizationContractTest {
 
     private static final UUID ID = UUID.fromString("9c340330-52f8-4cc5-bf73-64f346c2d20c");
 
-    @Mock private LoadService loadService;
-    @Mock private TripService tripService;
-    @Mock private TerminalService terminalService;
+    @Mock
+    private LoadService loadService;
+
+    @Mock
+    private TripService tripService;
+
+    @Mock
+    private TerminalService terminalService;
 
     private MockMvc mockMvc;
 
@@ -115,8 +122,10 @@ class RestApiStandardizationContractTest {
         PagedResponse<LoadView> emptyLoads = new PagedResponse<>(List.of(), 0, 0, 1, 20, false);
         PagedResponse<TripView> emptyTrips = new PagedResponse<>(List.of(), 0, 0, 1, 20, false);
         PagedResponse<TerminalView> emptyTerminals = new PagedResponse<>(List.of(), 0, 0, 1, 20, false);
-        when(loadService.search(null, null, null, null, null, 1, 20, "createdAt", true)).thenReturn(emptyLoads);
-        when(tripService.search(null, null, null, null, 1, 20, "createdAt", true)).thenReturn(emptyTrips);
+        when(loadService.search(null, null, null, null, null, 1, 20, "createdAt", true))
+                .thenReturn(emptyLoads);
+        when(tripService.search(null, null, null, null, 1, 20, "createdAt", true))
+                .thenReturn(emptyTrips);
         when(terminalService.search(null, null, null, 1, 20, "createdAt", true)).thenReturn(emptyTerminals);
 
         for (String path : List.of("/api/loads", "/api/trips", "/api/terminals")) {
@@ -132,20 +141,25 @@ class RestApiStandardizationContractTest {
 
     @Test
     void supportedSortsAndDirectionMapToWhitelistedFields() {
-        assertThat(QuerySortPolicy.sort("loads", "name", true).getOrderFor("name").getDirection())
+        assertThat(QuerySortPolicy.sort("loads", "name", true)
+                        .getOrderFor("name")
+                        .getDirection())
                 .isEqualTo(Sort.Direction.DESC);
-        assertThat(QuerySortPolicy.sort("trips", "totalDistance", false).getOrderFor("totalDistance").getDirection())
+        assertThat(QuerySortPolicy.sort("trips", "totalDistance", false)
+                        .getOrderFor("totalDistance")
+                        .getDirection())
                 .isEqualTo(Sort.Direction.ASC);
         assertThat(QuerySortPolicy.sort("terminals", "countryCode", false).getOrderFor("countryCode"))
                 .isNotNull();
 
-        var stablePage = PaginationValidator.pageRequest(
-                1, 1000, QuerySortPolicy.sort("loads", "name", false));
+        var stablePage = PaginationValidator.pageRequest(1, 1000, QuerySortPolicy.sort("loads", "name", false));
         assertThat(stablePage.getPageNumber()).isZero();
         assertThat(stablePage.getPageSize()).isEqualTo(100);
         assertThat(stablePage.getSort().getOrderFor("id")).isNotNull();
-        assertThat(PaginationValidator.pageRequest(1, 20,
-                QuerySortPolicy.sort("loads", "name", false)).getSort().getOrderFor("id").getDirection())
+        assertThat(PaginationValidator.pageRequest(1, 20, QuerySortPolicy.sort("loads", "name", false))
+                        .getSort()
+                        .getOrderFor("id")
+                        .getDirection())
                 .isEqualTo(Sort.Direction.ASC);
     }
 
@@ -195,8 +209,8 @@ class RestApiStandardizationContractTest {
     @Test
     void unsupportedSortFieldsAreRejectedAndInvalidBooleanDirectionIs400() throws Exception {
         for (String resource : List.of("loads", "trips", "terminals")) {
-            ApiException exception = assertThrows(ApiException.class,
-                    () -> QuerySortPolicy.sort(resource, "createdDate", true));
+            ApiException exception =
+                    assertThrows(ApiException.class, () -> QuerySortPolicy.sort(resource, "createdDate", true));
             assertThat(exception.getStatus().value()).isEqualTo(400);
             assertThat(exception.getCode()).isEqualTo("INVALID_SORT_FIELD");
         }
@@ -205,18 +219,19 @@ class RestApiStandardizationContractTest {
 
         for (String invalidSort : List.of("createdDate", "name;DROP TABLE loads")) {
             when(loadService.search(null, null, null, null, null, 1, 20, invalidSort, true))
-                    .thenThrow(new ApiException(org.springframework.http.HttpStatus.BAD_REQUEST,
-                            "INVALID_SORT_FIELD", "Sort field is not supported",
-                            List.of(new com.company.logicstic.dto.ApiError("orderBy", "INVALID_SORT_FIELD",
-                                    "Choose a supported sort field")), java.util.Map.of()));
+                    .thenThrow(new ApiException(
+                            HttpStatus.BAD_REQUEST,
+                            "INVALID_SORT_FIELD",
+                            "Sort field is not supported",
+                            List.of(new ApiError("orderBy", "INVALID_SORT_FIELD", "Choose a supported sort field")),
+                            Map.of()));
             mockMvc.perform(get("/api/loads").param("orderBy", invalidSort))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("INVALID_SORT_FIELD"))
                     .andExpect(jsonPath("$.errors[0].field").value("orderBy"));
         }
 
-        mockMvc.perform(get("/api/trips").param("descending", "sideways"))
-                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/trips").param("descending", "sideways")).andExpect(status().isBadRequest());
     }
 
     @Test

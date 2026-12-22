@@ -17,5 +17,4 @@ public record ManualShiftRequest(
         @Size(max = 255) String checkOutLocation,
         @Size(max = 500) String note,
         @Size(max = 64) String timezone,
-        @NotBlank @Size(max = 2000) String reason
-) {}
+        @NotBlank @Size(max = 2000) String reason) {}

@@ -1,23 +1,23 @@
 package com.company.logicstic.service.calculation;
 
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.UUID;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.company.logicstic.common.CurrencyGuard;
 import com.company.logicstic.entity.Invoice;
 import com.company.logicstic.entity.InvoiceLineItem;
 import com.company.logicstic.exception.CurrencyMismatchException;
 import com.company.logicstic.exception.InvoiceReconciliationException;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-
 class InvoiceReconciliationAndCurrencyTest {
 
-    private final InvoiceReconciliationService reconciliationService = new InvoiceReconciliationService(TestRoundingPolicies.standard());
+    private final InvoiceReconciliationService reconciliationService =
+            new InvoiceReconciliationService(TestRoundingPolicies.standard());
 
     @Test
     @DisplayName("CurrencyGuard should pass when currencies match and throw CurrencyMismatchException when different")

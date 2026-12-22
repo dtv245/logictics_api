@@ -38,7 +38,9 @@ public class LarkNotificationDeliveryStore {
      * pending, so it is retried when the lease ends.
      */
     public Optional<LarkNotificationDelivery> claimNext(Duration lease) {
-        return jdbc.query("""
+        return jdbc
+                .query(
+                        """
                 WITH claimed AS (
                     UPDATE public.lark_notification_deliveries d
                     SET attempts = d.attempts + 1,
@@ -62,18 +64,22 @@ public class LarkNotificationDeliveryStore {
                 FROM claimed c
                 JOIN public.notifications n ON n.id = c.notification_id
                 LEFT JOIN public.employees e ON e.id = n.recipient_employee_id
-                """, Map.of("lease", lease.toSeconds()), (rs, row) -> new LarkNotificationDelivery(
-                rs.getObject("notification_id", UUID.class),
-                rs.getInt("attempts"),
-                rs.getString("title"),
-                rs.getString("message"),
-                rs.getString("severity"),
-                rs.getString("event_type"),
-                rs.getString("dedupe_key"),
-                rs.getObject("recipient_employee_id", UUID.class),
-                rs.getString("recipient_name"),
-                rs.getString("open_id"),
-                rs.getString("email"))).stream().findFirst();
+                """,
+                        Map.of("lease", lease.toSeconds()),
+                        (rs, row) -> new LarkNotificationDelivery(
+                                rs.getObject("notification_id", UUID.class),
+                                rs.getInt("attempts"),
+                                rs.getString("title"),
+                                rs.getString("message"),
+                                rs.getString("severity"),
+                                rs.getString("event_type"),
+                                rs.getString("dedupe_key"),
+                                rs.getObject("recipient_employee_id", UUID.class),
+                                rs.getString("recipient_name"),
+                                rs.getString("open_id"),
+                                rs.getString("email")))
+                .stream()
+                .findFirst();
     }
 
     /** @return false when another recipient's copy of the same alert already went to the group */

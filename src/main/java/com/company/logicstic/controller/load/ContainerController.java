@@ -34,10 +34,9 @@ public class ContainerController {
             @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(defaultValue = "createdAt") String orderBy,
             @RequestParam(defaultValue = "true") boolean descending,
-            HttpServletRequest request
-    ) {
-        PagedResponse<ContainerView> data = containerService.search(
-                currentTerminalId, page, pageSize, orderBy, descending);
+            HttpServletRequest request) {
+        PagedResponse<ContainerView> data =
+                containerService.search(currentTerminalId, page, pageSize, orderBy, descending);
         return ResponseEntity.ok(ApiResponse.success(data, request));
     }
 }

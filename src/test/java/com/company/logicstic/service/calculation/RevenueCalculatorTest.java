@@ -1,13 +1,11 @@
 package com.company.logicstic.service.calculation;
 
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.mockito.Mockito.when;
 
 import com.company.logicstic.dto.report.CustomerBalanceReport;
 import com.company.logicstic.dto.report.LoadRevenueSummary;
-import com.company.logicstic.entity.Customer;
 import com.company.logicstic.entity.Invoice;
 import com.company.logicstic.entity.InvoiceLineItem;
 import com.company.logicstic.entity.Load;
@@ -16,30 +14,33 @@ import com.company.logicstic.repository.CustomerRepository;
 import com.company.logicstic.repository.InvoiceRepository;
 import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.repository.PaymentRepository;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class RevenueCalculatorTest {
 
     @Mock
     private InvoiceRepository invoiceRepository;
+
     @Mock
     private PaymentRepository paymentRepository;
+
     @Mock
     private LoadRepository loadRepository;
+
     @Mock
     private CustomerRepository customerRepository;
+
     private RevenueCalculator revenueCalculator;
 
     private UUID loadId;
@@ -49,9 +50,13 @@ class RevenueCalculatorTest {
     @BeforeEach
     void setUp() {
         var rounding = TestRoundingPolicies.standard();
-        revenueCalculator = new RevenueCalculator(invoiceRepository, paymentRepository, loadRepository,
+        revenueCalculator = new RevenueCalculator(
+                invoiceRepository,
+                paymentRepository,
+                loadRepository,
                 new InvoiceReconciliationService(rounding),
-                new CustomerBalanceCalculator(customerRepository, invoiceRepository, paymentRepository, rounding), rounding);
+                new CustomerBalanceCalculator(customerRepository, invoiceRepository, paymentRepository, rounding),
+                rounding);
         loadId = UUID.randomUUID();
         load = new Load();
         load.setId(loadId);
@@ -95,7 +100,7 @@ class RevenueCalculatorTest {
         assertEquals(new BigDecimal("1000.00"), summary.openBalance());
         assertEquals("USD", summary.currency());
         assertEquals("UNAVAILABLE_UNVERIFIED_LEGACY_DISTANCE", summary.distanceBasis());
-        org.junit.jupiter.api.Assertions.assertNull(summary.revenuePerMile());
+        Assertions.assertNull(summary.revenuePerMile());
     }
 
     @Test

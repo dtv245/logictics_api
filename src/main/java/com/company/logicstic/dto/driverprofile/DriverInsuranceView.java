@@ -22,6 +22,4 @@ public record DriverInsuranceView(
         boolean active,
         OffsetDateTime createdAt,
         OffsetDateTime lastModifiedAt,
-        ExpiryStatus expiryStatus
-) {
-}
+        ExpiryStatus expiryStatus) {}

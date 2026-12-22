@@ -12,6 +12,5 @@ public class OperationalAlertConfiguration {
     @Configuration(proxyBeanMethods = false)
     @EnableScheduling
     @ConditionalOnProperty(prefix = "app.alerts", name = "enabled", havingValue = "true", matchIfMissing = true)
-    static class Scheduling {
-    }
+    static class Scheduling {}
 }

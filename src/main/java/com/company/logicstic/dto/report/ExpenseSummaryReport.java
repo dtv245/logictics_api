@@ -4,8 +4,4 @@ import java.math.BigDecimal;
 import java.util.Map;
 
 public record ExpenseSummaryReport(
-        BigDecimal totalApprovedAmount,
-        String currency,
-        Map<String, BigDecimal> byCategory,
-        int count
-) {}
+        BigDecimal totalApprovedAmount, String currency, Map<String, BigDecimal> byCategory, int count) {}

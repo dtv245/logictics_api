@@ -11,12 +11,11 @@ import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ConflictException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.TerminalRepository;
+import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.UUID;
 
 @Service
 @Transactional(readOnly = true)
@@ -28,16 +27,24 @@ public class TerminalService {
         this.terminalRepository = terminalRepository;
     }
 
-    public PagedResponse<TerminalView> search(String search, String type, String countryCode,
-                                              int page, int pageSize, String orderBy, boolean descending) {
+    public PagedResponse<TerminalView> search(
+            String search,
+            String type,
+            String countryCode,
+            int page,
+            int pageSize,
+            String orderBy,
+            boolean descending) {
         Sort sort = QuerySortPolicy.sort("terminals", orderBy, descending);
         Pageable pageable = PaginationValidator.pageRequest(page, pageSize, sort);
-        return PagedResponse.from(terminalRepository.search(search,
-                ApiEnumVocabulary.filter(ApiEnumVocabulary.TERMINALS_TYPE, type), countryCode, pageable).map(TerminalView::from));
+        return PagedResponse.from(terminalRepository
+                .search(search, ApiEnumVocabulary.filter(ApiEnumVocabulary.TERMINALS_TYPE, type), countryCode, pageable)
+                .map(TerminalView::from));
     }
 
     public TerminalView getById(UUID id) {
-        return terminalRepository.findById(id)
+        return terminalRepository
+                .findById(id)
                 .map(TerminalView::from)
                 .orElseThrow(() -> new ResourceNotFoundException("Terminal not found: " + id));
     }
@@ -56,7 +63,8 @@ public class TerminalService {
 
     @Transactional
     public TerminalView update(UUID id, CreateTerminalRequest request) {
-        Terminal terminal = terminalRepository.findById(id)
+        Terminal terminal = terminalRepository
+                .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Terminal not found: " + id));
         String code = request.code().trim().toUpperCase();
         if (terminalRepository.existsByCodeIgnoreCaseAndIdNot(code, id)) {
@@ -78,11 +86,11 @@ public class TerminalService {
     private void applyFields(Terminal terminal, CreateTerminalRequest req) {
         if ((req.latitude() == null) != (req.longitude() == null)) {
             throw new BadRequestException(
-                    "TERMINAL_COORDINATES_REQUIRED",
-                    "Latitude and longitude must be provided together");
+                    "TERMINAL_COORDINATES_REQUIRED", "Latitude and longitude must be provided together");
         }
         terminal.setName(req.name());
-        terminal.setCountryCode(req.countryCode() != null ? req.countryCode().trim().toUpperCase() : null);
+        terminal.setCountryCode(
+                req.countryCode() != null ? req.countryCode().trim().toUpperCase() : null);
         terminal.setType(ApiEnumVocabulary.require(ApiEnumVocabulary.TERMINALS_TYPE, req.type()));
         terminal.setNotes(req.notes());
         terminal.setAddressCity(req.addressCity());

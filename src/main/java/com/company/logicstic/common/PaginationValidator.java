@@ -1,5 +1,7 @@
 package com.company.logicstic.common;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.validation.annotation.Validated;
 
 /**
@@ -54,31 +56,17 @@ public final class PaginationValidator {
      * Appends a stable id tie-breaker so rows with equal primary sort values
      * cannot move between adjacent pages while the underlying data is stable.
      */
-    public static org.springframework.data.domain.Sort stableSort(org.springframework.data.domain.Sort sort) {
-        var effectiveSort = sort == null ? org.springframework.data.domain.Sort.unsorted() : sort;
-        return effectiveSort.getOrderFor("id") == null
-                ? effectiveSort.and(org.springframework.data.domain.Sort.by("id"))
-                : effectiveSort;
+    public static Sort stableSort(Sort sort) {
+        var effectiveSort = sort == null ? Sort.unsorted() : sort;
+        return effectiveSort.getOrderFor("id") == null ? effectiveSort.and(Sort.by("id")) : effectiveSort;
     }
 
-    public static org.springframework.data.domain.PageRequest pageRequest(int page, int size, org.springframework.data.domain.Sort sort) {
-        return org.springframework.data.domain.PageRequest.of(
-                validatePage(page) - 1,
-                validatePageSize(size),
-                stableSort(sort)
-        );
+    public static PageRequest pageRequest(int page, int size, Sort sort) {
+        return PageRequest.of(validatePage(page) - 1, validatePageSize(size), stableSort(sort));
     }
 
-    public static org.springframework.data.domain.PageRequest zeroBasedPageRequest(
-            Integer page,
-            Integer size,
-            org.springframework.data.domain.Sort sort
-    ) {
-        return org.springframework.data.domain.PageRequest.of(
-                validateZeroBasedPage(page),
-                validatePageSize(size),
-                stableSort(sort)
-        );
+    public static PageRequest zeroBasedPageRequest(Integer page, Integer size, Sort sort) {
+        return PageRequest.of(validateZeroBasedPage(page), validatePageSize(size), stableSort(sort));
     }
 
     public static int validateLookupPageSize(Integer pageSize) {
@@ -88,15 +76,7 @@ public final class PaginationValidator {
         return Math.clamp(pageSize, 1, MAX_LOOKUP_PAGE_SIZE);
     }
 
-    public static org.springframework.data.domain.PageRequest lookupPageRequest(
-            Integer page,
-            Integer pageSize,
-            org.springframework.data.domain.Sort sort
-    ) {
-        return org.springframework.data.domain.PageRequest.of(
-                validatePage(page) - 1,
-                validateLookupPageSize(pageSize),
-                stableSort(sort)
-        );
+    public static PageRequest lookupPageRequest(Integer page, Integer pageSize, Sort sort) {
+        return PageRequest.of(validatePage(page) - 1, validateLookupPageSize(pageSize), stableSort(sort));
     }
 }

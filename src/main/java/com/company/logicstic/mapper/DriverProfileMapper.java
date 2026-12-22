@@ -9,22 +9,46 @@ import org.springframework.stereotype.Component;
 public class DriverProfileMapper {
 
     public DriverProfileView toView(DriverProfile profile) {
-        return new DriverProfileView(profile.getId(), profile.getEmployee().getId(), profile.getDateOfBirth(),
-                profile.getGender(), profile.getNationality(), profile.getMaritalStatus(), profile.getEducationLevel(),
-                mask(profile.getNationalIdNumber()), profile.getNationalIdIssuedDate(), profile.getNationalIdIssuedPlace(), mask(profile.getPersonalTaxCode()),
-                profile.getAvatarUrl(), profile.getPermanentAddress(), profile.getTemporaryAddress(), profile.getHometown(),
-                profile.getCreatedAt(), profile.getLastModifiedAt());
+        return new DriverProfileView(
+                profile.getId(),
+                profile.getEmployee().getId(),
+                profile.getDateOfBirth(),
+                profile.getGender(),
+                profile.getNationality(),
+                profile.getMaritalStatus(),
+                profile.getEducationLevel(),
+                mask(profile.getNationalIdNumber()),
+                profile.getNationalIdIssuedDate(),
+                profile.getNationalIdIssuedPlace(),
+                mask(profile.getPersonalTaxCode()),
+                profile.getAvatarUrl(),
+                profile.getPermanentAddress(),
+                profile.getTemporaryAddress(),
+                profile.getHometown(),
+                profile.getCreatedAt(),
+                profile.getLastModifiedAt());
     }
 
     public DriverProfileSensitiveView toSensitiveView(DriverProfile profile) {
         var employeeId = profile.getEmployee().getId();
-        return new DriverProfileSensitiveView(profile.getId(), employeeId, profile.getDateOfBirth(), profile.getGender(),
-                profile.getNationality(), profile.getMaritalStatus(), profile.getEducationLevel(),
+        return new DriverProfileSensitiveView(
+                profile.getId(),
+                employeeId,
+                profile.getDateOfBirth(),
+                profile.getGender(),
+                profile.getNationality(),
+                profile.getMaritalStatus(),
+                profile.getEducationLevel(),
                 profile.getNationalIdNumber(),
-                profile.getNationalIdIssuedDate(), profile.getNationalIdIssuedPlace(),
-                profile.getPersonalTaxCode(), profile.getAvatarUrl(),
-                profile.getPermanentAddress(), profile.getTemporaryAddress(), profile.getHometown(),
-                profile.getCreatedAt(), profile.getLastModifiedAt());
+                profile.getNationalIdIssuedDate(),
+                profile.getNationalIdIssuedPlace(),
+                profile.getPersonalTaxCode(),
+                profile.getAvatarUrl(),
+                profile.getPermanentAddress(),
+                profile.getTemporaryAddress(),
+                profile.getHometown(),
+                profile.getCreatedAt(),
+                profile.getLastModifiedAt());
     }
 
     private static String mask(String value) {

@@ -5,28 +5,17 @@ import java.util.Map;
 
 public interface LlmClient {
 
-    record ToolCall(
-        String id,
-        String name,
-        Map<String, Object> arguments
-    ) {}
+    record ToolCall(String id, String name, Map<String, Object> arguments) {}
 
     record Request(
-        String systemPrompt,
-        String userPrompt,
-        List<Map<String, Object>> tools,
-        double temperature,
-        int maxTokens,
-        String model
-    ) {}
+            String systemPrompt,
+            String userPrompt,
+            List<Map<String, Object>> tools,
+            double temperature,
+            int maxTokens,
+            String model) {}
 
-    record Response(
-        String text,
-        List<ToolCall> toolCalls,
-        int inputTokens,
-        int outputTokens,
-        String model
-    ) {}
+    record Response(String text, List<ToolCall> toolCalls, int inputTokens, int outputTokens, String model) {}
 
     Response chat(Request request);
 

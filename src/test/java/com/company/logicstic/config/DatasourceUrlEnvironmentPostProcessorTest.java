@@ -21,8 +21,8 @@ class DatasourceUrlEnvironmentPostProcessorTest {
 
     @Test
     void rewritesRenderInternalUrlAndExtractsCredentials() {
-        StandardEnvironment env = environment(Map.of(
-                "spring.datasource.url", "postgresql://render_user:render_pass@dpg-abc-a/logistics_db"));
+        StandardEnvironment env = environment(
+                Map.of("spring.datasource.url", "postgresql://render_user:render_pass@dpg-abc-a/logistics_db"));
 
         processor.postProcessEnvironment(env, new SpringApplication());
 
@@ -40,7 +40,8 @@ class DatasourceUrlEnvironmentPostProcessorTest {
 
         processor.postProcessEnvironment(env, new SpringApplication());
 
-        assertThat(env.getProperty("spring.datasource.url")).isEqualTo("jdbc:postgresql://host:5432/db?sslmode=require");
+        assertThat(env.getProperty("spring.datasource.url"))
+                .isEqualTo("jdbc:postgresql://host:5432/db?sslmode=require");
         assertThat(env.getProperty("spring.datasource.username")).isEqualTo("explicit_user");
         assertThat(env.getProperty("spring.datasource.password")).isEqualTo("explicit_pass");
     }
@@ -60,8 +61,7 @@ class DatasourceUrlEnvironmentPostProcessorTest {
 
     @Test
     void leavesJdbcUrlUntouched() {
-        StandardEnvironment env = environment(Map.of(
-                "spring.datasource.url", "jdbc:postgresql://localhost:5432/db"));
+        StandardEnvironment env = environment(Map.of("spring.datasource.url", "jdbc:postgresql://localhost:5432/db"));
 
         processor.postProcessEnvironment(env, new SpringApplication());
 

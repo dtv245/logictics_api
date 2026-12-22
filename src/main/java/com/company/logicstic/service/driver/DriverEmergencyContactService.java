@@ -28,24 +28,28 @@ public class DriverEmergencyContactService {
     private final EmployeeRepository employees;
     private final DriverEmergencyContactMapper mapper;
 
-    public DriverEmergencyContactService(DriverEmergencyContactRepository contacts, EmployeeRepository employees,
+    public DriverEmergencyContactService(
+            DriverEmergencyContactRepository contacts,
+            EmployeeRepository employees,
             DriverEmergencyContactMapper mapper) {
         this.contacts = contacts;
         this.employees = employees;
         this.mapper = mapper;
     }
 
-    public PagedResponse<DriverEmergencyContactView> list(UUID driverId, int page, int pageSize,
-            String orderBy, boolean descending) {
+    public PagedResponse<DriverEmergencyContactView> list(
+            UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
         requireDriver(driverId);
         Sort.Direction direction = descending ? Sort.Direction.DESC : Sort.Direction.ASC;
         String property = switch (orderBy == null ? "createdAt" : orderBy) {
             case "createdAt" -> "createdAt";
             case "fullName" -> "fullName";
-            default -> throw new BadRequestException("INVALID_SORT_FIELD", "Choose a supported emergency contact sort field");
+            default ->
+                throw new BadRequestException("INVALID_SORT_FIELD", "Choose a supported emergency contact sort field");
         };
         var pageable = PaginationValidator.pageRequest(page, pageSize, Sort.by(direction, property));
-        return PagedResponse.from(contacts.findByEmployee_IdAndActiveTrue(driverId, pageable).map(mapper::toView));
+        return PagedResponse.from(
+                contacts.findByEmployee_IdAndActiveTrue(driverId, pageable).map(mapper::toView));
     }
 
     public DriverEmergencyContactView get(UUID driverId, UUID contactId) {
@@ -66,7 +70,8 @@ public class DriverEmergencyContactService {
     }
 
     @Transactional
-    public DriverEmergencyContactView update(UUID driverId, UUID contactId, UpdateDriverEmergencyContactRequest request) {
+    public DriverEmergencyContactView update(
+            UUID driverId, UUID contactId, UpdateDriverEmergencyContactRequest request) {
         Employee driver = requireDriverForUpdate(driverId);
         DriverEmergencyContact contact = requireContact(driverId, contactId);
         apply(contact, request.fullName(), request.relationship(), request.phoneNumber(), request.address());
@@ -102,13 +107,14 @@ public class DriverEmergencyContactService {
         try {
             return contacts.saveAndFlush(contact);
         } catch (DataIntegrityViolationException conflict) {
-            throw new ConflictException("DRIVER_EMERGENCY_CONTACT_CONFLICT",
+            throw new ConflictException(
+                    "DRIVER_EMERGENCY_CONTACT_CONFLICT",
                     "The emergency contact change conflicts with another active primary contact");
         }
     }
 
-    private static void apply(DriverEmergencyContact contact, String fullName, String relationship,
-            String phoneNumber, String address) {
+    private static void apply(
+            DriverEmergencyContact contact, String fullName, String relationship, String phoneNumber, String address) {
         contact.setFullName(fullName.trim());
         contact.setRelationship(relationship.trim());
         contact.setPhoneNumber(phoneNumber.trim());
@@ -121,8 +127,8 @@ public class DriverEmergencyContactService {
     }
 
     private Employee requireDriver(UUID id) {
-        Employee driver = employees.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
+        Employee driver =
+                employees.findById(id).orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
         if (driver.getEmployeeType() != EmployeeType.DRIVER) {
             throw new ResourceNotFoundException("Driver not found: " + id);
         }
@@ -130,7 +136,8 @@ public class DriverEmergencyContactService {
     }
 
     private Employee requireDriverForUpdate(UUID id) {
-        Employee driver = employees.findByIdForUpdate(id)
+        Employee driver = employees
+                .findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
         if (driver.getEmployeeType() != EmployeeType.DRIVER) {
             throw new ResourceNotFoundException("Driver not found: " + id);

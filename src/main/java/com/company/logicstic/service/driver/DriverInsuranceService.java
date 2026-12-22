@@ -16,6 +16,7 @@ import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverInsuranceMapper;
 import com.company.logicstic.repository.DriverInsuranceRepository;
 import com.company.logicstic.repository.EmployeeRepository;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Locale;
 import java.util.UUID;
@@ -35,15 +36,15 @@ public class DriverInsuranceService {
     private final EmployeeRepository employees;
     private final DriverInsuranceMapper mapper;
 
-    public DriverInsuranceService(DriverInsuranceRepository insurances, EmployeeRepository employees,
-            DriverInsuranceMapper mapper) {
+    public DriverInsuranceService(
+            DriverInsuranceRepository insurances, EmployeeRepository employees, DriverInsuranceMapper mapper) {
         this.insurances = insurances;
         this.employees = employees;
         this.mapper = mapper;
     }
 
-    public PagedResponse<DriverInsuranceView> list(UUID driverId, int page, int pageSize,
-            String orderBy, boolean descending) {
+    public PagedResponse<DriverInsuranceView> list(
+            UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
         requireDriver(driverId);
         String property = switch (orderBy == null ? "participationStartDate" : orderBy) {
             case "participationStartDate" -> "participationStartDate";
@@ -52,9 +53,10 @@ public class DriverInsuranceService {
             case "createdAt" -> "createdAt";
             default -> throw new BadRequestException("INVALID_SORT_FIELD", "Choose a supported insurance sort field");
         };
-        var pageable = PaginationValidator.pageRequest(page, pageSize,
-                Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, property));
-        return PagedResponse.from(insurances.findByEmployee_Id(driverId, pageable).map(mapper::toView));
+        var pageable = PaginationValidator.pageRequest(
+                page, pageSize, Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, property));
+        return PagedResponse.from(
+                insurances.findByEmployee_Id(driverId, pageable).map(mapper::toView));
     }
 
     public DriverInsuranceView get(UUID driverId, UUID insuranceId) {
@@ -72,11 +74,19 @@ public class DriverInsuranceService {
         Employee driver = requireDriverForUpdate(driverId);
         DriverInsurance insurance = new DriverInsurance();
         insurance.setEmployee(driver);
-        apply(insurance, request.socialInsuranceNumber(), request.healthInsuranceCardNumber(),
-                request.registeredClinic(), request.participationStartDate(), request.participationEndDate(),
-                request.socialInsuranceStatus(), request.healthInsuranceStatus(),
-                request.unemploymentInsuranceStatus(), request.insuredSalary(),
-                request.healthInsuranceExpiryDate(), request.note());
+        apply(
+                insurance,
+                request.socialInsuranceNumber(),
+                request.healthInsuranceCardNumber(),
+                request.registeredClinic(),
+                request.participationStartDate(),
+                request.participationEndDate(),
+                request.socialInsuranceStatus(),
+                request.healthInsuranceStatus(),
+                request.unemploymentInsuranceStatus(),
+                request.insuredSalary(),
+                request.healthInsuranceExpiryDate(),
+                request.note());
         insurance.setActive(true);
         return mapper.toView(save(insurance));
     }
@@ -85,11 +95,19 @@ public class DriverInsuranceService {
     public DriverInsuranceView update(UUID driverId, UUID insuranceId, UpdateDriverInsuranceRequest request) {
         Employee driver = requireDriverForUpdate(driverId);
         DriverInsurance insurance = requireInsurance(driverId, insuranceId);
-        apply(insurance, request.socialInsuranceNumber(), request.healthInsuranceCardNumber(),
-                request.registeredClinic(), request.participationStartDate(), request.participationEndDate(),
-                request.socialInsuranceStatus(), request.healthInsuranceStatus(),
-                request.unemploymentInsuranceStatus(), request.insuredSalary(),
-                request.healthInsuranceExpiryDate(), request.note());
+        apply(
+                insurance,
+                request.socialInsuranceNumber(),
+                request.healthInsuranceCardNumber(),
+                request.registeredClinic(),
+                request.participationStartDate(),
+                request.participationEndDate(),
+                request.socialInsuranceStatus(),
+                request.healthInsuranceStatus(),
+                request.unemploymentInsuranceStatus(),
+                request.insuredSalary(),
+                request.healthInsuranceExpiryDate(),
+                request.note());
         insurance.setActive(Boolean.TRUE.equals(request.active()));
         insurance.setEmployee(driver);
         return mapper.toView(save(insurance));
@@ -103,11 +121,22 @@ public class DriverInsuranceService {
         save(insurance);
     }
 
-    private void apply(DriverInsurance insurance, String socialInsuranceNumber, String healthInsuranceCardNumber,
-            String registeredClinic, LocalDate startDate, LocalDate endDate, String socialStatus, String healthStatus,
-            String unemploymentStatus, java.math.BigDecimal insuredSalary, LocalDate healthExpiry, String note) {
+    private void apply(
+            DriverInsurance insurance,
+            String socialInsuranceNumber,
+            String healthInsuranceCardNumber,
+            String registeredClinic,
+            LocalDate startDate,
+            LocalDate endDate,
+            String socialStatus,
+            String healthStatus,
+            String unemploymentStatus,
+            BigDecimal insuredSalary,
+            LocalDate healthExpiry,
+            String note) {
         if (endDate != null && endDate.isBefore(startDate)) {
-            throw new BadRequestException("INVALID_INSURANCE_DATES", "Participation end date cannot precede its start date");
+            throw new BadRequestException(
+                    "INVALID_INSURANCE_DATES", "Participation end date cannot precede its start date");
         }
         if (insuredSalary != null && insuredSalary.signum() < 0) {
             throw new BadRequestException("INVALID_INSURED_SALARY", "Insured salary cannot be negative");
@@ -131,16 +160,19 @@ public class DriverInsuranceService {
         if (normalized.matches("\\*{4}[A-Za-z0-9]{4}")) {
             String current = social ? insurance.getSocialInsuranceNumber() : insurance.getHealthInsuranceCardNumber();
             if (!StringUtils.hasText(current) || !mask(current).equals(normalized.toUpperCase(Locale.ROOT))) {
-                throw new BadRequestException("MASKED_IDENTIFIER_CANNOT_BE_CHANGED",
+                throw new BadRequestException(
+                        "MASKED_IDENTIFIER_CANNOT_BE_CHANGED",
                         "A masked insurance identifier can only be sent back unchanged");
             }
             return;
         }
         if (!normalized.matches("[A-Za-z0-9 -]{8,20}")) {
-            throw new BadRequestException("INVALID_INSURANCE_IDENTIFIER", "The supplied insurance identifier is invalid");
+            throw new BadRequestException(
+                    "INVALID_INSURANCE_IDENTIFIER", "The supplied insurance identifier is invalid");
         }
         String canonical = normalized.replaceAll("[\\s-]+", "").toUpperCase(Locale.ROOT);
-        String hmac = DriverIdentifierFingerprint.identifier(canonical, social ? SOCIAL_INSURANCE_KIND : HEALTH_CARD_KIND);
+        String hmac =
+                DriverIdentifierFingerprint.identifier(canonical, social ? SOCIAL_INSURANCE_KIND : HEALTH_CARD_KIND);
         if (social) {
             insurance.setSocialInsuranceNumber(canonical);
             insurance.setSocialInsuranceNumberHmac(hmac);
@@ -159,13 +191,14 @@ public class DriverInsuranceService {
     }
 
     private DriverInsurance requireInsurance(UUID driverId, UUID insuranceId) {
-        return insurances.findByIdAndEmployee_Id(insuranceId, driverId)
+        return insurances
+                .findByIdAndEmployee_Id(insuranceId, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver insurance record not found: " + insuranceId));
     }
 
     private Employee requireDriver(UUID id) {
-        Employee driver = employees.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
+        Employee driver =
+                employees.findById(id).orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
         if (driver.getEmployeeType() != EmployeeType.DRIVER) {
             throw new ResourceNotFoundException("Driver not found: " + id);
         }
@@ -173,7 +206,8 @@ public class DriverInsuranceService {
     }
 
     private Employee requireDriverForUpdate(UUID id) {
-        Employee driver = employees.findByIdForUpdate(id)
+        Employee driver = employees
+                .findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
         if (driver.getEmployeeType() != EmployeeType.DRIVER) {
             throw new ResourceNotFoundException("Driver not found: " + id);

@@ -14,6 +14,4 @@ public record UpdateDriverHealthCheckRequest(
         @NotBlank @Size(max = 255) String facility,
         @NotBlank @Pattern(regexp = "FIT|UNFIT") String conclusion,
         UUID documentId,
-        @NotNull Boolean active
-) {
-}
+        @NotNull Boolean active) {}

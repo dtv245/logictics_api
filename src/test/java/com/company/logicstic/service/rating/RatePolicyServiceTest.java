@@ -1,5 +1,16 @@
 package com.company.logicstic.service.rating;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.company.logicstic.domain.rating.RateRule;
+import com.company.logicstic.domain.rating.RatingContract;
+import com.company.logicstic.domain.rating.RatingMethod;
+import com.company.logicstic.domain.rating.RatingMileageBasis;
 import com.company.logicstic.dto.rating.RateRuleRequest;
 import com.company.logicstic.dto.rating.RatingContractRequest;
 import com.company.logicstic.exception.ApiException;
@@ -7,10 +18,11 @@ import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.CurrencyMismatchException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.RatePolicyRepository;
-import com.company.logicstic.domain.rating.RateRule;
-import com.company.logicstic.domain.rating.RatingContract;
-import com.company.logicstic.domain.rating.RatingMethod;
-import com.company.logicstic.domain.rating.RatingMileageBasis;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,19 +30,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
-
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.OffsetDateTime;
-import java.util.Optional;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class RatePolicyServiceTest {
@@ -70,15 +69,15 @@ class RatePolicyServiceTest {
                 RatingMileageBasis.CONTRACT_MILES,
                 new BigDecimal("100.00"),
                 new BigDecimal("5000.00"),
-                null
-        );
+                null);
     }
 
     @Test
     @DisplayName("createContract: succeeds with valid input, persisting and returning version 1")
     void createContractSuccess() {
         var req = contractRequest("USD", effectiveFrom, effectiveTo);
-        var expected = new RatingContract(contractId, 1, customerId, "USD", effectiveFrom, effectiveTo, actorId, OffsetDateTime.now());
+        var expected = new RatingContract(
+                contractId, 1, customerId, "USD", effectiveFrom, effectiveTo, actorId, OffsetDateTime.now());
 
         when(policies.actorExists(actorId)).thenReturn(true);
         when(policies.customerExists(customerId)).thenReturn(true);
@@ -90,8 +89,10 @@ class RatePolicyServiceTest {
         assertThat(created.contractId()).isEqualTo(contractId);
         assertThat(created.version()).isEqualTo(1);
         assertThat(created.currency()).isEqualTo("USD");
-        verify(policies).createContractIdentity(any(UUID.class), eq(customerId), eq(actorId), any(OffsetDateTime.class));
-        verify(policies).appendContract(any(UUID.class), eq(1), eq(req), eq("USD"), eq(actorId), any(OffsetDateTime.class));
+        verify(policies)
+                .createContractIdentity(any(UUID.class), eq(customerId), eq(actorId), any(OffsetDateTime.class));
+        verify(policies)
+                .appendContract(any(UUID.class), eq(1), eq(req), eq("USD"), eq(actorId), any(OffsetDateTime.class));
     }
 
     @Test
@@ -121,8 +122,17 @@ class RatePolicyServiceTest {
     @DisplayName("newContractVersion: succeeds and appends next version")
     void newContractVersionSuccess() {
         var req = contractRequest("USD", effectiveFrom, effectiveTo.plusYears(1));
-        var current = new RatingContract(contractId, 1, customerId, "USD", effectiveFrom, effectiveTo, actorId, OffsetDateTime.now());
-        var v2 = new RatingContract(contractId, 2, customerId, "USD", effectiveFrom, effectiveTo.plusYears(1), actorId, OffsetDateTime.now());
+        var current = new RatingContract(
+                contractId, 1, customerId, "USD", effectiveFrom, effectiveTo, actorId, OffsetDateTime.now());
+        var v2 = new RatingContract(
+                contractId,
+                2,
+                customerId,
+                "USD",
+                effectiveFrom,
+                effectiveTo.plusYears(1),
+                actorId,
+                OffsetDateTime.now());
 
         when(policies.actorExists(actorId)).thenReturn(true);
         when(policies.lockContract(contractId)).thenReturn(true);
@@ -133,7 +143,8 @@ class RatePolicyServiceTest {
         RatingContract updated = ratePolicyService.newContractVersion(contractId, 1, req, actorId);
 
         assertThat(updated.version()).isEqualTo(2);
-        verify(policies).appendContract(eq(contractId), eq(2), eq(req), eq("USD"), eq(actorId), any(OffsetDateTime.class));
+        verify(policies)
+                .appendContract(eq(contractId), eq(2), eq(req), eq("USD"), eq(actorId), any(OffsetDateTime.class));
     }
 
     @Test
@@ -154,7 +165,8 @@ class RatePolicyServiceTest {
     void newContractVersionCustomerChangeForbidden() {
         UUID otherCustomer = UUID.randomUUID();
         var req = new RatingContractRequest(otherCustomer, "USD", effectiveFrom, effectiveTo);
-        var current = new RatingContract(contractId, 1, customerId, "USD", effectiveFrom, effectiveTo, actorId, OffsetDateTime.now());
+        var current = new RatingContract(
+                contractId, 1, customerId, "USD", effectiveFrom, effectiveTo, actorId, OffsetDateTime.now());
 
         when(policies.actorExists(actorId)).thenReturn(true);
         when(policies.lockContract(contractId)).thenReturn(true);
@@ -170,10 +182,30 @@ class RatePolicyServiceTest {
     @DisplayName("createRule: succeeds for standalone rule without contract")
     void createStandaloneRuleSuccess() {
         var req = ruleRequest(null, null, "USD", effectiveFrom, effectiveTo);
-        var expected = new RateRule(ruleId, 1, 10, customerId, null, null, "CHI-DET", "DRY_VAN", "STANDARD", "TIER_1",
-                "USD", effectiveFrom, effectiveTo, RatingMethod.PER_MILE, new BigDecimal("2.500"),
-                RatingMileageBasis.CONTRACT_MILES, new BigDecimal("100.00"), new BigDecimal("5000.00"),
-                null, "RatingPolicyV1", 1, actorId, OffsetDateTime.now());
+        var expected = new RateRule(
+                ruleId,
+                1,
+                10,
+                customerId,
+                null,
+                null,
+                "CHI-DET",
+                "DRY_VAN",
+                "STANDARD",
+                "TIER_1",
+                "USD",
+                effectiveFrom,
+                effectiveTo,
+                RatingMethod.PER_MILE,
+                new BigDecimal("2.500"),
+                RatingMileageBasis.CONTRACT_MILES,
+                new BigDecimal("100.00"),
+                new BigDecimal("5000.00"),
+                null,
+                "RatingPolicyV1",
+                1,
+                actorId,
+                OffsetDateTime.now());
 
         when(policies.actorExists(actorId)).thenReturn(true);
         when(policies.customerExists(customerId)).thenReturn(true);
@@ -194,7 +226,8 @@ class RatePolicyServiceTest {
     @DisplayName("createRule: throws CurrencyMismatchException when rule currency does not match contract currency")
     void createRuleCurrencyMismatchThrows() {
         var req = ruleRequest(contractId, 1, "CAD", effectiveFrom, effectiveTo);
-        var contract = new RatingContract(contractId, 1, customerId, "USD", effectiveFrom, effectiveTo, actorId, OffsetDateTime.now());
+        var contract = new RatingContract(
+                contractId, 1, customerId, "USD", effectiveFrom, effectiveTo, actorId, OffsetDateTime.now());
 
         when(policies.actorExists(actorId)).thenReturn(true);
         when(policies.customerExists(customerId)).thenReturn(true);
@@ -209,7 +242,8 @@ class RatePolicyServiceTest {
     void createRuleCustomerDisagreesWithContractThrows() {
         UUID otherCustomer = UUID.randomUUID();
         var req = ruleRequest(contractId, 1, "USD", effectiveFrom, effectiveTo);
-        var contract = new RatingContract(contractId, 1, otherCustomer, "USD", effectiveFrom, effectiveTo, actorId, OffsetDateTime.now());
+        var contract = new RatingContract(
+                contractId, 1, otherCustomer, "USD", effectiveFrom, effectiveTo, actorId, OffsetDateTime.now());
 
         when(policies.actorExists(actorId)).thenReturn(true);
         when(policies.customerExists(customerId)).thenReturn(true);
@@ -224,7 +258,8 @@ class RatePolicyServiceTest {
     @DisplayName("createRule: throws BadRequestException when rule effective dates exceed contract dates")
     void createRuleDateRangeExceedsContractThrows() {
         var req = ruleRequest(contractId, 1, "USD", effectiveFrom.minusDays(1), effectiveTo);
-        var contract = new RatingContract(contractId, 1, customerId, "USD", effectiveFrom, effectiveTo, actorId, OffsetDateTime.now());
+        var contract = new RatingContract(
+                contractId, 1, customerId, "USD", effectiveFrom, effectiveTo, actorId, OffsetDateTime.now());
 
         when(policies.actorExists(actorId)).thenReturn(true);
         when(policies.customerExists(customerId)).thenReturn(true);
@@ -239,10 +274,30 @@ class RatePolicyServiceTest {
     @DisplayName("newRuleVersion: succeeds and increments version")
     void newRuleVersionSuccess() {
         var req = ruleRequest(null, null, "USD", effectiveFrom, effectiveTo);
-        var v2 = new RateRule(ruleId, 2, 10, customerId, null, null, "CHI-DET", "DRY_VAN", "STANDARD", "TIER_1",
-                "USD", effectiveFrom, effectiveTo, RatingMethod.PER_MILE, new BigDecimal("2.500"),
-                RatingMileageBasis.CONTRACT_MILES, new BigDecimal("100.00"), new BigDecimal("5000.00"),
-                null, "RatingPolicyV1", 1, actorId, OffsetDateTime.now());
+        var v2 = new RateRule(
+                ruleId,
+                2,
+                10,
+                customerId,
+                null,
+                null,
+                "CHI-DET",
+                "DRY_VAN",
+                "STANDARD",
+                "TIER_1",
+                "USD",
+                effectiveFrom,
+                effectiveTo,
+                RatingMethod.PER_MILE,
+                new BigDecimal("2.500"),
+                RatingMileageBasis.CONTRACT_MILES,
+                new BigDecimal("100.00"),
+                new BigDecimal("5000.00"),
+                null,
+                "RatingPolicyV1",
+                1,
+                actorId,
+                OffsetDateTime.now());
 
         when(policies.actorExists(actorId)).thenReturn(true);
         when(policies.customerExists(customerId)).thenReturn(true);

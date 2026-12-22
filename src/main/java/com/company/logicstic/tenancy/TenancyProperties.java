@@ -38,8 +38,10 @@ public class TenancyProperties {
         private String url;
         private String username;
         private String password;
+
         @NotBlank
         private String driverClassName = "org.postgresql.Driver";
+
         private String encryptionKey;
         private boolean autoInitialize = true;
     }
@@ -49,12 +51,16 @@ public class TenancyProperties {
     public static class Pool {
         @Positive
         private int maxTenantPools = 100;
+
         @Positive
         private int maximumPoolSize = 10;
+
         @PositiveOrZero
         private int minimumIdle = 1;
+
         @Positive
         private long connectionTimeoutMs = 30_000L;
+
         @Positive
         private long idleTimeoutMs = 600_000L;
     }

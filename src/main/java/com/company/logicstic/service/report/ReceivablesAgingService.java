@@ -1,8 +1,10 @@
 package com.company.logicstic.service.report;
 
+import static com.company.logicstic.common.FinancialRoundingPolicy.Boundary.REPORT;
+
 import com.company.logicstic.common.CurrencyGuard;
 import com.company.logicstic.common.FinancialRoundingPolicy;
-import static com.company.logicstic.common.FinancialRoundingPolicy.Boundary.REPORT;
+import com.company.logicstic.common.MetricAvailability;
 import com.company.logicstic.common.MetricDto;
 import com.company.logicstic.dto.report.ReceivablesAgingReport;
 import com.company.logicstic.dto.report.ReportCompleteness;
@@ -41,8 +43,8 @@ public class ReceivablesAgingService {
 
     private static final Set<String> SETTLED = Set.of("COMPLETED", "PAID", "SUCCEEDED", "SETTLED");
     private static final Set<String> NOT_SETTLED = Set.of("PENDING", "CANCELLED", "VOID");
-    private static final List<String> BUCKETS = List.of(
-            "current", "days1To30", "days31To60", "days61To90", "over90", "noDueDate");
+    private static final List<String> BUCKETS =
+            List.of("current", "days1To30", "days31To60", "days61To90", "over90", "noDueDate");
 
     private final InvoiceRepository invoiceRepository;
     private final PaymentRepository paymentRepository;
@@ -50,8 +52,11 @@ public class ReceivablesAgingService {
     private final FinancialRoundingPolicy rounding;
 
     @Autowired
-    public ReceivablesAgingService(InvoiceRepository invoiceRepository, PaymentRepository paymentRepository,
-                                   RevenueCalculator revenueCalculator, FinancialRoundingPolicy rounding) {
+    public ReceivablesAgingService(
+            InvoiceRepository invoiceRepository,
+            PaymentRepository paymentRepository,
+            RevenueCalculator revenueCalculator,
+            FinancialRoundingPolicy rounding) {
         this.invoiceRepository = invoiceRepository;
         this.paymentRepository = paymentRepository;
         this.revenueCalculator = revenueCalculator;
@@ -59,11 +64,11 @@ public class ReceivablesAgingService {
     }
 
     @Transactional(readOnly = true)
-    public ReceivablesAgingReport calculate(LocalDate asOf, LocalDate revenueFrom, LocalDate revenueTo,
-                                            String reportCurrency, ZoneId zoneId) {
+    public ReceivablesAgingReport calculate(
+            LocalDate asOf, LocalDate revenueFrom, LocalDate revenueTo, String reportCurrency, ZoneId zoneId) {
         if ((revenueFrom == null) != (revenueTo == null)) {
-            throw new BadRequestException("INCOMPLETE_REVENUE_WINDOW",
-                    "from and to must be provided together for DSO, or both omitted");
+            throw new BadRequestException(
+                    "INCOMPLETE_REVENUE_WINDOW", "from and to must be provided together for DSO, or both omitted");
         }
         String currency = CurrencyGuard.normalize(reportCurrency != null ? reportCurrency : "USD");
         ZoneId zone = zoneId != null ? zoneId : ZoneOffset.UTC;
@@ -163,22 +168,33 @@ public class ReceivablesAgingService {
         List<ReceivablesAgingReport.AgingBucket> bucketDtos = new ArrayList<>();
         for (String bucket : BUCKETS) {
             BucketTotals totals = buckets.get(bucket);
-            MetricDto amount = MetricDto.available("AGING_BUCKET_AMOUNT",
-                    rounding.money(totals.amount, currency, REPORT), currency, "OUTSTANDING_IN_BUCKET");
+            MetricDto amount = MetricDto.available(
+                    "AGING_BUCKET_AMOUNT",
+                    rounding.money(totals.amount, currency, REPORT),
+                    currency,
+                    "OUTSTANDING_IN_BUCKET");
             MetricDto share = outstandingTotal.signum() > 0
-                    ? MetricDto.available("AGING_BUCKET_SHARE",
-                            rounding.divide(totals.amount.multiply(BigDecimal.valueOf(100L)),
-                                    outstandingTotal, 2, REPORT),
-                            "PERCENT", totals.amount, outstandingTotal, "TOTAL_OUTSTANDING")
+                    ? MetricDto.available(
+                            "AGING_BUCKET_SHARE",
+                            rounding.divide(
+                                    totals.amount.multiply(BigDecimal.valueOf(100L)), outstandingTotal, 2, REPORT),
+                            "PERCENT",
+                            totals.amount,
+                            outstandingTotal,
+                            "TOTAL_OUTSTANDING")
                     : MetricDto.unavailable("AGING_BUCKET_SHARE", "PERCENT", "ZERO_OUTSTANDING");
             bucketDtos.add(new ReceivablesAgingReport.AgingBucket(bucket, amount, share, totals.count));
         }
 
-        MetricDto outstandingMetric = MetricDto.available("OUTSTANDING_TOTAL",
-                rounding.money(outstandingTotal, currency, REPORT), currency,
+        MetricDto outstandingMetric = MetricDto.available(
+                "OUTSTANDING_TOTAL",
+                rounding.money(outstandingTotal, currency, REPORT),
+                currency,
                 "INVOICE_TOTAL_MINUS_SETTLED_PAYMENTS");
-        MetricDto overdueMetric = MetricDto.available("OVERDUE_TOTAL",
-                rounding.money(overdueTotal, currency, REPORT), currency,
+        MetricDto overdueMetric = MetricDto.available(
+                "OVERDUE_TOTAL",
+                rounding.money(overdueTotal, currency, REPORT),
+                currency,
                 "OUTSTANDING_WITH_DUE_DATE_BEFORE_AS_OF");
         MetricDto dso = dso(revenueFrom, revenueTo, outstandingTotal, currency, zone);
 
@@ -193,7 +209,7 @@ public class ReceivablesAgingService {
 
         List<String> unavailable = new ArrayList<>();
         // PARTIAL is a real value with a documented caveat, not an unavailable metric.
-        if (dso.availability() == com.company.logicstic.common.MetricAvailability.UNAVAILABLE) {
+        if (dso.availability() == MetricAvailability.UNAVAILABLE) {
             unavailable.add("DSO_DAYS");
         }
         if (outstandingTotal.signum() == 0) {
@@ -205,8 +221,7 @@ public class ReceivablesAgingService {
                 "NO_DUE_DATE_IS_A_SEPARATE_BUCKET_AND_NOT_CURRENT",
                 "STATUS_PAYMENT_MISMATCHES_ARE_COUNTED_NOT_RESOLVED",
                 "CREDIT_NOTES_ARE_EXCLUDED_FROM_RECEIVABLES",
-                "INVALID_ECONOMIC_SIGN_INVOICES_ARE_EXCLUDED_AND_COUNTED"
-        ));
+                "INVALID_ECONOMIC_SIGN_INVOICES_ARE_EXCLUDED_AND_COUNTED"));
         if (revenueFrom != null) {
             limitations.add("DSO_IS_A_PERIOD_END_APPROXIMATION_USING_WINDOW_REVENUE");
         }
@@ -224,8 +239,7 @@ public class ReceivablesAgingService {
                 statusPaymentMismatch,
                 unresolvedPaymentStatus,
                 overpaidInvoices,
-                new ReportCompleteness(sourceRows, unavailable, limitations)
-        );
+                new ReportCompleteness(sourceRows, unavailable, limitations));
     }
 
     private MetricDto dso(LocalDate from, LocalDate to, BigDecimal outstanding, String currency, ZoneId zone) {
@@ -233,8 +247,8 @@ public class ReceivablesAgingService {
             return MetricDto.unavailable("DSO_DAYS", "DAYS", "REVENUE_WINDOW_REQUIRED");
         }
         if (outstanding.signum() == 0) {
-            return MetricDto.available("DSO_DAYS", BigDecimal.ZERO.setScale(2, rounding.mode(REPORT)), "DAYS",
-                    "ZERO_OUTSTANDING");
+            return MetricDto.available(
+                    "DSO_DAYS", BigDecimal.ZERO.setScale(2, rounding.mode(REPORT)), "DAYS", "ZERO_OUTSTANDING");
         }
         OffsetDateTime start = from.atStartOfDay(zone).toOffsetDateTime();
         OffsetDateTime endExclusive = to.plusDays(1).atStartOfDay(zone).toOffsetDateTime();
@@ -243,10 +257,15 @@ public class ReceivablesAgingService {
             return MetricDto.unavailable("DSO_DAYS", "DAYS", "ZERO_WINDOW_REVENUE");
         }
         long days = ChronoUnit.DAYS.between(from, to) + 1;
-        BigDecimal value = rounding.divide(
-                outstanding.multiply(BigDecimal.valueOf(days)), revenue, 2, REPORT);
-        return MetricDto.partial("DSO_DAYS", value, "DAYS", outstanding, revenue,
-                "OUTSTANDING_AT_AS_OF_OVER_WINDOW_REVENUE", "PERIOD_END_DSO_APPROXIMATION");
+        BigDecimal value = rounding.divide(outstanding.multiply(BigDecimal.valueOf(days)), revenue, 2, REPORT);
+        return MetricDto.partial(
+                "DSO_DAYS",
+                value,
+                "DAYS",
+                outstanding,
+                revenue,
+                "OUTSTANDING_AT_AS_OF_OVER_WINDOW_REVENUE",
+                "PERIOD_END_DSO_APPROXIMATION");
     }
 
     private boolean statusPaymentMismatch(String status, BigDecimal outstanding, BigDecimal total) {

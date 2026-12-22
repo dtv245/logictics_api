@@ -1,22 +1,26 @@
 package com.company.logicstic.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import java.time.OffsetDateTime;
+import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UuidGenerator;
 
-import java.time.OffsetDateTime;
-import java.util.UUID;
-
 @Entity
 @Table(
-    name = "ai_load_gap_history",
-    indexes = {
-        @Index(name = "idx_ai_load_gap_history_gap", columnList = "gap_id")
-    }
-)
+        name = "ai_load_gap_history",
+        indexes = {@Index(name = "idx_ai_load_gap_history_gap", columnList = "gap_id")})
 @Getter
 @Setter
 @NoArgsConstructor

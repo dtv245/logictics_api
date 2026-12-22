@@ -4,11 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
-import java.time.Instant;
-
 import jakarta.servlet.FilterChain;
+import java.time.Instant;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -28,10 +29,16 @@ class TenantJwtClaimFilterTests {
         TenantDataSourceService tenantDataSourceService = mock(TenantDataSourceService.class);
         TenantJwtClaimFilter filter = new TenantJwtClaimFilter(tenantDataSourceService);
 
-        executeRequest(filter, "tenant-a", () -> assertThat(TenantContext.requireTenantId()).isEqualTo("tenant-a"));
+        executeRequest(
+                filter,
+                "tenant-a",
+                () -> assertThat(TenantContext.requireTenantId()).isEqualTo("tenant-a"));
         assertThat(TenantContext.getTenantId()).isEmpty();
 
-        executeRequest(filter, "tenant-b", () -> assertThat(TenantContext.requireTenantId()).isEqualTo("tenant-b"));
+        executeRequest(
+                filter,
+                "tenant-b",
+                () -> assertThat(TenantContext.requireTenantId()).isEqualTo("tenant-b"));
         assertThat(TenantContext.getTenantId()).isEmpty();
 
         verify(tenantDataSourceService).ensureTenantDataSource("tenant-a");
@@ -56,7 +63,8 @@ class TenantJwtClaimFilterTests {
                 .build();
     }
 
-    @Test void mismatchedAndInactiveTenantsFailClosedAndClearReusedThread() throws Exception {
+    @Test
+    void mismatchedAndInactiveTenantsFailClosedAndClearReusedThread() throws Exception {
         var service = mock(TenantDataSourceService.class);
         var filter = new TenantJwtClaimFilter(service);
         var chain = mock(FilterChain.class);
@@ -64,30 +72,39 @@ class TenantJwtClaimFilterTests {
         TenantContext.setTenantId("tenant-b");
         var response = new MockHttpServletResponse();
         filter.doFilter(new MockHttpServletRequest(), response, chain);
-        assertThat(response.getStatus()).isEqualTo(403);assertThat(TenantContext.getTenantId()).isEmpty();
-        org.mockito.Mockito.verifyNoInteractions(service, chain);
-        org.mockito.Mockito.when(service.ensureTenantDataSource("tenant-a")).thenThrow(new IllegalArgumentException("Inactive fixture"));
+        assertThat(response.getStatus()).isEqualTo(403);
+        assertThat(TenantContext.getTenantId()).isEmpty();
+        Mockito.verifyNoInteractions(service, chain);
+        Mockito.when(service.ensureTenantDataSource("tenant-a"))
+                .thenThrow(new IllegalArgumentException("Inactive fixture"));
         response = new MockHttpServletResponse();
         filter.doFilter(new MockHttpServletRequest(), response, chain);
-        assertThat(response.getStatus()).isEqualTo(403);assertThat(TenantContext.getTenantId()).isEmpty();
-        org.mockito.Mockito.verifyNoInteractions(chain);
+        assertThat(response.getStatus()).isEqualTo(403);
+        assertThat(TenantContext.getTenantId()).isEmpty();
+        Mockito.verifyNoInteractions(chain);
     }
 
-    @Test void unavailableRegistryRejects503WithoutLeakingDetailsAndClearsThread() throws Exception {
+    @Test
+    void unavailableRegistryRejects503WithoutLeakingDetailsAndClearsThread() throws Exception {
         var service = mock(TenantDataSourceService.class);
-        org.mockito.Mockito.when(service.ensureTenantDataSource("tenant-a"))
-                .thenThrow(new org.springframework.dao.DataAccessResourceFailureException("private-fixture-detail"));
+        Mockito.when(service.ensureTenantDataSource("tenant-a"))
+                .thenThrow(new DataAccessResourceFailureException("private-fixture-detail"));
         var filter = new TenantJwtClaimFilter(service);
         var chain = mock(FilterChain.class);
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt("tenant-a")));
         var response = new MockHttpServletResponse();
         filter.doFilter(new MockHttpServletRequest(), response, chain);
         assertThat(response.getStatus()).isEqualTo(503);
-        assertThat(response.getContentAsString()).contains("TENANT_UNAVAILABLE").doesNotContain("private-fixture-detail");
+        assertThat(response.getContentAsString())
+                .contains("TENANT_UNAVAILABLE")
+                .doesNotContain("private-fixture-detail");
         assertThat(response.getHeader("Cache-Control")).isEqualTo("no-store");
         assertThat(TenantContext.getTenantId()).isEmpty();
-        org.mockito.Mockito.verifyNoInteractions(chain);
-        executeRequest(filter, "tenant-b", () -> assertThat(TenantContext.requireTenantId()).isEqualTo("tenant-b"));
+        Mockito.verifyNoInteractions(chain);
+        executeRequest(
+                filter,
+                "tenant-b",
+                () -> assertThat(TenantContext.requireTenantId()).isEqualTo("tenant-b"));
         assertThat(TenantContext.getTenantId()).isEmpty();
     }
 }

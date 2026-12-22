@@ -1,15 +1,11 @@
 package com.company.logicstic.service.calculation;
 
-import java.math.BigDecimal;
-import java.time.OffsetDateTime;
-import java.util.List;
-import java.util.UUID;
+import static com.company.logicstic.common.FinancialRoundingPolicy.Boundary.REPORT;
 
 import com.company.logicstic.common.CurrencyGuard;
 import com.company.logicstic.common.FinancialRoundingPolicy;
-import static com.company.logicstic.common.FinancialRoundingPolicy.Boundary.REPORT;
-import com.company.logicstic.common.MoneyRoundingPolicy;
 import com.company.logicstic.common.enums.InvoiceStatus;
+import com.company.logicstic.dto.report.CustomerBalanceReport;
 import com.company.logicstic.dto.report.LoadRevenueSummary;
 import com.company.logicstic.entity.Invoice;
 import com.company.logicstic.entity.Load;
@@ -18,6 +14,10 @@ import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.InvoiceRepository;
 import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.repository.PaymentRepository;
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,7 +35,8 @@ public class RevenueCalculator {
 
     @Transactional(readOnly = true)
     public LoadRevenueSummary calculateLoadRevenue(UUID loadId, String reportCurrency) {
-        Load load = loadRepository.findById(loadId)
+        Load load = loadRepository
+                .findById(loadId)
                 .orElseThrow(() -> new ResourceNotFoundException("Load not found: " + loadId));
 
         List<Invoice> documents = invoiceRepository.findAllByLoadId(loadId);
@@ -50,35 +51,38 @@ public class RevenueCalculator {
                     BigDecimal.ZERO,
                     fallbackCurrency,
                     "UNAVAILABLE_UNVERIFIED_LEGACY_DISTANCE",
-                    null
-            );
+                    null);
         }
 
-        String currency = CurrencyGuard.normalize(reportCurrency != null ? reportCurrency : documents.getFirst().getSubtotalCurrency());
-        BigDecimal subtotal = BigDecimal.ZERO,tax=BigDecimal.ZERO,total=BigDecimal.ZERO;
+        String currency = CurrencyGuard.normalize(
+                reportCurrency != null ? reportCurrency : documents.getFirst().getSubtotalCurrency());
+        BigDecimal subtotal = BigDecimal.ZERO, tax = BigDecimal.ZERO, total = BigDecimal.ZERO;
         BigDecimal paidAmount = BigDecimal.ZERO;
-        for(Invoice invoice:documents) {
-        invoiceReconciliationService.reconcile(invoice);
-        CurrencyGuard.requireSameCurrency(currency,invoice.getSubtotalCurrency());
-        CurrencyGuard.requireSameCurrency(currency,invoice.getTotalCurrency());
-        CurrencyGuard.requireSameCurrency(currency,invoice.getTaxTotalCurrency());
-        boolean validInvoice=InvoiceStatus.fromString(invoice.getStatus()).countsAsRevenue();
-        if(validInvoice) {
-            var sign=BigDecimal.valueOf(invoice.economicSign());
-            subtotal=subtotal.add(invoice.getSubtotalAmount().multiply(sign));tax=tax.add(invoice.getTaxTotalAmount().multiply(sign));
-            total=total.add(invoice.getTotalAmount().multiply(sign));
-        }
-        List<Payment> payments = validInvoice ? paymentRepository.findByInvoiceId(invoice.getId()) : List.of();
-        if (payments != null) {
-            for (Payment payment : payments) {
-                if (("completed".equalsIgnoreCase(payment.getStatus()) || "paid".equalsIgnoreCase(payment.getStatus())
-                        || "succeeded".equalsIgnoreCase(payment.getStatus()) || "settled".equalsIgnoreCase(payment.getStatus()))
-                        && payment.getAmountAmount() != null) {
-                    CurrencyGuard.requireSameCurrency(currency, payment.getAmountCurrency());
-                    paidAmount = paidAmount.add(payment.getAmountAmount());
+        for (Invoice invoice : documents) {
+            invoiceReconciliationService.reconcile(invoice);
+            CurrencyGuard.requireSameCurrency(currency, invoice.getSubtotalCurrency());
+            CurrencyGuard.requireSameCurrency(currency, invoice.getTotalCurrency());
+            CurrencyGuard.requireSameCurrency(currency, invoice.getTaxTotalCurrency());
+            boolean validInvoice = InvoiceStatus.fromString(invoice.getStatus()).countsAsRevenue();
+            if (validInvoice) {
+                var sign = BigDecimal.valueOf(invoice.economicSign());
+                subtotal = subtotal.add(invoice.getSubtotalAmount().multiply(sign));
+                tax = tax.add(invoice.getTaxTotalAmount().multiply(sign));
+                total = total.add(invoice.getTotalAmount().multiply(sign));
+            }
+            List<Payment> payments = validInvoice ? paymentRepository.findByInvoiceId(invoice.getId()) : List.of();
+            if (payments != null) {
+                for (Payment payment : payments) {
+                    if (("completed".equalsIgnoreCase(payment.getStatus())
+                                    || "paid".equalsIgnoreCase(payment.getStatus())
+                                    || "succeeded".equalsIgnoreCase(payment.getStatus())
+                                    || "settled".equalsIgnoreCase(payment.getStatus()))
+                            && payment.getAmountAmount() != null) {
+                        CurrencyGuard.requireSameCurrency(currency, payment.getAmountCurrency());
+                        paidAmount = paidAmount.add(payment.getAmountAmount());
+                    }
                 }
             }
-        }
         }
 
         BigDecimal openBalance = total.subtract(paidAmount);
@@ -97,12 +101,11 @@ public class RevenueCalculator {
                 roundedOpenBalance,
                 currency,
                 "UNAVAILABLE_UNVERIFIED_LEGACY_DISTANCE",
-                null
-        );
+                null);
     }
 
     @Transactional(readOnly = true)
-    public com.company.logicstic.dto.report.CustomerBalanceReport calculateCustomerBalance(UUID customerId, String reportCurrency) {
+    public CustomerBalanceReport calculateCustomerBalance(UUID customerId, String reportCurrency) {
         return customerBalanceCalculator.calculate(customerId, reportCurrency);
     }
 

@@ -3,17 +3,16 @@ package com.company.logicstic.ai.event;
 import com.company.logicstic.integration.lark.base.LarkBaseProperties;
 import com.company.logicstic.integration.lark.config.LarkProperties;
 import com.company.logicstic.integration.lark.event.LarkBaseRecordChangedEvent;
+import java.util.HashSet;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import javax.sql.DataSource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
-
-import javax.sql.DataSource;
-import java.util.HashSet;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
 
 @Component
 @Slf4j
@@ -25,11 +24,10 @@ public class LarkBaseLoadEventListener {
     private final JdbcTemplate jdbc;
 
     public LarkBaseLoadEventListener(
-        LarkBaseProperties baseProperties,
-        LarkProperties larkProperties,
-        LoadEventDebouncer debouncer,
-        DataSource dataSource
-    ) {
+            LarkBaseProperties baseProperties,
+            LarkProperties larkProperties,
+            LoadEventDebouncer debouncer,
+            DataSource dataSource) {
         this.baseProperties = baseProperties;
         this.larkProperties = larkProperties;
         this.debouncer = debouncer;
@@ -52,13 +50,19 @@ public class LarkBaseLoadEventListener {
 
         Set<String> aiFields = Set.copyOf(baseProperties.aiOwnedFieldIds());
         if (!changedFieldIds.isEmpty() && !aiFields.isEmpty() && aiFields.containsAll(changedFieldIds)) {
-            log.debug("LarkBaseLoadEventListener ignoring eventId={} because only AI-owned fields changed: {}", event.eventId(), changedFieldIds);
+            log.debug(
+                    "LarkBaseLoadEventListener ignoring eventId={} because only AI-owned fields changed: {}",
+                    event.eventId(),
+                    changedFieldIds);
             return;
         }
 
         String tenantId = larkProperties.currentTenantOrDefault();
         if (!StringUtils.hasText(tenantId)) {
-            log.warn("Rejected LarkBaseRecordChangedEvent eventId={}: unable to determine tenant for tableId={}", event.eventId(), event.tableId());
+            log.warn(
+                    "Rejected LarkBaseRecordChangedEvent eventId={}: unable to determine tenant for tableId={}",
+                    event.eventId(),
+                    event.tableId());
             return;
         }
 
@@ -76,11 +80,15 @@ public class LarkBaseLoadEventListener {
 
     private Optional<UUID> findLoadIdByRecordId(String tenantId, String tableId, String recordId) {
         try {
-            return jdbc.query(
-                "SELECT entity_id FROM lark_base_sync_links WHERE tenant_id=? AND table_id=? AND record_id=?",
-                (rs, rowNum) -> rs.getObject("entity_id", UUID.class),
-                tenantId, tableId, recordId
-            ).stream().findFirst();
+            return jdbc
+                    .query(
+                            "SELECT entity_id FROM lark_base_sync_links WHERE tenant_id=? AND table_id=? AND record_id=?",
+                            (rs, rowNum) -> rs.getObject("entity_id", UUID.class),
+                            tenantId,
+                            tableId,
+                            recordId)
+                    .stream()
+                    .findFirst();
         } catch (Exception e) {
             log.warn("Failed to query lark_base_sync_links for recordId={}", recordId, e);
             return Optional.empty();

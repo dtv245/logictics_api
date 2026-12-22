@@ -1,11 +1,19 @@
 package com.company.logicstic.service.driver;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.company.logicstic.dto.driverprofile.UpdateDriverOperationalStatusRequest;
 import com.company.logicstic.entity.Employee;
+import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.entity.TenantRole;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.mapper.DriverOperationalStatusMapper;
@@ -32,13 +40,12 @@ class DriverOperationalStatusServiceTest {
         statuses = mock(DriverOperationalStatusRepository.class);
         employees = mock(EmployeeRepository.class);
         trucks = mock(TruckRepository.class);
-        service = new DriverOperationalStatusService(statuses, employees, trucks,
-                new DriverOperationalStatusMapper());
+        service = new DriverOperationalStatusService(statuses, employees, trucks, new DriverOperationalStatusMapper());
         Employee driver = new Employee();
         driver.setId(driverId);
         TenantRole role = new TenantRole();
         role.setNormalizedName("DRIVER");
-        driver.setEmployeeType(com.company.logicstic.entity.EmployeeType.DRIVER);
+        driver.setEmployeeType(EmployeeType.DRIVER);
         driver.setRole(role);
         when(employees.findByIdForUpdate(driverId)).thenReturn(Optional.of(driver));
         when(statuses.findByEmployee_Id(driverId)).thenReturn(Optional.empty());
@@ -50,10 +57,18 @@ class DriverOperationalStatusServiceTest {
         UUID tripId = UUID.randomUUID();
         UUID vehicleId = UUID.randomUUID();
         when(trucks.existsById(vehicleId)).thenReturn(true);
-        when(statuses.findCurrentTripIds(eq(driverId), any(OffsetDateTime.class))).thenReturn(List.of(tripId));
+        when(statuses.findCurrentTripIds(eq(driverId), any(OffsetDateTime.class)))
+                .thenReturn(List.of(tripId));
 
-        var view = service.update(driverId, request("ON_TRIP", vehicleId, "10.7626220", "106.6601720",
-                OffsetDateTime.parse("2026-10-29T07:00:00Z"), "5.50"));
+        var view = service.update(
+                driverId,
+                request(
+                        "ON_TRIP",
+                        vehicleId,
+                        "10.7626220",
+                        "106.6601720",
+                        OffsetDateTime.parse("2026-10-29T07:00:00Z"),
+                        "5.50"));
 
         assertEquals("ON_TRIP", view.availability());
         assertEquals(vehicleId, view.defaultVehicleId());
@@ -65,8 +80,9 @@ class DriverOperationalStatusServiceTest {
 
     @Test
     void rejectsPartialLocationAndDoesNotGuessWhenAssignmentsOverlap() {
-        assertThrows(ApiException.class, () -> service.update(driverId,
-                request("AVAILABLE", null, "10.0", null, null, null)));
+        assertThrows(
+                ApiException.class,
+                () -> service.update(driverId, request("AVAILABLE", null, "10.0", null, null, null)));
         verify(statuses, never()).saveAndFlush(any());
 
         when(statuses.findCurrentTripIds(eq(driverId), any(OffsetDateTime.class)))
@@ -75,10 +91,19 @@ class DriverOperationalStatusServiceTest {
         assertNull(view.currentTripId());
     }
 
-    private static UpdateDriverOperationalStatusRequest request(String availability, UUID vehicleId,
-            String latitude, String longitude, OffsetDateTime lastKnownAt, String leaveBalance) {
-        return new UpdateDriverOperationalStatusRequest(availability, vehicleId,
-                latitude == null ? null : new BigDecimal(latitude), longitude == null ? null : new BigDecimal(longitude),
-                lastKnownAt, leaveBalance == null ? null : new BigDecimal(leaveBalance));
+    private static UpdateDriverOperationalStatusRequest request(
+            String availability,
+            UUID vehicleId,
+            String latitude,
+            String longitude,
+            OffsetDateTime lastKnownAt,
+            String leaveBalance) {
+        return new UpdateDriverOperationalStatusRequest(
+                availability,
+                vehicleId,
+                latitude == null ? null : new BigDecimal(latitude),
+                longitude == null ? null : new BigDecimal(longitude),
+                lastKnownAt,
+                leaveBalance == null ? null : new BigDecimal(leaveBalance));
     }
 }

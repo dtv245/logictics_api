@@ -1,31 +1,34 @@
 package com.company.logicstic.validation;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.company.logicstic.ai.config.AiDispatchConfiguration;
 import com.company.logicstic.ai.config.AiProperties;
-import com.company.logicstic.tenancy.TenancyProperties;
 import com.company.logicstic.integration.lark.config.LarkProperties;
 import com.company.logicstic.integration.lark.event.LarkEventProcessingProperties;
+import com.company.logicstic.tenancy.TenancyProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.ConfigurationPropertiesBindException;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
-import static org.junit.jupiter.api.Assertions.*;
-
 class ConfigurationPropertiesValidationTest {
 
     @TestConfiguration(proxyBeanMethods = false)
     @EnableConfigurationProperties({
-            TenancyProperties.class,
-            LarkProperties.class,
-            LarkEventProcessingProperties.class,
-            AiProperties.class
+        TenancyProperties.class,
+        LarkProperties.class,
+        LarkEventProcessingProperties.class,
+        AiProperties.class
     })
     static class TestConfig {}
 
-    private final ApplicationContextRunner runner = new ApplicationContextRunner()
-            .withUserConfiguration(TestConfig.class, AiDispatchConfiguration.class);
+    private final ApplicationContextRunner runner =
+            new ApplicationContextRunner().withUserConfiguration(TestConfig.class, AiDispatchConfiguration.class);
 
     @Test
     void disabledLarkStartsWithoutSecrets() {
@@ -56,7 +59,8 @@ class ConfigurationPropertiesValidationTest {
 
     @Test
     void enabledLarkRejectsSharedDefaultJwtSecret() {
-        runner.withPropertyValues("app.lark.enabled=true",
+        runner.withPropertyValues(
+                        "app.lark.enabled=true",
                         "app.lark.jwt-secret=logistics-lark-default-secret-key-please-change-me")
                 .run(context -> {
                     assertNotNull(context.getStartupFailure());
@@ -66,8 +70,8 @@ class ConfigurationPropertiesValidationTest {
 
     @Test
     void enabledLarkAcceptsStrongJwtSecret() {
-        runner.withPropertyValues("app.lark.enabled=true",
-                        "app.lark.jwt-secret=a-strong-test-secret-with-at-least-32-bytes")
+        runner.withPropertyValues(
+                        "app.lark.enabled=true", "app.lark.jwt-secret=a-strong-test-secret-with-at-least-32-bytes")
                 .run(context -> {
                     assertNull(context.getStartupFailure());
                     assertEquals(true, context.getBean(LarkProperties.class).enabled());
@@ -82,7 +86,6 @@ class ConfigurationPropertiesValidationTest {
         return String.valueOf(current.getMessage());
     }
 
-
     @Test
     void defaultConfigurationPropertiesBindSuccessfully() {
         runner.run(context -> {
@@ -95,37 +98,34 @@ class ConfigurationPropertiesValidationTest {
 
     @Test
     void tenancyPoolRejectsNonPositivePoolSize() {
-        runner.withPropertyValues("app.tenancy.pool.maximum-pool-size=0")
-                .run(context -> {
-                    Throwable failure = context.getStartupFailure();
-                    assertNotNull(failure);
-                    assertTrue(failure instanceof ConfigurationPropertiesBindException
-                            || failure.getCause() instanceof ConfigurationPropertiesBindException
-                            || failure.getMessage().contains("maximumPoolSize"));
-                });
+        runner.withPropertyValues("app.tenancy.pool.maximum-pool-size=0").run(context -> {
+            Throwable failure = context.getStartupFailure();
+            assertNotNull(failure);
+            assertTrue(failure instanceof ConfigurationPropertiesBindException
+                    || failure.getCause() instanceof ConfigurationPropertiesBindException
+                    || failure.getMessage().contains("maximumPoolSize"));
+        });
     }
 
     @Test
     void larkEventProcessingRejectsBatchSizeExceedingMaximum() {
-        runner.withPropertyValues("app.lark.events.batch-size=200")
-                .run(context -> {
-                    Throwable failure = context.getStartupFailure();
-                    assertNotNull(failure);
-                    assertTrue(failure instanceof ConfigurationPropertiesBindException
-                            || failure.getCause() instanceof ConfigurationPropertiesBindException
-                            || failure.getMessage().contains("batchSize"));
-                });
+        runner.withPropertyValues("app.lark.events.batch-size=200").run(context -> {
+            Throwable failure = context.getStartupFailure();
+            assertNotNull(failure);
+            assertTrue(failure instanceof ConfigurationPropertiesBindException
+                    || failure.getCause() instanceof ConfigurationPropertiesBindException
+                    || failure.getMessage().contains("batchSize"));
+        });
     }
 
     @Test
     void aiDispatchRejectsInvalidTemperature() {
-        runner.withPropertyValues("ai.dispatch.temperature=3.5")
-                .run(context -> {
-                    Throwable failure = context.getStartupFailure();
-                    assertNotNull(failure);
-                    assertTrue(failure instanceof ConfigurationPropertiesBindException
-                            || failure.getCause() instanceof ConfigurationPropertiesBindException
-                            || failure.getMessage().contains("temperature"));
-                });
+        runner.withPropertyValues("ai.dispatch.temperature=3.5").run(context -> {
+            Throwable failure = context.getStartupFailure();
+            assertNotNull(failure);
+            assertTrue(failure instanceof ConfigurationPropertiesBindException
+                    || failure.getCause() instanceof ConfigurationPropertiesBindException
+                    || failure.getMessage().contains("temperature"));
+        });
     }
 }

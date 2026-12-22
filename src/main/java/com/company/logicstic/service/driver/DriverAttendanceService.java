@@ -1,6 +1,7 @@
 package com.company.logicstic.service.driver;
 
 import com.company.logicstic.common.PaginationValidator;
+import com.company.logicstic.dto.CurrentUserResponse;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverattendance.AttendanceShiftView;
 import com.company.logicstic.dto.driverattendance.AttendanceSummaryView;
@@ -20,6 +21,7 @@ import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.entity.Trip;
 import com.company.logicstic.entity.Truck;
+import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ConflictException;
 import com.company.logicstic.exception.ResourceNotFoundException;
@@ -30,7 +32,6 @@ import com.company.logicstic.repository.DriverAttendanceShiftRepository;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TruckRepository;
-import com.company.logicstic.dto.CurrentUserResponse;
 import com.company.logicstic.service.system.CurrentUserService;
 import java.time.DateTimeException;
 import java.time.LocalDate;
@@ -42,7 +43,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -94,8 +94,8 @@ public class DriverAttendanceService {
         this.mapper = mapper;
         this.currentUserService = currentUserService;
         this.defaultTimeZone = defaultTimeZone;
-        this.standardShiftMinutes = standardShiftMinutes > 0
-                ? standardShiftMinutes : DriverAttendanceMapper.DEFAULT_STANDARD_SHIFT_MINUTES;
+        this.standardShiftMinutes =
+                standardShiftMinutes > 0 ? standardShiftMinutes : DriverAttendanceMapper.DEFAULT_STANDARD_SHIFT_MINUTES;
     }
 
     /** Overridable in tests to make time-dependent shift calculations deterministic. */
@@ -173,16 +173,17 @@ public class DriverAttendanceService {
             throw new ConflictException("ATTENDANCE_SHIFT_VOIDED", "A voided shift cannot be edited");
         }
         if (shift.getStatus() != AttendanceShiftStatus.COMPLETED) {
-            throw new ConflictException("ATTENDANCE_SHIFT_NOT_COMPLETED",
-                    "Only completed shifts can be edited directly");
+            throw new ConflictException(
+                    "ATTENDANCE_SHIFT_NOT_COMPLETED", "Only completed shifts can be edited directly");
         }
         if (!Objects.equals(request.expectedVersion(), shift.getVersion())) {
-            throw new ConflictException("CONCURRENT_MODIFICATION_CONFLICT",
+            throw new ConflictException(
+                    "CONCURRENT_MODIFICATION_CONFLICT",
                     "The attendance shift was modified concurrently; reload and retry");
         }
         validateTimeRange(request.checkInAt(), request.checkOutAt());
-        int breakMinutes = request.breakMinutes() != null
-                ? request.breakMinutes() : valueOrZero(shift.getBreakMinutes());
+        int breakMinutes =
+                request.breakMinutes() != null ? request.breakMinutes() : valueOrZero(shift.getBreakMinutes());
         validateBreakMinutes(breakMinutes);
         ZoneId zone = resolveZone(request.timezone());
         ensureNoOverlap(driverId, request.checkInAt(), request.checkOutAt(), shift.getId());
@@ -269,8 +270,8 @@ public class DriverAttendanceService {
         return mapper.toShiftView(saved, shiftBreaks, List.of(savedAudit), now);
     }
 
-    public PagedResponse<DriverAttendanceOverviewRowView> getOverview(LocalDate from, LocalDate to,
-            UUID driverId, String status, int page, int pageSize, String timezone) {
+    public PagedResponse<DriverAttendanceOverviewRowView> getOverview(
+            LocalDate from, LocalDate to, UUID driverId, String status, int page, int pageSize, String timezone) {
         ZoneId zone = resolveZone(timezone);
         DateRange range = resolveRange(from, to, zone);
         AttendanceShiftStatus statusFilter = parseOptionalShiftStatus(status);
@@ -281,9 +282,10 @@ public class DriverAttendanceService {
         } else {
             drivers = new ArrayList<>(employees.findAllByEmployeeType(EmployeeType.DRIVER));
         }
-        drivers.sort(Comparator
-                .comparing((Employee e) -> DriverAttendanceMapper.fullName(e) == null
-                        ? "" : DriverAttendanceMapper.fullName(e), String.CASE_INSENSITIVE_ORDER)
+        drivers.sort(Comparator.comparing(
+                        (Employee e) ->
+                                DriverAttendanceMapper.fullName(e) == null ? "" : DriverAttendanceMapper.fullName(e),
+                        String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(Employee::getId));
         int currentPage = PaginationValidator.validatePage(page);
         int effectivePageSize = PaginationValidator.validatePageSize(pageSize);
@@ -296,7 +298,9 @@ public class DriverAttendanceService {
         for (DriverAttendanceShift shift : shifts.findByEmployeeIdsAndWorkDateBetween(
                 driverIds, range.from, range.to, AttendanceShiftStatus.VOIDED)) {
             if (statusFilter != null && shift.getStatus() != statusFilter) continue;
-            shiftsByDriver.computeIfAbsent(shift.getEmployee().getId(), key -> new ArrayList<>()).add(shift);
+            shiftsByDriver
+                    .computeIfAbsent(shift.getEmployee().getId(), key -> new ArrayList<>())
+                    .add(shift);
         }
         Map<UUID, DriverAttendanceShift> activeByDriver = new HashMap<>();
         for (DriverAttendanceShift shift : shifts.findActiveByEmployeeIds(driverIds, ACTIVE_STATUSES)) {
@@ -309,15 +313,27 @@ public class DriverAttendanceService {
             if (statusFilter != null && driverShifts.isEmpty()) continue;
             int totalShifts = driverShifts.size();
             int completedShifts = (int) driverShifts.stream()
-                    .filter(s -> s.getStatus() == AttendanceShiftStatus.COMPLETED).count();
+                    .filter(s -> s.getStatus() == AttendanceShiftStatus.COMPLETED)
+                    .count();
             int activeShifts = (int) driverShifts.stream()
                     .filter(s -> s.getStatus() == AttendanceShiftStatus.OPEN
-                            || s.getStatus() == AttendanceShiftStatus.ON_BREAK).count();
-            long gross = driverShifts.stream().mapToLong(s -> valueOrZero(s.getGrossMinutes())).sum();
-            long breakTotal = driverShifts.stream().mapToLong(s -> valueOrZero(s.getBreakMinutes())).sum();
-            long net = driverShifts.stream().mapToLong(s -> valueOrZero(s.getNetWorkMinutes())).sum();
-            long regular = driverShifts.stream().mapToLong(s -> valueOrZero(s.getRegularMinutes())).sum();
-            long overtime = driverShifts.stream().mapToLong(s -> valueOrZero(s.getOvertimeMinutes())).sum();
+                            || s.getStatus() == AttendanceShiftStatus.ON_BREAK)
+                    .count();
+            long gross = driverShifts.stream()
+                    .mapToLong(s -> valueOrZero(s.getGrossMinutes()))
+                    .sum();
+            long breakTotal = driverShifts.stream()
+                    .mapToLong(s -> valueOrZero(s.getBreakMinutes()))
+                    .sum();
+            long net = driverShifts.stream()
+                    .mapToLong(s -> valueOrZero(s.getNetWorkMinutes()))
+                    .sum();
+            long regular = driverShifts.stream()
+                    .mapToLong(s -> valueOrZero(s.getRegularMinutes()))
+                    .sum();
+            long overtime = driverShifts.stream()
+                    .mapToLong(s -> valueOrZero(s.getOvertimeMinutes()))
+                    .sum();
             DriverAttendanceShift active = activeByDriver.get(driver.getId());
             rows.add(new DriverAttendanceOverviewRowView(
                     driver.getId(),
@@ -330,7 +346,9 @@ public class DriverAttendanceService {
                     net,
                     regular,
                     overtime,
-                    active == null || active.getStatus() == null ? null : active.getStatus().name(),
+                    active == null || active.getStatus() == null
+                            ? null
+                            : active.getStatus().name(),
                     active == null ? null : active.getCheckInAt()));
         }
 
@@ -339,48 +357,60 @@ public class DriverAttendanceService {
         int fromIndex = Math.min((currentPage - 1) * effectivePageSize, totalItems);
         int toIndex = Math.min(fromIndex + effectivePageSize, totalItems);
         List<DriverAttendanceOverviewRowView> content = rows.subList(fromIndex, toIndex);
-        return new PagedResponse<>(content, totalItems, totalPages, currentPage, effectivePageSize,
-                toIndex < totalItems);
+        return new PagedResponse<>(
+                content, totalItems, totalPages, currentPage, effectivePageSize, toIndex < totalItems);
     }
 
     // ---------------------------------------------------------------------
     // Internal helpers
     // ---------------------------------------------------------------------
 
-    private DriverAttendanceTimelineView buildTimeline(UUID driverId, LocalDate from, LocalDate to,
-            String timezone) {
+    private DriverAttendanceTimelineView buildTimeline(UUID driverId, LocalDate from, LocalDate to, String timezone) {
         Employee driver = requireDriver(driverId);
         ZoneId zone = resolveZone(timezone);
         DateRange range = resolveRange(from, to, zone);
         OffsetDateTime now = now();
 
-        List<DriverAttendanceShift> shiftList = shifts.findTimeline(
-                driverId, range.from, range.to, AttendanceShiftStatus.VOIDED);
-        List<UUID> shiftIds = shiftList.stream().map(DriverAttendanceShift::getId).toList();
+        List<DriverAttendanceShift> shiftList =
+                shifts.findTimeline(driverId, range.from, range.to, AttendanceShiftStatus.VOIDED);
+        List<UUID> shiftIds =
+                shiftList.stream().map(DriverAttendanceShift::getId).toList();
         Map<UUID, List<DriverAttendanceBreak>> breaksByShift = new HashMap<>();
         if (!shiftIds.isEmpty()) {
             for (DriverAttendanceBreak item : breaks.findByShift_IdInOrderByStartedAtAsc(shiftIds)) {
-                breaksByShift.computeIfAbsent(item.getShift().getId(), key -> new ArrayList<>()).add(item);
+                breaksByShift
+                        .computeIfAbsent(item.getShift().getId(), key -> new ArrayList<>())
+                        .add(item);
             }
         }
         Map<UUID, List<DriverAttendanceAdjustment>> adjustmentsByShift = new HashMap<>();
         if (!shiftIds.isEmpty()) {
             for (DriverAttendanceAdjustment item : adjustments.findByShift_IdInOrderByRequestedAtDesc(shiftIds)) {
                 if (item.getShift() != null) {
-                    adjustmentsByShift.computeIfAbsent(item.getShift().getId(), key -> new ArrayList<>()).add(item);
+                    adjustmentsByShift
+                            .computeIfAbsent(item.getShift().getId(), key -> new ArrayList<>())
+                            .add(item);
                 }
             }
         }
         List<AttendanceShiftView> views = shiftList.stream()
-                .map(shift -> mapper.toShiftView(shift,
+                .map(shift -> mapper.toShiftView(
+                        shift,
                         breaksByShift.getOrDefault(shift.getId(), List.of()),
                         adjustmentsByShift.getOrDefault(shift.getId(), List.of()),
                         now))
                 .toList();
         AttendanceShiftView active = findActiveShiftView(driverId, now);
         AttendanceSummaryView summary = summarize(views);
-        return new DriverAttendanceTimelineView(driverId, DriverAttendanceMapper.fullName(driver),
-                range.from, range.to, zone.getId(), active, summary, views);
+        return new DriverAttendanceTimelineView(
+                driverId,
+                DriverAttendanceMapper.fullName(driver),
+                range.from,
+                range.to,
+                zone.getId(),
+                active,
+                summary,
+                views);
     }
 
     private AttendanceSummaryView summarize(List<AttendanceShiftView> views) {
@@ -406,10 +436,8 @@ public class DriverAttendanceService {
 
     private AttendanceShiftView findActiveShiftView(UUID driverId, OffsetDateTime now) {
         return shifts.findFirstByEmployee_IdAndStatusInOrderByCheckInAtDesc(driverId, ACTIVE_STATUSES)
-                .map(shift -> mapper.toShiftView(shift,
-                        loadBreaks(shift.getId()),
-                        loadShiftAdjustments(shift.getId()),
-                        now))
+                .map(shift ->
+                        mapper.toShiftView(shift, loadBreaks(shift.getId()), loadShiftAdjustments(shift.getId()), now))
                 .orElse(null);
     }
 
@@ -419,10 +447,11 @@ public class DriverAttendanceService {
     }
 
     private void ensureNoOverlap(UUID driverId, OffsetDateTime start, OffsetDateTime end, UUID excludeShiftId) {
-        List<DriverAttendanceShift> overlapping = shifts.findOverlapping(
-                driverId, start, end, excludeShiftId, AttendanceShiftStatus.VOIDED);
+        List<DriverAttendanceShift> overlapping =
+                shifts.findOverlapping(driverId, start, end, excludeShiftId, AttendanceShiftStatus.VOIDED);
         if (overlapping != null && !overlapping.isEmpty()) {
-            throw new ConflictException("ATTENDANCE_SHIFT_OVERLAP",
+            throw new ConflictException(
+                    "ATTENDANCE_SHIFT_OVERLAP",
                     "The attendance time range overlaps with another shift for this driver");
         }
     }
@@ -431,8 +460,7 @@ public class DriverAttendanceService {
         int gross = DriverAttendanceMapper.minutesBetween(shift.getCheckInAt(), shift.getCheckOutAt());
         int effectiveBreak = Math.max(0, breakMinutes);
         int net = Math.max(0, gross - effectiveBreak);
-        int standard = shift.getStandardShiftMinutes() == null
-                ? standardShiftMinutes : shift.getStandardShiftMinutes();
+        int standard = shift.getStandardShiftMinutes() == null ? standardShiftMinutes : shift.getStandardShiftMinutes();
         if (standard <= 0) standard = standardShiftMinutes;
         shift.setGrossMinutes(gross);
         shift.setBreakMinutes(effectiveBreak);
@@ -445,8 +473,8 @@ public class DriverAttendanceService {
         try {
             return shifts.saveAndFlush(shift);
         } catch (DataIntegrityViolationException conflict) {
-            throw new ConflictException("ATTENDANCE_SHIFT_ALREADY_OPEN",
-                    "The driver already has an open attendance shift");
+            throw new ConflictException(
+                    "ATTENDANCE_SHIFT_ALREADY_OPEN", "The driver already has an open attendance shift");
         }
     }
 
@@ -456,14 +484,13 @@ public class DriverAttendanceService {
     }
 
     private List<DriverAttendanceAdjustment> loadShiftAdjustments(UUID shiftId) {
-        List<DriverAttendanceAdjustment> result =
-                adjustments.findByShift_IdInOrderByRequestedAtDesc(List.of(shiftId));
+        List<DriverAttendanceAdjustment> result = adjustments.findByShift_IdInOrderByRequestedAtDesc(List.of(shiftId));
         return result == null ? List.of() : result;
     }
 
     private Employee requireDriver(UUID id) {
-        Employee employee = employees.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
+        Employee employee =
+                employees.findById(id).orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
         if (employee.getEmployeeType() != EmployeeType.DRIVER) {
             throw driverOnlyException();
         }
@@ -471,7 +498,8 @@ public class DriverAttendanceService {
     }
 
     private Employee lockDriver(UUID id) {
-        Employee employee = employees.findByIdForUpdate(id)
+        Employee employee = employees
+                .findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
         if (employee.getEmployeeType() != EmployeeType.DRIVER) {
             throw driverOnlyException();
@@ -484,34 +512,31 @@ public class DriverAttendanceService {
         return identity.employeeId();
     }
 
-    private static com.company.logicstic.exception.ApiException driverOnlyException() {
-        return new com.company.logicstic.exception.ApiException(HttpStatus.UNPROCESSABLE_ENTITY,
-                "ATTENDANCE_DRIVER_ONLY", "Attendance is only available for drivers");
+    private static ApiException driverOnlyException() {
+        return new ApiException(
+                HttpStatus.UNPROCESSABLE_ENTITY, "ATTENDANCE_DRIVER_ONLY", "Attendance is only available for drivers");
     }
 
     private Truck resolveTruck(UUID truckId) {
         if (truckId == null) return null;
-        return trucks.findById(truckId)
-                .orElseThrow(() -> new ResourceNotFoundException("Truck not found: " + truckId));
+        return trucks.findById(truckId).orElseThrow(() -> new ResourceNotFoundException("Truck not found: " + truckId));
     }
 
     private Trip resolveTrip(UUID tripId) {
         if (tripId == null) return null;
-        return trips.findById(tripId)
-                .orElseThrow(() -> new ResourceNotFoundException("Trip not found: " + tripId));
+        return trips.findById(tripId).orElseThrow(() -> new ResourceNotFoundException("Trip not found: " + tripId));
     }
 
     private static void validateTimeRange(OffsetDateTime start, OffsetDateTime end) {
         if (start == null || end == null || end.isBefore(start)) {
-            throw new BadRequestException("INVALID_ATTENDANCE_TIME_RANGE",
-                    "The attendance end time must be on or after the start time");
+            throw new BadRequestException(
+                    "INVALID_ATTENDANCE_TIME_RANGE", "The attendance end time must be on or after the start time");
         }
     }
 
     private static void validateBreakMinutes(int breakMinutes) {
         if (breakMinutes < 0) {
-            throw new BadRequestException("INVALID_ATTENDANCE_BREAK_MINUTES",
-                    "Break minutes cannot be negative");
+            throw new BadRequestException("INVALID_ATTENDANCE_BREAK_MINUTES", "Break minutes cannot be negative");
         }
     }
 
@@ -520,8 +545,7 @@ public class DriverAttendanceService {
         try {
             return ZoneId.of(value);
         } catch (DateTimeException invalid) {
-            throw new BadRequestException("INVALID_ATTENDANCE_TIMEZONE",
-                    "Unsupported timezone: " + value);
+            throw new BadRequestException("INVALID_ATTENDANCE_TIMEZONE", "Unsupported timezone: " + value);
         }
     }
 
@@ -538,11 +562,11 @@ public class DriverAttendanceService {
             effectiveTo = today;
         }
         if (effectiveFrom.isAfter(effectiveTo)) {
-            throw new BadRequestException("INVALID_ATTENDANCE_DATE_RANGE",
-                    "from date must be on or before to date");
+            throw new BadRequestException("INVALID_ATTENDANCE_DATE_RANGE", "from date must be on or before to date");
         }
         if (ChronoUnit.DAYS.between(effectiveFrom, effectiveTo) > MAX_RANGE_DAYS) {
-            throw new BadRequestException("INVALID_ATTENDANCE_DATE_RANGE",
+            throw new BadRequestException(
+                    "INVALID_ATTENDANCE_DATE_RANGE",
                     "The attendance date range cannot exceed " + MAX_RANGE_DAYS + " days");
         }
         return new DateRange(effectiveFrom, effectiveTo);
@@ -553,8 +577,7 @@ public class DriverAttendanceService {
         try {
             return AttendanceShiftStatus.valueOf(value.trim().toUpperCase(Locale.ROOT));
         } catch (RuntimeException invalid) {
-            throw new BadRequestException("INVALID_ATTENDANCE_STATUS",
-                    "Choose a supported attendance shift status");
+            throw new BadRequestException("INVALID_ATTENDANCE_STATUS", "Choose a supported attendance shift status");
         }
     }
 

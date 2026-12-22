@@ -1,14 +1,13 @@
 package com.company.logicstic.service.calculation;
 
+import com.company.logicstic.entity.CalculationSnapshot;
+import com.company.logicstic.repository.CalculationSnapshotRepository;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.OffsetDateTime;
 import java.util.HexFormat;
 import java.util.UUID;
-
-import com.company.logicstic.entity.CalculationSnapshot;
-import com.company.logicstic.repository.CalculationSnapshotRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,8 +32,7 @@ public class CalculationSnapshotService {
             String resultJson,
             String currency,
             UUID calculatedBy,
-            String correlationId
-    ) {
+            String correlationId) {
         CalculationSnapshot snapshot = new CalculationSnapshot();
         snapshot.setEntityType(entityType);
         snapshot.setEntityId(entityId);

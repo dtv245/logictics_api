@@ -1,7 +1,7 @@
 package com.company.logicstic.service.alert;
 
-import com.company.logicstic.tenancy.TenantRegistryRecord;
 import com.company.logicstic.tenancy.TenantDataSourceService;
+import com.company.logicstic.tenancy.TenantRegistryRecord;
 import com.company.logicstic.tenancy.TenantRegistryService;
 import java.time.Instant;
 import javax.sql.DataSource;
@@ -28,11 +28,12 @@ public class OperationalAlertJob {
     private final ObjectProvider<TenantDataSourceService> tenantDataSources;
     private final NamedParameterJdbcTemplate jdbc;
 
-    public OperationalAlertJob(OperationalAlertScanner scanner,
-                               @Value("${app.tenancy.enabled:false}") boolean tenancyEnabled,
-                               ObjectProvider<TenantRegistryService> tenantRegistry,
-                               ObjectProvider<TenantDataSourceService> tenantDataSources,
-                               NamedParameterJdbcTemplate jdbc) {
+    public OperationalAlertJob(
+            OperationalAlertScanner scanner,
+            @Value("${app.tenancy.enabled:false}") boolean tenancyEnabled,
+            ObjectProvider<TenantRegistryService> tenantRegistry,
+            ObjectProvider<TenantDataSourceService> tenantDataSources,
+            NamedParameterJdbcTemplate jdbc) {
         this.scanner = scanner;
         this.tenancyEnabled = tenancyEnabled;
         this.tenantRegistry = tenantRegistry;
@@ -63,8 +64,10 @@ public class OperationalAlertJob {
             dataSource = dataSources.buildTemporaryDataSource(tenant);
             scan(tenant.tenantId(), new NamedParameterJdbcTemplate(dataSource));
         } catch (RuntimeException ex) {
-            log.error("Operational alert scan could not open tenantId={}, errorType={}",
-                    tenant.tenantId(), ex.getClass().getSimpleName());
+            log.error(
+                    "Operational alert scan could not open tenantId={}, errorType={}",
+                    tenant.tenantId(),
+                    ex.getClass().getSimpleName());
         } finally {
             if (dataSource instanceof AutoCloseable closeable) {
                 try {
@@ -84,8 +87,10 @@ public class OperationalAlertJob {
             }
         } catch (RuntimeException ex) {
             // Database messages may contain row values; log the type only.
-            log.error("Operational alert scan failed: tenantId={}, errorType={}",
-                    tenantId, ex.getClass().getSimpleName());
+            log.error(
+                    "Operational alert scan failed: tenantId={}, errorType={}",
+                    tenantId,
+                    ex.getClass().getSimpleName());
         }
     }
 }

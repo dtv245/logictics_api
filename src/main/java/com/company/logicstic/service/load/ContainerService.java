@@ -25,13 +25,14 @@ public class ContainerService {
         this.terminalRepository = terminalRepository;
     }
 
-    public PagedResponse<ContainerView> search(UUID currentTerminalId, int page, int pageSize,
-                                               String orderBy, boolean descending) {
+    public PagedResponse<ContainerView> search(
+            UUID currentTerminalId, int page, int pageSize, String orderBy, boolean descending) {
         if (currentTerminalId != null && !terminalRepository.existsById(currentTerminalId)) {
             throw new ResourceNotFoundException("Terminal not found: " + currentTerminalId);
         }
         Sort sort = QuerySortPolicy.sort("containers", orderBy, descending);
         Pageable pageable = PaginationValidator.pageRequest(page, pageSize, sort);
-        return PagedResponse.from(containerRepository.search(currentTerminalId, pageable).map(ContainerView::from));
+        return PagedResponse.from(
+                containerRepository.search(currentTerminalId, pageable).map(ContainerView::from));
     }
 }

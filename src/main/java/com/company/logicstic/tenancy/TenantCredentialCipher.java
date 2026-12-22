@@ -5,11 +5,9 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.util.Base64;
-
 import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
-
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
@@ -74,14 +72,14 @@ public class TenantCredentialCipher {
         String configuredKey = properties.getRegistry().getEncryptionKey();
         if (!StringUtils.hasText(configuredKey)) {
             throw new IllegalStateException(
-                "Missing required configuration: 'app.tenancy.registry.encryption-key' "
-                + "(environment variable: TENANT_REGISTRY_ENCRYPTION_KEY). "
-                + "A Base64-encoded 16, 24, or 32-byte AES key is required for tenant database credential encryption.");
+                    "Missing required configuration: 'app.tenancy.registry.encryption-key' "
+                            + "(environment variable: TENANT_REGISTRY_ENCRYPTION_KEY). "
+                            + "A Base64-encoded 16, 24, or 32-byte AES key is required for tenant database credential encryption.");
         }
         byte[] keyBytes = Base64.getDecoder().decode(configuredKey);
         if (keyBytes.length != 16 && keyBytes.length != 24 && keyBytes.length != 32) {
-            throw new IllegalStateException(
-                "Tenant registry encryption key must decode to 16, 24, or 32 bytes (got " + keyBytes.length + " bytes)");
+            throw new IllegalStateException("Tenant registry encryption key must decode to 16, 24, or 32 bytes (got "
+                    + keyBytes.length + " bytes)");
         }
         return new SecretKeySpec(keyBytes, ALGORITHM);
     }

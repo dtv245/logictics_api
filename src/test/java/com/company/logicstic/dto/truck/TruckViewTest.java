@@ -1,12 +1,12 @@
 package com.company.logicstic.dto.truck;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
 import com.company.logicstic.common.PersonNames;
 import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.Truck;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 
 class TruckViewTest {
 

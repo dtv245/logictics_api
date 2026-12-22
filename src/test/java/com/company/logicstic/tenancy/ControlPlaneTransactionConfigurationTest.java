@@ -3,9 +3,8 @@ package com.company.logicstic.tenancy;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import javax.sql.DataSource;
-
 import jakarta.persistence.EntityManagerFactory;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
@@ -22,8 +21,7 @@ class ControlPlaneTransactionConfigurationTest {
     void controlJdbcTemplateUsesTheSharedControlRegistryDataSource() {
         DataSource controlDataSource = mock(DataSource.class);
 
-        JdbcTemplate jdbcTemplate = new TenantDataSourceConfiguration()
-                .controlJdbcTemplate(controlDataSource);
+        JdbcTemplate jdbcTemplate = new TenantDataSourceConfiguration().controlJdbcTemplate(controlDataSource);
 
         assertThat(jdbcTemplate.getDataSource()).isSameAs(controlDataSource);
     }
@@ -36,8 +34,9 @@ class ControlPlaneTransactionConfigurationTest {
 
         assertThat(jdbcTemplate.getDataSource()).isSameAs(tenantRoutingDataSource);
         assertThat(TenantDataSourceConfiguration.class
-                .getMethod("tenantJdbcTemplate", DataSource.class)
-                .isAnnotationPresent(Primary.class)).isTrue();
+                        .getMethod("tenantJdbcTemplate", DataSource.class)
+                        .isAnnotationPresent(Primary.class))
+                .isTrue();
     }
 
     @Test
@@ -47,7 +46,8 @@ class ControlPlaneTransactionConfigurationTest {
         PlatformTransactionManager transactionManager = configuration.controlTransactionManager(controlDataSource);
 
         assertThat(transactionManager).isInstanceOf(DataSourceTransactionManager.class);
-        assertThat(((DataSourceTransactionManager) transactionManager).getDataSource()).isSameAs(controlDataSource);
+        assertThat(((DataSourceTransactionManager) transactionManager).getDataSource())
+                .isSameAs(controlDataSource);
     }
 
     @Test
@@ -62,8 +62,9 @@ class ControlPlaneTransactionConfigurationTest {
         assertThat(((JpaTransactionManager) transactionManager).getEntityManagerFactory())
                 .isSameAs(entityManagerFactory);
         assertThat(ControlPlaneTransactionConfiguration.class
-                .getMethod("tenantTransactionManager", EntityManagerFactory.class)
-                .isAnnotationPresent(Primary.class)).isTrue();
+                        .getMethod("tenantTransactionManager", EntityManagerFactory.class)
+                        .isAnnotationPresent(Primary.class))
+                .isTrue();
         assertThat(bean.name()).contains("transactionManager", "tenantTransactionManager");
     }
 

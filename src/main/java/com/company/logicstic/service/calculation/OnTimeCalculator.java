@@ -1,15 +1,15 @@
 package com.company.logicstic.service.calculation;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.OffsetDateTime;
-import java.util.List;
+import static com.company.logicstic.common.FinancialRoundingPolicy.Boundary.REPORT;
 
+import com.company.logicstic.common.FinancialRoundingPolicy;
 import com.company.logicstic.dto.report.OtdReport;
 import com.company.logicstic.entity.Load;
 import com.company.logicstic.repository.LoadRepository;
-import com.company.logicstic.common.FinancialRoundingPolicy;
-import static com.company.logicstic.common.FinancialRoundingPolicy.Boundary.REPORT;
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,11 +32,12 @@ public class OnTimeCalculator {
             if (delivered == null || deadline == null || !within(delivered, from, to)) continue;
             eligible++;
             if (!delivered.isAfter(deadline)) onTime++;
-            else lateMillis += java.time.Duration.between(deadline, delivered).toMillis();
+            else lateMillis += Duration.between(deadline, delivered).toMillis();
         }
         if (eligible == 0) return new OtdReport(0, 0, null, null);
         BigDecimal pct = rounding.divide(BigDecimal.valueOf(onTime * 100L), BigDecimal.valueOf(eligible), 2, REPORT);
-        BigDecimal averageDelay = rounding.divide(BigDecimal.valueOf(lateMillis), BigDecimal.valueOf(eligible * 60000L), 2, REPORT);
+        BigDecimal averageDelay =
+                rounding.divide(BigDecimal.valueOf(lateMillis), BigDecimal.valueOf(eligible * 60000L), 2, REPORT);
         return new OtdReport(eligible, onTime, pct, averageDelay);
     }
 

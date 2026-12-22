@@ -13,8 +13,8 @@ class LarkNotificationCardTest {
     private static final UUID PERSON = UUID.fromString("0b6cd3a2-6a0f-4a43-9f0e-4a5b4d0a1c11");
 
     private static LarkNotificationDelivery delivery(String eventType, String severity, String key, String message) {
-        return new LarkNotificationDelivery(UUID.randomUUID(), 1, "Tiêu đề", message, severity, eventType, key,
-                PERSON, "Nguyễn Văn A", null, null);
+        return new LarkNotificationDelivery(
+                UUID.randomUUID(), 1, "Tiêu đề", message, severity, eventType, key, PERSON, "Nguyễn Văn A", null, null);
     }
 
     private static String render(LarkNotificationDelivery delivery, boolean inGroup, String appUrl) {
@@ -23,8 +23,10 @@ class LarkNotificationCardTest {
 
     @Test
     void loadAlertLinksToTheLoadAndUsesTheSeverityColour() {
-        String card = render(delivery("LOAD_OVERDUE", "HIGH", "load-overdue:" + LOAD + ":1766390400", "Quá hạn"),
-                false, "https://app.example.test");
+        String card = render(
+                delivery("LOAD_OVERDUE", "HIGH", "load-overdue:" + LOAD + ":1766390400", "Quá hạn"),
+                false,
+                "https://app.example.test");
 
         var root = JSON.readTree(card);
         assertThat(root.at("/schema").asString()).isEqualTo("2.0");
@@ -39,15 +41,23 @@ class LarkNotificationCardTest {
         var expiry = delivery("DRIVER_DOCUMENT_EXPIRY", "MEDIUM", "driver-expiry:LICENSE:x", "GPLX sắp hết hạn");
 
         assertThat(render(expiry, true, "https://app.example.test"))
-                .contains("Tài xế: Nguyễn Văn A").contains("/drivers/" + PERSON);
+                .contains("Tài xế: Nguyễn Văn A")
+                .contains("/drivers/" + PERSON);
         assertThat(render(expiry, false, "https://app.example.test"))
-                .doesNotContain("Nguyễn Văn A").doesNotContain("open_url");
+                .doesNotContain("Nguyễn Văn A")
+                .doesNotContain("open_url");
     }
 
     @Test
     void userTextStaysPlainAndBounded() {
-        String card = render(delivery("LOAD_EXCEPTION", "CRITICAL", null,
-                "<at id=all></at> [link](https://evil.test) " + "x".repeat(5000)), true, "");
+        String card = render(
+                delivery(
+                        "LOAD_EXCEPTION",
+                        "CRITICAL",
+                        null,
+                        "<at id=all></at> [link](https://evil.test) " + "x".repeat(5000)),
+                true,
+                "");
 
         var root = JSON.readTree(card);
         assertThat(root.at("/body/elements/0/text/tag").asString()).isEqualTo("plain_text");
@@ -58,7 +68,10 @@ class LarkNotificationCardTest {
 
     @Test
     void unknownKeyFormatHasNoLink() {
-        assertThat(render(delivery("LOAD_OVERDUE", "HIGH", "load-overdue:../../admin", "Quá hạn"),
-                true, "https://app.example.test")).doesNotContain("open_url");
+        assertThat(render(
+                        delivery("LOAD_OVERDUE", "HIGH", "load-overdue:../../admin", "Quá hạn"),
+                        true,
+                        "https://app.example.test"))
+                .doesNotContain("open_url");
     }
 }

@@ -1,11 +1,18 @@
 package com.company.logicstic.service.accessorial;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import com.company.logicstic.common.FinancialRoundingPolicy;
 import com.company.logicstic.dto.accessorial.DetentionCalculationRequest;
 import com.company.logicstic.dto.accessorial.DetentionCalculationResult;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.service.calculation.TestRoundingPolicies;
 import com.company.logicstic.service.cost.DetentionCalculator;
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,15 +21,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.math.BigDecimal;
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @ExtendWith(MockitoExtension.class)
 class DetentionCalculatorTest {
@@ -36,14 +34,14 @@ class DetentionCalculatorTest {
     private final UUID stopId = UUID.randomUUID();
     private final OffsetDateTime baseTime = OffsetDateTime.parse("2026-06-15T08:00:00Z");
 
-    private DetentionCalculationRequest request(int freeMin, int blockMin, String hourlyRate, String driverRate, String currency) {
+    private DetentionCalculationRequest request(
+            int freeMin, int blockMin, String hourlyRate, String driverRate, String currency) {
         return new DetentionCalculationRequest(
                 freeMin,
                 blockMin,
                 new BigDecimal(hourlyRate),
                 driverRate == null ? null : new BigDecimal(driverRate),
-                currency
-        );
+                currency);
     }
 
     @Test
@@ -73,14 +71,15 @@ class DetentionCalculatorTest {
 
     @ParameterizedTest
     @CsvSource({
-            "120, 1,  1, 15.00,  7.50",   // excess 1 sec -> 1 block (15 min)
-            "135, 0,  1, 15.00,  7.50",   // excess exactly 15 min -> 1 block
-            "135, 1,  2, 30.00, 15.00",   // excess 15 min 1 sec -> 2 blocks (rounds up with CEILING)
-            "150, 0,  2, 30.00, 15.00",   // excess 30 min -> 2 blocks
-            "151, 0,  3, 45.00, 22.50"    // excess 31 min -> 3 blocks
+        "120, 1,  1, 15.00,  7.50", // excess 1 sec -> 1 block (15 min)
+        "135, 0,  1, 15.00,  7.50", // excess exactly 15 min -> 1 block
+        "135, 1,  2, 30.00, 15.00", // excess 15 min 1 sec -> 2 blocks (rounds up with CEILING)
+        "150, 0,  2, 30.00, 15.00", // excess 30 min -> 2 blocks
+        "151, 0,  3, 45.00, 22.50" // excess 31 min -> 3 blocks
     })
     @DisplayName("blockRounding15MinutesCeiling: 15-minute blocks round up using CEILING")
-    void blockRounding15MinutesCeiling(int dwellMin, int extraSec, int expectedBlocks, String expectedCustomer, String expectedDriver) {
+    void blockRounding15MinutesCeiling(
+            int dwellMin, int extraSec, int expectedBlocks, String expectedCustomer, String expectedDriver) {
         var req = request(120, 15, "60.00", "30.00", "USD");
         OffsetDateTime departure = baseTime.plusMinutes(dwellMin).plusSeconds(extraSec);
 
@@ -93,14 +92,15 @@ class DetentionCalculatorTest {
 
     @ParameterizedTest
     @CsvSource({
-            "60,  1, 1,  60.00,  30.00",  // excess 1 sec -> 1 hourly block
-            "120, 0, 1,  60.00,  30.00",  // excess 60 min -> 1 hourly block
-            "120, 1, 2, 120.00,  60.00",  // excess 60 min 1 sec -> 2 hourly blocks
-            "180, 0, 2, 120.00,  60.00",  // excess 120 min -> 2 hourly blocks
-            "181, 0, 3, 180.00,  90.00"   // excess 121 min -> 3 hourly blocks
+        "60,  1, 1,  60.00,  30.00", // excess 1 sec -> 1 hourly block
+        "120, 0, 1,  60.00,  30.00", // excess 60 min -> 1 hourly block
+        "120, 1, 2, 120.00,  60.00", // excess 60 min 1 sec -> 2 hourly blocks
+        "180, 0, 2, 120.00,  60.00", // excess 120 min -> 2 hourly blocks
+        "181, 0, 3, 180.00,  90.00" // excess 121 min -> 3 hourly blocks
     })
     @DisplayName("hourlyBlockRounding60MinutesCeiling: 60-minute blocks round up using CEILING")
-    void hourlyBlockRounding60MinutesCeiling(int dwellMin, int extraSec, int expectedBlocks, String expectedCustomer, String expectedDriver) {
+    void hourlyBlockRounding60MinutesCeiling(
+            int dwellMin, int extraSec, int expectedBlocks, String expectedCustomer, String expectedDriver) {
         var req = request(60, 60, "60.00", "30.00", "USD");
         OffsetDateTime departure = baseTime.plusMinutes(dwellMin).plusSeconds(extraSec);
 
@@ -118,12 +118,12 @@ class DetentionCalculatorTest {
         OffsetDateTime departure = baseTime.plusMinutes(180); // free 60 min + 120 min excess
 
         var reqHourlyBlock = request(60, 60, "75.00", "40.00", "USD");
-        var req15MinBlock  = request(60, 15, "75.00", "40.00", "USD");
-        var reqContinuous  = request(60, 0,  "75.00", "40.00", "USD");
+        var req15MinBlock = request(60, 15, "75.00", "40.00", "USD");
+        var reqContinuous = request(60, 0, "75.00", "40.00", "USD");
 
         DetentionCalculationResult r60 = calculator.calculate(stopId, baseTime, departure, reqHourlyBlock);
         DetentionCalculationResult r15 = calculator.calculate(stopId, baseTime, departure, req15MinBlock);
-        DetentionCalculationResult r0  = calculator.calculate(stopId, baseTime, departure, reqContinuous);
+        DetentionCalculationResult r0 = calculator.calculate(stopId, baseTime, departure, reqContinuous);
 
         // All three must charge for exactly 2 hours = 2 * 75.00 = 150.00 customer, 2 * 40.00 = 80.00 driver
         assertThat(r60.customerAmount()).isEqualByComparingTo(new BigDecimal("150.00"));
@@ -147,9 +147,11 @@ class DetentionCalculatorTest {
         // Stop 1: 90 min dwell -> excess 30 min -> 2 blocks -> $30.00
         DetentionCalculationResult res1 = calculator.calculate(stop1, baseTime, baseTime.plusMinutes(90), req);
         // Stop 2: 45 min dwell -> excess 0 min -> 0 blocks -> $0.00
-        DetentionCalculationResult res2 = calculator.calculate(stop2, baseTime.plusHours(3), baseTime.plusHours(3).plusMinutes(45), req);
+        DetentionCalculationResult res2 = calculator.calculate(
+                stop2, baseTime.plusHours(3), baseTime.plusHours(3).plusMinutes(45), req);
         // Stop 3: 135 min dwell -> excess 75 min -> 5 blocks -> $75.00
-        DetentionCalculationResult res3 = calculator.calculate(stop3, baseTime.plusHours(6), baseTime.plusHours(6).plusMinutes(135), req);
+        DetentionCalculationResult res3 = calculator.calculate(
+                stop3, baseTime.plusHours(6), baseTime.plusHours(6).plusMinutes(135), req);
 
         assertThat(res1.stopId()).isEqualTo(stop1);
         assertThat(res1.customerAmount()).isEqualByComparingTo(new BigDecimal("30.00"));
@@ -162,7 +164,8 @@ class DetentionCalculatorTest {
     }
 
     @Test
-    @DisplayName("negativeDwellRejected: departure before arrival throws BadRequestException DETENTION_TIMESTAMPS_INVALID")
+    @DisplayName(
+            "negativeDwellRejected: departure before arrival throws BadRequestException DETENTION_TIMESTAMPS_INVALID")
     void negativeDwellRejected() {
         var req = request(60, 15, "60.00", "30.00", "USD");
 
@@ -259,21 +262,33 @@ class DetentionCalculatorTest {
     @Test
     @DisplayName("negativePolicyRatesAndMinutesRejected: throws DETENTION_POLICY_INVALID")
     void negativePolicyRatesAndMinutesRejected() {
-        assertThatThrownBy(() -> calculator.calculate(stopId, baseTime, baseTime.plusHours(1),
-                new DetentionCalculationRequest(-1, 15, BigDecimal.TEN, null, "USD")))
+        assertThatThrownBy(() -> calculator.calculate(
+                        stopId,
+                        baseTime,
+                        baseTime.plusHours(1),
+                        new DetentionCalculationRequest(-1, 15, BigDecimal.TEN, null, "USD")))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("Non-negative minutes and rates are required");
 
-        assertThatThrownBy(() -> calculator.calculate(stopId, baseTime, baseTime.plusHours(1),
-                new DetentionCalculationRequest(60, -1, BigDecimal.TEN, null, "USD")))
+        assertThatThrownBy(() -> calculator.calculate(
+                        stopId,
+                        baseTime,
+                        baseTime.plusHours(1),
+                        new DetentionCalculationRequest(60, -1, BigDecimal.TEN, null, "USD")))
                 .isInstanceOf(BadRequestException.class);
 
-        assertThatThrownBy(() -> calculator.calculate(stopId, baseTime, baseTime.plusHours(1),
-                new DetentionCalculationRequest(60, 15, new BigDecimal("-10"), null, "USD")))
+        assertThatThrownBy(() -> calculator.calculate(
+                        stopId,
+                        baseTime,
+                        baseTime.plusHours(1),
+                        new DetentionCalculationRequest(60, 15, new BigDecimal("-10"), null, "USD")))
                 .isInstanceOf(BadRequestException.class);
 
-        assertThatThrownBy(() -> calculator.calculate(stopId, baseTime, baseTime.plusHours(1),
-                new DetentionCalculationRequest(60, 15, BigDecimal.TEN, new BigDecimal("-5"), "USD")))
+        assertThatThrownBy(() -> calculator.calculate(
+                        stopId,
+                        baseTime,
+                        baseTime.plusHours(1),
+                        new DetentionCalculationRequest(60, 15, BigDecimal.TEN, new BigDecimal("-5"), "USD")))
                 .isInstanceOf(BadRequestException.class);
     }
 }

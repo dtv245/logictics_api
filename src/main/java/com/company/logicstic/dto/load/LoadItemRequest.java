@@ -12,5 +12,4 @@ public record LoadItemRequest(
         @NotNull @Positive Integer quantity,
         @NotBlank String unit,
         @Positive Double weightLbs,
-        @Positive Double volumeCuft) {
-}
+        @Positive Double volumeCuft) {}

@@ -1,7 +1,7 @@
 package com.company.logicstic.dto.report;
 
-import java.math.BigDecimal;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.math.BigDecimal;
 
 public record DriverRankingItem(
         String driverId,
@@ -16,5 +16,4 @@ public record DriverRankingItem(
         BigDecimal driverPay,
         BigDecimal revenuePerMile,
         int exceptionsCount,
-        @JsonProperty("isMock") boolean isMock
-) {}
+        @JsonProperty("isMock") boolean isMock) {}

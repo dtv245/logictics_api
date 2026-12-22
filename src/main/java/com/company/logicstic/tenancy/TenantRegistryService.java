@@ -1,9 +1,8 @@
 package com.company.logicstic.tenancy;
 
+import jakarta.annotation.PostConstruct;
 import java.util.List;
 import java.util.Optional;
-
-import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -72,7 +71,8 @@ public class TenantRegistryService {
 
     @Transactional(transactionManager = "controlTransactionManager")
     public void registerActiveTenant(String tenantId, String dbUrl, String dbUsername, String plaintextDbPassword) {
-        tenantRegistryJdbcTemplate.update("""
+        tenantRegistryJdbcTemplate.update(
+                """
                 INSERT INTO tenant_registry (tenant_id, db_url, db_username, db_password, status)
                 VALUES (?, ?, ?, ?, 'ACTIVE')
                 """, tenantId, dbUrl, dbUsername, credentialCipher.encrypt(plaintextDbPassword));

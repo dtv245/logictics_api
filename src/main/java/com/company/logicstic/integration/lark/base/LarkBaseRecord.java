@@ -8,19 +8,17 @@ import java.util.Map;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public record LarkBaseRecord(
-    @JsonProperty("record_id") String recordId,
-    Map<String, Object> fields) {
+public record LarkBaseRecord(@JsonProperty("record_id") String recordId, Map<String, Object> fields) {
 
-  public LarkBaseRecord {
-    fields = fields == null ? new HashMap<>() : new HashMap<>(fields);
-  }
+    public LarkBaseRecord {
+        fields = fields == null ? new HashMap<>() : new HashMap<>(fields);
+    }
 
-  public static LarkBaseRecord of(Map<String, Object> fields) {
-    return new LarkBaseRecord(null, fields);
-  }
+    public static LarkBaseRecord of(Map<String, Object> fields) {
+        return new LarkBaseRecord(null, fields);
+    }
 
-  public static LarkBaseRecord of(String recordId, Map<String, Object> fields) {
-    return new LarkBaseRecord(recordId, fields);
-  }
+    public static LarkBaseRecord of(String recordId, Map<String, Object> fields) {
+        return new LarkBaseRecord(recordId, fields);
+    }
 }

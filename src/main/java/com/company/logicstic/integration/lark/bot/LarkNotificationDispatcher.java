@@ -42,15 +42,19 @@ public class LarkNotificationDispatcher {
     private final LarkBotProperties properties;
     private final LarkEventTenantScope tenant;
 
-    public LarkNotificationDispatcher(LarkNotificationDeliveryStore store, LarkBotClient client,
-                                      LarkBotProperties properties, LarkEventTenantScope tenant) {
+    public LarkNotificationDispatcher(
+            LarkNotificationDeliveryStore store,
+            LarkBotClient client,
+            LarkBotProperties properties,
+            LarkEventTenantScope tenant) {
         this.store = store;
         this.client = client;
         this.properties = properties;
         this.tenant = tenant;
     }
 
-    @Scheduled(fixedDelayString = "${app.lark.bot.poll-interval:PT30S}",
+    @Scheduled(
+            fixedDelayString = "${app.lark.bot.poll-interval:PT30S}",
             initialDelayString = "${app.lark.bot.poll-interval:PT30S}")
     public void dispatch() {
         try {
@@ -60,7 +64,8 @@ public class LarkNotificationDispatcher {
             });
         } catch (RuntimeException ex) {
             // Messages of data-access exceptions may contain notification text; log the type only.
-            log.error("Lark bot delivery unavailable, errorType={}", ex.getClass().getSimpleName());
+            log.error(
+                    "Lark bot delivery unavailable, errorType={}", ex.getClass().getSimpleName());
         }
     }
 
@@ -94,8 +99,12 @@ public class LarkNotificationDispatcher {
             } else {
                 store.failed(delivery.notificationId(), ex.code());
             }
-            log.warn("Lark notification not delivered: notificationId={}, code={}, attempt={}, retry={}",
-                    delivery.notificationId(), ex.code(), delivery.attempt(), retry);
+            log.warn(
+                    "Lark notification not delivered: notificationId={}, code={}, attempt={}, retry={}",
+                    delivery.notificationId(),
+                    ex.code(),
+                    delivery.attempt(),
+                    retry);
             return ex.reason() != Reason.RETRY;
         }
     }

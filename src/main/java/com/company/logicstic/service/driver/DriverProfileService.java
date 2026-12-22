@@ -30,8 +30,8 @@ public class DriverProfileService {
     private final EmployeeRepository employees;
     private final DriverProfileMapper mapper;
 
-    public DriverProfileService(DriverProfileRepository profiles, EmployeeRepository employees,
-            DriverProfileMapper mapper) {
+    public DriverProfileService(
+            DriverProfileRepository profiles, EmployeeRepository employees, DriverProfileMapper mapper) {
         this.profiles = profiles;
         this.employees = employees;
         this.mapper = mapper;
@@ -61,8 +61,10 @@ public class DriverProfileService {
         profile.setMaritalStatus(blankToNull(request.maritalStatus()));
         profile.setEducationLevel(blankToNull(request.educationLevel()));
         profile.setNationalIdIssuedDate(request.nationalIdIssuedDate());
-        if (request.nationalIdIssuedDate() != null && request.nationalIdIssuedDate().isAfter(LocalDate.now())) {
-            throw new BadRequestException("INVALID_NATIONAL_ID_ISSUED_DATE", "National ID issue date cannot be in the future");
+        if (request.nationalIdIssuedDate() != null
+                && request.nationalIdIssuedDate().isAfter(LocalDate.now())) {
+            throw new BadRequestException(
+                    "INVALID_NATIONAL_ID_ISSUED_DATE", "National ID issue date cannot be in the future");
         }
         profile.setNationalIdIssuedPlace(blankToNull(request.nationalIdIssuedPlace()));
         profile.setAvatarUrl(blankToNull(request.avatarUrl()));
@@ -76,8 +78,8 @@ public class DriverProfileService {
         try {
             return mapper.toView(profiles.saveAndFlush(profile));
         } catch (DataIntegrityViolationException conflict) {
-            throw new ConflictException("DRIVER_PROFILE_IDENTIFIER_CONFLICT",
-                    "A driver profile with these identifiers already exists");
+            throw new ConflictException(
+                    "DRIVER_PROFILE_IDENTIFIER_CONFLICT", "A driver profile with these identifiers already exists");
         }
     }
 
@@ -88,8 +90,8 @@ public class DriverProfileService {
         if (normalized.matches("\\*{4}[0-9]{4}")) {
             String current = nationalId ? profile.getNationalIdNumber() : profile.getPersonalTaxCode();
             if (!StringUtils.hasText(current) || !mask(current).equals(normalized)) {
-                throw new BadRequestException("MASKED_IDENTIFIER_CANNOT_BE_CHANGED",
-                        "A masked identifier can only be sent back unchanged");
+                throw new BadRequestException(
+                        "MASKED_IDENTIFIER_CANNOT_BE_CHANGED", "A masked identifier can only be sent back unchanged");
             }
             return;
         }
@@ -100,9 +102,11 @@ public class DriverProfileService {
         String hmac = DriverIdentifierFingerprint.identifier(normalized, nationalId ? NATIONAL_ID_KIND : TAX_CODE_KIND);
         UUID currentId = profile.getId();
         boolean exists = nationalId
-                ? currentId == null ? profiles.existsByNationalIdNumberHmac(hmac)
+                ? currentId == null
+                        ? profiles.existsByNationalIdNumberHmac(hmac)
                         : profiles.existsByNationalIdNumberHmacAndIdNot(hmac, currentId)
-                : currentId == null ? profiles.existsByPersonalTaxCodeHmac(hmac)
+                : currentId == null
+                        ? profiles.existsByPersonalTaxCodeHmac(hmac)
                         : profiles.existsByPersonalTaxCodeHmacAndIdNot(hmac, currentId);
         if (exists) throw ConflictException.forUniqueField(field, "This driver identifier is already in use");
         if (nationalId) {
@@ -120,8 +124,8 @@ public class DriverProfileService {
     }
 
     private Employee requireDriver(UUID id) {
-        Employee driver = employees.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
+        Employee driver =
+                employees.findById(id).orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
         if (driver.getEmployeeType() != EmployeeType.DRIVER) {
             throw new ResourceNotFoundException("Driver not found: " + id);
         }
@@ -129,7 +133,8 @@ public class DriverProfileService {
     }
 
     private Employee requireDriverForUpdate(UUID id) {
-        Employee driver = employees.findByIdForUpdate(id)
+        Employee driver = employees
+                .findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
         if (driver.getEmployeeType() != EmployeeType.DRIVER) {
             throw new ResourceNotFoundException("Driver not found: " + id);

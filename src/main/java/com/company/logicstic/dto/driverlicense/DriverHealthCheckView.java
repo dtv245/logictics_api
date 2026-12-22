@@ -16,6 +16,4 @@ public record DriverHealthCheckView(
         boolean active,
         OffsetDateTime createdAt,
         OffsetDateTime lastModifiedAt,
-        ExpiryStatus expiryStatus
-) {
-}
+        ExpiryStatus expiryStatus) {}

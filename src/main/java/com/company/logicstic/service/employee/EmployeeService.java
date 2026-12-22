@@ -1,6 +1,8 @@
 package com.company.logicstic.service.employee;
 
 import com.company.logicstic.common.ApiEnumVocabulary;
+import com.company.logicstic.common.PaginationValidator;
+import com.company.logicstic.common.QuerySortPolicy;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.employee.CreateEmployeeRequest;
 import com.company.logicstic.dto.employee.EmployeeView;
@@ -13,15 +15,13 @@ import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.TenantRoleRepository;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-
 import java.util.Objects;
 import java.util.UUID;
+import org.springframework.data.domain.Sort;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
@@ -35,32 +35,41 @@ public class EmployeeService {
         this.roleRepository = roleRepository;
     }
 
-    public PagedResponse<EmployeeView> search(String search, String status, UUID roleId,
-                                               int page, int pageSize, String orderBy, boolean descending) {
-        Sort sort = com.company.logicstic.common.QuerySortPolicy.sort("employees", orderBy, descending);
-        var pageable = com.company.logicstic.common.PaginationValidator.pageRequest(page, pageSize, sort);
-        return PagedResponse.from(employeeRepository.search(search, ApiEnumVocabulary.filter(ApiEnumVocabulary.EMPLOYEES_STATUS, status), roleId, pageable).map(EmployeeView::from));
+    public PagedResponse<EmployeeView> search(
+            String search, String status, UUID roleId, int page, int pageSize, String orderBy, boolean descending) {
+        Sort sort = QuerySortPolicy.sort("employees", orderBy, descending);
+        var pageable = PaginationValidator.pageRequest(page, pageSize, sort);
+        return PagedResponse.from(employeeRepository
+                .search(search, ApiEnumVocabulary.filter(ApiEnumVocabulary.EMPLOYEES_STATUS, status), roleId, pageable)
+                .map(EmployeeView::from));
     }
 
     public EmployeeView getById(UUID id) {
-        return employeeRepository.findById(id)
+        return employeeRepository
+                .findById(id)
                 .map(EmployeeView::from)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found: " + id));
     }
 
     /** Drivers are employee records distinguished by employee_type. */
-    public PagedResponse<EmployeeView> searchDrivers(String search, String status,
-                                                      int page, int pageSize, String orderBy, boolean descending) {
-        Sort sort = com.company.logicstic.common.QuerySortPolicy.sort("employees", orderBy, descending);
-        var pageable = com.company.logicstic.common.PaginationValidator.pageRequest(page, pageSize, sort);
-        return PagedResponse.from(employeeRepository.searchByEmployeeType(
-                search, ApiEnumVocabulary.filter(ApiEnumVocabulary.EMPLOYEES_STATUS, status), EmployeeType.DRIVER, pageable).map(EmployeeView::from));
+    public PagedResponse<EmployeeView> searchDrivers(
+            String search, String status, int page, int pageSize, String orderBy, boolean descending) {
+        Sort sort = QuerySortPolicy.sort("employees", orderBy, descending);
+        var pageable = PaginationValidator.pageRequest(page, pageSize, sort);
+        return PagedResponse.from(employeeRepository
+                .searchByEmployeeType(
+                        search,
+                        ApiEnumVocabulary.filter(ApiEnumVocabulary.EMPLOYEES_STATUS, status),
+                        EmployeeType.DRIVER,
+                        pageable)
+                .map(EmployeeView::from));
     }
 
     @Transactional
     public EmployeeView create(CreateEmployeeRequest request) {
         if (employeeRepository.existsByEmail(request.email())) {
-            throw ConflictException.forUniqueField("email", "Employee with email '" + request.email() + "' already exists");
+            throw ConflictException.forUniqueField(
+                    "email", "Employee with email '" + request.email() + "' already exists");
         }
 
         Employee employee = new Employee();
@@ -71,7 +80,8 @@ public class EmployeeService {
 
     @Transactional
     public EmployeeView update(UUID id, CreateEmployeeRequest request) {
-        Employee employee = employeeRepository.findById(id)
+        Employee employee = employeeRepository
+                .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found: " + id));
         if (!employee.getEmail().equals(request.email()) && employeeRepository.existsByEmail(request.email())) {
             throw ConflictException.forUniqueField("email", "Email '" + request.email() + "' is already in use");
@@ -83,7 +93,8 @@ public class EmployeeService {
     @Transactional
     public EmployeeView createDriver(CreateEmployeeRequest request) {
         if (employeeRepository.existsByEmail(request.email())) {
-            throw ConflictException.forUniqueField("email", "Employee with email '" + request.email() + "' already exists");
+            throw ConflictException.forUniqueField(
+                    "email", "Employee with email '" + request.email() + "' already exists");
         }
         Employee employee = new Employee();
         applyDriverFields(employee, request);
@@ -92,7 +103,8 @@ public class EmployeeService {
 
     @Transactional
     public EmployeeView updateDriver(UUID id, CreateEmployeeRequest request) {
-        Employee employee = employeeRepository.findById(id)
+        Employee employee = employeeRepository
+                .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found: " + id));
         if (!employee.getEmail().equals(request.email()) && employeeRepository.existsByEmail(request.email())) {
             throw ConflictException.forUniqueField("email", "Email '" + request.email() + "' is already in use");
@@ -110,17 +122,20 @@ public class EmployeeService {
     }
 
     private void applyFields(Employee employee, CreateEmployeeRequest req) {
-        UUID currentRoleId = employee.getRole() == null ? null : employee.getRole().getId();
+        UUID currentRoleId =
+                employee.getRole() == null ? null : employee.getRole().getId();
         if (!Objects.equals(currentRoleId, req.roleId()) && !isAdministrator()) {
             throw new ForbiddenException("Only administrators may change employee roles");
         }
 
         applyCommonFields(employee, req);
         if (req.roleId() != null) {
-            TenantRole role = roleRepository.findById(req.roleId())
+            TenantRole role = roleRepository
+                    .findById(req.roleId())
                     .orElseThrow(() -> new ResourceNotFoundException("Role not found: " + req.roleId()));
             if ("DRIVER".equalsIgnoreCase(role.getNormalizedName())) {
-                throw new BadRequestException("DRIVER_ROLE_NOT_ASSIGNABLE",
+                throw new BadRequestException(
+                        "DRIVER_ROLE_NOT_ASSIGNABLE",
                         "Drivers are employee records and cannot be assigned a system role");
             }
             employee.setRole(role);
@@ -131,8 +146,9 @@ public class EmployeeService {
 
     private boolean isAdministrator() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        return authentication != null && authentication.getAuthorities().stream()
-                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+        return authentication != null
+                && authentication.getAuthorities().stream()
+                        .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
     }
 
     private void applyDriverFields(Employee employee, CreateEmployeeRequest req) {
@@ -158,5 +174,4 @@ public class EmployeeService {
         employee.setAddressZipCode(req.addressZipCode());
         employee.setAddressCountry(req.addressCountry());
     }
-
 }

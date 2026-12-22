@@ -21,16 +21,19 @@ import org.hibernate.annotations.UuidGenerator;
 
 @Entity
 @Table(
-    name = "lark_user_mappings",
-    uniqueConstraints = {
-        @UniqueConstraint(name = "uq_lark_user_mappings_open_id", columnNames = {"open_id"}),
-        @UniqueConstraint(name = "uq_lark_user_mappings_union_id", columnNames = {"union_id"})
-    },
-    indexes = {
-        @Index(name = "ix_lark_user_mappings_employee_id", columnList = "employee_id"),
-        @Index(name = "ix_lark_user_mappings_email", columnList = "email")
-    }
-)
+        name = "lark_user_mappings",
+        uniqueConstraints = {
+            @UniqueConstraint(
+                    name = "uq_lark_user_mappings_open_id",
+                    columnNames = {"open_id"}),
+            @UniqueConstraint(
+                    name = "uq_lark_user_mappings_union_id",
+                    columnNames = {"union_id"})
+        },
+        indexes = {
+            @Index(name = "ix_lark_user_mappings_employee_id", columnList = "employee_id"),
+            @Index(name = "ix_lark_user_mappings_email", columnList = "email")
+        })
 @Getter
 @Setter
 @NoArgsConstructor

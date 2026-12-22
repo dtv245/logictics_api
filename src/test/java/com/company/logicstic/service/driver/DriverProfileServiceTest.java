@@ -1,13 +1,20 @@
 package com.company.logicstic.service.driver;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.company.logicstic.common.DriverIdentifierFingerprint;
 import com.company.logicstic.dto.driverprofile.UpsertDriverProfileRequest;
 import com.company.logicstic.entity.DriverProfile;
 import com.company.logicstic.entity.Employee;
+import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.entity.TenantRole;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.mapper.DriverProfileMapper;
@@ -18,6 +25,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class DriverProfileServiceTest {
     private final UUID driverId = UUID.randomUUID();
@@ -33,7 +41,7 @@ class DriverProfileServiceTest {
         driver.setId(driverId);
         var role = new TenantRole();
         role.setNormalizedName("DRIVER");
-        driver.setEmployeeType(com.company.logicstic.entity.EmployeeType.DRIVER);
+        driver.setEmployeeType(EmployeeType.DRIVER);
         driver.setRole(role);
         when(employees.findByIdForUpdate(driverId)).thenReturn(Optional.of(driver));
         when(profiles.findByEmployee_Id(driverId)).thenReturn(Optional.empty());
@@ -45,13 +53,15 @@ class DriverProfileServiceTest {
         var view = service.upsert(driverId, request("123456789012", "1234567890", null));
         assertEquals("****9012", view.nationalIdNumber());
         assertEquals("****7890", view.personalTaxCode());
-        var stored = org.mockito.ArgumentCaptor.forClass(DriverProfile.class);
+        var stored = ArgumentCaptor.forClass(DriverProfile.class);
         verify(profiles).saveAndFlush(stored.capture());
         assertEquals("123456789012", stored.getValue().getNationalIdNumber());
         assertEquals("1234567890", stored.getValue().getPersonalTaxCode());
-        assertEquals(DriverIdentifierFingerprint.identifier("123456789012", "driver-national-id"),
+        assertEquals(
+                DriverIdentifierFingerprint.identifier("123456789012", "driver-national-id"),
                 stored.getValue().getNationalIdNumberHmac());
-        assertEquals(DriverIdentifierFingerprint.identifier("1234567890", "driver-personal-tax-code"),
+        assertEquals(
+                DriverIdentifierFingerprint.identifier("1234567890", "driver-personal-tax-code"),
                 stored.getValue().getPersonalTaxCodeHmac());
     }
 
@@ -59,13 +69,15 @@ class DriverProfileServiceTest {
     void rejectsDuplicateIdentifierAndFutureIssuedDateWithoutPersistence() {
         String hmac = DriverIdentifierFingerprint.identifier("123456789012", "driver-national-id");
         when(profiles.existsByNationalIdNumberHmac(hmac)).thenReturn(true);
-        ApiException duplicate = assertThrows(ApiException.class,
-                () -> service.upsert(driverId, request("123456789012", null, null)));
+        ApiException duplicate =
+                assertThrows(ApiException.class, () -> service.upsert(driverId, request("123456789012", null, null)));
         assertEquals(409, duplicate.getStatus().value());
         assertFalse(duplicate.getMessage().contains("123456789012"));
 
-        ApiException futureDate = assertThrows(ApiException.class,
-                () -> service.upsert(driverId, request(null, null, LocalDate.now().plusDays(1))));
+        ApiException futureDate = assertThrows(
+                ApiException.class,
+                () -> service.upsert(
+                        driverId, request(null, null, LocalDate.now().plusDays(1))));
         assertEquals(400, futureDate.getStatus().value());
         verify(profiles, never()).saveAndFlush(any());
     }
@@ -92,7 +104,19 @@ class DriverProfileServiceTest {
     }
 
     private static UpsertDriverProfileRequest request(String nationalId, String taxCode, LocalDate issuedDate) {
-        return new UpsertDriverProfileRequest(LocalDate.of(1985, 5, 2), "MALE", "Vietnam", "MARRIED",
-                "HIGH_SCHOOL", nationalId, issuedDate, "Hà Nội", taxCode, null, null, null, null);
+        return new UpsertDriverProfileRequest(
+                LocalDate.of(1985, 5, 2),
+                "MALE",
+                "Vietnam",
+                "MARRIED",
+                "HIGH_SCHOOL",
+                nationalId,
+                issuedDate,
+                "Hà Nội",
+                taxCode,
+                null,
+                null,
+                null,
+                null);
     }
 }

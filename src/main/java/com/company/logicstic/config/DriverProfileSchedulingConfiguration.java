@@ -6,6 +6,9 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @Configuration
 @EnableScheduling
-@ConditionalOnProperty(prefix = "app.driver-profile.expiry-scan", name = "enabled", havingValue = "true", matchIfMissing = true)
-public class DriverProfileSchedulingConfiguration {
-}
+@ConditionalOnProperty(
+        prefix = "app.driver-profile.expiry-scan",
+        name = "enabled",
+        havingValue = "true",
+        matchIfMissing = true)
+public class DriverProfileSchedulingConfiguration {}

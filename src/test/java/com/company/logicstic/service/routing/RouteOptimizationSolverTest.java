@@ -32,17 +32,18 @@ class RouteOptimizationSolverTest {
     @Test
     void findsTheShortestFeasibleOrderInsteadOfKeepingInputOrder() {
         List<StopInput> stops = List.of(other("A", 0), other("B", 0), other("C", 0));
-        DistanceMatrix matrix = durations(new long[][]{
-                {0, 100, 100, 100},
-                {100, 0, 100, 1_000},
-                {100, 100, 0, 100},
-                {100, 1_000, 100, 0}
+        DistanceMatrix matrix = durations(new long[][] {
+            {0, 100, 100, 100},
+            {100, 0, 100, 1_000},
+            {100, 100, 0, 100},
+            {100, 1_000, 100, 0}
         });
 
         Solution solution = solver.solve(problem(stops, matrix, Objective.MIN_DURATION));
 
         assertTrue(solution.feasible());
-        assertEquals(List.of(stopId("A"), stopId("B"), stopId("C")),
+        assertEquals(
+                List.of(stopId("A"), stopId("B"), stopId("C")),
                 solution.timings().stream().map(t -> t.stopId()).toList());
         assertEquals(300, solution.totalTravelSeconds());
     }
@@ -53,16 +54,17 @@ class RouteOptimizationSolverTest {
         List<StopInput> stops = List.of(
                 new StopInput(stopId("D"), StopType.DELIVERY, load, 10, 0, null, null),
                 new StopInput(stopId("P"), StopType.PICKUP, load, 10, 0, null, null));
-        DistanceMatrix matrix = durations(new long[][]{
-                {0, 10, 1_000},
-                {10, 0, 10},
-                {10, 10, 0}
+        DistanceMatrix matrix = durations(new long[][] {
+            {0, 10, 1_000},
+            {10, 0, 10},
+            {10, 10, 0}
         });
 
         Solution solution = solver.solve(problem(stops, matrix, Objective.MIN_DURATION));
 
         assertTrue(solution.feasible());
-        assertEquals(List.of(stopId("P"), stopId("D")),
+        assertEquals(
+                List.of(stopId("P"), stopId("D")),
                 solution.timings().stream().map(t -> t.stopId()).toList());
         assertEquals(1_010, solution.totalTravelSeconds());
     }
@@ -75,19 +77,20 @@ class RouteOptimizationSolverTest {
                 new StopInput(stopId("PA"), StopType.PICKUP, loadA, 60, 0, null, null),
                 new StopInput(stopId("DA"), StopType.DELIVERY, loadA, 60, 0, null, null),
                 new StopInput(stopId("PB"), StopType.PICKUP, loadB, 60, 0, null, null));
-        DistanceMatrix matrix = durations(new long[][]{
-                {0, 10, 10, 10},
-                {10, 0, 100, 10},
-                {10, 10, 0, 100},
-                {10, 10, 10, 0}
+        DistanceMatrix matrix = durations(new long[][] {
+            {0, 10, 10, 10},
+            {10, 0, 100, 10},
+            {10, 10, 0, 100},
+            {10, 10, 10, 0}
         });
-        Problem problem = new Problem(stops, matrix, T0, 0, 100, true, Set.of(), true,
-                Objective.MIN_DURATION, 8, 2_000);
+        Problem problem =
+                new Problem(stops, matrix, T0, 0, 100, true, Set.of(), true, Objective.MIN_DURATION, 8, 2_000);
 
         Solution solution = solver.solve(problem);
 
         assertTrue(solution.feasible());
-        assertEquals(List.of(stopId("PA"), stopId("DA"), stopId("PB")),
+        assertEquals(
+                List.of(stopId("PA"), stopId("DA"), stopId("PB")),
                 solution.timings().stream().map(t -> t.stopId()).toList());
         assertEquals(210, solution.totalTravelSeconds());
     }
@@ -95,20 +98,21 @@ class RouteOptimizationSolverTest {
     @Test
     void missedAppointmentWindowIsReportedAsInfeasibleWithAReason() {
         StopInput stop = new StopInput(stopId("A"), StopType.OTHER, null, 0, 0, null, T0 + 50);
-        DistanceMatrix matrix = durations(new long[][]{{0, 100}, {100, 0}});
+        DistanceMatrix matrix = durations(new long[][] {{0, 100}, {100, 0}});
 
         Solution solution = solver.solve(problem(List.of(stop), matrix, Objective.MIN_DURATION));
 
         assertFalse(solution.feasible());
         assertTrue(solution.searchComplete());
         assertTrue(solution.violations().stream()
-                .anyMatch(v -> "TIME_WINDOW_MISSED".equals(v.code()) && stopId("A").equals(v.stopId())));
+                .anyMatch(v ->
+                        "TIME_WINDOW_MISSED".equals(v.code()) && stopId("A").equals(v.stopId())));
     }
 
     @Test
     void waitsForTheWindowAndIncludesServiceTime() {
         StopInput stop = new StopInput(stopId("A"), StopType.OTHER, null, 0, 300, T0 + 500, T0 + 1_000);
-        DistanceMatrix matrix = durations(new long[][]{{0, 100}, {100, 0}});
+        DistanceMatrix matrix = durations(new long[][] {{0, 100}, {100, 0}});
 
         Solution solution = solver.solve(problem(List.of(stop), matrix, Objective.MIN_DURATION));
 
@@ -124,9 +128,9 @@ class RouteOptimizationSolverTest {
     @Test
     void unreachableStopIsReportedInsteadOfUsingStraightLineDistance() {
         StopInput stop = new StopInput(stopId("A"), StopType.OTHER, null, 0, 0, null, null);
-        DistanceMatrix matrix = durations(new long[][]{
-                {0, NONE},
-                {NONE, 0}
+        DistanceMatrix matrix = durations(new long[][] {
+            {0, NONE},
+            {NONE, 0}
         });
 
         Solution solution = solver.solve(problem(List.of(stop), matrix, Objective.MIN_DURATION));
@@ -139,23 +143,25 @@ class RouteOptimizationSolverTest {
     void distanceObjectiveCanChooseADifferentOrderThanDurationObjective() {
         List<StopInput> stops = List.of(other("A", 0), other("B", 0));
         DistanceMatrix matrix = new DistanceMatrix(
-                new double[][]{
-                        {0, 1_000, 9_000},
-                        {1_000, 0, 1_000},
-                        {9_000, 1_000, 0}
+                new double[][] {
+                    {0, 1_000, 9_000},
+                    {1_000, 0, 1_000},
+                    {9_000, 1_000, 0}
                 },
-                new long[][]{
-                        {0, 100, 10},
-                        {100, 0, 10},
-                        {10, 10, 0}
+                new long[][] {
+                    {0, 100, 10},
+                    {100, 0, 10},
+                    {10, 10, 0}
                 });
 
         Solution fastest = solver.solve(problem(stops, matrix, Objective.MIN_DURATION));
         Solution shortest = solver.solve(problem(stops, matrix, Objective.MIN_DISTANCE));
 
-        assertEquals(List.of(stopId("B"), stopId("A")),
+        assertEquals(
+                List.of(stopId("B"), stopId("A")),
                 fastest.timings().stream().map(t -> t.stopId()).toList());
-        assertEquals(List.of(stopId("A"), stopId("B")),
+        assertEquals(
+                List.of(stopId("A"), stopId("B")),
                 shortest.timings().stream().map(t -> t.stopId()).toList());
         assertEquals(2_000, shortest.totalDistanceMeters(), 0.0001);
     }
@@ -172,8 +178,8 @@ class RouteOptimizationSolverTest {
                 durations[i][j] = Math.abs(i - j) * 10L;
             }
         }
-        Problem problem = new Problem(stops, durations(durations), T0, 0, 0, false, Set.of(), true,
-                Objective.MIN_DURATION, 8, 2_000);
+        Problem problem = new Problem(
+                stops, durations(durations), T0, 0, 0, false, Set.of(), true, Objective.MIN_DURATION, 8, 2_000);
 
         Solution solution = solver.solve(problem);
 
@@ -190,11 +196,12 @@ class RouteOptimizationSolverTest {
         // The optimum B -> A (11 + 1 = 12 s) needs a 2-opt move that starts at order[0].
         List<StopInput> stops = List.of(other("A", 0), other("B", 0));
         long[][] durations = {
-                {0, 10, 11},
-                {10, 0, 100},
-                {11, 1, 0}};
-        Problem problem = new Problem(stops, durations(durations), T0, 0, 0, false, Set.of(), true,
-                Objective.MIN_DURATION, 1, 2_000);
+            {0, 10, 11},
+            {10, 0, 100},
+            {11, 1, 0}
+        };
+        Problem problem = new Problem(
+                stops, durations(durations), T0, 0, 0, false, Set.of(), true, Objective.MIN_DURATION, 1, 2_000);
 
         Solution solution = solver.solve(problem);
 
@@ -215,8 +222,8 @@ class RouteOptimizationSolverTest {
                 durations[i][j] = i == j ? 0 : 100L + ((i * 37L + j * 17L) % 41L);
             }
         }
-        Problem problem = new Problem(stops, durations(durations), T0, 0, 0, false, Set.of(), true,
-                Objective.MIN_DURATION, 12, 5);
+        Problem problem = new Problem(
+                stops, durations(durations), T0, 0, 0, false, Set.of(), true, Objective.MIN_DURATION, 12, 5);
 
         Solution solution = solver.solve(problem);
 
@@ -226,9 +233,9 @@ class RouteOptimizationSolverTest {
 
     @Test
     void deliveryWithoutAnyPickupIsRejectedBeforeSearch() {
-        List<StopInput> stops = List.of(
-                new StopInput(stopId("D"), StopType.DELIVERY, UUID.randomUUID(), 10, 0, null, null));
-        DistanceMatrix matrix = durations(new long[][]{{0, 10}, {10, 0}});
+        List<StopInput> stops =
+                List.of(new StopInput(stopId("D"), StopType.DELIVERY, UUID.randomUUID(), 10, 0, null, null));
+        DistanceMatrix matrix = durations(new long[][] {{0, 10}, {10, 0}});
 
         Solution solution = solver.solve(problem(stops, matrix, Objective.MIN_DURATION));
 
@@ -238,9 +245,18 @@ class RouteOptimizationSolverTest {
 
     @Test
     void emptyProblemIsFeasibleAndDoesNoWork() {
-        Solution solution = solver.solve(new Problem(List.of(), new DistanceMatrix(
-                new double[][]{{0}}, new long[][]{{0}}), T0, 0, 0, false, Set.of(), true,
-                Objective.MIN_DURATION, 8, 2_000));
+        Solution solution = solver.solve(new Problem(
+                List.of(),
+                new DistanceMatrix(new double[][] {{0}}, new long[][] {{0}}),
+                T0,
+                0,
+                0,
+                false,
+                Set.of(),
+                true,
+                Objective.MIN_DURATION,
+                8,
+                2_000));
 
         assertTrue(solution.feasible());
         assertTrue(solution.timings().isEmpty());
@@ -265,8 +281,8 @@ class RouteOptimizationSolverTest {
         double[][] distances = new double[size][size];
         for (int i = 0; i < size; i++) {
             for (int j = 0; j < size; j++) {
-                distances[i][j] = durations[i][j] == DistanceMatrix.UNREACHABLE_DURATION
-                        ? Double.NaN : durations[i][j] * 10.0;
+                distances[i][j] =
+                        durations[i][j] == DistanceMatrix.UNREACHABLE_DURATION ? Double.NaN : durations[i][j] * 10.0;
             }
         }
         return new DistanceMatrix(distances, durations);

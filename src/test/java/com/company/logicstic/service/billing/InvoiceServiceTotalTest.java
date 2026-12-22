@@ -21,15 +21,24 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 /** BIZ-02: the server owns invoice totals (total = subtotal + tax, one currency). */
 @ExtendWith(MockitoExtension.class)
 class InvoiceServiceTotalTest {
-    @Mock InvoiceRepository invoices;
-    @Mock CustomerRepository customers;
-    @Mock LoadRepository loads;
-    @Mock InvoiceMapper mapper;
+    @Mock
+    InvoiceRepository invoices;
+
+    @Mock
+    CustomerRepository customers;
+
+    @Mock
+    LoadRepository loads;
+
+    @Mock
+    InvoiceMapper mapper;
+
     private InvoiceService service;
 
     @BeforeEach
@@ -63,18 +72,18 @@ class InvoiceServiceTotalTest {
 
     @Test
     void createRejectsTotalThatDoesNotEqualSubtotalPlusTax() {
-        var error = assertThrows(BadRequestException.class,
-                () -> service.create(request("100", "USD", "10", "USD", "999", "USD")));
+        var error = assertThrows(
+                BadRequestException.class, () -> service.create(request("100", "USD", "10", "USD", "999", "USD")));
         assertEquals("INVOICE_TOTAL_MISMATCH", error.getCode());
         verifyNoInteractions(invoices, mapper);
     }
 
     @Test
     void createRejectsMixedCurrencies() {
-        assertThrows(CurrencyMismatchException.class,
-                () -> service.create(request("100", "USD", "10", "VND", null, null)));
-        assertThrows(CurrencyMismatchException.class,
-                () -> service.create(request("100", "USD", "10", "USD", null, "VND")));
+        assertThrows(
+                CurrencyMismatchException.class, () -> service.create(request("100", "USD", "10", "VND", null, null)));
+        assertThrows(
+                CurrencyMismatchException.class, () -> service.create(request("100", "USD", "10", "USD", null, "VND")));
         verifyNoInteractions(invoices, mapper);
     }
 
@@ -95,17 +104,38 @@ class InvoiceServiceTotalTest {
 
     /** The invoice handed to the repository: create uses saveAndFlush (to read back its number), update uses save. */
     private Invoice savedInvoice() {
-        return org.mockito.Mockito.mockingDetails(invoices).getInvocations().stream()
-                .filter(call -> call.getMethod().getName().equals("save") || call.getMethod().getName().equals("saveAndFlush"))
+        return Mockito.mockingDetails(invoices).getInvocations().stream()
+                .filter(call -> call.getMethod().getName().equals("save")
+                        || call.getMethod().getName().equals("saveAndFlush"))
                 .map(call -> (Invoice) call.getArgument(0))
                 .reduce((first, last) -> last)
                 .orElseThrow(() -> new AssertionError("invoice was not saved"));
     }
 
-    private static CreateInvoiceRequest request(String subtotal, String subtotalCurrency, String tax,
-                                                String taxCurrency, String total, String totalCurrency) {
-        return new CreateInvoiceRequest("CUSTOMER", "DRAFT", null, null, null, null, null, null,
-                new BigDecimal(subtotal), subtotalCurrency, new BigDecimal(tax), taxCurrency,
-                total == null ? null : new BigDecimal(total), totalCurrency, null, null, null);
+    private static CreateInvoiceRequest request(
+            String subtotal,
+            String subtotalCurrency,
+            String tax,
+            String taxCurrency,
+            String total,
+            String totalCurrency) {
+        return new CreateInvoiceRequest(
+                "CUSTOMER",
+                "DRAFT",
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                new BigDecimal(subtotal),
+                subtotalCurrency,
+                new BigDecimal(tax),
+                taxCurrency,
+                total == null ? null : new BigDecimal(total),
+                totalCurrency,
+                null,
+                null,
+                null);
     }
 }

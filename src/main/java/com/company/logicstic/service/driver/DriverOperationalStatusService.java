@@ -22,15 +22,19 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 public class DriverOperationalStatusService {
-    private static final Set<String> AVAILABILITIES = Set.of("AVAILABLE", "ON_TRIP", "OFF_DUTY", "ON_LEAVE", "SUSPENDED");
+    private static final Set<String> AVAILABILITIES =
+            Set.of("AVAILABLE", "ON_TRIP", "OFF_DUTY", "ON_LEAVE", "SUSPENDED");
 
     private final DriverOperationalStatusRepository statuses;
     private final EmployeeRepository employees;
     private final TruckRepository trucks;
     private final DriverOperationalStatusMapper mapper;
 
-    public DriverOperationalStatusService(DriverOperationalStatusRepository statuses, EmployeeRepository employees,
-            TruckRepository trucks, DriverOperationalStatusMapper mapper) {
+    public DriverOperationalStatusService(
+            DriverOperationalStatusRepository statuses,
+            EmployeeRepository employees,
+            TruckRepository trucks,
+            DriverOperationalStatusMapper mapper) {
         this.statuses = statuses;
         this.employees = employees;
         this.trucks = trucks;
@@ -46,13 +50,16 @@ public class DriverOperationalStatusService {
 
     @Transactional
     public DriverOperationalStatusView update(UUID driverId, UpdateDriverOperationalStatusRequest request) {
-        Employee driver = employees.findByIdForUpdate(driverId)
+        Employee driver = employees
+                .findByIdForUpdate(driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + driverId));
         if (driver.getEmployeeType() != EmployeeType.DRIVER) {
             throw new ResourceNotFoundException("Driver not found: " + driverId);
         }
 
-        if (request == null || request.availability() == null || request.availability().isBlank()) {
+        if (request == null
+                || request.availability() == null
+                || request.availability().isBlank()) {
             throw new BadRequestException("INVALID_DRIVER_AVAILABILITY", "A driver availability is required");
         }
         String availability = request.availability().trim().toUpperCase(Locale.ROOT);
@@ -63,7 +70,8 @@ public class DriverOperationalStatusService {
         boolean hasLongitude = request.lastKnownLongitude() != null;
         boolean hasTimestamp = request.lastKnownAt() != null;
         if (hasLatitude != hasLongitude || hasLatitude != hasTimestamp) {
-            throw new BadRequestException("INVALID_DRIVER_LOCATION", "Latitude, longitude, and capture time must be supplied together");
+            throw new BadRequestException(
+                    "INVALID_DRIVER_LOCATION", "Latitude, longitude, and capture time must be supplied together");
         }
         if (request.leaveBalanceDays() != null && request.leaveBalanceDays().signum() < 0) {
             throw new BadRequestException("INVALID_LEAVE_BALANCE", "Leave balance cannot be negative");
@@ -91,8 +99,8 @@ public class DriverOperationalStatusService {
     }
 
     private Employee requireDriver(UUID id) {
-        Employee driver = employees.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
+        Employee driver =
+                employees.findById(id).orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
         if (driver.getEmployeeType() != EmployeeType.DRIVER) {
             throw new ResourceNotFoundException("Driver not found: " + id);
         }

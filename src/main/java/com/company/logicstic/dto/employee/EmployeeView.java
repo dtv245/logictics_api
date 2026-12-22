@@ -1,7 +1,6 @@
 package com.company.logicstic.dto.employee;
 
 import com.company.logicstic.entity.Employee;
-
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -24,17 +23,26 @@ public record EmployeeView(
         String addressCity,
         String addressState,
         String addressZipCode,
-        String addressCountry
-) {
+        String addressCountry) {
     public static EmployeeView from(Employee e) {
         return new EmployeeView(
-                e.getId(), e.getEmail(), e.getFirstName(), e.getLastName(),
-                e.getPhoneNumber(), e.getSalaryType(), e.getStatus(), e.getJoinedDate(),
+                e.getId(),
+                e.getEmail(),
+                e.getFirstName(),
+                e.getLastName(),
+                e.getPhoneNumber(),
+                e.getSalaryType(),
+                e.getStatus(),
+                e.getJoinedDate(),
                 e.getRole() != null ? e.getRole().getId() : null,
                 e.getRole() != null ? e.getRole().getName() : null,
-                e.getSalaryAmount(), e.getSalaryCurrency(),
-                e.getAddressLine1(), e.getAddressLine2(), e.getAddressCity(),
-                e.getAddressState(), e.getAddressZipCode(), e.getAddressCountry()
-        );
+                e.getSalaryAmount(),
+                e.getSalaryCurrency(),
+                e.getAddressLine1(),
+                e.getAddressLine2(),
+                e.getAddressCity(),
+                e.getAddressState(),
+                e.getAddressZipCode(),
+                e.getAddressCountry());
     }
 }

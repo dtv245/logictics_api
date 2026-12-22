@@ -1,7 +1,11 @@
 package com.company.logicstic.controller.system;
 
+import com.company.logicstic.dto.ApiResponse;
+import com.company.logicstic.dto.PagedResponse;
+import com.company.logicstic.dto.document.DocumentView;
+import com.company.logicstic.service.system.DocumentService;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.UUID;
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -9,13 +13,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.company.logicstic.dto.ApiResponse;
-import com.company.logicstic.dto.PagedResponse;
-import com.company.logicstic.dto.document.DocumentView;
-import com.company.logicstic.service.system.DocumentService;
-
-import jakarta.servlet.http.HttpServletRequest;
 
 @RestController
 @RequestMapping("/api/documents")
@@ -38,9 +35,9 @@ public class DocumentController {
             @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(defaultValue = "createdAt") String orderBy,
             @RequestParam(defaultValue = "true") boolean descending,
-            HttpServletRequest request
-    ) {
-        PagedResponse<DocumentView> data = documentService.search(type, status, loadId, truckId, employeeId, page, pageSize, orderBy, descending);
+            HttpServletRequest request) {
+        PagedResponse<DocumentView> data =
+                documentService.search(type, status, loadId, truckId, employeeId, page, pageSize, orderBy, descending);
         return ResponseEntity.ok(ApiResponse.success(data, request));
     }
 

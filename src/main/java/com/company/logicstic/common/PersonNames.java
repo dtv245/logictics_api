@@ -6,8 +6,7 @@ import java.util.stream.Stream;
 /** Display names built from name parts that may be null or blank. */
 public final class PersonNames {
 
-    private PersonNames() {
-    }
+    private PersonNames() {}
 
     /**
      * Joins the non-blank parts with one space, or returns {@code null} when there is none,

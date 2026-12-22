@@ -1,5 +1,11 @@
 package com.company.logicstic.exception;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.company.logicstic.dto.ApiError;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -10,10 +16,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class ConflictUniqueFieldContractTest {
     @Test
@@ -31,7 +33,8 @@ class ConflictUniqueFieldContractTest {
     @ValueSource(strings = {"number", "email", "name"})
     void factoryProducesFieldErrorInHttpEnvelope(String field) throws Exception {
         var mvc = MockMvcBuilders.standaloneSetup(new Probe())
-                .setControllerAdvice(new GlobalExceptionHandler()).build();
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
 
         mvc.perform(get("/unique-conflict").param("field", field).header("X-Request-Id", "unique-field-contract"))
                 .andExpect(status().isConflict())
@@ -49,10 +52,16 @@ class ConflictUniqueFieldContractTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"OPTIMIZATION_IDEMPOTENCY_CONFLICT", "INVOICE_HISTORY_IMMUTABLE", "SETTLEMENT_REVENUE_BASIS_STALE"})
+    @ValueSource(
+            strings = {
+                "OPTIMIZATION_IDEMPOTENCY_CONFLICT",
+                "INVOICE_HISTORY_IMMUTABLE",
+                "SETTLEMENT_REVENUE_BASIS_STALE"
+            })
     void commandConflictKeepsCodeMessageAndEmptyErrors(String code) throws Exception {
         var mvc = MockMvcBuilders.standaloneSetup(new Probe())
-                .setControllerAdvice(new GlobalExceptionHandler()).build();
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
 
         mvc.perform(get("/command-conflict").param("code", code))
                 .andExpect(status().isConflict())

@@ -1,5 +1,6 @@
 package com.company.logicstic.service.employee;
 
+import com.company.logicstic.common.PaginationValidator;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.role.CreateRoleRequest;
 import com.company.logicstic.dto.role.RoleView;
@@ -8,12 +9,10 @@ import com.company.logicstic.entity.TenantRoleClaim;
 import com.company.logicstic.exception.ConflictException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.TenantRoleRepository;
-import org.springframework.data.domain.PageRequest;
+import java.util.UUID;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.UUID;
 
 @Service
 @Transactional(readOnly = true)
@@ -26,12 +25,14 @@ public class RoleService {
     }
 
     public PagedResponse<RoleView> list(int page, int pageSize) {
-        var pageable = com.company.logicstic.common.PaginationValidator.pageRequest(page, pageSize, Sort.by("createdAt").descending());
+        var pageable = PaginationValidator.pageRequest(
+                page, pageSize, Sort.by("createdAt").descending());
         return PagedResponse.from(roleRepository.findAll(pageable).map(RoleView::from));
     }
 
     public RoleView getById(UUID id) {
-        return roleRepository.findById(id)
+        return roleRepository
+                .findById(id)
                 .map(RoleView::from)
                 .orElseThrow(() -> new ResourceNotFoundException("Role not found: " + id));
     }
@@ -63,8 +64,8 @@ public class RoleService {
 
     @Transactional
     public RoleView update(UUID id, CreateRoleRequest request) {
-        TenantRole role = roleRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Role not found: " + id));
+        TenantRole role =
+                roleRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Role not found: " + id));
 
         String normalizedName = request.name().toUpperCase();
         if (!role.getNormalizedName().equals(normalizedName) && roleRepository.existsByNormalizedName(normalizedName)) {

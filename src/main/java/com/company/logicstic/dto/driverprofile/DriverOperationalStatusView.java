@@ -14,6 +14,4 @@ public record DriverOperationalStatusView(
         OffsetDateTime lastKnownAt,
         BigDecimal leaveBalanceDays,
         OffsetDateTime createdAt,
-        OffsetDateTime lastModifiedAt
-) {
-}
+        OffsetDateTime lastModifiedAt) {}

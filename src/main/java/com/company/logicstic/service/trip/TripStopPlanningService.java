@@ -16,12 +16,6 @@ import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TripStopRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
-import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -36,6 +30,11 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Plans a trip's stops: puts a load on a trip (pickup + delivery stops), takes it off again, and
@@ -63,38 +62,59 @@ public class TripStopPlanningService {
         Load load = loads.findByIdForUpdate(request.loadId())
                 .orElseThrow(() -> new ResourceNotFoundException("Load not found: " + request.loadId()));
         if (isOneOf(load.getStatus(), FINAL_LOAD_STATUSES)) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCode.LOAD_IMMUTABLE_STATUS.code(),
+            throw new ApiException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    ErrorCode.LOAD_IMMUTABLE_STATUS.code(),
                     "A load in final status cannot be put on a trip: " + load.getStatus(),
                     Map.of("status", load.getStatus()));
         }
         for (TripStop existing : stops.findWithTripByLoadIdOrderByOrderAsc(load.getId())) {
             Trip other = existing.getTrip();
             if (other.getId().equals(trip.getId())) {
-                throw new ApiException(HttpStatus.CONFLICT, "LOAD_ALREADY_ON_TRIP",
-                        "The load is already on this trip", Map.of("loadId", load.getId(), "tripId", trip.getId()));
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "LOAD_ALREADY_ON_TRIP",
+                        "The load is already on this trip",
+                        Map.of("loadId", load.getId(), "tripId", trip.getId()));
             }
             if (!isOneOf(other.getStatus(), CLOSED_TRIP_STATUSES)) {
-                throw new ApiException(HttpStatus.CONFLICT, "LOAD_ON_ANOTHER_TRIP",
-                        "The load is already on another open trip", Map.of("loadId", load.getId(), "tripId", other.getId()));
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "LOAD_ON_ANOTHER_TRIP",
+                        "The load is already on another open trip",
+                        Map.of("loadId", load.getId(), "tripId", other.getId()));
             }
         }
-        if (trip.getTruck() != null && load.getAssignedTruck() != null
+        if (trip.getTruck() != null
+                && load.getAssignedTruck() != null
                 && !trip.getTruck().getId().equals(load.getAssignedTruck().getId())) {
-            throw new ApiException(HttpStatus.CONFLICT, "TRIP_TRUCK_MISMATCH",
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "TRIP_TRUCK_MISMATCH",
                     "The load is assigned to a different truck than the trip",
-                    Map.of("tripTruckId", trip.getTruck().getId(), "loadTruckId", load.getAssignedTruck().getId()));
+                    Map.of(
+                            "tripTruckId",
+                            trip.getTruck().getId(),
+                            "loadTruckId",
+                            load.getAssignedTruck().getId()));
         }
         requireCompleteAddresses(load);
 
         OffsetDateTime pickupStart = request.pickupAppointmentStart() != null
-                ? request.pickupAppointmentStart() : load.getRequestedPickupDate();
+                ? request.pickupAppointmentStart()
+                : load.getRequestedPickupDate();
         OffsetDateTime deliveryEnd = request.deliveryAppointmentEnd() != null
-                ? request.deliveryAppointmentEnd() : load.getRequestedDeliveryDate();
+                ? request.deliveryAppointmentEnd()
+                : load.getRequestedDeliveryDate();
         requireWindow("pickup", pickupStart, request.pickupAppointmentEnd());
         requireWindow("delivery", request.deliveryAppointmentStart(), deliveryEnd);
 
         int next = stops.findByTripIdOrderByOrderAsc(trip.getId()).stream()
-                .map(TripStop::getOrder).filter(Objects::nonNull).max(Integer::compare).orElse(0) + 1;
+                        .map(TripStop::getOrder)
+                        .filter(Objects::nonNull)
+                        .max(Integer::compare)
+                        .orElse(0)
+                + 1;
         TripStop pickup = newStop(trip, load, PICKUP, next, pickupStart, request.pickupAppointmentEnd());
         copyOrigin(load, pickup);
         TripStop delivery = newStop(trip, load, DELIVERY, next + 1, request.deliveryAppointmentStart(), deliveryEnd);
@@ -108,13 +128,20 @@ public class TripStopPlanningService {
         Trip trip = lockEditableTrip(tripId, expectedVersion);
         List<TripStop> all = stops.findByTripIdOrderByOrderAsc(trip.getId());
         List<TripStop> ofLoad = all.stream()
-                .filter(stop -> stop.getLoad() != null && loadId.equals(stop.getLoad().getId())).toList();
+                .filter(stop ->
+                        stop.getLoad() != null && loadId.equals(stop.getLoad().getId()))
+                .toList();
         if (ofLoad.isEmpty()) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "LOAD_NOT_ON_TRIP", "The load is not on this trip",
+            throw new ApiException(
+                    HttpStatus.NOT_FOUND,
+                    "LOAD_NOT_ON_TRIP",
+                    "The load is not on this trip",
                     Map.of("loadId", loadId, "tripId", trip.getId()));
         }
         if (ofLoad.stream().anyMatch(stop -> !isPending(stop))) {
-            throw new ApiException(HttpStatus.CONFLICT, "TRIP_STOP_HISTORY_PROTECTED",
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "TRIP_STOP_HISTORY_PROTECTED",
                     "The load cannot be taken off the trip: one of its stops has already started",
                     Map.of("loadId", loadId, "tripId", trip.getId()));
         }
@@ -122,7 +149,9 @@ public class TripStopPlanningService {
             stops.deleteAll(ofLoad);
             stops.flush();
         } catch (DataIntegrityViolationException referenced) {
-            throw new ApiException(HttpStatus.CONFLICT, "TRIP_STOP_HISTORY_PROTECTED",
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "TRIP_STOP_HISTORY_PROTECTED",
                     "The load cannot be taken off the trip: its stops are referenced by recorded events",
                     Map.of("loadId", loadId, "tripId", trip.getId()));
         }
@@ -150,15 +179,27 @@ public class TripStopPlanningService {
         Set<UUID> missing = new LinkedHashSet<>(byId.keySet());
         missing.removeAll(seen);
         if (!duplicates.isEmpty() || !unknown.isEmpty() || !missing.isEmpty()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "STOP_ORDER_MISMATCH",
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "STOP_ORDER_MISMATCH",
                     "stopIds must list every stop of the trip exactly once",
-                    Map.of("duplicate", List.copyOf(duplicates), "unknown", List.copyOf(unknown),
-                            "missing", List.copyOf(missing)));
+                    Map.of(
+                            "duplicate",
+                            List.copyOf(duplicates),
+                            "unknown",
+                            List.copyOf(unknown),
+                            "missing",
+                            List.copyOf(missing)));
         }
 
-        List<UUID> started = current.stream().filter(stop -> !isPending(stop)).map(TripStop::getId).toList();
+        List<UUID> started = current.stream()
+                .filter(stop -> !isPending(stop))
+                .map(TripStop::getId)
+                .toList();
         if (!requested.subList(0, started.size()).equals(started)) {
-            throw new ApiException(HttpStatus.CONFLICT, "LOCKED_STOP_MOVED",
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "LOCKED_STOP_MOVED",
                     "Stops that have already started must stay first, in their current order",
                     Map.of("startedStopIds", started));
         }
@@ -176,7 +217,9 @@ public class TripStopPlanningService {
             if (stop.getLoad() != null && DELIVERY.equalsIgnoreCase(stop.getType())) {
                 Integer pickupAt = lastPickup.get(stop.getLoad().getId());
                 if (pickupAt != null && pickupAt > i) {
-                    throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "PICKUP_AFTER_DELIVERY",
+                    throw new ApiException(
+                            HttpStatus.UNPROCESSABLE_ENTITY,
+                            "PICKUP_AFTER_DELIVERY",
                             "A load's pickup stop must come before its delivery stop",
                             Map.of("loadId", stop.getLoad().getId(), "deliveryStopId", stop.getId()));
                 }
@@ -190,7 +233,9 @@ public class TripStopPlanningService {
         Trip trip = trips.findByIdForUpdate(tripId)
                 .orElseThrow(() -> new ResourceNotFoundException("Trip not found: " + tripId));
         if (isOneOf(trip.getStatus(), CLOSED_TRIP_STATUSES)) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCode.TRIP_IMMUTABLE_STATUS.code(),
+            throw new ApiException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    ErrorCode.TRIP_IMMUTABLE_STATUS.code(),
                     "A completed or cancelled trip cannot be re-planned: " + trip.getStatus(),
                     Map.of("status", trip.getStatus()));
         }
@@ -214,12 +259,13 @@ public class TripStopPlanningService {
 
     private TripStopPlanView planView(Trip trip) {
         List<TripStopView> views = stops.findByTripIdOrderByOrderAsc(trip.getId()).stream()
-                .map(TripStopView::of).toList();
+                .map(TripStopView::of)
+                .toList();
         return new TripStopPlanView(trip.getId(), trip.getVersion(), views);
     }
 
-    private static TripStop newStop(Trip trip, Load load, String type, int order,
-                                    OffsetDateTime windowStart, OffsetDateTime windowEnd) {
+    private static TripStop newStop(
+            Trip trip, Load load, String type, int order, OffsetDateTime windowStart, OffsetDateTime windowEnd) {
         TripStop stop = new TripStop();
         stop.setTrip(trip);
         stop.setLoad(load);
@@ -272,9 +318,12 @@ public class TripStopPlanningService {
         fields.put("destinationLocationLongitude", load.getDestinationLocationLongitude());
         List<String> missing = fields.entrySet().stream()
                 .filter(e -> e.getValue() == null || e.getValue() instanceof String text && text.isBlank())
-                .map(Map.Entry::getKey).toList();
+                .map(Map.Entry::getKey)
+                .toList();
         if (!missing.isEmpty()) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "LOAD_ADDRESS_INCOMPLETE",
+            throw new ApiException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "LOAD_ADDRESS_INCOMPLETE",
                     "The load's origin or destination address is incomplete: " + String.join(", ", missing),
                     Map.of("missing", missing));
         }
@@ -282,8 +331,11 @@ public class TripStopPlanningService {
 
     private static void requireWindow(String stop, OffsetDateTime start, OffsetDateTime end) {
         if (start != null && end != null && end.isBefore(start)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "APPOINTMENT_WINDOW_INVALID",
-                    "The " + stop + " appointment ends before it starts", Map.of("stop", stop));
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "APPOINTMENT_WINDOW_INVALID",
+                    "The " + stop + " appointment ends before it starts",
+                    Map.of("stop", stop));
         }
     }
 

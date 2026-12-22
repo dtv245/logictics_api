@@ -15,5 +15,4 @@ public record TripDriverAssignmentView(
         OffsetDateTime effectiveTo,
         BigDecimal plannedMiles,
         BigDecimal actualMiles,
-        boolean isActive
-) {}
+        boolean isActive) {}

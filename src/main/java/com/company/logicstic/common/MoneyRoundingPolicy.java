@@ -7,8 +7,7 @@ public final class MoneyRoundingPolicy {
 
     public static final int DEFAULT_MONEY_SCALE = 2;
 
-    private MoneyRoundingPolicy() {
-    }
+    private MoneyRoundingPolicy() {}
 
     public static int getScaleForCurrency(String currency) {
         if (currency == null) {

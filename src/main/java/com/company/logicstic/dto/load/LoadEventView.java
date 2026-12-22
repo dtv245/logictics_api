@@ -17,5 +17,4 @@ public record LoadEventView(
         String source,
         UUID actorId,
         UUID documentId,
-        String note
-) {}
+        String note) {}

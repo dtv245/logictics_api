@@ -31,5 +31,4 @@ public record ShipmentCostView(
         UUID voidedBy,
         String voidReason,
         String note,
-        Long version
-) {}
+        Long version) {}

@@ -16,6 +16,8 @@ public interface EmploymentContractRepository extends JpaRepository<EmploymentCo
     Optional<EmploymentContract> findByIdAndEmployee_Id(UUID id, UUID employeeId);
 
     boolean existsByContractNumberIgnoreCase(String contractNumber);
+
     boolean existsByContractNumberIgnoreCaseAndIdNot(String contractNumber, UUID id);
+
     boolean existsByEmployee_Id(UUID employeeId);
 }

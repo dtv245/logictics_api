@@ -33,5 +33,4 @@ public record DriverAccidentView(
         OffsetDateTime insuranceNotifiedAt,
         String insuranceClaimNumber,
         String status,
-        List<UUID> documentIds
-) {}
+        List<UUID> documentIds) {}

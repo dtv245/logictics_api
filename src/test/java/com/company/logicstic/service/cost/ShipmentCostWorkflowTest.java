@@ -5,12 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
-import java.math.BigDecimal;
-import java.time.OffsetDateTime;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-
 import com.company.logicstic.dto.cost.CreateShipmentCostRequest;
 import com.company.logicstic.entity.Load;
 import com.company.logicstic.entity.ShipmentCost;
@@ -18,6 +12,7 @@ import com.company.logicstic.entity.Trip;
 import com.company.logicstic.entity.TripStop;
 import com.company.logicstic.entity.Truck;
 import com.company.logicstic.exception.BadRequestException;
+import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.ExpenseRepository;
 import com.company.logicstic.repository.LoadRepository;
@@ -25,6 +20,12 @@ import com.company.logicstic.repository.ShipmentCostRepository;
 import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TripStopRepository;
 import com.company.logicstic.repository.TruckRepository;
+import com.company.logicstic.service.calculation.ApprovedExpenseProjector;
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,14 +35,29 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class ShipmentCostWorkflowTest {
 
-    @Mock ShipmentCostRepository costs;
-    @Mock LoadRepository loads;
-    @Mock TripRepository trips;
-    @Mock TripStopRepository stops;
-    @Mock TruckRepository trucks;
-    @Mock ExpenseRepository expenses;
-    @Mock EmployeeRepository employees;
-    @Mock com.company.logicstic.service.calculation.ApprovedExpenseProjector projector;
+    @Mock
+    ShipmentCostRepository costs;
+
+    @Mock
+    LoadRepository loads;
+
+    @Mock
+    TripRepository trips;
+
+    @Mock
+    TripStopRepository stops;
+
+    @Mock
+    TruckRepository trucks;
+
+    @Mock
+    ExpenseRepository expenses;
+
+    @Mock
+    EmployeeRepository employees;
+
+    @Mock
+    ApprovedExpenseProjector projector;
 
     ShipmentCostEngine engine;
     UUID loadId;
@@ -62,8 +78,8 @@ class ShipmentCostWorkflowTest {
         when(trips.findById(trip.getId())).thenReturn(Optional.of(trip));
         when(stops.findByLoadId(loadId)).thenReturn(List.of());
 
-        BadRequestException failure = assertThrows(BadRequestException.class,
-                () -> engine.createCost(loadId, request(trip.getId(), null)));
+        BadRequestException failure =
+                assertThrows(BadRequestException.class, () -> engine.createCost(loadId, request(trip.getId(), null)));
 
         assertEquals("SHIPMENT_COST_ATTRIBUTION_INVALID", failure.getCode());
     }
@@ -80,8 +96,8 @@ class ShipmentCostWorkflowTest {
         when(stops.findByLoadId(loadId)).thenReturn(List.of(stop));
         when(trucks.findById(truck.getId())).thenReturn(Optional.of(truck));
 
-        BadRequestException failure = assertThrows(BadRequestException.class,
-                () -> engine.createCost(loadId, request(trip.getId(), truck.getId())));
+        BadRequestException failure = assertThrows(
+                BadRequestException.class, () -> engine.createCost(loadId, request(trip.getId(), truck.getId())));
 
         assertEquals("SHIPMENT_COST_ATTRIBUTION_INVALID", failure.getCode());
     }
@@ -111,8 +127,8 @@ class ShipmentCostWorkflowTest {
         ShipmentCost draft = cost("DRAFT");
         when(costs.findByIdForUpdate(draft.getId())).thenReturn(Optional.of(draft));
 
-        BadRequestException failure = assertThrows(BadRequestException.class,
-                () -> engine.approveCost(loadId, draft.getId(), UUID.randomUUID()));
+        BadRequestException failure = assertThrows(
+                BadRequestException.class, () -> engine.approveCost(loadId, draft.getId(), UUID.randomUUID()));
 
         assertEquals("SHIPMENT_COST_STATE_INVALID", failure.getCode());
     }
@@ -128,7 +144,9 @@ class ShipmentCostWorkflowTest {
 
         assertEquals("APPROVED", approved.status());
         assertEquals(actor, approved.approvedBy());
-        assertEquals("APPROVED", engine.approveCost(loadId, verified.getId(), UUID.randomUUID()).status());
+        assertEquals(
+                "APPROVED",
+                engine.approveCost(loadId, verified.getId(), UUID.randomUUID()).status());
     }
 
     @Test
@@ -137,7 +155,8 @@ class ShipmentCostWorkflowTest {
         when(costs.findByIdForUpdate(approved.getId())).thenReturn(Optional.of(approved));
         when(costs.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        assertThrows(BadRequestException.class, () -> engine.voidCost(loadId, approved.getId(), "  ", UUID.randomUUID()));
+        assertThrows(
+                BadRequestException.class, () -> engine.voidCost(loadId, approved.getId(), "  ", UUID.randomUUID()));
 
         UUID actor = UUID.randomUUID();
         var voided = engine.voidCost(loadId, approved.getId(), "Duplicate invoice", actor);
@@ -156,8 +175,7 @@ class ShipmentCostWorkflowTest {
         cost.setLoad(other);
         when(costs.findByIdForUpdate(cost.getId())).thenReturn(Optional.of(cost));
 
-        assertThrows(com.company.logicstic.exception.ResourceNotFoundException.class,
-                () -> engine.verifyCost(loadId, cost.getId(), UUID.randomUUID()));
+        assertThrows(ResourceNotFoundException.class, () -> engine.verifyCost(loadId, cost.getId(), UUID.randomUUID()));
     }
 
     private ShipmentCost cost(String status) {
@@ -180,7 +198,22 @@ class ShipmentCostWorkflowTest {
     }
 
     private CreateShipmentCostRequest request(UUID tripId, UUID truckId) {
-        return new CreateShipmentCostRequest(tripId, truckId, null, "OTHER", "ACTUAL", null, "MANUAL",
-                null, "DIRECT", null, null, null, new BigDecimal("10.00"), "USD", null, null);
+        return new CreateShipmentCostRequest(
+                tripId,
+                truckId,
+                null,
+                "OTHER",
+                "ACTUAL",
+                null,
+                "MANUAL",
+                null,
+                "DIRECT",
+                null,
+                null,
+                null,
+                new BigDecimal("10.00"),
+                "USD",
+                null,
+                null);
     }
 }

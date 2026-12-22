@@ -3,15 +3,24 @@ package com.company.logicstic.ai.event;
 import com.company.logicstic.ai.config.AiProperties;
 import com.company.logicstic.tenancy.TenantContext;
 import com.company.logicstic.tenancy.TenantDataSourceService;
+import java.time.Instant;
+import java.util.HashSet;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
-
-import java.time.Instant;
-import java.util.*;
-import java.util.concurrent.*;
 
 @Component
 @Slf4j
@@ -22,6 +31,7 @@ public class LoadEventDebouncer {
     private final ScheduledExecutorService scheduler;
     /** One pending task per load; an entry is removed as soon as its task is dispatched or flushed. */
     private final ConcurrentMap<UUID, DebounceTask> activeTasks = new ConcurrentHashMap<>();
+
     private final boolean tenancyEnabled;
     private final ObjectProvider<TenantDataSourceService> tenants;
 
@@ -29,19 +39,26 @@ public class LoadEventDebouncer {
         this(properties, publisher, false, null);
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
-    public LoadEventDebouncer(AiProperties properties, ApplicationEventPublisher publisher,
-                              @Value("${app.tenancy.enabled:false}") boolean tenancyEnabled,
-                              ObjectProvider<TenantDataSourceService> tenants) {
+    @Autowired
+    public LoadEventDebouncer(
+            AiProperties properties,
+            ApplicationEventPublisher publisher,
+            @Value("${app.tenancy.enabled:false}") boolean tenancyEnabled,
+            ObjectProvider<TenantDataSourceService> tenants) {
         this(properties, publisher, defaultScheduler(), tenancyEnabled, tenants);
     }
 
-    LoadEventDebouncer(AiProperties properties, ApplicationEventPublisher publisher, ScheduledExecutorService scheduler) {
+    LoadEventDebouncer(
+            AiProperties properties, ApplicationEventPublisher publisher, ScheduledExecutorService scheduler) {
         this(properties, publisher, scheduler, false, null);
     }
 
-    LoadEventDebouncer(AiProperties properties, ApplicationEventPublisher publisher, ScheduledExecutorService scheduler,
-                       boolean tenancyEnabled, ObjectProvider<TenantDataSourceService> tenants) {
+    LoadEventDebouncer(
+            AiProperties properties,
+            ApplicationEventPublisher publisher,
+            ScheduledExecutorService scheduler,
+            boolean tenancyEnabled,
+            ObjectProvider<TenantDataSourceService> tenants) {
         this.properties = properties;
         this.publisher = publisher;
         this.scheduler = scheduler;
@@ -69,11 +86,8 @@ public class LoadEventDebouncer {
             }
             mergedFields.removeIf(Objects::isNull);
             Object token = new Object();
-            ScheduledFuture<?> future = scheduler.schedule(
-                () -> fire(id, token),
-                properties.debounceSeconds(),
-                TimeUnit.SECONDS
-            );
+            ScheduledFuture<?> future =
+                    scheduler.schedule(() -> fire(id, token), properties.debounceSeconds(), TimeUnit.SECONDS);
             return new DebounceTask(token, tenantId, source, Set.copyOf(mergedFields), future);
         });
     }
@@ -101,11 +115,14 @@ public class LoadEventDebouncer {
 
     private void dispatch(UUID loadId, DebounceTask task) {
         try {
-            LoadChangedInternalEvent event = new LoadChangedInternalEvent(
-                loadId, task.tenantId(), task.source(), task.fields(), Instant.now()
-            );
-            log.info("Dispatching debounced LoadChangedInternalEvent loadId={} tenantId={} source={} fieldsCount={}",
-                loadId, task.tenantId(), task.source(), task.fields().size());
+            LoadChangedInternalEvent event =
+                    new LoadChangedInternalEvent(loadId, task.tenantId(), task.source(), task.fields(), Instant.now());
+            log.info(
+                    "Dispatching debounced LoadChangedInternalEvent loadId={} tenantId={} source={} fieldsCount={}",
+                    loadId,
+                    task.tenantId(),
+                    task.source(),
+                    task.fields().size());
             publishInTenant(task.tenantId(), event);
         } catch (Exception e) {
             log.error("Failed to dispatch LoadChangedInternalEvent for loadId={}", loadId, e);
@@ -143,5 +160,6 @@ public class LoadEventDebouncer {
         }
     }
 
-    private record DebounceTask(Object token, String tenantId, String source, Set<String> fields, ScheduledFuture<?> future) {}
+    private record DebounceTask(
+            Object token, String tenantId, String source, Set<String> fields, ScheduledFuture<?> future) {}
 }

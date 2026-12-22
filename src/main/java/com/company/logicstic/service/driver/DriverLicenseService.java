@@ -32,27 +32,30 @@ import org.springframework.util.StringUtils;
 @Transactional(readOnly = true)
 public class DriverLicenseService {
     private static final Set<String> LEGACY_LICENSE_DOCUMENT_TYPES = Set.of("GPLX", "DRIVER_LICENSE");
-    private static final Set<String> IMAGE_DOCUMENT_TYPES = Set.of(
-            "GPLX", "DRIVER_LICENSE", "DRIVER_LICENSE_FRONT", "DRIVER_LICENSE_BACK");
+    private static final Set<String> IMAGE_DOCUMENT_TYPES =
+            Set.of("GPLX", "DRIVER_LICENSE", "DRIVER_LICENSE_FRONT", "DRIVER_LICENSE_BACK");
 
     private final DriverLicenseRepository licenses;
     private final EmployeeRepository employees;
     private final DocumentRepository documents;
     private final DriverLicenseMapper mapper;
 
-    public DriverLicenseService(DriverLicenseRepository licenses, EmployeeRepository employees,
-            DocumentRepository documents, DriverLicenseMapper mapper) {
+    public DriverLicenseService(
+            DriverLicenseRepository licenses,
+            EmployeeRepository employees,
+            DocumentRepository documents,
+            DriverLicenseMapper mapper) {
         this.licenses = licenses;
         this.employees = employees;
         this.documents = documents;
         this.mapper = mapper;
     }
 
-    public PagedResponse<DriverLicenseView> list(UUID driverId, int page, int pageSize,
-            String orderBy, boolean descending) {
+    public PagedResponse<DriverLicenseView> list(
+            UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
         requireDriver(driverId);
-        var pageable = PaginationValidator.pageRequest(page, pageSize,
-                Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, sortProperty(orderBy)));
+        var pageable = PaginationValidator.pageRequest(
+                page, pageSize, Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, sortProperty(orderBy)));
         return PagedResponse.from(licenses.findByEmployee_Id(driverId, pageable).map(mapper::toView));
     }
 
@@ -76,9 +79,19 @@ public class DriverLicenseService {
 
         DriverLicense license = new DriverLicense();
         license.setEmployee(driver);
-        apply(license, request.licenseClass(), request.endorsements(), country, request.issuingRegion(),
-                request.issuedDate(), request.expiryDate(), request.issuedPlace(), request.remainingPoints(),
-                request.medicalCertificateExpiryDate(), request.documentId(), request.frontImageDocumentId(),
+        apply(
+                license,
+                request.licenseClass(),
+                request.endorsements(),
+                country,
+                request.issuingRegion(),
+                request.issuedDate(),
+                request.expiryDate(),
+                request.issuedPlace(),
+                request.remainingPoints(),
+                request.medicalCertificateExpiryDate(),
+                request.documentId(),
+                request.frontImageDocumentId(),
                 request.backImageDocumentId());
         license.setLicenseNumber(licenseNumber);
         license.setLicenseNumberHmac(hmac);
@@ -97,9 +110,19 @@ public class DriverLicenseService {
         String hmac = DriverIdentifierFingerprint.license(licenseNumber, driverId, country);
         ensureUnique(driverId, country, hmac, licenseId);
 
-        apply(license, request.licenseClass(), request.endorsements(), country, request.issuingRegion(),
-                request.issuedDate(), request.expiryDate(), request.issuedPlace(), request.remainingPoints(),
-                request.medicalCertificateExpiryDate(), request.documentId(), request.frontImageDocumentId(),
+        apply(
+                license,
+                request.licenseClass(),
+                request.endorsements(),
+                country,
+                request.issuingRegion(),
+                request.issuedDate(),
+                request.expiryDate(),
+                request.issuedPlace(),
+                request.remainingPoints(),
+                request.medicalCertificateExpiryDate(),
+                request.documentId(),
+                request.frontImageDocumentId(),
                 request.backImageDocumentId());
         license.setLicenseNumber(licenseNumber);
         license.setLicenseNumberHmac(hmac);
@@ -116,10 +139,20 @@ public class DriverLicenseService {
         save(license);
     }
 
-    private void apply(DriverLicense license, String licenseClass, String endorsements, String country,
-            String issuingRegion, OffsetDateTime issuedDate, OffsetDateTime expiryDate, String issuedPlace,
-            Integer remainingPoints, OffsetDateTime medicalCertificateExpiryDate, UUID documentId,
-            UUID frontImageDocumentId, UUID backImageDocumentId) {
+    private void apply(
+            DriverLicense license,
+            String licenseClass,
+            String endorsements,
+            String country,
+            String issuingRegion,
+            OffsetDateTime issuedDate,
+            OffsetDateTime expiryDate,
+            String issuedPlace,
+            Integer remainingPoints,
+            OffsetDateTime medicalCertificateExpiryDate,
+            UUID documentId,
+            UUID frontImageDocumentId,
+            UUID backImageDocumentId) {
         if (!expiryDate.isAfter(issuedDate)) {
             throw new BadRequestException("INVALID_LICENSE_DATES", "Expiry date must be after the issue date");
         }
@@ -127,7 +160,8 @@ public class DriverLicenseService {
             throw new BadRequestException("INVALID_LICENSE_DATES", "Issue date cannot be in the future");
         }
         if (remainingPoints != null && (remainingPoints < 0 || remainingPoints > 12)) {
-            throw new BadRequestException("INVALID_LICENSE_POINTS", "Remaining licence points must be between 0 and 12");
+            throw new BadRequestException(
+                    "INVALID_LICENSE_POINTS", "Remaining licence points must be between 0 and 12");
         }
         license.setLicenseClass(licenseClass.trim());
         license.setEndorsements(endorsements == null ? "" : endorsements.trim());
@@ -139,17 +173,22 @@ public class DriverLicenseService {
         license.setIssuedPlace(blankToNull(issuedPlace));
         license.setRemainingPoints(remainingPoints == null ? null : remainingPoints.shortValue());
         license.setDocument(requireDocument(documentId, license.getEmployee().getId(), LEGACY_LICENSE_DOCUMENT_TYPES));
-        license.setFrontImageDocument(requireDocument(frontImageDocumentId, license.getEmployee().getId(), IMAGE_DOCUMENT_TYPES));
-        license.setBackImageDocument(requireDocument(backImageDocumentId, license.getEmployee().getId(), IMAGE_DOCUMENT_TYPES));
+        license.setFrontImageDocument(
+                requireDocument(frontImageDocumentId, license.getEmployee().getId(), IMAGE_DOCUMENT_TYPES));
+        license.setBackImageDocument(
+                requireDocument(backImageDocumentId, license.getEmployee().getId(), IMAGE_DOCUMENT_TYPES));
     }
 
     private Document requireDocument(UUID documentId, UUID driverId, Set<String> allowedTypes) {
         if (documentId == null) return null;
-        Document document = documents.findByIdAndEmployee_Id(documentId, driverId)
+        Document document = documents
+                .findByIdAndEmployee_Id(documentId, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver document not found: " + documentId));
-        String type = document.getType() == null ? "" : document.getType().trim().toUpperCase(Locale.ROOT);
+        String type =
+                document.getType() == null ? "" : document.getType().trim().toUpperCase(Locale.ROOT);
         if (!allowedTypes.contains(type)) {
-            throw new BadRequestException("INVALID_DRIVER_DOCUMENT_TYPE", "Linked document must be a driving licence document");
+            throw new BadRequestException(
+                    "INVALID_DRIVER_DOCUMENT_TYPE", "Linked document must be a driving licence document");
         }
         return document;
     }
@@ -157,7 +196,8 @@ public class DriverLicenseService {
     private void ensureUnique(UUID driverId, String country, String hmac, UUID currentId) {
         boolean duplicate = currentId == null
                 ? licenses.existsByEmployee_IdAndLicenseNumberHmacAndIssuingCountry(driverId, hmac, country)
-                : licenses.existsByEmployee_IdAndLicenseNumberHmacAndIssuingCountryAndIdNot(driverId, hmac, country, currentId);
+                : licenses.existsByEmployee_IdAndLicenseNumberHmacAndIssuingCountryAndIdNot(
+                        driverId, hmac, country, currentId);
         if (duplicate) throw duplicateLicense();
     }
 
@@ -180,8 +220,8 @@ public class DriverLicenseService {
     }
 
     private Employee requireDriver(UUID id) {
-        Employee driver = employees.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
+        Employee driver =
+                employees.findById(id).orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
         if (driver.getEmployeeType() != EmployeeType.DRIVER) {
             throw new ResourceNotFoundException("Driver not found: " + id);
         }
@@ -189,7 +229,8 @@ public class DriverLicenseService {
     }
 
     private Employee requireDriverForUpdate(UUID id) {
-        Employee driver = employees.findByIdForUpdate(id)
+        Employee driver = employees
+                .findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
         if (driver.getEmployeeType() != EmployeeType.DRIVER) {
             throw new ResourceNotFoundException("Driver not found: " + id);
@@ -205,7 +246,8 @@ public class DriverLicenseService {
             case "expiryDate" -> "expiresAt";
             case "active" -> "status";
             case "createdAt" -> "createdAt";
-            default -> throw new BadRequestException("INVALID_SORT_FIELD", "Choose a supported driving licence sort field");
+            default ->
+                throw new BadRequestException("INVALID_SORT_FIELD", "Choose a supported driving licence sort field");
         };
     }
 

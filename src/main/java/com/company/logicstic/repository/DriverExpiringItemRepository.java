@@ -1,10 +1,10 @@
 package com.company.logicstic.repository;
 
 import java.sql.Date;
+import java.sql.Types;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
-import java.sql.Types;
 import org.springframework.data.domain.Pageable;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -77,26 +77,34 @@ public class DriverExpiringItemRepository {
         this.jdbc = jdbc;
     }
 
-    public List<DriverExpiringItemRow> findPage(LocalDate fromDate, LocalDate toDate, String type,
-                                                 UUID driverId, String timeZone, Pageable pageable) {
+    public List<DriverExpiringItemRow> findPage(
+            LocalDate fromDate, LocalDate toDate, String type, UUID driverId, String timeZone, Pageable pageable) {
         MapSqlParameterSource parameters = parameters(fromDate, toDate, type, driverId, timeZone)
-                .addValue("offset", pageable.getOffset()).addValue("limit", pageable.getPageSize());
-        return jdbc.query(ITEMS_CTE + " SELECT * FROM expiring_items" + filter(type, driverId)
+                .addValue("offset", pageable.getOffset())
+                .addValue("limit", pageable.getPageSize());
+        return jdbc.query(
+                ITEMS_CTE + " SELECT * FROM expiring_items" + filter(type, driverId)
                         + " ORDER BY expiry_date, driver_name, item_type, item_id LIMIT :limit OFFSET :offset",
-                parameters, (rs, rowNum) -> new DriverExpiringItemRow(
-                        rs.getObject("item_id", UUID.class), rs.getObject("driver_id", UUID.class),
-                        rs.getString("driver_name"), rs.getString("item_type"), rs.getString("item_name"),
+                parameters,
+                (rs, rowNum) -> new DriverExpiringItemRow(
+                        rs.getObject("item_id", UUID.class),
+                        rs.getObject("driver_id", UUID.class),
+                        rs.getString("driver_name"),
+                        rs.getString("item_type"),
+                        rs.getString("item_name"),
                         rs.getDate("expiry_date").toLocalDate()));
     }
 
     public long count(LocalDate fromDate, LocalDate toDate, String type, UUID driverId, String timeZone) {
-        Long total = jdbc.queryForObject(ITEMS_CTE + " SELECT COUNT(*) FROM expiring_items" + filter(type, driverId),
-                parameters(fromDate, toDate, type, driverId, timeZone), Long.class);
+        Long total = jdbc.queryForObject(
+                ITEMS_CTE + " SELECT COUNT(*) FROM expiring_items" + filter(type, driverId),
+                parameters(fromDate, toDate, type, driverId, timeZone),
+                Long.class);
         return total == null ? 0 : total;
     }
 
-    private static MapSqlParameterSource parameters(LocalDate fromDate, LocalDate toDate, String type,
-                                                    UUID driverId, String timeZone) {
+    private static MapSqlParameterSource parameters(
+            LocalDate fromDate, LocalDate toDate, String type, UUID driverId, String timeZone) {
         var parameters = new MapSqlParameterSource()
                 .addValue("fromDate", Date.valueOf(fromDate), Types.DATE)
                 .addValue("toDate", Date.valueOf(toDate), Types.DATE)
@@ -113,7 +121,6 @@ public class DriverExpiringItemRepository {
         return where.toString();
     }
 
-    public record DriverExpiringItemRow(UUID itemId, UUID driverId, String driverName, String type,
-                                        String itemName, LocalDate expiryDate) {
-    }
+    public record DriverExpiringItemRow(
+            UUID itemId, UUID driverId, String driverName, String type, String itemName, LocalDate expiryDate) {}
 }

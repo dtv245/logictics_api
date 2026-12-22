@@ -1,14 +1,12 @@
 package com.company.logicstic.tenancy;
 
-import javax.sql.DataSource;
-
+import com.company.logicstic.config.DatabaseUrlUtils;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
+import javax.sql.DataSource;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
-
-import com.company.logicstic.config.DatabaseUrlUtils;
 import org.springframework.util.StringUtils;
 
 @Service
@@ -23,23 +21,25 @@ public class TenantDataSourceService {
 
     public DataSource ensureTenantDataSource(String tenantId) {
         // A cached connection pool does not authorize an inactive tenant.
-        tenantRegistryService.findActiveTenant(tenantId)
+        tenantRegistryService
+                .findActiveTenant(tenantId)
                 .orElseThrow(() -> new IllegalArgumentException("Tenant is not active or not registered"));
-        return tenantRoutingDataSource.getRegisteredDataSource(tenantId)
+        return tenantRoutingDataSource
+                .getRegisteredDataSource(tenantId)
                 .orElseGet(() -> createAndRegisterTenantDataSource(tenantId));
     }
 
     private synchronized DataSource createAndRegisterTenantDataSource(String tenantId) {
-        return tenantRoutingDataSource.getRegisteredDataSource(tenantId)
-                .orElseGet(() -> {
-                    enforcePoolLimit();
-                    TenantRegistryRecord tenant = tenantRegistryService.findActiveTenant(tenantId)
-                            .orElseThrow(() -> new IllegalArgumentException("Tenant is not active or not registered: "
-                                    + tenantId));
-                    HikariDataSource dataSource = buildDataSource(tenant);
-                    tenantRoutingDataSource.addTenantDataSource(tenantId, dataSource);
-                    return dataSource;
-                });
+        return tenantRoutingDataSource.getRegisteredDataSource(tenantId).orElseGet(() -> {
+            enforcePoolLimit();
+            TenantRegistryRecord tenant = tenantRegistryService
+                    .findActiveTenant(tenantId)
+                    .orElseThrow(
+                            () -> new IllegalArgumentException("Tenant is not active or not registered: " + tenantId));
+            HikariDataSource dataSource = buildDataSource(tenant);
+            tenantRoutingDataSource.addTenantDataSource(tenantId, dataSource);
+            return dataSource;
+        });
     }
 
     public DataSource buildTemporaryDataSource(TenantRegistryRecord tenant) {
@@ -49,12 +49,12 @@ public class TenantDataSourceService {
     private HikariDataSource buildDataSource(TenantRegistryRecord tenant) {
         if (!StringUtils.hasText(tenant.dbUrl())) {
             throw new IllegalArgumentException(
-                "Tenant database URL is required but missing in registry for tenant: " + tenant.tenantId());
+                    "Tenant database URL is required but missing in registry for tenant: " + tenant.tenantId());
         }
 
         String decryptedPassword = credentialCipher.decrypt(tenant.encryptedDbPassword());
-        DatabaseUrlUtils.NormalizedJdbcUrl normalized = DatabaseUrlUtils.normalize(
-                tenant.dbUrl(), tenant.dbUsername(), decryptedPassword);
+        DatabaseUrlUtils.NormalizedJdbcUrl normalized =
+                DatabaseUrlUtils.normalize(tenant.dbUrl(), tenant.dbUsername(), decryptedPassword);
 
         TenancyProperties.Pool pool = properties.getPool();
         HikariConfig config = new HikariConfig();

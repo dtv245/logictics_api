@@ -33,7 +33,11 @@ public interface PaymentMapper {
     @Mapping(target = "lastModifiedBy", ignore = true)
     void updateEntity(CreatePaymentRequest req, @MappingTarget Payment payment);
 
-    @Mapping(target = "invoiceId", expression = "java(payment.getInvoice() != null ? payment.getInvoice().getId() : null)")
-    @Mapping(target = "invoiceNumber", expression = "java(payment.getInvoice() != null ? payment.getInvoice().getNumber() : null)")
+    @Mapping(
+            target = "invoiceId",
+            expression = "java(payment.getInvoice() != null ? payment.getInvoice().getId() : null)")
+    @Mapping(
+            target = "invoiceNumber",
+            expression = "java(payment.getInvoice() != null ? payment.getInvoice().getNumber() : null)")
     PaymentView toView(Payment payment);
 }

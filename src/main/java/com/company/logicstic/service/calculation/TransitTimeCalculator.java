@@ -1,19 +1,18 @@
 package com.company.logicstic.service.calculation;
 
+import static com.company.logicstic.common.FinancialRoundingPolicy.Boundary.REPORT;
+
+import com.company.logicstic.common.FinancialRoundingPolicy;
+import com.company.logicstic.dto.report.TransitTimeReport;
+import com.company.logicstic.entity.Load;
+import com.company.logicstic.repository.LoadRepository;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
-
-import com.company.logicstic.dto.report.TransitTimeReport;
-import com.company.logicstic.entity.Load;
-import com.company.logicstic.repository.LoadRepository;
-import com.company.logicstic.common.FinancialRoundingPolicy;
-import static com.company.logicstic.common.FinancialRoundingPolicy.Boundary.REPORT;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,7 +38,8 @@ public class TransitTimeCalculator {
     @Transactional(readOnly = true)
     public TransitTimeReport calculate(LocalDate from, LocalDate to) {
         OffsetDateTime start = from != null ? from.atStartOfDay(appZoneId).toOffsetDateTime() : null;
-        OffsetDateTime endExclusive = to != null ? to.plusDays(1).atStartOfDay(appZoneId).toOffsetDateTime() : null;
+        OffsetDateTime endExclusive =
+                to != null ? to.plusDays(1).atStartOfDay(appZoneId).toOffsetDateTime() : null;
         return calculate(start, endExclusive);
     }
 

@@ -1,5 +1,15 @@
 package com.company.logicstic.service.load;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 import com.company.logicstic.dto.CurrentUserResponse;
 import com.company.logicstic.dto.load.CreateLoadExceptionRequest;
 import com.company.logicstic.dto.load.ResolveLoadExceptionRequest;
@@ -12,9 +22,6 @@ import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LoadExceptionRepository;
 import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.service.system.CurrentUserService;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -22,10 +29,8 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 class LoadExceptionServiceTest {
 
@@ -35,8 +40,8 @@ class LoadExceptionServiceTest {
     private final LoadRepository loads = mock(LoadRepository.class);
     private final EmployeeRepository employees = mock(EmployeeRepository.class);
     private final CurrentUserService currentUser = mock(CurrentUserService.class);
-    private final LoadExceptionService service = new LoadExceptionService(exceptions, loads, employees, currentUser,
-            Clock.fixed(Instant.from(NOW), ZoneOffset.UTC));
+    private final LoadExceptionService service = new LoadExceptionService(
+            exceptions, loads, employees, currentUser, Clock.fixed(Instant.from(NOW), ZoneOffset.UTC));
     private final UUID reporterId = UUID.randomUUID();
     private Load load;
 
@@ -45,8 +50,8 @@ class LoadExceptionServiceTest {
         load = new Load();
         load.setId(UUID.randomUUID());
         when(loads.findById(load.getId())).thenReturn(Optional.of(load));
-        when(currentUser.requireMappedEmployee()).thenReturn(
-                new CurrentUserResponse("sub", "lan@x.test", "t1", List.of("DISPATCHER"), reporterId));
+        when(currentUser.requireMappedEmployee())
+                .thenReturn(new CurrentUserResponse("sub", "lan@x.test", "t1", List.of("DISPATCHER"), reporterId));
         Employee reporter = new Employee();
         reporter.setFirstName("Lan");
         reporter.setLastName("Nguyen");
@@ -72,16 +77,24 @@ class LoadExceptionServiceTest {
 
     @Test
     void reportRejectsAnUnknownTypeAndAFutureTime() {
-        ApiException type = assertThrows(ApiException.class,
+        ApiException type = assertThrows(
+                ApiException.class,
                 () -> service.report(load.getId(), new CreateLoadExceptionRequest("alien", "x", null)));
         assertEquals("ENUM_VALUE_INVALID", type.getCode());
 
-        assertEquals("EXCEPTION_OCCURRED_IN_FUTURE", assertThrows(ApiException.class, () -> service.report(load.getId(),
-                new CreateLoadExceptionRequest("DELAY", "x", NOW.plusMinutes(6)))).getCode());
-        assertDoesNotThrow(() -> service.report(load.getId(), new CreateLoadExceptionRequest("DELAY", "x", NOW.plusMinutes(4))));
+        assertEquals(
+                "EXCEPTION_OCCURRED_IN_FUTURE",
+                assertThrows(
+                                ApiException.class,
+                                () -> service.report(
+                                        load.getId(), new CreateLoadExceptionRequest("DELAY", "x", NOW.plusMinutes(6))))
+                        .getCode());
+        assertDoesNotThrow(
+                () -> service.report(load.getId(), new CreateLoadExceptionRequest("DELAY", "x", NOW.plusMinutes(4))));
 
         UUID missing = UUID.randomUUID();
-        assertThrows(ResourceNotFoundException.class,
+        assertThrows(
+                ResourceNotFoundException.class,
                 () -> service.report(missing, new CreateLoadExceptionRequest("DELAY", "x", null)));
     }
 
@@ -94,16 +107,22 @@ class LoadExceptionServiceTest {
         open.setOccurredAt(NOW.minusHours(1));
         when(exceptions.findById(open.getId())).thenReturn(Optional.of(open));
 
-        assertThrows(ResourceNotFoundException.class, () -> service.resolve(UUID.randomUUID(), open.getId(),
-                new ResolveLoadExceptionRequest("done")));
+        assertThrows(
+                ResourceNotFoundException.class,
+                () -> service.resolve(UUID.randomUUID(), open.getId(), new ResolveLoadExceptionRequest("done")));
 
         var resolved = service.resolve(load.getId(), open.getId(), new ResolveLoadExceptionRequest(" Claim filed "));
         assertTrue(resolved.resolved());
         assertEquals(NOW, resolved.resolvedAt());
         assertEquals("Claim filed", resolved.resolution());
 
-        assertEquals("EXCEPTION_ALREADY_RESOLVED", assertThrows(ApiException.class,
-                () -> service.resolve(load.getId(), open.getId(), new ResolveLoadExceptionRequest("again"))).getCode());
+        assertEquals(
+                "EXCEPTION_ALREADY_RESOLVED",
+                assertThrows(
+                                ApiException.class,
+                                () -> service.resolve(
+                                        load.getId(), open.getId(), new ResolveLoadExceptionRequest("again")))
+                        .getCode());
     }
 
     @Test
@@ -118,8 +137,15 @@ class LoadExceptionServiceTest {
         when(exceptions.findByLoadIdOrderByOccurredAtDescIdAsc(load.getId())).thenReturn(List.of(open, closed));
 
         assertEquals(2, service.list(load.getId(), null).size());
-        assertEquals(List.of(open.getId()), service.list(load.getId(), "open").stream().map(v -> v.id()).toList());
-        assertEquals(List.of(closed.getId()), service.list(load.getId(), "RESOLVED").stream().map(v -> v.id()).toList());
-        assertEquals("ENUM_VALUE_INVALID", assertThrows(ApiException.class, () -> service.list(load.getId(), "x")).getCode());
+        assertEquals(
+                List.of(open.getId()),
+                service.list(load.getId(), "open").stream().map(v -> v.id()).toList());
+        assertEquals(
+                List.of(closed.getId()),
+                service.list(load.getId(), "RESOLVED").stream().map(v -> v.id()).toList());
+        assertEquals(
+                "ENUM_VALUE_INVALID",
+                assertThrows(ApiException.class, () -> service.list(load.getId(), "x"))
+                        .getCode());
     }
 }

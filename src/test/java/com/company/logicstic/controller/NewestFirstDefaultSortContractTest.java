@@ -81,8 +81,17 @@ class NewestFirstDefaultSortContractTest {
     @Test
     void querySortPolicyWhitelistsCreatedAtForAllCoreResources() {
         List<String> resources = List.of(
-                "customers", "employees", "trucks", "loads", "trips",
-                "invoices", "payments", "documents", "inspections", "containers", "terminals");
+                "customers",
+                "employees",
+                "trucks",
+                "loads",
+                "trips",
+                "invoices",
+                "payments",
+                "documents",
+                "inspections",
+                "containers",
+                "terminals");
         for (String resource : resources) {
             Sort sort = QuerySortPolicy.sort(resource, "createdAt", true);
             assertThat(sort.getOrderFor("createdAt")).isNotNull();
@@ -107,10 +116,13 @@ class NewestFirstDefaultSortContractTest {
         when(employees.search(null, null, null, 1, 20, "createdAt", true)).thenReturn(emptyPage());
         when(drivers.search(null, null, 1, 20, "createdAt", true, null)).thenReturn(emptyPage());
         when(trucks.search(null, null, null, 1, 20, "createdAt", true)).thenReturn(emptyPage());
-        when(loads.search(null, null, null, null, null, 1, 20, "createdAt", true)).thenReturn(emptyPage());
+        when(loads.search(null, null, null, null, null, 1, 20, "createdAt", true))
+                .thenReturn(emptyPage());
         when(trips.search(null, null, null, null, 1, 20, "createdAt", true)).thenReturn(emptyPage());
-        when(invoices.search(null, null, null, null, null, null, null, 1, 20, "createdAt", true)).thenReturn(emptyPage());
-        when(documents.search(null, null, null, null, null, 1, 20, "createdAt", true)).thenReturn(emptyPage());
+        when(invoices.search(null, null, null, null, null, null, null, 1, 20, "createdAt", true))
+                .thenReturn(emptyPage());
+        when(documents.search(null, null, null, null, null, 1, 20, "createdAt", true))
+                .thenReturn(emptyPage());
         when(containers.search(null, 1, 20, "createdAt", true)).thenReturn(emptyPage());
         when(terminals.search(null, null, null, 1, 20, "createdAt", true)).thenReturn(emptyPage());
 
@@ -129,8 +141,16 @@ class NewestFirstDefaultSortContractTest {
                 .build();
 
         for (String path : List.of(
-                "/api/customers", "/api/employees", "/api/drivers", "/api/trucks", "/api/loads",
-                "/api/trips", "/api/invoices", "/api/documents", "/api/containers", "/api/terminals")) {
+                "/api/customers",
+                "/api/employees",
+                "/api/drivers",
+                "/api/trucks",
+                "/api/loads",
+                "/api/trips",
+                "/api/invoices",
+                "/api/documents",
+                "/api/containers",
+                "/api/terminals")) {
             mvc.perform(get(path)).andExpect(status().isOk());
         }
 
@@ -241,12 +261,20 @@ class NewestFirstDefaultSortContractTest {
 
         var timelinePageable = ArgumentCaptor.forClass(Pageable.class);
         verify(timelineService).getTimeline(eq(ID), timelinePageable.capture());
-        assertThat(timelinePageable.getValue().getSort().getOrderFor("occurredAt").getDirection())
+        assertThat(timelinePageable
+                        .getValue()
+                        .getSort()
+                        .getOrderFor("occurredAt")
+                        .getDirection())
                 .isEqualTo(Sort.Direction.DESC);
 
         var payPolicyPageable = ArgumentCaptor.forClass(Pageable.class);
         verify(payPolicyService).list(payPolicyPageable.capture());
-        assertThat(payPolicyPageable.getValue().getSort().getOrderFor("effectiveFrom").getDirection())
+        assertThat(payPolicyPageable
+                        .getValue()
+                        .getSort()
+                        .getOrderFor("effectiveFrom")
+                        .getDirection())
                 .isEqualTo(Sort.Direction.DESC);
 
         var fleetPageable = ArgumentCaptor.forClass(Pageable.class);
@@ -256,9 +284,17 @@ class NewestFirstDefaultSortContractTest {
 
         var paymentPageable = ArgumentCaptor.forClass(Pageable.class);
         verify(scheduling).list(eq(ID), paymentPageable.capture());
-        assertThat(paymentPageable.getValue().getSort().getOrderFor("scheduledAt").getDirection())
+        assertThat(paymentPageable
+                        .getValue()
+                        .getSort()
+                        .getOrderFor("scheduledAt")
+                        .getDirection())
                 .isEqualTo(Sort.Direction.DESC);
-        assertThat(paymentPageable.getValue().getSort().getOrderFor("attemptNumber").getDirection())
+        assertThat(paymentPageable
+                        .getValue()
+                        .getSort()
+                        .getOrderFor("attemptNumber")
+                        .getDirection())
                 .isEqualTo(Sort.Direction.DESC);
 
         var stopsPageable = ArgumentCaptor.forClass(Pageable.class);

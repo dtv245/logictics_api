@@ -1,5 +1,10 @@
 package com.company.logicstic.service.payroll;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.when;
+
 import com.company.logicstic.common.FinancialRoundingPolicy;
 import com.company.logicstic.entity.AccessorialCharge;
 import com.company.logicstic.entity.Employee;
@@ -10,6 +15,11 @@ import com.company.logicstic.exception.CurrencyMismatchException;
 import com.company.logicstic.repository.TripDriverAssignmentRepository;
 import com.company.logicstic.repository.TripStopRepository;
 import com.company.logicstic.service.calculation.TestRoundingPolicies;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,18 +29,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.OffsetDateTime;
-import java.util.List;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class AccessorialDriverPayCalculatorTest {
@@ -82,7 +80,8 @@ class AccessorialDriverPayCalculatorTest {
         var c = charge();
         var driver = UUID.randomUUID();
         var a = assignment(c, driver);
-        when(assignments.findByTripIdOrderByEffectiveFromDesc(c.getTrip().getId())).thenReturn(List.of(a));
+        when(assignments.findByTripIdOrderByEffectiveFromDesc(c.getTrip().getId()))
+                .thenReturn(List.of(a));
 
         var r = calculator.calculate(c, driver, from, to, "USD").orElseThrow();
         assertEquals(new BigDecimal("25.00"), r.amount());
@@ -99,7 +98,8 @@ class AccessorialDriverPayCalculatorTest {
         var c = charge();
         var driver = UUID.randomUUID();
         var a = assignment(c, driver);
-        when(assignments.findByTripIdOrderByEffectiveFromDesc(c.getTrip().getId())).thenReturn(List.of(a));
+        when(assignments.findByTripIdOrderByEffectiveFromDesc(c.getTrip().getId()))
+                .thenReturn(List.of(a));
 
         c.setCurrency("VND");
         assertThrows(CurrencyMismatchException.class, () -> calculator.calculate(c, driver, from, to, "USD"));
@@ -115,13 +115,13 @@ class AccessorialDriverPayCalculatorTest {
         var driver = UUID.randomUUID();
 
         c.setDriverPayAmount(null);
-        BadRequestException exNull = assertThrows(BadRequestException.class,
-                () -> calculator.calculate(c, driver, from, to, "USD"));
+        BadRequestException exNull =
+                assertThrows(BadRequestException.class, () -> calculator.calculate(c, driver, from, to, "USD"));
         assertEquals("ACCESSORIAL_PAY_VALIDATION_REQUIRED", exNull.getCode());
 
         c.setDriverPayAmount(new BigDecimal("-0.01"));
-        BadRequestException exNeg = assertThrows(BadRequestException.class,
-                () -> calculator.calculate(c, driver, from, to, "USD"));
+        BadRequestException exNeg =
+                assertThrows(BadRequestException.class, () -> calculator.calculate(c, driver, from, to, "USD"));
         assertEquals("ACCESSORIAL_PAY_VALIDATION_REQUIRED", exNeg.getCode());
     }
 
@@ -140,7 +140,8 @@ class AccessorialDriverPayCalculatorTest {
         var c = charge();
         var driver = UUID.randomUUID();
         var a = assignment(c, driver);
-        when(assignments.findByTripIdOrderByEffectiveFromDesc(c.getTrip().getId())).thenReturn(List.of(a));
+        when(assignments.findByTripIdOrderByEffectiveFromDesc(c.getTrip().getId()))
+                .thenReturn(List.of(a));
 
         c.setDriverPayAmount(new BigDecimal("25.555"));
         var r1 = calculator.calculate(c, driver, from, to, "USD").orElseThrow();
@@ -167,7 +168,8 @@ class AccessorialDriverPayCalculatorTest {
         c.setStatus("approved");
         var driver = UUID.randomUUID();
         var a = assignment(c, driver);
-        when(assignments.findByTripIdOrderByEffectiveFromDesc(c.getTrip().getId())).thenReturn(List.of(a));
+        when(assignments.findByTripIdOrderByEffectiveFromDesc(c.getTrip().getId()))
+                .thenReturn(List.of(a));
 
         assertTrue(calculator.calculate(c, driver, from, to, "USD").isPresent());
     }
@@ -178,7 +180,8 @@ class AccessorialDriverPayCalculatorTest {
         var c = charge();
         var driver = UUID.randomUUID();
         var a = assignment(c, driver);
-        when(assignments.findByTripIdOrderByEffectiveFromDesc(c.getTrip().getId())).thenReturn(List.of(a));
+        when(assignments.findByTripIdOrderByEffectiveFromDesc(c.getTrip().getId()))
+                .thenReturn(List.of(a));
 
         // Exactly on 'from' date at midnight UTC
         c.setOccurredAt(OffsetDateTime.parse("2026-01-01T00:00:00Z"));
@@ -206,8 +209,8 @@ class AccessorialDriverPayCalculatorTest {
     void missingOccurredAtThrows() {
         var c = charge();
         c.setOccurredAt(null);
-        BadRequestException ex = assertThrows(BadRequestException.class,
-                () -> calculator.calculate(c, UUID.randomUUID(), from, to, "USD"));
+        BadRequestException ex = assertThrows(
+                BadRequestException.class, () -> calculator.calculate(c, UUID.randomUUID(), from, to, "USD"));
         assertEquals("ACCESSORIAL_PAY_VALIDATION_REQUIRED", ex.getCode());
     }
 
@@ -218,10 +221,11 @@ class AccessorialDriverPayCalculatorTest {
         var driver = UUID.randomUUID();
         var a1 = assignment(c, driver);
         var a2 = assignment(c, UUID.randomUUID());
-        when(assignments.findByTripIdOrderByEffectiveFromDesc(c.getTrip().getId())).thenReturn(List.of(a1, a2));
+        when(assignments.findByTripIdOrderByEffectiveFromDesc(c.getTrip().getId()))
+                .thenReturn(List.of(a1, a2));
 
-        BadRequestException ex = assertThrows(BadRequestException.class,
-                () -> calculator.calculate(c, driver, from, to, "USD"));
+        BadRequestException ex =
+                assertThrows(BadRequestException.class, () -> calculator.calculate(c, driver, from, to, "USD"));
         assertEquals("ACCESSORIAL_PAY_VALIDATION_REQUIRED", ex.getCode());
     }
 }

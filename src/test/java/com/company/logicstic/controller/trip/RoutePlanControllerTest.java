@@ -22,6 +22,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -58,8 +59,8 @@ class RoutePlanControllerTest {
 
         ArgumentCaptor<RoutePreviewRequest> captor = ArgumentCaptor.forClass(RoutePreviewRequest.class);
         verify(service).preview(eq(tripId), captor.capture());
-        org.junit.jupiter.api.Assertions.assertEquals(RouteObjective.MIN_DISTANCE, captor.getValue().objective());
-        org.junit.jupiter.api.Assertions.assertEquals(5, captor.getValue().serviceMinutesPerStop());
+        Assertions.assertEquals(RouteObjective.MIN_DISTANCE, captor.getValue().objective());
+        Assertions.assertEquals(5, captor.getValue().serviceMinutesPerStop());
     }
 
     @Test
@@ -88,10 +89,29 @@ class RoutePlanControllerTest {
     }
 
     private static RoutePreviewView view(UUID tripId) {
-        return new RoutePreviewView("synthetic-fingerprint", tripId, 1L, "PLANNED", "FEASIBLE",
-                true, true, true, "EXACT_OPTIMAL", "MIN_DISTANCE", "OSRM", "driving",
-                "TRUCK_LOCATION", 2,
+        return new RoutePreviewView(
+                "synthetic-fingerprint",
+                tripId,
+                1L,
+                "PLANNED",
+                "FEASIBLE",
+                true,
+                true,
+                true,
+                "EXACT_OPTIMAL",
+                "MIN_DISTANCE",
+                "OSRM",
+                "driving",
+                "TRUCK_LOCATION",
+                2,
                 OffsetDateTime.ofInstant(Instant.ofEpochSecond(1_700_000_000L), ZoneOffset.UTC),
-                100.0, true, true, List.of(), List.of(), List.of(), null, List.of());
+                100.0,
+                true,
+                true,
+                List.of(),
+                List.of(),
+                List.of(),
+                null,
+                List.of());
     }
 }

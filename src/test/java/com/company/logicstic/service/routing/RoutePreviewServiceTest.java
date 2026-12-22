@@ -84,10 +84,10 @@ class RoutePreviewServiceTest {
         TripStop pickup = stop("PICKUP", "PENDING", 1, load, 10.1, 106.1);
         TripStop delivery = stop("DELIVERY", "PENDING", 2, load, 10.2, 106.2);
         givenStops(pickup, delivery);
-        when(matrices.matrix(anyList())).thenReturn(matrix(new long[][]{
-                {0, 100, 1_000},
-                {100, 0, 100},
-                {1_000, 100, 0}
+        when(matrices.matrix(anyList())).thenReturn(matrix(new long[][] {
+            {0, 100, 1_000},
+            {100, 0, 100},
+            {1_000, 100, 0}
         }));
 
         RoutePreviewView view = service.preview(trip.getId(), request(T0));
@@ -114,16 +114,15 @@ class RoutePreviewServiceTest {
     void completedStopsKeepTheirObservedOrderAndTheClock() {
         UUID loadA = UUID.randomUUID();
         UUID loadB = UUID.randomUUID();
-        TripStop locked = stop("PICKUP", "SERVICE_COMPLETED", 1,
-                load(loadA, 40, false), 20.0, 120.0);
+        TripStop locked = stop("PICKUP", "SERVICE_COMPLETED", 1, load(loadA, 40, false), 20.0, 120.0);
         locked.setDepartedAt(at(T0 + 5_000));
         TripStop pickup = stop("PICKUP", "PENDING", 2, load(loadB, 50, false), 10.1, 106.1);
         TripStop delivery = stop("DELIVERY", "PENDING", 3, load(loadB, 50, false), 10.2, 106.2);
         givenStops(locked, pickup, delivery);
-        when(matrices.matrix(anyList())).thenReturn(matrix(new long[][]{
-                {0, 100, 1_000},
-                {100, 0, 100},
-                {1_000, 100, 0}
+        when(matrices.matrix(anyList())).thenReturn(matrix(new long[][] {
+            {0, 100, 1_000},
+            {100, 0, 100},
+            {1_000, 100, 0}
         }));
 
         RoutePreviewView view = service.preview(trip.getId(), request(T0));
@@ -144,8 +143,7 @@ class RoutePreviewServiceTest {
     void completedOrCancelledTripsAreNotReplanned() {
         trip.setStatus("COMPLETED");
 
-        ApiException exception = assertThrows(ApiException.class,
-                () -> service.preview(trip.getId(), request(T0)));
+        ApiException exception = assertThrows(ApiException.class, () -> service.preview(trip.getId(), request(T0)));
 
         assertEquals(HttpStatus.CONFLICT, exception.getStatus());
         assertEquals("TRIP_IMMUTABLE_STATUS", exception.getCode());
@@ -155,14 +153,12 @@ class RoutePreviewServiceTest {
     void unknownTripIsNotFound() {
         when(trips.findById(any(UUID.class))).thenReturn(Optional.empty());
 
-        assertThrows(ResourceNotFoundException.class,
-                () -> service.preview(UUID.randomUUID(), request(T0)));
+        assertThrows(ResourceNotFoundException.class, () -> service.preview(UUID.randomUUID(), request(T0)));
     }
 
     @Test
     void tripWithoutPendingStopsIsFeasibleWithoutCallingTheProvider() {
-        TripStop done = stop("DELIVERY", "DEPARTED", 1,
-                load(UUID.randomUUID(), 10, false), 10.1, 106.1);
+        TripStop done = stop("DELIVERY", "DEPARTED", 1, load(UUID.randomUUID(), 10, false), 10.1, 106.1);
         givenStops(done);
 
         RoutePreviewView view = service.preview(trip.getId(), request(T0));
@@ -176,16 +172,14 @@ class RoutePreviewServiceTest {
 
     @Test
     void hazmatWithoutAPlacardedTruckIsInfeasibleEvenBeforeRouting() {
-        TripStop pickup = stop("PICKUP", "PENDING", 1,
-                load(UUID.randomUUID(), 10, true), 10.1, 106.1);
+        TripStop pickup = stop("PICKUP", "PENDING", 1, load(UUID.randomUUID(), 10, true), 10.1, 106.1);
         givenStops(pickup);
 
         RoutePreviewView view = service.preview(trip.getId(), request(T0));
 
         assertFalse(view.feasible());
         assertEquals("INFEASIBLE", view.status());
-        assertTrue(view.violations().stream()
-                .anyMatch(v -> "HAZMAT_TRUCK_NOT_PLACARDED".equals(v.code())));
+        assertTrue(view.violations().stream().anyMatch(v -> "HAZMAT_TRUCK_NOT_PLACARDED".equals(v.code())));
         verify(matrices, never()).matrix(anyList());
     }
 
@@ -198,8 +192,7 @@ class RoutePreviewServiceTest {
                 stop("PICKUP", "PENDING", 2, load(UUID.randomUUID(), 10, false), 10.2, 106.2),
                 stop("PICKUP", "PENDING", 3, load(UUID.randomUUID(), 10, false), 10.3, 106.3));
 
-        ApiException exception = assertThrows(ApiException.class,
-                () -> service.preview(trip.getId(), request(T0)));
+        ApiException exception = assertThrows(ApiException.class, () -> service.preview(trip.getId(), request(T0)));
 
         assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, exception.getStatus());
         assertEquals("ROUTE_PLAN_TOO_MANY_STOPS", exception.getCode());
@@ -208,11 +201,9 @@ class RoutePreviewServiceTest {
 
     @Test
     void invalidCoordinatesAreRejected() {
-        givenStops(stop("PICKUP", "PENDING", 1,
-                load(UUID.randomUUID(), 10, false), 999.0, 106.1));
+        givenStops(stop("PICKUP", "PENDING", 1, load(UUID.randomUUID(), 10, false), 999.0, 106.1));
 
-        ApiException exception = assertThrows(ApiException.class,
-                () -> service.preview(trip.getId(), request(T0)));
+        ApiException exception = assertThrows(ApiException.class, () -> service.preview(trip.getId(), request(T0)));
 
         assertEquals("ROUTE_PLAN_COORDINATES_INVALID", exception.getCode());
         verify(matrices, never()).matrix(anyList());
@@ -220,14 +211,12 @@ class RoutePreviewServiceTest {
 
     @Test
     void deliveryWithoutPickupIsReportedAsInfeasible() {
-        givenStops(stop("DELIVERY", "PENDING", 1,
-                load(UUID.randomUUID(), 10, false), 10.1, 106.1));
+        givenStops(stop("DELIVERY", "PENDING", 1, load(UUID.randomUUID(), 10, false), 10.1, 106.1));
 
         RoutePreviewView view = service.preview(trip.getId(), request(T0));
 
         assertFalse(view.feasible());
-        assertTrue(view.violations().stream()
-                .anyMatch(v -> "PICKUP_STOP_MISSING".equals(v.code())));
+        assertTrue(view.violations().stream().anyMatch(v -> "PICKUP_STOP_MISSING".equals(v.code())));
         verify(matrices, never()).matrix(anyList());
     }
 
@@ -237,24 +226,23 @@ class RoutePreviewServiceTest {
         TripStop stop = stop("PICKUP", "PENDING", 1, load, 10.1, 106.1);
         stop.setAppointmentEnd(at(T0 + 50));
         givenStops(stop);
-        when(matrices.matrix(anyList())).thenReturn(matrix(new long[][]{{0, 100}, {100, 0}}));
+        when(matrices.matrix(anyList())).thenReturn(matrix(new long[][] {{0, 100}, {100, 0}}));
 
         RoutePreviewView view = service.preview(trip.getId(), request(T0));
 
         assertFalse(view.feasible());
-        assertTrue(view.violations().stream()
-                .anyMatch(v -> "TIME_WINDOW_MISSED".equals(v.code())));
+        assertTrue(view.violations().stream().anyMatch(v -> "TIME_WINDOW_MISSED".equals(v.code())));
     }
 
     @Test
     void providerFailureMapsToBadGateway() {
         Load load = load(UUID.randomUUID(), 10, false);
         givenStops(stop("PICKUP", "PENDING", 1, load, 10.1, 106.1));
-        when(matrices.matrix(anyList())).thenThrow(new RoutingUnavailableException(
-                RoutingUnavailableException.Reason.UNAVAILABLE, "Road routing provider is unavailable"));
+        when(matrices.matrix(anyList()))
+                .thenThrow(new RoutingUnavailableException(
+                        RoutingUnavailableException.Reason.UNAVAILABLE, "Road routing provider is unavailable"));
 
-        ApiException exception = assertThrows(ApiException.class,
-                () -> service.preview(trip.getId(), request(T0)));
+        ApiException exception = assertThrows(ApiException.class, () -> service.preview(trip.getId(), request(T0)));
 
         assertEquals(HttpStatus.BAD_GATEWAY, exception.getStatus());
         assertEquals("ROUTE_PROVIDER_UNAVAILABLE", exception.getCode());
@@ -264,11 +252,11 @@ class RoutePreviewServiceTest {
     void missingProviderConfigurationMapsToServiceUnavailable() {
         Load load = load(UUID.randomUUID(), 10, false);
         givenStops(stop("PICKUP", "PENDING", 1, load, 10.1, 106.1));
-        when(matrices.matrix(anyList())).thenThrow(new RoutingUnavailableException(
-                RoutingUnavailableException.Reason.NOT_CONFIGURED, "No road routing provider is configured"));
+        when(matrices.matrix(anyList()))
+                .thenThrow(new RoutingUnavailableException(
+                        RoutingUnavailableException.Reason.NOT_CONFIGURED, "No road routing provider is configured"));
 
-        ApiException exception = assertThrows(ApiException.class,
-                () -> service.preview(trip.getId(), request(T0)));
+        ApiException exception = assertThrows(ApiException.class, () -> service.preview(trip.getId(), request(T0)));
 
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, exception.getStatus());
         assertEquals("ROUTE_PROVIDER_NOT_CONFIGURED", exception.getCode());
@@ -279,13 +267,11 @@ class RoutePreviewServiceTest {
         trip.setTruck(null);
         UUID loadId = UUID.randomUUID();
         Load load = load(loadId, 50, false);
-        givenStops(
-                stop("PICKUP", "PENDING", 1, load, 10.1, 106.1),
-                stop("DELIVERY", "PENDING", 2, load, 10.2, 106.2));
-        when(matrices.matrix(anyList())).thenReturn(matrix(new long[][]{
-                {0, 0, 100},
-                {0, 0, 100},
-                {100, 100, 0}
+        givenStops(stop("PICKUP", "PENDING", 1, load, 10.1, 106.1), stop("DELIVERY", "PENDING", 2, load, 10.2, 106.2));
+        when(matrices.matrix(anyList())).thenReturn(matrix(new long[][] {
+            {0, 0, 100},
+            {0, 0, 100},
+            {100, 100, 0}
         }));
 
         RoutePreviewView view = service.preview(trip.getId(), request(T0));
@@ -317,8 +303,7 @@ class RoutePreviewServiceTest {
         return load;
     }
 
-    private static TripStop stop(String type, String status, int order, Load load,
-                                 double latitude, double longitude) {
+    private static TripStop stop(String type, String status, int order, Load load, double latitude, double longitude) {
         TripStop stop = new TripStop();
         stop.setId(UUID.randomUUID());
         stop.setType(type);

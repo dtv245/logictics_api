@@ -9,8 +9,16 @@ import java.math.BigDecimal;
 public interface HosFeasibilityService {
     Input<Assessment> evaluate(CandidateContext context, Input<Route> route);
 
-    record Assessment(String ruleSetCode, String ruleSetVersion, String simulatedRoutePlanReference,
-                      String simulatedRoutePlanVersion, boolean driveFeasible, boolean dutyFeasible,
-                      boolean breakFeasible, boolean cycleFeasible, boolean serviceFeasible,
-                      boolean nextAvailableFeasible, BigDecimal minimumHosHeadroomRatio) {}
+    record Assessment(
+            String ruleSetCode,
+            String ruleSetVersion,
+            String simulatedRoutePlanReference,
+            String simulatedRoutePlanVersion,
+            boolean driveFeasible,
+            boolean dutyFeasible,
+            boolean breakFeasible,
+            boolean cycleFeasible,
+            boolean serviceFeasible,
+            boolean nextAvailableFeasible,
+            BigDecimal minimumHosHeadroomRatio) {}
 }

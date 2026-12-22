@@ -1,26 +1,30 @@
 package com.company.logicstic.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import java.time.OffsetDateTime;
+import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.UuidGenerator;
-
-import java.math.BigDecimal;
-import java.time.Duration;
-import java.time.OffsetDateTime;
-import java.util.UUID;
 
 @Entity
 @Table(
-    name = "ai_dispatch_decisions",
-    indexes = {
-        @Index(name = "ix_ai_dispatch_decisions_session_id", columnList = "session_id"),
-        @Index(name = "ix_ai_dispatch_decisions_status", columnList = "status")
-    }
-)
+        name = "ai_dispatch_decisions",
+        indexes = {
+            @Index(name = "ix_ai_dispatch_decisions_session_id", columnList = "session_id"),
+            @Index(name = "ix_ai_dispatch_decisions_status", columnList = "status")
+        })
 @Getter
 @Setter
 @NoArgsConstructor

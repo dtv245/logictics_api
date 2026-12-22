@@ -1,9 +1,8 @@
 package com.company.logicstic.repository;
 
+import com.company.logicstic.entity.LoadItem;
 import java.util.List;
 import java.util.UUID;
-
-import com.company.logicstic.entity.LoadItem;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;

@@ -1,7 +1,7 @@
 package com.company.logicstic.dto.report;
 
-import java.util.List;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.List;
 
 public record DriverRankingReport(
         ReportPeriodDto period,
@@ -9,5 +9,4 @@ public record DriverRankingReport(
         String sortBy,
         List<DriverRankingItem> drivers,
         DriverRankingWeights weights,
-        @JsonProperty("isMock") boolean isMock
-) {}
+        @JsonProperty("isMock") boolean isMock) {}

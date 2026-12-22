@@ -18,5 +18,4 @@ public record ExecutiveSummaryReport(
         MetricDto loadedMilesPct,
         MetricDto fleetUtilizationPct,
         MetricDto difotPct,
-        ReportCompleteness completeness
-) {}
+        ReportCompleteness completeness) {}

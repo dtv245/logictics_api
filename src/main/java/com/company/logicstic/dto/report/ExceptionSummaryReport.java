@@ -8,5 +8,4 @@ public record ExceptionSummaryReport(
         long resolvedExceptions,
         long unresolvedExceptions,
         BigDecimal averageResolutionMinutes,
-        Map<String, Long> countByType
-) {}
+        Map<String, Long> countByType) {}

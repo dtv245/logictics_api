@@ -1,41 +1,59 @@
 package com.company.logicstic.service.payroll;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.when;
+
 import com.company.logicstic.entity.Employee;
-import com.company.logicstic.entity.Payslip;
 import com.company.logicstic.entity.PayrollRunItem;
+import com.company.logicstic.entity.Payslip;
 import com.company.logicstic.exception.ResourceNotFoundException;
+import com.company.logicstic.repository.EmployeeRepository;
+import com.company.logicstic.repository.PayrollRunItemRepository;
+import com.company.logicstic.repository.PayrollRunRepository;
 import com.company.logicstic.repository.PayslipRepository;
+import java.time.OffsetDateTime;
+import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.time.OffsetDateTime;
-import java.util.Optional;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.when;
+import tools.jackson.databind.ObjectMapper;
 
 @ExtendWith(MockitoExtension.class)
 class PayslipServiceTest {
 
-    @Mock private com.company.logicstic.repository.PayrollRunRepository runs;
-    @Mock private com.company.logicstic.repository.PayrollRunItemRepository items;
-    @Mock private PayslipRepository payslipRepository;
-    @Mock private com.company.logicstic.repository.EmployeeRepository employees;
-    @Mock private PayrollReconciliationService reconciliation;
-    @Mock private PayslipPdfRenderer pdfRenderer;
-    @Mock private tools.jackson.databind.ObjectMapper json;
+    @Mock
+    private PayrollRunRepository runs;
 
-    @org.mockito.InjectMocks
+    @Mock
+    private PayrollRunItemRepository items;
+
+    @Mock
+    private PayslipRepository payslipRepository;
+
+    @Mock
+    private EmployeeRepository employees;
+
+    @Mock
+    private PayrollReconciliationService reconciliation;
+
+    @Mock
+    private PayslipPdfRenderer pdfRenderer;
+
+    @Mock
+    private ObjectMapper json;
+
+    @InjectMocks
     private PayslipService payslipService;
 
     @BeforeEach
-    void setUp() {
-    }
+    void setUp() {}
 
     @Test
     @DisplayName("get by another employee without payroll role throws 404 ResourceNotFoundException (no leakage)")
@@ -57,9 +75,7 @@ class PayslipServiceTest {
 
         when(payslipRepository.findById(payslipId)).thenReturn(Optional.of(payslip));
 
-        assertThrows(ResourceNotFoundException.class, () ->
-                payslipService.get(payslipId, otherEmployeeId, false)
-        );
+        assertThrows(ResourceNotFoundException.class, () -> payslipService.get(payslipId, otherEmployeeId, false));
     }
 
     @Test

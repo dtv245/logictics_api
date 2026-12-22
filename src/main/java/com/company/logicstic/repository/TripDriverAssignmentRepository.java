@@ -1,15 +1,13 @@
 package com.company.logicstic.repository;
 
+import com.company.logicstic.entity.TripDriverAssignment;
 import java.time.OffsetDateTime;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
-
-import com.company.logicstic.entity.TripDriverAssignment;
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -22,8 +20,8 @@ public interface TripDriverAssignmentRepository extends JpaRepository<TripDriver
               AND (a.effectiveTo IS NULL OR a.effectiveTo >= :from)
             ORDER BY a.effectiveFrom
             """)
-    List<TripDriverAssignment> findAssignmentsForDriverPeriod(@Param("driverId") UUID driverId,
-            @Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
+    List<TripDriverAssignment> findAssignmentsForDriverPeriod(
+            @Param("driverId") UUID driverId, @Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
 
     List<TripDriverAssignment> findByTripIdOrderByEffectiveFromDesc(UUID tripId);
 
@@ -39,9 +37,7 @@ public interface TripDriverAssignmentRepository extends JpaRepository<TripDriver
               AND (a.effectiveTo IS NULL OR a.effectiveTo >= :atTime)
             """)
     List<TripDriverAssignment> findActiveAssignmentsForDriver(
-            @Param("driverId") UUID driverId,
-            @Param("atTime") OffsetDateTime atTime
-    );
+            @Param("driverId") UUID driverId, @Param("atTime") OffsetDateTime atTime);
 
     @Query("""
             SELECT COUNT(a) > 0 FROM TripDriverAssignment a
@@ -50,8 +46,5 @@ public interface TripDriverAssignmentRepository extends JpaRepository<TripDriver
               AND (CAST(:to AS string) IS NULL OR a.effectiveFrom < :to)
             """)
     boolean hasOverlappingAssignment(
-            @Param("driverId") UUID driverId,
-            @Param("from") OffsetDateTime from,
-            @Param("to") OffsetDateTime to
-    );
+            @Param("driverId") UUID driverId, @Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
 }

@@ -1,11 +1,12 @@
 package com.company.logicstic.integration.lark.bot;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.groups.Tuple.tuple;
 
 import com.company.logicstic.common.enums.NotificationEventType;
 import com.company.logicstic.common.enums.NotificationSeverity;
-import com.company.logicstic.service.system.NotificationWriter;
 import com.company.logicstic.service.alert.OperationalAlertScanner;
+import com.company.logicstic.service.system.NotificationWriter;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -37,30 +38,32 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Alerts, delivery queue and HTTP calls against PostgreSQL 16 and a local stand-in for Lark. */
-@SpringBootTest(properties = {
-        "spring.config.import=",
-        "spring.flyway.enabled=true",
-        "spring.flyway.locations=classpath:db/migration/tenant",
-        "app.tenancy.enabled=false",
-        "app.lark.enabled=true",
-        "app.lark.app-id=cli_test",
-        "app.lark.app-secret=test-secret",
-        "app.lark.base.enabled=false",
-        "app.lark.bot.enabled=true",
-        "app.lark.bot.group-chat-id=oc_dispatch",
-        "app.lark.bot.app-url=https://app.example.test/",
-        // The tests call dispatch() themselves.
-        "app.lark.bot.poll-interval=PT24H"
-})
+@SpringBootTest(
+        properties = {
+            "spring.config.import=",
+            "spring.flyway.enabled=true",
+            "spring.flyway.locations=classpath:db/migration/tenant",
+            "app.tenancy.enabled=false",
+            "app.lark.enabled=true",
+            "app.lark.app-id=cli_test",
+            "app.lark.app-secret=test-secret",
+            "app.lark.base.enabled=false",
+            "app.lark.bot.enabled=true",
+            "app.lark.bot.group-chat-id=oc_dispatch",
+            "app.lark.bot.app-url=https://app.example.test/",
+            // The tests call dispatch() themselves.
+            "app.lark.bot.poll-interval=PT24H"
+        })
 class LarkBotPostgresTest {
 
-    private static final PostgreSQLContainer DATABASE = new PostgreSQLContainer("postgres:16-alpine")
-            .withDatabaseName("lark_bot_test");
+    private static final PostgreSQLContainer DATABASE =
+            new PostgreSQLContainer("postgres:16-alpine").withDatabaseName("lark_bot_test");
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final HttpServer LARK;
     private static final List<Sent> REQUESTS = new CopyOnWriteArrayList<>();
     /** Receiver to provider error code; anything absent is accepted. */
     private static final Map<String, Integer> ERRORS = new ConcurrentHashMap<>();
+
     private static volatile int outageStatus;
 
     static {
@@ -70,13 +73,17 @@ class LarkBotPostgresTest {
         } catch (IOException ex) {
             throw new IllegalStateException(ex);
         }
-        LARK.createContext("/open-apis/auth/v3/tenant_access_token/internal", exchange ->
-                reply(exchange, 200, "{\"code\":0,\"tenant_access_token\":\"t-test\",\"expire\":7200}"));
+        LARK.createContext(
+                "/open-apis/auth/v3/tenant_access_token/internal",
+                exchange -> reply(exchange, 200, "{\"code\":0,\"tenant_access_token\":\"t-test\",\"expire\":7200}"));
         LARK.createContext("/open-apis/im/v1/messages", exchange -> {
             JsonNode body = JSON.readTree(exchange.getRequestBody().readAllBytes());
             String receiver = body.get("receive_id").asString();
-            REQUESTS.add(new Sent(exchange.getRequestURI().getQuery().replace("receive_id_type=", ""), receiver,
-                    body.get("uuid").asString(), body.get("content").asString(),
+            REQUESTS.add(new Sent(
+                    exchange.getRequestURI().getQuery().replace("receive_id_type=", ""),
+                    receiver,
+                    body.get("uuid").asString(),
+                    body.get("content").asString(),
                     exchange.getRequestHeaders().getFirst("Authorization")));
             if (outageStatus != 0) {
                 reply(exchange, outageStatus, "unavailable");
@@ -89,8 +96,7 @@ class LarkBotPostgresTest {
         LARK.start();
     }
 
-    private record Sent(String type, String receiver, String key, String card, String authorization) {
-    }
+    private record Sent(String type, String receiver, String key, String card, String authorization) {}
 
     private static void reply(HttpExchange exchange, int status, String body) throws IOException {
         byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
@@ -105,7 +111,9 @@ class LarkBotPostgresTest {
         properties.add("spring.datasource.url", DATABASE::getJdbcUrl);
         properties.add("spring.datasource.username", DATABASE::getUsername);
         properties.add("spring.datasource.password", DATABASE::getPassword);
-        properties.add("app.lark.base-url", () -> "http://127.0.0.1:" + LARK.getAddress().getPort());
+        properties.add(
+                "app.lark.base-url",
+                () -> "http://127.0.0.1:" + LARK.getAddress().getPort());
     }
 
     @AfterAll
@@ -114,12 +122,23 @@ class LarkBotPostgresTest {
         DATABASE.stop();
     }
 
-    @Autowired private JdbcTemplate jdbc;
-    @Autowired private NamedParameterJdbcTemplate named;
-    @Autowired private NotificationWriter writer;
-    @Autowired private OperationalAlertScanner scanner;
-    @Autowired private LarkNotificationDispatcher dispatcher;
-    @Autowired private LarkNotificationDeliveryStore store;
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Autowired
+    private NamedParameterJdbcTemplate named;
+
+    @Autowired
+    private NotificationWriter writer;
+
+    @Autowired
+    private OperationalAlertScanner scanner;
+
+    @Autowired
+    private LarkNotificationDispatcher dispatcher;
+
+    @Autowired
+    private LarkNotificationDeliveryStore store;
 
     @BeforeEach
     void reset() {
@@ -143,14 +162,19 @@ class LarkBotPostgresTest {
     }
 
     private void linkToLark(UUID employee, String openId, String email) {
-        jdbc.update("INSERT INTO lark_user_mappings(id,employee_id,open_id,email) VALUES (?,?,?,?)",
-                UUID.randomUUID(), employee, openId, email);
+        jdbc.update(
+                "INSERT INTO lark_user_mappings(id,employee_id,open_id,email) VALUES (?,?,?,?)",
+                UUID.randomUUID(),
+                employee,
+                openId,
+                email);
     }
 
     private UUID load(String status, UUID dispatcher, Instant pickup, Instant delivery) {
         UUID customer = UUID.randomUUID();
         UUID id = UUID.randomUUID();
-        jdbc.update("INSERT INTO customers(id,name,status,is_vat_exempt) VALUES (?,'Khách ABC','ACTIVE',false)", customer);
+        jdbc.update(
+                "INSERT INTO customers(id,name,status,is_vat_exempt) VALUES (?,'Khách ABC','ACTIVE',false)", customer);
         jdbc.update("""
                 INSERT INTO loads(id,name,type,status,distance,is_in_proximity,customer_id,source,is_hazmat,
                     delivery_cost_amount,delivery_cost_currency,assigned_dispatcher_id,
@@ -171,7 +195,8 @@ class LarkBotPostgresTest {
     }
 
     private void notification(UUID recipient, NotificationEventType type, String key) {
-        assertThat(writer.create(named, recipient, "Tiêu đề", "Nội dung", key, NotificationSeverity.HIGH, type)).isTrue();
+        assertThat(writer.create(named, recipient, "Tiêu đề", "Nội dung", key, NotificationSeverity.HIGH, type))
+                .isTrue();
     }
 
     private List<Map<String, Object>> deliveries() {
@@ -197,9 +222,12 @@ class LarkBotPostgresTest {
             assertThat(sent.authorization()).isEqualTo("Bearer t-test");
             assertThat(sent.card()).contains("https://app.example.test/loads/show/");
         });
-        assertThat(deliveries()).singleElement().satisfies(row -> assertThat(row)
-                .containsEntry("status", "SENT").containsEntry("channel", "OPEN_ID")
-                .containsEntry("lark_message_id", "om_1"));
+        assertThat(deliveries())
+                .singleElement()
+                .satisfies(row -> assertThat(row)
+                        .containsEntry("status", "SENT")
+                        .containsEntry("channel", "OPEN_ID")
+                        .containsEntry("lark_message_id", "om_1"));
     }
 
     @Test
@@ -209,8 +237,9 @@ class LarkBotPostgresTest {
 
         dispatcher.dispatch();
 
-        assertThat(REQUESTS).extracting(Sent::type, Sent::receiver)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple("email", "driver@company.test"));
+        assertThat(REQUESTS)
+                .extracting(Sent::type, Sent::receiver)
+                .containsExactly(tuple("email", "driver@company.test"));
     }
 
     @Test
@@ -222,23 +251,30 @@ class LarkBotPostgresTest {
 
         dispatcher.dispatch();
 
-        assertThat(REQUESTS).filteredOn(sent -> sent.type().equals("chat_id")).singleElement()
+        assertThat(REQUESTS)
+                .filteredOn(sent -> sent.type().equals("chat_id"))
+                .singleElement()
                 .satisfies(sent -> assertThat(sent.receiver()).isEqualTo("oc_dispatch"));
         assertThat(deliveries()).extracting(row -> row.get("status")).containsExactly("SENT", "SKIPPED", "SKIPPED");
-        assertThat(deliveries()).extracting(row -> row.get("last_error"))
+        assertThat(deliveries())
+                .extracting(row -> row.get("last_error"))
                 .containsExactly(null, "GROUP_ALREADY_NOTIFIED", "GROUP_ALREADY_NOTIFIED");
     }
 
     @Test
     void privateNotificationNeverReachesTheGroup() {
         ERRORS.put("a@company.test", 230013);
-        notification(employee("a@company.test", "PAYROLL", "ACTIVE"), NotificationEventType.PAYROLL_REMINDER, "payroll:1");
+        notification(
+                employee("a@company.test", "PAYROLL", "ACTIVE"), NotificationEventType.PAYROLL_REMINDER, "payroll:1");
 
         dispatcher.dispatch();
 
         assertThat(REQUESTS).extracting(Sent::type).containsExactly("email");
-        assertThat(deliveries()).singleElement().satisfies(row -> assertThat(row)
-                .containsEntry("status", "SKIPPED").containsEntry("last_error", "RECIPIENT_NOT_ON_LARK"));
+        assertThat(deliveries())
+                .singleElement()
+                .satisfies(row -> assertThat(row)
+                        .containsEntry("status", "SKIPPED")
+                        .containsEntry("last_error", "RECIPIENT_NOT_ON_LARK"));
     }
 
     @Test
@@ -271,8 +307,10 @@ class LarkBotPostgresTest {
         dispatcher.dispatch();
 
         assertThat(deliveries()).extracting(row -> row.get("status")).containsOnly("SENT");
-        assertThat(REQUESTS.subList(1, 4)).filteredOn(sent -> sent.receiver().equals(first.receiver()))
-                .singleElement().satisfies(sent -> assertThat(sent.key()).isEqualTo(first.key()));
+        assertThat(REQUESTS.subList(1, 4))
+                .filteredOn(sent -> sent.receiver().equals(first.receiver()))
+                .singleElement()
+                .satisfies(sent -> assertThat(sent.key()).isEqualTo(first.key()));
     }
 
     @Test
@@ -286,8 +324,10 @@ class LarkBotPostgresTest {
             jdbc.update("UPDATE lark_notification_deliveries SET next_attempt_at = now()");
         }
         assertThat(REQUESTS).hasSize(5);
-        assertThat(deliveries()).singleElement().satisfies(row -> assertThat(row)
-                .containsEntry("status", "FAILED").containsEntry("last_error", "LARK_230020"));
+        assertThat(deliveries())
+                .singleElement()
+                .satisfies(row ->
+                        assertThat(row).containsEntry("status", "FAILED").containsEntry("last_error", "LARK_230020"));
 
         REQUESTS.clear();
         ERRORS.put("ou_a", 230099);
@@ -319,12 +359,15 @@ class LarkBotPostgresTest {
 
         var claimed = new CopyOnWriteArrayList<UUID>();
         try (var pool = Executors.newFixedThreadPool(8)) {
-            var workers = IntStream.range(0, 8).mapToObj(i -> pool.submit(() -> {
-                for (var next = store.claimNext(Duration.ofMinutes(2)); next.isPresent();
-                        next = store.claimNext(Duration.ofMinutes(2))) {
-                    claimed.add(next.get().notificationId());
-                }
-            })).toList();
+            var workers = IntStream.range(0, 8)
+                    .mapToObj(i -> pool.submit(() -> {
+                        for (var next = store.claimNext(Duration.ofMinutes(2));
+                                next.isPresent();
+                                next = store.claimNext(Duration.ofMinutes(2))) {
+                            claimed.add(next.get().notificationId());
+                        }
+                    }))
+                    .toList();
             for (var worker : workers) {
                 worker.get();
             }
@@ -349,8 +392,11 @@ class LarkBotPostgresTest {
                 .containsExactly("LOAD_DELIVERY_RISK", "LOAD_OVERDUE");
         assertThat(jdbc.queryForList("SELECT DISTINCT recipient_employee_id FROM notifications", UUID.class))
                 .containsExactly(owner);
-        assertThat(jdbc.queryForObject("SELECT message FROM notifications WHERE event_type='LOAD_OVERDUE'", String.class))
-                .contains("Gạo ST25").contains("Khách ABC").contains("chưa ghi nhận đã giao");
+        assertThat(jdbc.queryForObject(
+                        "SELECT message FROM notifications WHERE event_type='LOAD_OVERDUE'", String.class))
+                .contains("Gạo ST25")
+                .contains("Khách ABC")
+                .contains("chưa ghi nhận đã giao");
 
         jdbc.update("UPDATE loads SET requested_delivery_date = ? WHERE id = ?", at(now.minusSeconds(1800)), late);
         assertThat(scanner.scan(named, now.plusSeconds(600))).isEqualTo(1);
@@ -383,7 +429,8 @@ class LarkBotPostgresTest {
 
         assertThat(scanner.scan(named, now)).isEqualTo(1);
         assertThat(jdbc.queryForMap("SELECT recipient_employee_id, severity, title FROM notifications"))
-                .containsEntry("recipient_employee_id", admin).containsEntry("severity", "CRITICAL")
+                .containsEntry("recipient_employee_id", admin)
+                .containsEntry("severity", "CRITICAL")
                 .containsEntry("title", "Sự cố lô hàng: Tai nạn");
     }
 

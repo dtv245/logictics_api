@@ -3,8 +3,13 @@ package com.company.logicstic.service.driver;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.exception.ApiException;
@@ -18,10 +23,11 @@ import com.company.logicstic.repository.DriverLicenseRepository;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.EmploymentContractRepository;
 import com.company.logicstic.service.employee.EmployeeService;
-import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 class DriverServiceSearchTest {
     private DriverDirectoryRepository directory;
@@ -32,11 +38,17 @@ class DriverServiceSearchTest {
     void setUp() {
         directory = mock(DriverDirectoryRepository.class);
         employeeService = mock(EmployeeService.class);
-        service = new DriverService(employeeService, mock(EmployeeRepository.class),
-                mock(DriverLicenseRepository.class), mock(DriverHealthCheckRepository.class),
-                mock(DriverCertificationRepository.class), mock(EmploymentContractRepository.class),
-                mock(DriverInsuranceRepository.class), mock(DriverDependentRepository.class),
-                mock(DriverBankAccountRepository.class), directory);
+        service = new DriverService(
+                employeeService,
+                mock(EmployeeRepository.class),
+                mock(DriverLicenseRepository.class),
+                mock(DriverHealthCheckRepository.class),
+                mock(DriverCertificationRepository.class),
+                mock(EmploymentContractRepository.class),
+                mock(DriverInsuranceRepository.class),
+                mock(DriverDependentRepository.class),
+                mock(DriverBankAccountRepository.class),
+                directory);
         when(directory.searchByAvailability(any(), any(), any(), any(), any())).thenReturn(Page.empty());
     }
 
@@ -44,8 +56,9 @@ class DriverServiceSearchTest {
     void availabilityIsNormalizedAndUsesBoundedWhitelistedPagedQuery() {
         service.search(null, null, 1, 500, "lastName", false, " available ");
 
-        var pageable = org.mockito.ArgumentCaptor.forClass(org.springframework.data.domain.Pageable.class);
-        verify(directory).searchByAvailability(eq(EmployeeType.DRIVER), eq(""), isNull(), eq("AVAILABLE"), pageable.capture());
+        var pageable = ArgumentCaptor.forClass(Pageable.class);
+        verify(directory)
+                .searchByAvailability(eq(EmployeeType.DRIVER), eq(""), isNull(), eq("AVAILABLE"), pageable.capture());
         assertEquals(100, pageable.getValue().getPageSize());
         assertTrue(pageable.getValue().getSort().getOrderFor("id") != null);
     }

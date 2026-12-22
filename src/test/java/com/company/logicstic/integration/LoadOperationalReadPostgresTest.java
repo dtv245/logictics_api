@@ -25,20 +25,22 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /** API and PostgreSQL query contract using a disposable PostgreSQL 16 database. */
-@SpringBootTest(properties = {
-        "spring.config.import=",
-        "spring.flyway.enabled=true",
-        "spring.flyway.locations=classpath:db/migration/tenant",
-        "app.tenancy.enabled=false",
-        "app.lark.base.enabled=false"
-})
+@SpringBootTest(
+        properties = {
+            "spring.config.import=",
+            "spring.flyway.enabled=true",
+            "spring.flyway.locations=classpath:db/migration/tenant",
+            "app.tenancy.enabled=false",
+            "app.lark.base.enabled=false"
+        })
 class LoadOperationalReadPostgresTest {
 
-    private static final PostgreSQLContainer DATABASE = new PostgreSQLContainer("postgres:16-alpine")
-            .withDatabaseName("load_operational_read_test");
+    private static final PostgreSQLContainer DATABASE =
+            new PostgreSQLContainer("postgres:16-alpine").withDatabaseName("load_operational_read_test");
 
     static {
         DATABASE.start();
@@ -66,8 +68,10 @@ class LoadOperationalReadPostgresTest {
     @Test
     void riskAndUnassignedEndpointsReadCurrentTenantRowsAndEnforceAuthentication() throws Exception {
         UUID customerId = UUID.randomUUID();
-        jdbc.update("INSERT INTO customers(id,name,status,is_vat_exempt) VALUES (?,?,'ACTIVE',false)",
-                customerId, "Operational read fixture");
+        jdbc.update(
+                "INSERT INTO customers(id,name,status,is_vat_exempt) VALUES (?,?,'ACTIVE',false)",
+                customerId,
+                "Operational read fixture");
         UUID truckId = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO trucks(id,number,type,vehicle_capacity,status,is_hazmat_placarded,
@@ -77,24 +81,39 @@ class LoadOperationalReadPostgresTest {
 
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         List<UUID> ids = new ArrayList<>();
-        UUID pickupOverdue = load(customerId, "risk-pickup", now.minusHours(3), now.plusDays(1), null, null, null, null);
-        UUID deliveryOverdue = load(customerId, "risk-delivery", now.minusDays(2), now.minusHours(2), now.minusDays(1), null, null, null);
-        UUID openException = load(customerId, "risk-exception", now.plusDays(1), now.plusDays(2), null, null, null, null);
-        UUID resolvedException = load(customerId, "resolved-exception", now.plusDays(1), now.plusDays(2), null, null, null, null);
-        UUID delivered = load(customerId, "delivered", now.minusDays(3), now.minusDays(2), null, now.minusDays(1), null, null);
-        UUID cancelled = load(customerId, "cancelled", now.minusDays(3), now.minusDays(2), null, null, now.minusDays(1), null);
+        UUID pickupOverdue =
+                load(customerId, "risk-pickup", now.minusHours(3), now.plusDays(1), null, null, null, null);
+        UUID deliveryOverdue = load(
+                customerId, "risk-delivery", now.minusDays(2), now.minusHours(2), now.minusDays(1), null, null, null);
+        UUID openException =
+                load(customerId, "risk-exception", now.plusDays(1), now.plusDays(2), null, null, null, null);
+        UUID resolvedException =
+                load(customerId, "resolved-exception", now.plusDays(1), now.plusDays(2), null, null, null, null);
+        UUID delivered =
+                load(customerId, "delivered", now.minusDays(3), now.minusDays(2), null, now.minusDays(1), null, null);
+        UUID cancelled =
+                load(customerId, "cancelled", now.minusDays(3), now.minusDays(2), null, null, now.minusDays(1), null);
         UUID assigned = load(customerId, "assigned", now.plusDays(1), now.plusDays(2), null, null, null, truckId);
-        UUID completed = load(customerId, "completed", now.plusDays(1), now.plusDays(2), null, null, null, null, "COMPLETED");
-        ids.addAll(List.of(pickupOverdue, deliveryOverdue, openException, resolvedException, delivered, cancelled, assigned, completed));
+        UUID completed =
+                load(customerId, "completed", now.plusDays(1), now.plusDays(2), null, null, null, null, "COMPLETED");
+        ids.addAll(List.of(
+                pickupOverdue,
+                deliveryOverdue,
+                openException,
+                resolvedException,
+                delivered,
+                cancelled,
+                assigned,
+                completed));
 
         addException(openException, false);
         addException(resolvedException, true);
 
-        mvc().perform(get("/api/loads/dispatch-board/risk"))
-                .andExpect(status().isUnauthorized());
+        mvc().perform(get("/api/loads/dispatch-board/risk")).andExpect(status().isUnauthorized());
 
         var riskResponse = mvc().perform(get("/api/loads/dispatch-board/risk")
-                        .param("page", "1").param("pageSize", "20")
+                        .param("page", "1")
+                        .param("pageSize", "20")
                         .with(user("dispatcher").roles("DISPATCHER")))
                 .andExpect(status().isOk())
                 .andReturn();
@@ -104,7 +123,8 @@ class LoadOperationalReadPostgresTest {
         assertEquals(3, riskItems.size());
 
         Set<UUID> actualRiskIds = new HashSet<>();
-        for (var item : riskItems) actualRiskIds.add(UUID.fromString(item.path("load").path("id").asString()));
+        for (var item : riskItems)
+            actualRiskIds.add(UUID.fromString(item.path("load").path("id").asString()));
         assertEquals(Set.of(pickupOverdue, deliveryOverdue, openException), actualRiskIds);
         assertFalse(actualRiskIds.contains(resolvedException));
         assertFalse(actualRiskIds.contains(delivered));
@@ -115,7 +135,8 @@ class LoadOperationalReadPostgresTest {
         assertEquals(Set.of("OPEN_EXCEPTION"), reasonCodes(riskItems, openException));
 
         var unassignedResponse = mvc().perform(get("/api/loads/dispatch-board/unassigned")
-                        .param("page", "1").param("pageSize", "20")
+                        .param("page", "1")
+                        .param("pageSize", "20")
                         .with(user("dispatcher").roles("DISPATCHER")))
                 .andExpect(status().isOk())
                 .andReturn();
@@ -123,7 +144,8 @@ class LoadOperationalReadPostgresTest {
         assertEquals(4, unassignedJson.path("data").path("totalItems").asInt());
         var unassignedItems = unassignedJson.path("data").path("items");
         Set<UUID> actualUnassignedIds = new HashSet<>();
-        for (var item : unassignedItems) actualUnassignedIds.add(UUID.fromString(item.path("id").asString()));
+        for (var item : unassignedItems)
+            actualUnassignedIds.add(UUID.fromString(item.path("id").asString()));
         assertTrue(actualUnassignedIds.containsAll(
                 List.of(pickupOverdue, deliveryOverdue, openException, resolvedException)));
         assertFalse(actualUnassignedIds.contains(delivered));
@@ -132,28 +154,43 @@ class LoadOperationalReadPostgresTest {
         assertFalse(actualUnassignedIds.contains(assigned));
     }
 
-    private Set<String> reasonCodes(tools.jackson.databind.JsonNode items, UUID loadId) {
+    private Set<String> reasonCodes(JsonNode items, UUID loadId) {
         for (var item : items) {
             if (loadId.toString().equals(item.path("load").path("id").asString())) {
                 Set<String> codes = new HashSet<>();
-                for (var reason : item.path("riskReasons")) codes.add(reason.path("code").asString());
+                for (var reason : item.path("riskReasons"))
+                    codes.add(reason.path("code").asString());
                 return codes;
             }
         }
         return Set.of();
     }
 
-    private UUID load(UUID customerId, String name, OffsetDateTime pickup, OffsetDateTime delivery,
-                      OffsetDateTime pickedUpAt, OffsetDateTime deliveredAt, OffsetDateTime cancelledAt,
-                      UUID assignedTruckId) {
+    private UUID load(
+            UUID customerId,
+            String name,
+            OffsetDateTime pickup,
+            OffsetDateTime delivery,
+            OffsetDateTime pickedUpAt,
+            OffsetDateTime deliveredAt,
+            OffsetDateTime cancelledAt,
+            UUID assignedTruckId) {
         return load(customerId, name, pickup, delivery, pickedUpAt, deliveredAt, cancelledAt, assignedTruckId, "OPEN");
     }
 
-    private UUID load(UUID customerId, String name, OffsetDateTime pickup, OffsetDateTime delivery,
-                      OffsetDateTime pickedUpAt, OffsetDateTime deliveredAt, OffsetDateTime cancelledAt,
-                      UUID assignedTruckId, String status) {
+    private UUID load(
+            UUID customerId,
+            String name,
+            OffsetDateTime pickup,
+            OffsetDateTime delivery,
+            OffsetDateTime pickedUpAt,
+            OffsetDateTime deliveredAt,
+            OffsetDateTime cancelledAt,
+            UUID assignedTruckId,
+            String status) {
         UUID id = UUID.randomUUID();
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO loads(
                     id,name,type,status,distance,is_in_proximity,customer_id,source,is_hazmat,
                     delivery_cost_amount,delivery_cost_currency,
@@ -168,14 +205,29 @@ class LoadOperationalReadPostgresTest {
                     'Dest','US','Destination','TX','00000',0,0,'Origin','US','Origin','TX','00000',0,0,
                     ?,?,?,?,?,?
                 )
-                """, id, name + "-" + id, status, customerId, pickup, delivery, pickedUpAt, deliveredAt, cancelledAt, assignedTruckId);
+                """,
+                id,
+                name + "-" + id,
+                status,
+                customerId,
+                pickup,
+                delivery,
+                pickedUpAt,
+                deliveredAt,
+                cancelledAt,
+                assignedTruckId);
         return id;
     }
 
     private void addException(UUID loadId, boolean resolved) {
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO load_exceptions(id,load_id,type,reason,occurred_at,resolved_at,reported_by_id,reported_by_name)
                 VALUES (?,?, 'SERVICE_DELAY', 'Fixture exception reason', now(), ?, ?, 'Test reporter')
-                """, UUID.randomUUID(), loadId, resolved ? OffsetDateTime.now(ZoneOffset.UTC) : null, UUID.randomUUID());
+                """,
+                UUID.randomUUID(),
+                loadId,
+                resolved ? OffsetDateTime.now(ZoneOffset.UTC) : null,
+                UUID.randomUUID());
     }
 }

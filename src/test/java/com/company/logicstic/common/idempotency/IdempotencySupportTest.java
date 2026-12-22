@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.GlobalExceptionHandler;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -28,7 +29,7 @@ class IdempotencySupportTest {
 
     @Test
     void invalidKeyUsesTheExistingBadRequestProblemEnvelope() {
-        ApiException exception = org.assertj.core.api.Assertions.catchThrowableOfType(
+        ApiException exception = Assertions.catchThrowableOfType(
                 () -> IdempotencyKeyValidator.validateOptional("bad key"), ApiException.class);
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/loads");
 

@@ -27,8 +27,7 @@ public interface LoadOperationalReadRepository extends Repository<Load, UUID> {
                     OR (l.deliveredAt IS NULL
                         AND l.requestedDeliveryDate IS NOT NULL AND l.requestedDeliveryDate < :now)
               )
-            """,
-            countQuery = """
+            """, countQuery = """
             SELECT COUNT(l) FROM Load l
             WHERE l.cancelledAt IS NULL
               AND (
@@ -56,8 +55,7 @@ public interface LoadOperationalReadRepository extends Repository<Load, UUID> {
               AND l.deliveredAt IS NULL
               AND l.cancelledAt IS NULL
               AND UPPER(l.status) NOT IN ('DELIVERED', 'CANCELLED', 'COMPLETED')
-            """,
-            countQuery = """
+            """, countQuery = """
             SELECT COUNT(l) FROM Load l
             WHERE l.assignedTruck IS NULL
               AND l.deliveredAt IS NULL

@@ -5,5 +5,4 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(AiDispatchProperties.class)
-public class AiDispatchConfiguration {
-}
+public class AiDispatchConfiguration {}

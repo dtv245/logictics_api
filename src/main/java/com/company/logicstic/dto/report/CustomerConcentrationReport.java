@@ -26,17 +26,11 @@ public record CustomerConcentrationReport(
         int invoicesWithoutCustomer,
         int limit,
         List<CustomerConcentrationRow> rows,
-        ReportCompleteness completeness
-) {
+        ReportCompleteness completeness) {
     public CustomerConcentrationReport {
         rows = rows == null ? List.of() : List.copyOf(rows);
     }
 
     public record CustomerConcentrationRow(
-            UUID customerId,
-            String customerName,
-            MetricDto revenue,
-            MetricDto shareOfRevenue,
-            int invoiceCount
-    ) {}
+            UUID customerId, String customerName, MetricDto revenue, MetricDto shareOfRevenue, int invoiceCount) {}
 }

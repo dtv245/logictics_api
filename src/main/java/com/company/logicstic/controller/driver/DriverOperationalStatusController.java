@@ -25,14 +25,16 @@ public class DriverOperationalStatusController {
     }
 
     @GetMapping
-    public ResponseEntity<ApiResponse<DriverOperationalStatusView>> get(@PathVariable UUID driverId,
-            HttpServletRequest request) {
+    public ResponseEntity<ApiResponse<DriverOperationalStatusView>> get(
+            @PathVariable UUID driverId, HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(service.get(driverId), request));
     }
 
     @PutMapping
-    public ResponseEntity<ApiResponse<DriverOperationalStatusView>> update(@PathVariable UUID driverId,
-            @Valid @RequestBody UpdateDriverOperationalStatusRequest body, HttpServletRequest request) {
+    public ResponseEntity<ApiResponse<DriverOperationalStatusView>> update(
+            @PathVariable UUID driverId,
+            @Valid @RequestBody UpdateDriverOperationalStatusRequest body,
+            HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(service.update(driverId, body), request));
     }
 }

@@ -9,8 +9,10 @@ public interface DriverProfileRepository extends JpaRepository<DriverProfile, UU
     Optional<DriverProfile> findByEmployee_Id(UUID employeeId);
 
     boolean existsByNationalIdNumberHmac(String hmac);
+
     boolean existsByNationalIdNumberHmacAndIdNot(String hmac, UUID id);
 
     boolean existsByPersonalTaxCodeHmac(String hmac);
+
     boolean existsByPersonalTaxCodeHmacAndIdNot(String hmac, UUID id);
 }

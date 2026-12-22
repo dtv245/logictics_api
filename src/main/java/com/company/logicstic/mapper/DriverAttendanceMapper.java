@@ -38,25 +38,29 @@ public class DriverAttendanceMapper {
                 open);
     }
 
-    public AttendanceShiftView toShiftView(DriverAttendanceShift shift,
+    public AttendanceShiftView toShiftView(
+            DriverAttendanceShift shift,
             List<DriverAttendanceBreak> breakItems,
             List<DriverAttendanceAdjustment> adjustmentItems,
             OffsetDateTime now) {
         List<DriverAttendanceBreak> breaks = breakItems == null ? List.of() : breakItems;
         List<DriverAttendanceAdjustment> adjustments = adjustmentItems == null ? List.of() : adjustmentItems;
-        List<AttendanceBreakView> breakViews = breaks.stream().map(item -> toBreakView(item, now)).toList();
-        List<AttendanceAdjustmentView> adjustmentViews = adjustments.stream().map(this::toAdjustmentView).toList();
+        List<AttendanceBreakView> breakViews =
+                breaks.stream().map(item -> toBreakView(item, now)).toList();
+        List<AttendanceAdjustmentView> adjustmentViews =
+                adjustments.stream().map(this::toAdjustmentView).toList();
 
         int standard = shift.getStandardShiftMinutes() == null
-                ? DEFAULT_STANDARD_SHIFT_MINUTES : shift.getStandardShiftMinutes();
+                ? DEFAULT_STANDARD_SHIFT_MINUTES
+                : shift.getStandardShiftMinutes();
         int gross;
         int breakMinutes;
         int net;
         int regular;
         int overtime;
         Integer elapsed = null;
-        boolean active = shift.getStatus() == AttendanceShiftStatus.OPEN
-                || shift.getStatus() == AttendanceShiftStatus.ON_BREAK;
+        boolean active =
+                shift.getStatus() == AttendanceShiftStatus.OPEN || shift.getStatus() == AttendanceShiftStatus.ON_BREAK;
         if (active) {
             gross = liveMinutesBetween(shift.getCheckInAt(), now);
             breakMinutes = breakViews.stream()
@@ -115,7 +119,9 @@ public class DriverAttendanceMapper {
                 employee == null ? null : employee.getId(),
                 fullName(employee),
                 shift == null ? null : shift.getWorkDate(),
-                adjustment.getRequestType() == null ? null : adjustment.getRequestType().name(),
+                adjustment.getRequestType() == null
+                        ? null
+                        : adjustment.getRequestType().name(),
                 adjustment.getStatus() == null ? null : adjustment.getStatus().name(),
                 adjustment.getPreviousCheckInAt(),
                 adjustment.getPreviousCheckOutAt(),
@@ -134,8 +140,10 @@ public class DriverAttendanceMapper {
 
     public static String fullName(Employee employee) {
         if (employee == null) return null;
-        String first = employee.getFirstName() == null ? "" : employee.getFirstName().trim();
-        String last = employee.getLastName() == null ? "" : employee.getLastName().trim();
+        String first =
+                employee.getFirstName() == null ? "" : employee.getFirstName().trim();
+        String last =
+                employee.getLastName() == null ? "" : employee.getLastName().trim();
         return (first + " " + last).trim();
     }
 

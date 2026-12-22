@@ -41,29 +41,52 @@ public final class ApiEnumVocabulary {
 
     private static final Map<String, List<String>> VALUES = build();
 
-    private ApiEnumVocabulary() {
-    }
+    private ApiEnumVocabulary() {}
 
     private static Map<String, List<String>> build() {
         Map<String, List<String>> map = new LinkedHashMap<>();
         map.put(TRUCKS_STATUS, List.of("AVAILABLE", "IN_USE", "MAINTENANCE", "OUT_OF_SERVICE"));
         map.put(TRUCKS_TYPE, List.of("SEMI_TRUCK", "FLATBED", "BOX_TRUCK", "TANKER", "REEFER"));
-        map.put(LOADS_STATUS, List.of("DRAFT", "OPEN", "PENDING", "ASSIGNED", "DISPATCHED", "PICKED_UP",
-                "IN_TRANSIT", "DELIVERED", "COMPLETED", "CANCELLED"));
+        map.put(
+                LOADS_STATUS,
+                List.of(
+                        "DRAFT",
+                        "OPEN",
+                        "PENDING",
+                        "ASSIGNED",
+                        "DISPATCHED",
+                        "PICKED_UP",
+                        "IN_TRANSIT",
+                        "DELIVERED",
+                        "COMPLETED",
+                        "CANCELLED"));
         map.put(LOADS_TYPE, List.of("FTL", "LTL", "DRY_VAN", "REEFER", "FLATBED", "STANDARD", "EXPEDITED"));
         map.put(LOADS_SOURCE, List.of("MANUAL", "EDI", "DAT", "TRUCKSTOP", "CUSTOMER_PORTAL", "LOAD_BOARD", "API"));
         map.put(TRIPS_STATUS, List.of("PLANNED", "ACTIVE", "IN_PROGRESS", "COMPLETED", "CANCELLED"));
         map.put(CUSTOMERS_STATUS, List.of("ACTIVE", "INACTIVE"));
         map.put(EMPLOYEES_STATUS, List.of("ACTIVE", "ON_LEAVE", "TERMINATED", "INACTIVE"));
         map.put(EMPLOYEES_SALARY_TYPE, List.of("MONTHLY", "HOURLY", "PER_MILE", "PER_TRIP"));
-        map.put(INVOICES_STATUS, Arrays.stream(InvoiceStatus.values()).map(Enum::name).toList());
+        map.put(
+                INVOICES_STATUS,
+                Arrays.stream(InvoiceStatus.values()).map(Enum::name).toList());
         map.put(INVOICES_TYPE, List.of("CUSTOMER", "COMMERCIAL", "ADJUSTMENT", "FREIGHT"));
         map.put(INVOICES_TAX_BEHAVIOR, List.of("EXCLUSIVE", "INCLUSIVE", "EXEMPT"));
         // Server-controlled: published for display, never accepted from clients.
         map.put(PAYMENTS_STATUS, List.of("PENDING", "COMPLETED", "PAID", "SUCCEEDED", "SETTLED", "CANCELLED", "VOID"));
         map.put(TERMINALS_TYPE, List.of("SEA_PORT", "RAIL_TERMINAL", "INLAND_DEPOT", "AIR_CARGO", "BORDER_CROSSING"));
-        map.put(LOAD_EXCEPTIONS_TYPE, List.of("DELAY", "DAMAGE", "SHORTAGE", "OVERAGE", "REFUSED", "ACCIDENT",
-                "BREAKDOWN", "WEATHER", "DOCUMENTATION", "OTHER"));
+        map.put(
+                LOAD_EXCEPTIONS_TYPE,
+                List.of(
+                        "DELAY",
+                        "DAMAGE",
+                        "SHORTAGE",
+                        "OVERAGE",
+                        "REFUSED",
+                        "ACCIDENT",
+                        "BREAKDOWN",
+                        "WEATHER",
+                        "DOCUMENTATION",
+                        "OTHER"));
         return Collections.unmodifiableMap(map);
     }
 
@@ -127,10 +150,15 @@ public final class ApiEnumVocabulary {
     private static ApiException invalid(String field, String value) {
         List<String> allowed = values(field);
         String fieldName = field.substring(field.indexOf('.') + 1);
-        return new ApiException(HttpStatus.BAD_REQUEST, "ENUM_VALUE_INVALID",
+        return new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "ENUM_VALUE_INVALID",
                 fieldName + " must be one of " + allowed,
-                List.of(new ApiError(fieldName, "ENUM_VALUE_INVALID",
-                        "must be one of " + String.join(", ", allowed), Map.of("allowed", allowed))),
+                List.of(new ApiError(
+                        fieldName,
+                        "ENUM_VALUE_INVALID",
+                        "must be one of " + String.join(", ", allowed),
+                        Map.of("allowed", allowed))),
                 Map.of("field", fieldName, "allowed", allowed));
     }
 }

@@ -18,11 +18,15 @@ import lombok.Setter;
 import org.hibernate.annotations.UuidGenerator;
 
 @Entity
-@Table(name = "driver_insurances", indexes = {
-        @Index(name = "ix_driver_insurances_employee_period", columnList = "employee_id, participation_start_date, created_at"),
-        @Index(name = "ix_driver_insurances_social_number_hmac", columnList = "social_insurance_number_hmac"),
-        @Index(name = "ix_driver_insurances_health_card_hmac", columnList = "health_insurance_card_number_hmac")
-})
+@Table(
+        name = "driver_insurances",
+        indexes = {
+            @Index(
+                    name = "ix_driver_insurances_employee_period",
+                    columnList = "employee_id, participation_start_date, created_at"),
+            @Index(name = "ix_driver_insurances_social_number_hmac", columnList = "social_insurance_number_hmac"),
+            @Index(name = "ix_driver_insurances_health_card_hmac", columnList = "health_insurance_card_number_hmac")
+        })
 @Getter
 @Setter
 @NoArgsConstructor

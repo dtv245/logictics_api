@@ -1,30 +1,35 @@
 package com.company.logicstic.entity;
 
-import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
-import org.hibernate.annotations.UuidGenerator;
-
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 import java.math.BigDecimal;
-import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.UuidGenerator;
 
 @Entity
 @Table(
-    name = "maintenance_records",
-    indexes = {
-        @Index(name = "ix_maintenance_records_maintenance_schedule_id", columnList = "maintenance_schedule_id"),
-        @Index(name = "ix_maintenance_records_maintenance_type", columnList = "maintenance_type"),
-        @Index(name = "ix_maintenance_records_performed_by_id", columnList = "performed_by_id"),
-        @Index(name = "ix_maintenance_records_truck_id_service_date", columnList = "truck_id,service_date")
-    }
-)
+        name = "maintenance_records",
+        indexes = {
+            @Index(name = "ix_maintenance_records_maintenance_schedule_id", columnList = "maintenance_schedule_id"),
+            @Index(name = "ix_maintenance_records_maintenance_type", columnList = "maintenance_type"),
+            @Index(name = "ix_maintenance_records_performed_by_id", columnList = "performed_by_id"),
+            @Index(name = "ix_maintenance_records_truck_id_service_date", columnList = "truck_id,service_date")
+        })
 @Getter
 @Setter
 @NoArgsConstructor
@@ -85,9 +90,8 @@ public class MaintenanceRecord extends BaseAuditableEntity {
     private Employee performedBy;
 
     @OneToMany(
-        mappedBy = "maintenanceRecord",
-        cascade = {CascadeType.PERSIST, CascadeType.MERGE},
-        orphanRemoval = true
-    )
+            mappedBy = "maintenanceRecord",
+            cascade = {CascadeType.PERSIST, CascadeType.MERGE},
+            orphanRemoval = true)
     private List<MaintenancePart> parts = new ArrayList<>();
 }

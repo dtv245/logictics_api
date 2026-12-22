@@ -41,8 +41,8 @@ public record AiDispatchProperties(
     public record ProviderProperties(String type, String baseUrl, String apiKey, String model) {
         @Override
         public String toString() {
-            return "ProviderProperties[type=" + type + ", baseUrl=<redacted>"
-                    + ", apiKey=<redacted>, model=" + model + "]";
+            return "ProviderProperties[type=" + type + ", baseUrl=<redacted>" + ", apiKey=<redacted>, model=" + model
+                    + "]";
         }
     }
 

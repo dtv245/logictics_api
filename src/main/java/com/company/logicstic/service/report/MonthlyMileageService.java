@@ -29,8 +29,8 @@ public class MonthlyMileageService {
     public MonthlyMileageSummary calculate(OffsetDateTime from, OffsetDateTime to) {
         List<Trip> completed = tripRepository.findCompletedBetween(from, to);
         if (completed.isEmpty()) {
-            return new MonthlyMileageSummary(null, null, null, 0, 0,
-                    MetricAvailability.UNAVAILABLE, "NO_COMPLETED_TRIPS_IN_PERIOD", BASIS);
+            return new MonthlyMileageSummary(
+                    null, null, null, 0, 0, MetricAvailability.UNAVAILABLE, "NO_COMPLETED_TRIPS_IN_PERIOD", BASIS);
         }
 
         BigDecimal loaded = BigDecimal.ZERO;
@@ -50,8 +50,15 @@ public class MonthlyMileageService {
         }
 
         if (valid == 0) {
-            return new MonthlyMileageSummary(null, null, null, completed.size(), excluded,
-                    MetricAvailability.UNAVAILABLE, "NO_VALID_TRIP_MILEAGE_ROWS", BASIS);
+            return new MonthlyMileageSummary(
+                    null,
+                    null,
+                    null,
+                    completed.size(),
+                    excluded,
+                    MetricAvailability.UNAVAILABLE,
+                    "NO_VALID_TRIP_MILEAGE_ROWS",
+                    BASIS);
         }
 
         return new MonthlyMileageSummary(
@@ -62,8 +69,7 @@ public class MonthlyMileageService {
                 excluded,
                 excluded == 0 ? MetricAvailability.AVAILABLE : MetricAvailability.PARTIAL,
                 excluded == 0 ? null : "TRIPS_MISSING_OR_INCONSISTENT_MILEAGE",
-                BASIS
-        );
+                BASIS);
     }
 
     private boolean hasCompleteMileage(Trip trip) {

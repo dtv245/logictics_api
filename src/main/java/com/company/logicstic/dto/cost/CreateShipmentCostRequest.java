@@ -1,11 +1,10 @@
 package com.company.logicstic.dto.cost;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.UUID;
-
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 
 public record CreateShipmentCostRequest(
         UUID tripId,
@@ -23,5 +22,4 @@ public record CreateShipmentCostRequest(
         @NotNull BigDecimal amount,
         @NotBlank String currency,
         OffsetDateTime incurredAt,
-        String note
-) {}
+        String note) {}

@@ -2,7 +2,6 @@ package com.company.logicstic.dto.truck;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-
 import java.util.UUID;
 
 public record CreateTruckRequest(
@@ -21,5 +20,4 @@ public record CreateTruckRequest(
         UUID secondaryDriverId,
         Boolean adrEquipmentIsAdrCertified,
         String adrEquipmentAllowedClasses,
-        String adrEquipmentOrangePlateNumber
-) {}
+        String adrEquipmentOrangePlateNumber) {}

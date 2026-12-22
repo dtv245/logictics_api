@@ -1,5 +1,13 @@
 package com.company.logicstic.controller.load;
 
+import static org.hamcrest.Matchers.hasItem;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.company.logicstic.exception.GlobalExceptionHandler;
 import com.company.logicstic.service.load.LoadService;
 import java.util.UUID;
@@ -10,13 +18,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import static org.hamcrest.Matchers.hasItem;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class LoadRequestValidationTest {
     private final LoadService loadService = mock(LoadService.class);
@@ -26,7 +27,8 @@ class LoadRequestValidationTest {
 
     @ParameterizedTest
     @MethodSource("invalidBodies")
-    void invalidLoadRequestReturns400WithoutCallingService(String method, String path, String field, String json) throws Exception {
+    void invalidLoadRequestReturns400WithoutCallingService(String method, String path, String field, String json)
+            throws Exception {
         RequestBuilder request = "POST".equals(method)
                 ? post(path).contentType("application/json").content(json)
                 : put(path, UUID.randomUUID()).contentType("application/json").content(json);
@@ -53,15 +55,24 @@ class LoadRequestValidationTest {
             invalid(cases, method, path, "unNumber", "\"" + "x".repeat(17) + "\"");
             invalid(cases, method, path, "externalSourceId", "\"" + "x".repeat(101) + "\"");
             invalid(cases, method, path, "externalBrokerReference", "\"" + "x".repeat(101) + "\"");
-            cases.add(Arguments.of(method, path, "requestedDeliveryDate",
-                    "{\"requestedPickupDate\":\"2026-11-04T08:00:00Z\",\"requestedDeliveryDate\":\"2026-11-03T08:00:00Z\"}"));
-            cases.add(Arguments.of(method, path, "requestedDeliveryDate",
-                    "{\"requestedPickupDate\":\"2026-11-04T08:00:00Z\",\"requestedDeliveryDate\":\"2026-11-04T08:00:00Z\"}"));
+            cases.add(
+                    Arguments.of(
+                            method,
+                            path,
+                            "requestedDeliveryDate",
+                            "{\"requestedPickupDate\":\"2026-11-04T08:00:00Z\",\"requestedDeliveryDate\":\"2026-11-03T08:00:00Z\"}"));
+            cases.add(
+                    Arguments.of(
+                            method,
+                            path,
+                            "requestedDeliveryDate",
+                            "{\"requestedPickupDate\":\"2026-11-04T08:00:00Z\",\"requestedDeliveryDate\":\"2026-11-04T08:00:00Z\"}"));
         }
         return cases.build();
     }
 
-    private static void invalid(Stream.Builder<Arguments> cases, String method, String path, String field, String value) {
+    private static void invalid(
+            Stream.Builder<Arguments> cases, String method, String path, String field, String value) {
         cases.add(Arguments.of(method, path, field, "{\"" + field + "\":" + value + "}"));
     }
 }
