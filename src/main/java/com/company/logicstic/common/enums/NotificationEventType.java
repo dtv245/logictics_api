@@ -14,6 +14,8 @@ public enum NotificationEventType {
     LOAD_OVERDUE,
     /** A load is at risk of missing its delivery appointment. */
     LOAD_DELIVERY_RISK,
+    /** An incident was reported on a load and is still open. */
+    LOAD_EXCEPTION,
     /** Draft invoices are waiting to be completed or issued. */
     INVOICE_DRAFT_PENDING,
     /** A periodic report is ready to view. */

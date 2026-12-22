@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
@@ -101,8 +100,8 @@ class DriverProfileExpiryReminderJobTest {
                 .create(
                         eq(jdbc),
                         eq(item.driverId()),
-                        eq("Driver document expiry reminder"),
-                        contains("GPLX"),
+                        eq("Giấy tờ tài xế sắp hết hạn"),
+                        eq("GPLX hết hạn ngày 29/11/2026 (còn 30 ngày)."),
                         eq("driver-expiry:LICENSE:" + item.itemId() + ":2026-11-29:30"),
                         eq(NotificationSeverity.MEDIUM),
                         eq(NotificationEventType.DRIVER_DOCUMENT_EXPIRY));
