@@ -1,5 +1,6 @@
 package com.company.logicstic.mapper;
 
+import com.company.logicstic.common.Texts;
 import com.company.logicstic.dto.driverprofile.DriverDependentSensitiveView;
 import com.company.logicstic.dto.driverprofile.DriverDependentView;
 import com.company.logicstic.entity.DriverDependent;
@@ -17,8 +18,8 @@ public class DriverDependentMapper {
                 dependent.getFullName(),
                 dependent.getRelationship(),
                 dependent.getDateOfBirth(),
-                mask(dependent.getNationalIdNumber()),
-                mask(dependent.getTaxCode()),
+                Texts.mask(dependent.getNationalIdNumber()),
+                Texts.mask(dependent.getTaxCode()),
                 dependent.getDeductionStartDate(),
                 dependent.getDeductionEndDate(),
                 dependent.isActive(),
@@ -41,10 +42,5 @@ public class DriverDependentMapper {
                 dependent.isActive(),
                 dependent.getCreatedAt(),
                 dependent.getLastModifiedAt());
-    }
-
-    private static String mask(String value) {
-        if (value == null || value.isBlank()) return null;
-        return value.length() <= 4 ? "****" : "****" + value.substring(value.length() - 4);
     }
 }

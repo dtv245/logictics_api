@@ -1,6 +1,7 @@
 package com.company.logicstic.service.driver;
 
 import com.company.logicstic.common.PaginationValidator;
+import com.company.logicstic.common.Texts;
 import com.company.logicstic.dto.CurrentUserResponse;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverattendance.AttendanceShiftView;
@@ -137,9 +138,9 @@ public class DriverAttendanceService {
         shift.setSource(AttendanceShiftSource.ADMIN_MANUAL);
         shift.setCheckInAt(request.checkInAt());
         shift.setCheckOutAt(request.checkOutAt());
-        shift.setCheckInLocation(blankToNull(request.checkInLocation()));
-        shift.setCheckOutLocation(blankToNull(request.checkOutLocation()));
-        shift.setCheckOutNote(blankToNull(request.note()));
+        shift.setCheckInLocation(Texts.blankToNull(request.checkInLocation()));
+        shift.setCheckOutLocation(Texts.blankToNull(request.checkOutLocation()));
+        shift.setCheckOutNote(Texts.blankToNull(request.note()));
         shift.setTruck(truck);
         shift.setTrip(trip);
         shift.setStandardShiftMinutes(standardShiftMinutes);
@@ -196,9 +197,9 @@ public class DriverAttendanceService {
         shift.setCheckInAt(request.checkInAt());
         shift.setCheckOutAt(request.checkOutAt());
         shift.setWorkDate(request.checkInAt().atZoneSameInstant(zone).toLocalDate());
-        shift.setCheckInLocation(blankToNull(request.checkInLocation()));
-        shift.setCheckOutLocation(blankToNull(request.checkOutLocation()));
-        shift.setCheckOutNote(blankToNull(request.note()));
+        shift.setCheckInLocation(Texts.blankToNull(request.checkInLocation()));
+        shift.setCheckOutLocation(Texts.blankToNull(request.checkOutLocation()));
+        shift.setCheckOutNote(Texts.blankToNull(request.note()));
         shift.setTruck(truck);
         shift.setTrip(trip);
         recalculate(shift, breakMinutes);
@@ -579,10 +580,6 @@ public class DriverAttendanceService {
         } catch (RuntimeException invalid) {
             throw new BadRequestException("INVALID_ATTENDANCE_STATUS", "Choose a supported attendance shift status");
         }
-    }
-
-    private static String blankToNull(String value) {
-        return StringUtils.hasText(value) ? value.trim() : null;
     }
 
     private static int valueOrZero(Integer value) {

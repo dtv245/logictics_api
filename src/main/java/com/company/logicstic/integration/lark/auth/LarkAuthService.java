@@ -1,5 +1,6 @@
 package com.company.logicstic.integration.lark.auth;
 
+import com.company.logicstic.common.Texts;
 import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.entity.LarkUserMapping;
@@ -335,9 +336,9 @@ public class LarkAuthService {
 
     private Employee bindFirstOpenId(
             LarkUserMapping mapping, LarkUserResponse larkUser, Employee employee, String email) {
-        String openId = normalizeIdentifier(larkUser.openId());
-        String unionId = normalizeIdentifier(larkUser.unionId());
-        String larkUserId = normalizeIdentifier(larkUser.userId());
+        String openId = Texts.blankToNull(larkUser.openId());
+        String unionId = Texts.blankToNull(larkUser.unionId());
+        String larkUserId = Texts.blankToNull(larkUser.userId());
         if (!StringUtils.hasText(openId)) {
             throw employeeNotLinked();
         }
@@ -401,10 +402,6 @@ public class LarkAuthService {
 
     private String normalizeEmail(String email) {
         return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
-    }
-
-    private String normalizeIdentifier(String value) {
-        return StringUtils.hasText(value) ? value.trim() : null;
     }
 
     private Optional<LarkUserMapping> findExistingMapping(LarkUserResponse larkUser) {

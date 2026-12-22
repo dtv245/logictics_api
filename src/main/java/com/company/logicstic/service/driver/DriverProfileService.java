@@ -1,6 +1,7 @@
 package com.company.logicstic.service.driver;
 
 import com.company.logicstic.common.DriverIdentifierFingerprint;
+import com.company.logicstic.common.Texts;
 import com.company.logicstic.dto.driverprofile.DriverProfileSensitiveView;
 import com.company.logicstic.dto.driverprofile.DriverProfileView;
 import com.company.logicstic.dto.driverprofile.UpsertDriverProfileRequest;
@@ -53,21 +54,21 @@ public class DriverProfileService {
             return created;
         });
         profile.setDateOfBirth(request.dateOfBirth());
-        profile.setGender(blankToNull(request.gender()));
-        profile.setNationality(blankToNull(request.nationality()));
-        profile.setMaritalStatus(blankToNull(request.maritalStatus()));
-        profile.setEducationLevel(blankToNull(request.educationLevel()));
+        profile.setGender(Texts.blankToNull(request.gender()));
+        profile.setNationality(Texts.blankToNull(request.nationality()));
+        profile.setMaritalStatus(Texts.blankToNull(request.maritalStatus()));
+        profile.setEducationLevel(Texts.blankToNull(request.educationLevel()));
         profile.setNationalIdIssuedDate(request.nationalIdIssuedDate());
         if (request.nationalIdIssuedDate() != null
                 && request.nationalIdIssuedDate().isAfter(LocalDate.now())) {
             throw new BadRequestException(
                     "INVALID_NATIONAL_ID_ISSUED_DATE", "National ID issue date cannot be in the future");
         }
-        profile.setNationalIdIssuedPlace(blankToNull(request.nationalIdIssuedPlace()));
-        profile.setAvatarUrl(blankToNull(request.avatarUrl()));
-        profile.setPermanentAddress(blankToNull(request.permanentAddress()));
-        profile.setTemporaryAddress(blankToNull(request.temporaryAddress()));
-        profile.setHometown(blankToNull(request.hometown()));
+        profile.setNationalIdIssuedPlace(Texts.blankToNull(request.nationalIdIssuedPlace()));
+        profile.setAvatarUrl(Texts.blankToNull(request.avatarUrl()));
+        profile.setPermanentAddress(Texts.blankToNull(request.permanentAddress()));
+        profile.setTemporaryAddress(Texts.blankToNull(request.temporaryAddress()));
+        profile.setHometown(Texts.blankToNull(request.hometown()));
 
         applySensitiveIdentifier(profile, request.nationalIdNumber(), true);
         applySensitiveIdentifier(profile, request.personalTaxCode(), false);
@@ -86,7 +87,7 @@ public class DriverProfileService {
         String normalized = submitted.trim();
         if (normalized.matches("\\*{4}[0-9]{4}")) {
             String current = nationalId ? profile.getNationalIdNumber() : profile.getPersonalTaxCode();
-            if (!StringUtils.hasText(current) || !mask(current).equals(normalized)) {
+            if (!StringUtils.hasText(current) || !Texts.mask(current).equals(normalized)) {
                 throw new BadRequestException(
                         "MASKED_IDENTIFIER_CANNOT_BE_CHANGED", "A masked identifier can only be sent back unchanged");
             }
@@ -118,13 +119,5 @@ public class DriverProfileService {
     private DriverProfile requireProfile(UUID driverId) {
         return profiles.findByEmployee_Id(driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver profile not found: " + driverId));
-    }
-
-    private static String mask(String value) {
-        return value.length() <= 4 ? "****" : "****" + value.substring(value.length() - 4);
-    }
-
-    private static String blankToNull(String value) {
-        return StringUtils.hasText(value) ? value.trim() : null;
     }
 }

@@ -1,5 +1,6 @@
 package com.company.logicstic.mapper;
 
+import com.company.logicstic.common.Texts;
 import com.company.logicstic.dto.driverprofile.DriverProfileSensitiveView;
 import com.company.logicstic.dto.driverprofile.DriverProfileView;
 import com.company.logicstic.entity.DriverProfile;
@@ -17,10 +18,10 @@ public class DriverProfileMapper {
                 profile.getNationality(),
                 profile.getMaritalStatus(),
                 profile.getEducationLevel(),
-                mask(profile.getNationalIdNumber()),
+                Texts.mask(profile.getNationalIdNumber()),
                 profile.getNationalIdIssuedDate(),
                 profile.getNationalIdIssuedPlace(),
-                mask(profile.getPersonalTaxCode()),
+                Texts.mask(profile.getPersonalTaxCode()),
                 profile.getAvatarUrl(),
                 profile.getPermanentAddress(),
                 profile.getTemporaryAddress(),
@@ -49,10 +50,5 @@ public class DriverProfileMapper {
                 profile.getHometown(),
                 profile.getCreatedAt(),
                 profile.getLastModifiedAt());
-    }
-
-    private static String mask(String value) {
-        if (value == null || value.isBlank()) return null;
-        return value.length() <= 4 ? "****" : "****" + value.substring(value.length() - 4);
     }
 }

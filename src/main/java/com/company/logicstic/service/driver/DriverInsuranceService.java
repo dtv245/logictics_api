@@ -2,6 +2,7 @@ package com.company.logicstic.service.driver;
 
 import com.company.logicstic.common.DriverIdentifierFingerprint;
 import com.company.logicstic.common.PaginationValidator;
+import com.company.logicstic.common.Texts;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverprofile.CreateDriverInsuranceRequest;
 import com.company.logicstic.dto.driverprofile.DriverInsuranceSensitiveView;
@@ -139,15 +140,15 @@ public class DriverInsuranceService {
         if (insuredSalary != null && insuredSalary.signum() < 0) {
             throw new BadRequestException("INVALID_INSURED_SALARY", "Insured salary cannot be negative");
         }
-        insurance.setRegisteredClinic(blankToNull(registeredClinic));
+        insurance.setRegisteredClinic(Texts.blankToNull(registeredClinic));
         insurance.setParticipationStartDate(startDate);
         insurance.setParticipationEndDate(endDate);
-        insurance.setSocialInsuranceStatus(blankToNull(socialStatus));
-        insurance.setHealthInsuranceStatus(blankToNull(healthStatus));
-        insurance.setUnemploymentInsuranceStatus(blankToNull(unemploymentStatus));
+        insurance.setSocialInsuranceStatus(Texts.blankToNull(socialStatus));
+        insurance.setHealthInsuranceStatus(Texts.blankToNull(healthStatus));
+        insurance.setUnemploymentInsuranceStatus(Texts.blankToNull(unemploymentStatus));
         insurance.setInsuredSalary(insuredSalary);
         insurance.setHealthInsuranceExpiryDate(healthExpiry);
-        insurance.setNote(blankToNull(note));
+        insurance.setNote(Texts.blankToNull(note));
         applyIdentifier(insurance, socialInsuranceNumber, true);
         applyIdentifier(insurance, healthInsuranceCardNumber, false);
     }
@@ -157,7 +158,7 @@ public class DriverInsuranceService {
         String normalized = submitted.trim();
         if (normalized.matches("\\*{4}[A-Za-z0-9]{4}")) {
             String current = social ? insurance.getSocialInsuranceNumber() : insurance.getHealthInsuranceCardNumber();
-            if (!StringUtils.hasText(current) || !mask(current).equals(normalized.toUpperCase(Locale.ROOT))) {
+            if (!StringUtils.hasText(current) || !Texts.mask(current).equals(normalized.toUpperCase(Locale.ROOT))) {
                 throw new BadRequestException(
                         "MASKED_IDENTIFIER_CANNOT_BE_CHANGED",
                         "A masked insurance identifier can only be sent back unchanged");
@@ -192,13 +193,5 @@ public class DriverInsuranceService {
         return insurances
                 .findByIdAndEmployee_Id(insuranceId, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver insurance record not found: " + insuranceId));
-    }
-
-    private static String mask(String value) {
-        return value.length() <= 4 ? "****" : "****" + value.substring(value.length() - 4);
-    }
-
-    private static String blankToNull(String value) {
-        return StringUtils.hasText(value) ? value.trim() : null;
     }
 }

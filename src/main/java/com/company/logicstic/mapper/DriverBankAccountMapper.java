@@ -1,5 +1,6 @@
 package com.company.logicstic.mapper;
 
+import com.company.logicstic.common.Texts;
 import com.company.logicstic.dto.driverprofile.DriverBankAccountSensitiveView;
 import com.company.logicstic.dto.driverprofile.DriverBankAccountView;
 import com.company.logicstic.entity.DriverBankAccount;
@@ -15,7 +16,7 @@ public class DriverBankAccountMapper {
                 account.getId(),
                 employeeId,
                 account.getBankName(),
-                mask(account.getAccountNumber()),
+                Texts.mask(account.getAccountNumber()),
                 account.getAccountHolderName(),
                 account.isPrimary(),
                 account.isActive(),
@@ -35,10 +36,5 @@ public class DriverBankAccountMapper {
                 account.isActive(),
                 account.getCreatedAt(),
                 account.getLastModifiedAt());
-    }
-
-    private static String mask(String value) {
-        if (value == null || value.isBlank()) return null;
-        return value.length() <= 4 ? "****" : "****" + value.substring(value.length() - 4);
     }
 }

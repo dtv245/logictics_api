@@ -1,6 +1,7 @@
 package com.company.logicstic.service.driver;
 
 import com.company.logicstic.common.PaginationValidator;
+import com.company.logicstic.common.Texts;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverprofile.CreateDriverAccidentRequest;
 import com.company.logicstic.dto.driverprofile.DriverAccidentView;
@@ -213,22 +214,22 @@ public class DriverAccidentService {
         accident.setAccidentDateTime(accidentDateTime);
         accident.setLatitude(latitude);
         accident.setLongitude(longitude);
-        accident.setAddress(blankToNull(address));
-        accident.setDescription(blankToNull(description));
-        accident.setWeatherConditions(blankToNull(weatherConditions));
-        accident.setRoadConditions(blankToNull(roadConditions));
+        accident.setAddress(Texts.blankToNull(address));
+        accident.setDescription(Texts.blankToNull(description));
+        accident.setWeatherConditions(Texts.blankToNull(weatherConditions));
+        accident.setRoadConditions(Texts.blankToNull(roadConditions));
         accident.setAnyInjuries(anyInjuries);
         accident.setNumberOfInjuries(numberOfInjuries);
-        accident.setInjuryDescription(blankToNull(injuryDescription));
+        accident.setInjuryDescription(Texts.blankToNull(injuryDescription));
         accident.setVehicleDamaged(vehicleDamaged);
-        accident.setVehicleDamageDescription(blankToNull(vehicleDamageDescription));
+        accident.setVehicleDamageDescription(Texts.blankToNull(vehicleDamageDescription));
         accident.setEstimatedDamageCost(estimatedDamageCost);
         accident.setVehicleDrivable(vehicleDrivable);
         accident.setPoliceReportFiled(policeReportFiled);
-        accident.setPoliceReportNumber(blankToNull(policeReportNumber));
+        accident.setPoliceReportNumber(Texts.blankToNull(policeReportNumber));
         accident.setInsuranceNotified(insuranceNotified);
         accident.setInsuranceNotifiedAt(insuranceNotifiedAt);
-        accident.setInsuranceClaimNumber(blankToNull(insuranceClaimNumber));
+        accident.setInsuranceClaimNumber(Texts.blankToNull(insuranceClaimNumber));
         accident.setStatus(status.trim().toUpperCase(Locale.ROOT));
     }
 
@@ -315,9 +316,5 @@ public class DriverAccidentService {
             case "createdAt" -> "createdAt";
             default -> throw new BadRequestException("INVALID_SORT_FIELD", "Choose a supported accident sort field");
         };
-    }
-
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
     }
 }

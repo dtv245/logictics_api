@@ -2,6 +2,7 @@ package com.company.logicstic.service.driver;
 
 import com.company.logicstic.common.DriverIdentifierFingerprint;
 import com.company.logicstic.common.PaginationValidator;
+import com.company.logicstic.common.Texts;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverprofile.CreateDriverBankAccountRequest;
 import com.company.logicstic.dto.driverprofile.DriverBankAccountSensitiveView;
@@ -112,7 +113,7 @@ public class DriverBankAccountService {
         String normalized = submittedNumber.trim();
         if (normalized.matches("\\*{4}[A-Za-z0-9]{4}")) {
             String current = account.getAccountNumber();
-            if (!StringUtils.hasText(current) || !mask(current).equals(normalized.toUpperCase(Locale.ROOT))) {
+            if (!StringUtils.hasText(current) || !Texts.mask(current).equals(normalized.toUpperCase(Locale.ROOT))) {
                 throw new BadRequestException(
                         "MASKED_IDENTIFIER_CANNOT_BE_CHANGED",
                         "A masked bank account number can only be sent back unchanged");
@@ -138,9 +139,5 @@ public class DriverBankAccountService {
     private DriverBankAccount requireAccount(UUID driverId, UUID accountId) {
         return accounts.findByIdAndEmployee_Id(accountId, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver bank account not found: " + accountId));
-    }
-
-    private static String mask(String value) {
-        return value.length() <= 4 ? "****" : "****" + value.substring(value.length() - 4);
     }
 }

@@ -2,6 +2,7 @@ package com.company.logicstic.service.driver;
 
 import com.company.logicstic.common.DriverIdentifierFingerprint;
 import com.company.logicstic.common.PaginationValidator;
+import com.company.logicstic.common.Texts;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverlicense.CreateDriverLicenseRequest;
 import com.company.logicstic.dto.driverlicense.DriverLicenseSensitiveView;
@@ -164,11 +165,11 @@ public class DriverLicenseService {
         license.setLicenseClass(licenseClass.trim());
         license.setEndorsements(endorsements == null ? "" : endorsements.trim());
         license.setIssuingCountry(country);
-        license.setIssuingRegion(blankToNull(issuingRegion));
+        license.setIssuingRegion(Texts.blankToNull(issuingRegion));
         license.setIssuedDate(issuedDate);
         license.setExpiresAt(expiryDate);
         license.setMedicalCertExpiresAt(medicalCertificateExpiryDate);
-        license.setIssuedPlace(blankToNull(issuedPlace));
+        license.setIssuedPlace(Texts.blankToNull(issuedPlace));
         license.setRemainingPoints(remainingPoints == null ? null : remainingPoints.shortValue());
         license.setDocument(requireDocument(documentId, license.getEmployee().getId(), LEGACY_LICENSE_DOCUMENT_TYPES));
         license.setFrontImageDocument(
@@ -232,9 +233,5 @@ public class DriverLicenseService {
 
     private static String normalizeCountry(String country) {
         return country.trim().toUpperCase(Locale.ROOT);
-    }
-
-    private static String blankToNull(String value) {
-        return StringUtils.hasText(value) ? value.trim() : null;
     }
 }

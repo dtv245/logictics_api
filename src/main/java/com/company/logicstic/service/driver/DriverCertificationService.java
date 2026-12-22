@@ -1,6 +1,7 @@
 package com.company.logicstic.service.driver;
 
 import com.company.logicstic.common.PaginationValidator;
+import com.company.logicstic.common.Texts;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverlicense.CreateDriverCertificationRequest;
 import com.company.logicstic.dto.driverlicense.DriverCertificationView;
@@ -109,7 +110,7 @@ public class DriverCertificationService {
         certification.setName(name.trim());
         certification.setIssuedDate(issuedDate);
         certification.setExpiryDate(expiryDate);
-        certification.setIssuer(issuer == null || issuer.isBlank() ? null : issuer.trim());
+        certification.setIssuer(Texts.blankToNull(issuer));
     }
 
     private Document requireDocument(UUID id, UUID driverId) {

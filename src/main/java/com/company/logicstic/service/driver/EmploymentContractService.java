@@ -1,6 +1,7 @@
 package com.company.logicstic.service.driver;
 
 import com.company.logicstic.common.PaginationValidator;
+import com.company.logicstic.common.Texts;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverprofile.CreateEmploymentContractRequest;
 import com.company.logicstic.dto.driverprofile.EmploymentContractView;
@@ -155,7 +156,7 @@ public class EmploymentContractService {
         contract.setExpiryDate(expiryDate);
         contract.setDocument(requireDocument(documentId, driverId));
         contract.setTerminationDate(terminationDate);
-        contract.setTerminationReason(blankToNull(terminationReason));
+        contract.setTerminationReason(Texts.blankToNull(terminationReason));
     }
 
     private Document requireDocument(UUID documentId, UUID driverId) {
@@ -194,9 +195,5 @@ public class EmploymentContractService {
             case "createdAt" -> "createdAt";
             default -> throw new BadRequestException("INVALID_SORT_FIELD", "Choose a supported contract sort field");
         };
-    }
-
-    private static String blankToNull(String value) {
-        return StringUtils.hasText(value) ? value.trim() : null;
     }
 }

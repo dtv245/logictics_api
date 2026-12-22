@@ -1,5 +1,6 @@
 package com.company.logicstic.mapper;
 
+import com.company.logicstic.common.Texts;
 import com.company.logicstic.dto.driverprofile.DriverInsuranceSensitiveView;
 import com.company.logicstic.dto.driverprofile.DriverInsuranceView;
 import com.company.logicstic.entity.DriverInsurance;
@@ -26,8 +27,8 @@ public class DriverInsuranceMapper {
         return new DriverInsuranceView(
                 insurance.getId(),
                 employeeId,
-                mask(insurance.getSocialInsuranceNumber()),
-                mask(insurance.getHealthInsuranceCardNumber()),
+                Texts.mask(insurance.getSocialInsuranceNumber()),
+                Texts.mask(insurance.getHealthInsuranceCardNumber()),
                 insurance.getRegisteredClinic(),
                 insurance.getParticipationStartDate(),
                 insurance.getParticipationEndDate(),
@@ -63,10 +64,5 @@ public class DriverInsuranceMapper {
                 insurance.getCreatedAt(),
                 insurance.getLastModifiedAt(),
                 expiryCalculator.status(insurance.getHealthInsuranceExpiryDate()));
-    }
-
-    private static String mask(String value) {
-        if (value == null || value.isBlank()) return null;
-        return value.length() <= 4 ? "****" : "****" + value.substring(value.length() - 4);
     }
 }

@@ -2,6 +2,7 @@ package com.company.logicstic.service.driver;
 
 import com.company.logicstic.common.DriverIdentifierFingerprint;
 import com.company.logicstic.common.PaginationValidator;
+import com.company.logicstic.common.Texts;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverprofile.CreateDriverDependentRequest;
 import com.company.logicstic.dto.driverprofile.DriverDependentSensitiveView;
@@ -136,7 +137,7 @@ public class DriverDependentService {
         String normalized = submitted.trim();
         if (normalized.matches("\\*{4}[0-9]{4}")) {
             String current = nationalId ? dependent.getNationalIdNumber() : dependent.getTaxCode();
-            if (!StringUtils.hasText(current) || !mask(current).equals(normalized)) {
+            if (!StringUtils.hasText(current) || !Texts.mask(current).equals(normalized)) {
                 throw new BadRequestException(
                         "MASKED_IDENTIFIER_CANNOT_BE_CHANGED",
                         "A masked dependent identifier can only be sent back unchanged");
@@ -169,9 +170,5 @@ public class DriverDependentService {
         return dependents
                 .findByIdAndEmployee_Id(dependentId, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver dependent not found: " + dependentId));
-    }
-
-    private static String mask(String value) {
-        return value.length() <= 4 ? "****" : "****" + value.substring(value.length() - 4);
     }
 }
