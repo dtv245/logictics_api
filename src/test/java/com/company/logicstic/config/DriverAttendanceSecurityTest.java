@@ -68,15 +68,6 @@ class DriverAttendanceSecurityTest {
             mvc.perform(post("/api/drivers/driver-1/attendance/shifts/shift-1/void")
                             .with(user("payroll").roles(role)))
                     .andExpect(status().isForbidden());
-            mvc.perform(get("/api/drivers/attendance/adjustments")
-                            .with(user("payroll").roles(role)))
-                    .andExpect(status().isForbidden());
-            mvc.perform(post("/api/drivers/attendance/adjustments/adjustment-1/approve")
-                            .with(user("payroll").roles(role)))
-                    .andExpect(status().isForbidden());
-            mvc.perform(post("/api/drivers/attendance/adjustments/adjustment-1/reject")
-                            .with(user("payroll").roles(role)))
-                    .andExpect(status().isForbidden());
         }
     }
 
@@ -95,34 +86,11 @@ class DriverAttendanceSecurityTest {
                     .andExpect(status().isOk());
             mvc.perform(post("/api/drivers/driver-1/attendance/shifts/shift-1/void").with(user("ops").roles(role)))
                     .andExpect(status().isOk());
-            mvc.perform(get("/api/drivers/attendance/adjustments").with(user("ops").roles(role)))
-                    .andExpect(status().isOk());
-            mvc.perform(post("/api/drivers/attendance/adjustments/adjustment-1/approve")
-                            .with(user("ops").roles(role)))
-                    .andExpect(status().isOk());
-            mvc.perform(post("/api/drivers/attendance/adjustments/adjustment-1/reject")
-                            .with(user("ops").roles(role)))
-                    .andExpect(status().isOk());
         }
     }
 
     @Test
-    void driverSelfServiceIsRestrictedToDriverRole() throws Exception {
-        mvc.perform(get("/api/driver/me/attendance/current").with(user("driver").roles("DRIVER")))
-                .andExpect(status().isOk());
-        mvc.perform(post("/api/driver/me/attendance/check-in").with(user("driver").roles("DRIVER")))
-                .andExpect(status().isOk());
-        mvc.perform(post("/api/driver/me/attendance/check-out").with(user("driver").roles("DRIVER")))
-                .andExpect(status().isOk());
-        mvc.perform(post("/api/driver/me/attendance/breaks/start").with(user("driver").roles("DRIVER")))
-                .andExpect(status().isOk());
-        mvc.perform(post("/api/driver/me/attendance/breaks/end").with(user("driver").roles("DRIVER")))
-                .andExpect(status().isOk());
-        mvc.perform(get("/api/driver/me/attendance/timeline").with(user("driver").roles("DRIVER")))
-                .andExpect(status().isOk());
-
-        mvc.perform(get("/api/driver/me/attendance/current").with(user("admin").roles("ADMIN")))
-                .andExpect(status().isForbidden());
+    void driverRoleCannotReadAttendance() throws Exception {
         mvc.perform(get("/api/drivers/driver-1/attendance/timeline")
                         .with(user("driver").roles("DRIVER")))
                 .andExpect(status().isForbidden());
@@ -133,10 +101,8 @@ class DriverAttendanceSecurityTest {
     @Test
     void anonymousAndAccountantAreDeniedAttendanceEndpoints() throws Exception {
         for (String path : new String[]{
-                "/api/driver/me/attendance/current",
                 "/api/drivers/attendance/overview",
-                "/api/drivers/driver-1/attendance/timeline",
-                "/api/drivers/attendance/adjustments"}) {
+                "/api/drivers/driver-1/attendance/timeline"}) {
             mvc.perform(get(path)).andExpect(status().isUnauthorized());
             mvc.perform(get(path).with(user("accountant").roles("ACCOUNTANT")))
                     .andExpect(status().isForbidden());
@@ -159,17 +125,7 @@ class DriverAttendanceSecurityTest {
 
     @RestController
     static class AttendanceProbe {
-        @GetMapping("/api/driver/me/attendance/current") String current() { return "ok"; }
-        @PostMapping("/api/driver/me/attendance/check-in") String checkIn() { return "ok"; }
-        @PostMapping("/api/driver/me/attendance/check-out") String checkOut() { return "ok"; }
-        @PostMapping("/api/driver/me/attendance/breaks/start") String startBreak() { return "ok"; }
-        @PostMapping("/api/driver/me/attendance/breaks/end") String endBreak() { return "ok"; }
-        @GetMapping("/api/driver/me/attendance/timeline") String myTimeline() { return "ok"; }
-
         @GetMapping("/api/drivers/attendance/overview") String overview() { return "ok"; }
-        @GetMapping("/api/drivers/attendance/adjustments") String adjustments() { return "ok"; }
-        @PostMapping("/api/drivers/attendance/adjustments/{id}/approve") String approve() { return "ok"; }
-        @PostMapping("/api/drivers/attendance/adjustments/{id}/reject") String reject() { return "ok"; }
 
         @GetMapping("/api/drivers/{driverId}/attendance/timeline") String timeline(
                 @PathVariable String driverId) { return "ok"; }

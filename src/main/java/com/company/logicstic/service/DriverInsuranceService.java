@@ -1,7 +1,6 @@
 package com.company.logicstic.service;
 
 import com.company.logicstic.common.PaginationValidator;
-import com.company.logicstic.dto.CurrentUserResponse;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverprofile.CreateDriverInsuranceRequest;
 import com.company.logicstic.dto.driverprofile.DriverInsuranceSensitiveView;
@@ -12,7 +11,6 @@ import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ConflictException;
-import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverInsuranceMapper;
 import com.company.logicstic.repository.DriverInsuranceRepository;
@@ -29,7 +27,6 @@ import org.springframework.util.StringUtils;
 @Service
 @Transactional(readOnly = true)
 public class DriverInsuranceService {
-    private static final String DRIVER_ROLE = "DRIVER";
     private static final String SOCIAL_INSURANCE_CONTEXT = "driver-social-insurance-number";
     private static final String HEALTH_CARD_CONTEXT = "driver-health-insurance-card";
 
@@ -37,15 +34,13 @@ public class DriverInsuranceService {
     private final EmployeeRepository employees;
     private final DriverPiiCipher piiCipher;
     private final DriverInsuranceMapper mapper;
-    private final CurrentUserService currentUserService;
 
     public DriverInsuranceService(DriverInsuranceRepository insurances, EmployeeRepository employees,
-            DriverPiiCipher piiCipher, DriverInsuranceMapper mapper, CurrentUserService currentUserService) {
+            DriverPiiCipher piiCipher, DriverInsuranceMapper mapper) {
         this.insurances = insurances;
         this.employees = employees;
         this.piiCipher = piiCipher;
         this.mapper = mapper;
-        this.currentUserService = currentUserService;
     }
 
     public PagedResponse<DriverInsuranceView> list(UUID driverId, int page, int pageSize,
@@ -61,11 +56,6 @@ public class DriverInsuranceService {
         var pageable = PaginationValidator.pageRequest(page, pageSize,
                 Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, property));
         return PagedResponse.from(insurances.findByEmployee_Id(driverId, pageable).map(mapper::toView));
-    }
-
-    public PagedResponse<DriverInsuranceView> listMine(int page, int pageSize,
-            String orderBy, boolean descending) {
-        return list(requireDriverIdentity().employeeId(), page, pageSize, orderBy, descending);
     }
 
     public DriverInsuranceView get(UUID driverId, UUID insuranceId) {
@@ -195,14 +185,6 @@ public class DriverInsuranceService {
             throw new ResourceNotFoundException("Driver not found: " + id);
         }
         return driver;
-    }
-
-    private CurrentUserResponse requireDriverIdentity() {
-        CurrentUserResponse identity = currentUserService.requireMappedEmployee();
-        if (!identity.roles().contains(DRIVER_ROLE)) {
-            throw new ForbiddenException("Driver self-service is restricted to driver accounts");
-        }
-        return identity;
     }
 
     private static String mask(String value) {

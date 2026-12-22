@@ -37,7 +37,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 public class DriverAccidentService {
-    private static final String DRIVER_ROLE = "DRIVER";
     private static final String CANCELLED = "CANCELLED";
     private static final Set<String> DOCUMENT_TYPES = Set.of("ACCIDENT_REPORT", "ACCIDENT_PHOTO", "POLICE_REPORT");
 

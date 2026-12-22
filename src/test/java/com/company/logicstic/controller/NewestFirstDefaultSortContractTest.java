@@ -105,39 +105,29 @@ class NewestFirstDefaultSortContractTest {
     }
 
     @Test
-    void driverRecordsAndSelfServiceDefaultToNewestFirst() throws Exception {
+    void driverRecordsDefaultToNewestFirst() throws Exception {
         var contacts = mock(DriverEmergencyContactService.class);
         var dependents = mock(DriverDependentService.class);
-        var bankAccounts = mock(DriverBankAccountService.class);
         var licenses = mock(DriverLicenseService.class);
         var healthChecks = mock(DriverHealthCheckService.class);
         var certifications = mock(DriverCertificationService.class);
         var accidents = mock(DriverAccidentService.class);
         var violations = mock(DriverViolationService.class);
-        var profiles = mock(DriverProfileService.class);
 
         when(contacts.list(ID, 1, 20, "createdAt", true)).thenReturn(emptyPage());
-        when(contacts.listMine(1, 20, "createdAt", true)).thenReturn(emptyPage());
         when(dependents.list(ID, 1, 20, "createdAt", true)).thenReturn(emptyPage());
-        when(dependents.listMine(1, 20, "createdAt", true)).thenReturn(emptyPage());
         when(licenses.list(ID, 1, 20, "createdAt", true)).thenReturn(emptyPage());
-        when(licenses.listMine(1, 20, "createdAt", true)).thenReturn(emptyPage());
         when(healthChecks.list(ID, 1, 20, "createdAt", true)).thenReturn(emptyPage());
-        when(healthChecks.listMine(1, 20, "createdAt", true)).thenReturn(emptyPage());
         when(certifications.list(ID, 1, 20, "createdAt", true)).thenReturn(emptyPage());
-        when(certifications.listMine(1, 20, "createdAt", true)).thenReturn(emptyPage());
         when(accidents.list(ID, 1, 20, "accidentDateTime", true)).thenReturn(emptyPage());
         when(violations.list(ID, 1, 20, "violationDate", true)).thenReturn(emptyPage());
 
         var mvc = MockMvcBuilders.standaloneSetup(
                         new DriverEmergencyContactController(contacts),
-                        new DriverSelfProfileController(profiles, contacts),
                         new DriverDependentController(dependents),
-                        new DriverSelfPersonalRecordsController(dependents, bankAccounts),
                         new DriverLicenseController(licenses),
                         new DriverHealthCheckController(healthChecks),
                         new DriverCertificationController(certifications),
-                        new DriverSelfCredentialController(licenses, healthChecks, certifications),
                         new DriverAccidentController(accidents),
                         new DriverViolationController(violations))
                 .setControllerAdvice(new GlobalExceptionHandler())
@@ -145,30 +135,20 @@ class NewestFirstDefaultSortContractTest {
 
         for (String path : List.of(
                 "/api/drivers/" + ID + "/emergency-contacts",
-                "/api/driver/me/emergency-contacts",
                 "/api/drivers/" + ID + "/dependents",
-                "/api/driver/me/dependents",
                 "/api/drivers/" + ID + "/licenses",
-                "/api/driver/me/licenses",
                 "/api/drivers/" + ID + "/health-checks",
-                "/api/driver/me/health-checks",
                 "/api/drivers/" + ID + "/certifications",
-                "/api/driver/me/certifications",
                 "/api/drivers/" + ID + "/accidents",
                 "/api/drivers/" + ID + "/violations")) {
             mvc.perform(get(path)).andExpect(status().isOk());
         }
 
         verify(contacts).list(ID, 1, 20, "createdAt", true);
-        verify(contacts).listMine(1, 20, "createdAt", true);
         verify(dependents).list(ID, 1, 20, "createdAt", true);
-        verify(dependents).listMine(1, 20, "createdAt", true);
         verify(licenses).list(ID, 1, 20, "createdAt", true);
-        verify(licenses).listMine(1, 20, "createdAt", true);
         verify(healthChecks).list(ID, 1, 20, "createdAt", true);
-        verify(healthChecks).listMine(1, 20, "createdAt", true);
         verify(certifications).list(ID, 1, 20, "createdAt", true);
-        verify(certifications).listMine(1, 20, "createdAt", true);
         verify(accidents).list(ID, 1, 20, "accidentDateTime", true);
         verify(violations).list(ID, 1, 20, "violationDate", true);
     }

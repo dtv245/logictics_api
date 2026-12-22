@@ -1,7 +1,6 @@
 package com.company.logicstic.service;
 
 import com.company.logicstic.common.PaginationValidator;
-import com.company.logicstic.dto.CurrentUserResponse;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverprofile.CreateDriverDependentRequest;
 import com.company.logicstic.dto.driverprofile.DriverDependentSensitiveView;
@@ -12,7 +11,6 @@ import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ConflictException;
-import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverDependentMapper;
 import com.company.logicstic.repository.DriverDependentRepository;
@@ -29,22 +27,19 @@ import org.springframework.util.StringUtils;
 @Service
 @Transactional(readOnly = true)
 public class DriverDependentService {
-    private static final String DRIVER_ROLE = "DRIVER";
     private static final String NATIONAL_ID_CONTEXT = "driver-dependent-national-id";
     private static final String TAX_CODE_CONTEXT = "driver-dependent-tax-code";
     private final DriverDependentRepository dependents;
     private final EmployeeRepository employees;
     private final DriverPiiCipher piiCipher;
     private final DriverDependentMapper mapper;
-    private final CurrentUserService currentUserService;
 
     public DriverDependentService(DriverDependentRepository dependents, EmployeeRepository employees,
-            DriverPiiCipher piiCipher, DriverDependentMapper mapper, CurrentUserService currentUserService) {
+            DriverPiiCipher piiCipher, DriverDependentMapper mapper) {
         this.dependents = dependents;
         this.employees = employees;
         this.piiCipher = piiCipher;
         this.mapper = mapper;
-        this.currentUserService = currentUserService;
     }
 
     public PagedResponse<DriverDependentView> list(UUID driverId, int page, int pageSize,
@@ -60,10 +55,6 @@ public class DriverDependentService {
         var pageable = PaginationValidator.pageRequest(page, pageSize,
                 Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, property));
         return PagedResponse.from(dependents.findByEmployee_Id(driverId, pageable).map(mapper::toView));
-    }
-
-    public PagedResponse<DriverDependentView> listMine(int page, int pageSize, String orderBy, boolean descending) {
-        return list(requireDriverIdentity().employeeId(), page, pageSize, orderBy, descending);
     }
 
     public DriverDependentView get(UUID driverId, UUID dependentId) {
@@ -180,14 +171,6 @@ public class DriverDependentService {
             throw new ResourceNotFoundException("Driver not found: " + id);
         }
         return driver;
-    }
-
-    private CurrentUserResponse requireDriverIdentity() {
-        CurrentUserResponse identity = currentUserService.requireMappedEmployee();
-        if (!identity.roles().contains(DRIVER_ROLE)) {
-            throw new ForbiddenException("Driver self-service is restricted to driver accounts");
-        }
-        return identity;
     }
 
     private static String mask(String value) {

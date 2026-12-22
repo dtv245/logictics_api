@@ -15,6 +15,5 @@ public record DriverAttendanceOverviewRowView(
         long totalRegularMinutes,
         long totalOvertimeMinutes,
         String activeShiftStatus,
-        OffsetDateTime activeShiftCheckInAt,
-        long pendingAdjustments
+        OffsetDateTime activeShiftCheckInAt
 ) {}

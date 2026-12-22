@@ -1,7 +1,6 @@
 package com.company.logicstic.service;
 
 import com.company.logicstic.common.PaginationValidator;
-import com.company.logicstic.dto.CurrentUserResponse;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverprofile.CreateDriverBankAccountRequest;
 import com.company.logicstic.dto.driverprofile.DriverBankAccountSensitiveView;
@@ -12,7 +11,6 @@ import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ConflictException;
-import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverBankAccountMapper;
 import com.company.logicstic.repository.DriverBankAccountRepository;
@@ -28,21 +26,18 @@ import org.springframework.util.StringUtils;
 @Service
 @Transactional(readOnly = true)
 public class DriverBankAccountService {
-    private static final String DRIVER_ROLE = "DRIVER";
     private static final String ACCOUNT_CONTEXT = "driver-bank-account-number";
     private final DriverBankAccountRepository accounts;
     private final EmployeeRepository employees;
     private final DriverPiiCipher piiCipher;
     private final DriverBankAccountMapper mapper;
-    private final CurrentUserService currentUserService;
 
     public DriverBankAccountService(DriverBankAccountRepository accounts, EmployeeRepository employees,
-            DriverPiiCipher piiCipher, DriverBankAccountMapper mapper, CurrentUserService currentUserService) {
+            DriverPiiCipher piiCipher, DriverBankAccountMapper mapper) {
         this.accounts = accounts;
         this.employees = employees;
         this.piiCipher = piiCipher;
         this.mapper = mapper;
-        this.currentUserService = currentUserService;
     }
 
     public PagedResponse<DriverBankAccountView> list(UUID driverId, int page, int pageSize,
@@ -57,11 +52,6 @@ public class DriverBankAccountService {
         var pageable = PaginationValidator.pageRequest(page, pageSize,
                 Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, property));
         return PagedResponse.from(accounts.findByEmployee_Id(driverId, pageable).map(mapper::toView));
-    }
-
-    public PagedResponse<DriverBankAccountView> listMine(int page, int pageSize,
-            String orderBy, boolean descending) {
-        return list(requireDriverIdentity().employeeId(), page, pageSize, orderBy, descending);
     }
 
     public DriverBankAccountView get(UUID driverId, UUID accountId) {
@@ -168,14 +158,6 @@ public class DriverBankAccountService {
             throw new ResourceNotFoundException("Driver not found: " + id);
         }
         return driver;
-    }
-
-    private CurrentUserResponse requireDriverIdentity() {
-        CurrentUserResponse identity = currentUserService.requireMappedEmployee();
-        if (!identity.roles().contains(DRIVER_ROLE)) {
-            throw new ForbiddenException("Driver self-service is restricted to driver accounts");
-        }
-        return identity;
     }
 
     private static String mask(String value) {

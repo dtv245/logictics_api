@@ -1,7 +1,6 @@
 package com.company.logicstic.service;
 
 import com.company.logicstic.common.PaginationValidator;
-import com.company.logicstic.dto.CurrentUserResponse;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverlicense.CreateDriverLicenseRequest;
 import com.company.logicstic.dto.driverlicense.DriverLicenseSensitiveView;
@@ -13,7 +12,6 @@ import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ConflictException;
-import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverLicenseMapper;
 import com.company.logicstic.repository.DocumentRepository;
@@ -32,7 +30,6 @@ import org.springframework.util.StringUtils;
 @Service
 @Transactional(readOnly = true)
 public class DriverLicenseService {
-    private static final String DRIVER_ROLE = "DRIVER";
     private static final Set<String> LEGACY_LICENSE_DOCUMENT_TYPES = Set.of("GPLX", "DRIVER_LICENSE");
     private static final Set<String> IMAGE_DOCUMENT_TYPES = Set.of(
             "GPLX", "DRIVER_LICENSE", "DRIVER_LICENSE_FRONT", "DRIVER_LICENSE_BACK");
@@ -42,17 +39,14 @@ public class DriverLicenseService {
     private final DocumentRepository documents;
     private final DriverPiiCipher piiCipher;
     private final DriverLicenseMapper mapper;
-    private final CurrentUserService currentUserService;
 
     public DriverLicenseService(DriverLicenseRepository licenses, EmployeeRepository employees,
-            DocumentRepository documents, DriverPiiCipher piiCipher, DriverLicenseMapper mapper,
-            CurrentUserService currentUserService) {
+            DocumentRepository documents, DriverPiiCipher piiCipher, DriverLicenseMapper mapper) {
         this.licenses = licenses;
         this.employees = employees;
         this.documents = documents;
         this.piiCipher = piiCipher;
         this.mapper = mapper;
-        this.currentUserService = currentUserService;
     }
 
     public PagedResponse<DriverLicenseView> list(UUID driverId, int page, int pageSize,
@@ -71,12 +65,6 @@ public class DriverLicenseService {
     public DriverLicenseSensitiveView getSensitive(UUID driverId, UUID licenseId) {
         requireDriver(driverId);
         return mapper.toSensitiveView(requireLicense(driverId, licenseId));
-    }
-
-    public PagedResponse<DriverLicenseView> listMine(int page, int pageSize, String orderBy, boolean descending) {
-        CurrentUserResponse identity = currentUserService.requireMappedEmployee();
-        if (!identity.roles().contains(DRIVER_ROLE)) throw new ForbiddenException("Driver self-service is restricted to driver accounts");
-        return list(identity.employeeId(), page, pageSize, orderBy, descending);
     }
 
     @Transactional

@@ -33,7 +33,7 @@ class DriverLicenseServiceTest {
         var documents = mock(DocumentRepository.class);
         cipher = new DriverPiiCipher();
         service = new DriverLicenseService(licenses, employees, documents, cipher,
-                new DriverLicenseMapper(cipher), mock(CurrentUserService.class));
+                new DriverLicenseMapper(cipher));
         Employee driver = new Employee();
         driver.setId(driverId);
         var role = new TenantRole();

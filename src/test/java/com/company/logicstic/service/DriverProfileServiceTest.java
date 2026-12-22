@@ -29,8 +29,7 @@ class DriverProfileServiceTest {
         profiles = mock(DriverProfileRepository.class);
         var employees = mock(EmployeeRepository.class);
         cipher = new DriverPiiCipher();
-        service = new DriverProfileService(profiles, employees, cipher, new DriverProfileMapper(cipher),
-                mock(CurrentUserService.class));
+        service = new DriverProfileService(profiles, employees, cipher, new DriverProfileMapper(cipher));
         var driver = new Employee();
         driver.setId(driverId);
         var role = new TenantRole();

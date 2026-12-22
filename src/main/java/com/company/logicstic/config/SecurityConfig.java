@@ -61,17 +61,7 @@ public class SecurityConfig {
 
                         // General authenticated user endpoints
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/me").authenticated()
-                        .requestMatchers("/api/driver/me/payslips", "/api/payslips/**").authenticated()
-                        .requestMatchers("/api/driver/me/licenses", "/api/driver/me/health-checks", "/api/driver/me/certifications")
-                        .hasRole("DRIVER")
-                        .requestMatchers("/api/driver/me/profile", "/api/driver/me/emergency-contacts")
-                        .hasRole("DRIVER")
-                        .requestMatchers("/api/driver/me/contracts", "/api/driver/me/insurances")
-                        .hasRole("DRIVER")
-                        .requestMatchers("/api/driver/me/dependents", "/api/driver/me/bank-accounts")
-                        .hasRole("DRIVER")
-                        .requestMatchers("/api/driver/me/operational-status").hasRole("DRIVER")
-                        .requestMatchers("/api/driver/me/**").hasRole("DRIVER")
+                        .requestMatchers("/api/payslips/**").authenticated()
                         .requestMatchers("/api/notifications/**").authenticated()
 
                         // Admin-only management

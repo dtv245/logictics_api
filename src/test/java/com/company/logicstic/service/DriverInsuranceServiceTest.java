@@ -29,8 +29,7 @@ class DriverInsuranceServiceTest {
         insurances = mock(DriverInsuranceRepository.class);
         var employees = mock(EmployeeRepository.class);
         cipher = new DriverPiiCipher();
-        service = new DriverInsuranceService(insurances, employees, cipher, new DriverInsuranceMapper(cipher),
-                mock(CurrentUserService.class));
+        service = new DriverInsuranceService(insurances, employees, cipher, new DriverInsuranceMapper(cipher));
         Employee driver = new Employee();
         driver.setId(driverId);
         TenantRole role = new TenantRole();

@@ -2,7 +2,6 @@ package com.company.logicstic.service;
 
 import com.company.logicstic.common.PaginationValidator;
 import com.company.logicstic.dto.PagedResponse;
-import com.company.logicstic.dto.CurrentUserResponse;
 import com.company.logicstic.dto.driverlicense.CreateDriverCertificationRequest;
 import com.company.logicstic.dto.driverlicense.DriverCertificationView;
 import com.company.logicstic.dto.driverlicense.UpdateDriverCertificationRequest;
@@ -11,7 +10,6 @@ import com.company.logicstic.entity.DriverCertification;
 import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.exception.BadRequestException;
-import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverCertificationMapper;
 import com.company.logicstic.repository.DocumentRepository;
@@ -27,20 +25,17 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 public class DriverCertificationService {
-    private static final String DRIVER_ROLE = "DRIVER";
     private final DriverCertificationRepository certifications;
     private final EmployeeRepository employees;
     private final DocumentRepository documents;
     private final DriverCertificationMapper mapper;
-    private final CurrentUserService currentUserService;
 
     public DriverCertificationService(DriverCertificationRepository certifications, EmployeeRepository employees,
-            DocumentRepository documents, DriverCertificationMapper mapper, CurrentUserService currentUserService) {
+            DocumentRepository documents, DriverCertificationMapper mapper) {
         this.certifications = certifications;
         this.employees = employees;
         this.documents = documents;
         this.mapper = mapper;
-        this.currentUserService = currentUserService;
     }
 
     public PagedResponse<DriverCertificationView> list(UUID driverId, int page, int pageSize,
@@ -54,12 +49,6 @@ public class DriverCertificationService {
     public DriverCertificationView get(UUID driverId, UUID certificationId) {
         requireDriver(driverId);
         return mapper.toView(requireCertification(driverId, certificationId));
-    }
-
-    public PagedResponse<DriverCertificationView> listMine(int page, int pageSize, String orderBy, boolean descending) {
-        CurrentUserResponse identity = currentUserService.requireMappedEmployee();
-        if (!identity.roles().contains(DRIVER_ROLE)) throw new ForbiddenException("Driver self-service is restricted to driver accounts");
-        return list(identity.employeeId(), page, pageSize, orderBy, descending);
     }
 
     @Transactional

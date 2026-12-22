@@ -27,8 +27,7 @@ class DriverBankAccountServiceTest {
         accounts = mock(DriverBankAccountRepository.class);
         var employees = mock(EmployeeRepository.class);
         var cipher = new DriverPiiCipher();
-        service = new DriverBankAccountService(accounts, employees, cipher, new DriverBankAccountMapper(cipher),
-                mock(CurrentUserService.class));
+        service = new DriverBankAccountService(accounts, employees, cipher, new DriverBankAccountMapper(cipher));
         Employee driver = new Employee();
         driver.setId(driverId);
         TenantRole role = new TenantRole();

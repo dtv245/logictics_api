@@ -10,7 +10,6 @@ import com.company.logicstic.entity.DriverHealthCheck;
 import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.exception.BadRequestException;
-import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverHealthCheckMapper;
 import com.company.logicstic.repository.DocumentRepository;
@@ -27,23 +26,19 @@ import org.springframework.util.StringUtils;
 @Service
 @Transactional(readOnly = true)
 public class DriverHealthCheckService {
-    private static final String DRIVER_ROLE = "DRIVER";
     private final DriverHealthCheckRepository checks;
     private final EmployeeRepository employees;
     private final DocumentRepository documents;
     private final DriverHealthCheckMapper mapper;
     private final DriverPiiCipher piiCipher;
-    private final CurrentUserService currentUserService;
 
     public DriverHealthCheckService(DriverHealthCheckRepository checks, EmployeeRepository employees,
-            DocumentRepository documents, DriverHealthCheckMapper mapper, DriverPiiCipher piiCipher,
-            CurrentUserService currentUserService) {
+            DocumentRepository documents, DriverHealthCheckMapper mapper, DriverPiiCipher piiCipher) {
         this.checks = checks;
         this.employees = employees;
         this.documents = documents;
         this.mapper = mapper;
         this.piiCipher = piiCipher;
-        this.currentUserService = currentUserService;
     }
 
     public PagedResponse<DriverHealthCheckView> list(UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
@@ -56,12 +51,6 @@ public class DriverHealthCheckService {
     public DriverHealthCheckView get(UUID driverId, UUID checkId) {
         requireDriver(driverId);
         return mapper.toView(requireCheck(driverId, checkId));
-    }
-
-    public PagedResponse<DriverHealthCheckView> listMine(int page, int pageSize, String orderBy, boolean descending) {
-        var identity = currentUserService.requireMappedEmployee();
-        if (!identity.roles().contains(DRIVER_ROLE)) throw new ForbiddenException("Driver self-service is restricted to driver accounts");
-        return list(identity.employeeId(), page, pageSize, orderBy, descending);
     }
 
     @Transactional

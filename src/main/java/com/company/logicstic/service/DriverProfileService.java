@@ -1,6 +1,5 @@
 package com.company.logicstic.service;
 
-import com.company.logicstic.dto.CurrentUserResponse;
 import com.company.logicstic.dto.driverprofile.DriverProfileSensitiveView;
 import com.company.logicstic.dto.driverprofile.DriverProfileView;
 import com.company.logicstic.dto.driverprofile.UpsertDriverProfileRequest;
@@ -9,7 +8,6 @@ import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ConflictException;
-import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverProfileMapper;
 import com.company.logicstic.repository.DriverProfileRepository;
@@ -24,7 +22,6 @@ import org.springframework.util.StringUtils;
 @Service
 @Transactional(readOnly = true)
 public class DriverProfileService {
-    private static final String DRIVER_ROLE = "DRIVER";
     private static final String NATIONAL_ID_CONTEXT = "driver-national-id";
     private static final String TAX_CODE_CONTEXT = "driver-personal-tax-code";
 
@@ -32,15 +29,13 @@ public class DriverProfileService {
     private final EmployeeRepository employees;
     private final DriverPiiCipher piiCipher;
     private final DriverProfileMapper mapper;
-    private final CurrentUserService currentUserService;
 
     public DriverProfileService(DriverProfileRepository profiles, EmployeeRepository employees,
-            DriverPiiCipher piiCipher, DriverProfileMapper mapper, CurrentUserService currentUserService) {
+            DriverPiiCipher piiCipher, DriverProfileMapper mapper) {
         this.profiles = profiles;
         this.employees = employees;
         this.piiCipher = piiCipher;
         this.mapper = mapper;
-        this.currentUserService = currentUserService;
     }
 
     public DriverProfileView get(UUID driverId) {
@@ -51,10 +46,6 @@ public class DriverProfileService {
     public DriverProfileSensitiveView getSensitive(UUID driverId) {
         requireDriver(driverId);
         return mapper.toSensitiveView(requireProfile(driverId));
-    }
-
-    public DriverProfileView getMine() {
-        return get(requireDriverIdentity().employeeId());
     }
 
     @Transactional
@@ -149,14 +140,6 @@ public class DriverProfileService {
             throw new ResourceNotFoundException("Driver not found: " + id);
         }
         return driver;
-    }
-
-    private CurrentUserResponse requireDriverIdentity() {
-        CurrentUserResponse identity = currentUserService.requireMappedEmployee();
-        if (!identity.roles().contains(DRIVER_ROLE)) {
-            throw new ForbiddenException("Driver self-service is restricted to driver accounts");
-        }
-        return identity;
     }
 
     private static String mask(String value) {

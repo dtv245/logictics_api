@@ -298,7 +298,7 @@ class CostLedgerPostgresTest {
         payrollWorkflow.transition(run.id(),"IN_REVIEW",f.driver());payrollWorkflow.transition(run.id(),"APPROVED",f.driver());
         jdbc.update("update employees set first_name='Nguyễn',last_name='Văn An' where id=?",f.driver());
         payrollWorkflow.transition(run.id(),"LOCKED",f.driver());
-        var slip=payslips.mine(f.driver()).getFirst();var pdf=payslips.pdf(slip.id(),f.driver(),false);
+        var slip=payslips.issue(run.id(),f.driver()).getFirst();var pdf=payslips.pdf(slip.id(),f.driver(),false);
         try(var parsed=org.apache.pdfbox.Loader.loadPDF(pdf)) {
             var text=new org.apache.pdfbox.text.PDFTextStripper().getText(parsed);
             assertTrue(text.contains("Nguyễn Văn An"),text);assertTrue(text.contains("90.00"),text);

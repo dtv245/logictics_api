@@ -28,8 +28,7 @@ class DriverDependentServiceTest {
         dependents = mock(DriverDependentRepository.class);
         var employees = mock(EmployeeRepository.class);
         cipher = new DriverPiiCipher();
-        service = new DriverDependentService(dependents, employees, cipher, new DriverDependentMapper(cipher),
-                mock(CurrentUserService.class));
+        service = new DriverDependentService(dependents, employees, cipher, new DriverDependentMapper(cipher));
         Employee driver = new Employee();
         driver.setId(driverId);
         TenantRole role = new TenantRole();
