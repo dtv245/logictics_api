@@ -13,11 +13,11 @@ Schema dưới đây ghi tên DTO và Java signature được kiểm tra từ co
 
 | API | Request | Response | Validation/lỗi cần đọc | Bằng chứng |
 |---|---|---|---|---|
-| API-ROLE-01 GET /api/roles | — | ResponseEntity<ApiResponse<PagedResponse<RoleView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/RoleController.java :: RoleController.list` |
-| API-ROLE-02 POST /api/roles | CreateRoleRequest | ResponseEntity<ApiResponse<RoleView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/RoleController.java :: RoleController.create` |
-| API-ROLE-03 DELETE /api/roles/{id} | — | ResponseEntity<ApiResponse<Void>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/RoleController.java :: RoleController.delete` |
-| API-ROLE-04 GET /api/roles/{id} | — | ResponseEntity<ApiResponse<RoleView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/RoleController.java :: RoleController.getById` |
-| API-ROLE-05 PUT /api/roles/{id} | CreateRoleRequest | ResponseEntity<ApiResponse<RoleView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/RoleController.java :: RoleController.update` |
+| API-ROLE-01 GET /api/roles | — | ResponseEntity<ApiResponse<PagedResponse<RoleView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/employee/RoleController.java :: RoleController.list` |
+| API-ROLE-02 POST /api/roles | CreateRoleRequest | ResponseEntity<ApiResponse<RoleView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/employee/RoleController.java :: RoleController.create` |
+| API-ROLE-03 DELETE /api/roles/{id} | — | ResponseEntity<ApiResponse<Void>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/employee/RoleController.java :: RoleController.delete` |
+| API-ROLE-04 GET /api/roles/{id} | — | ResponseEntity<ApiResponse<RoleView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/employee/RoleController.java :: RoleController.getById` |
+| API-ROLE-05 PUT /api/roles/{id} | CreateRoleRequest | ResponseEntity<ApiResponse<RoleView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/employee/RoleController.java :: RoleController.update` |
 
 ## Request fields từ DTO
 

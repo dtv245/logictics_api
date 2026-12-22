@@ -2,7 +2,7 @@ package com.company.logicstic.service.rating;
 
 import com.company.logicstic.dto.rating.ContractMileageRequest;
 import com.company.logicstic.exception.BadRequestException;
-import com.company.logicstic.service.rating.domain.RatingMileageComponent;
+import com.company.logicstic.domain.rating.RatingMileageComponent;
 import java.math.BigDecimal;
 
 public final class ContractMileageValidator {

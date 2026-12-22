@@ -55,7 +55,7 @@ public class AiDispatchService {
     private final PromptBuilder promptBuilder;
     private final AiProperties properties;
     private final AiDispatchProperties dispatchProperties;
-    private final com.company.logicstic.service.LoadService loadService;
+    private final com.company.logicstic.service.load.LoadService loadService;
     private final com.company.logicstic.repository.AiLoadGapRepository gapRepository;
     private final com.company.logicstic.repository.AiRunRepository runRepository;
     private final DispatchEvidenceService dispatchEvidenceService;
@@ -79,7 +79,7 @@ public class AiDispatchService {
                              PromptBuilder promptBuilder,
                              AiProperties properties,
                              AiDispatchProperties dispatchProperties,
-                             com.company.logicstic.service.LoadService loadService,
+                             com.company.logicstic.service.load.LoadService loadService,
                              com.company.logicstic.repository.AiLoadGapRepository gapRepository,
                              com.company.logicstic.repository.AiRunRepository runRepository,
                              DispatchEvidenceService dispatchEvidenceService) {
@@ -99,7 +99,7 @@ public class AiDispatchService {
                              PromptBuilder promptBuilder,
                              AiProperties properties,
                              AiDispatchProperties dispatchProperties,
-                             com.company.logicstic.service.LoadService loadService,
+                             com.company.logicstic.service.load.LoadService loadService,
                              com.company.logicstic.repository.AiLoadGapRepository gapRepository,
                              com.company.logicstic.repository.AiRunRepository runRepository,
                              DispatchEvidenceService dispatchEvidenceService,
@@ -121,7 +121,7 @@ public class AiDispatchService {
                              PromptBuilder promptBuilder,
                              AiProperties properties,
                              AiDispatchProperties dispatchProperties,
-                             com.company.logicstic.service.LoadService loadService,
+                             com.company.logicstic.service.load.LoadService loadService,
                              com.company.logicstic.repository.AiLoadGapRepository gapRepository,
                              com.company.logicstic.repository.AiRunRepository runRepository,
                              DispatchEvidenceService dispatchEvidenceService,

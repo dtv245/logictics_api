@@ -1,6 +1,6 @@
 package com.company.logicstic.integration.optimization;
 
-import com.company.logicstic.service.optimization.domain.OptimizationEvidence.*;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.*;
 import java.time.Instant;
 import java.util.UUID;
 

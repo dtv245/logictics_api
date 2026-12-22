@@ -1,10 +1,10 @@
 package com.company.logicstic.integration;
 
-import com.company.logicstic.config.TenantContext;
-import com.company.logicstic.config.TenantRoutingDataSource;
+import com.company.logicstic.tenancy.TenantContext;
+import com.company.logicstic.tenancy.TenantRoutingDataSource;
 import com.company.logicstic.dto.payment.CreatePaymentRequest;
 import com.company.logicstic.integration.lark.auth.LarkAuthService;
-import com.company.logicstic.service.PaymentService;
+import com.company.logicstic.service.billing.PaymentService;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.*;

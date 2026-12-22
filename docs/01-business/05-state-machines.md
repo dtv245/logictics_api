@@ -18,7 +18,7 @@ stateDiagram-v2
   ASSIGNED --> CANCELLED: [Unverified]
 ```
 
-ADMIN/ACCOUNTANT/DISPATCHER theo SecurityConfig; trạng thái DELIVERED/CANCELLED/COMPLETED chặn update. Bằng chứng: `src/main/java/com/company/logicstic/service/LoadService.java`, `src/main/java/com/company/logicstic/config/SecurityConfig.java :: securityFilterChain`. [Partial] Cạnh đánh dấu [Unverified] là trạng thái có tên trong code nhưng chưa xác nhận được lệnh chuyển tương ứng.
+ADMIN/ACCOUNTANT/DISPATCHER theo SecurityConfig; trạng thái DELIVERED/CANCELLED/COMPLETED chặn update. Bằng chứng: `src/main/java/com/company/logicstic/service/load/LoadService.java`, `src/main/java/com/company/logicstic/config/SecurityConfig.java :: securityFilterChain`. [Partial] Cạnh đánh dấu [Unverified] là trạng thái có tên trong code nhưng chưa xác nhận được lệnh chuyển tương ứng.
 
 ## Trip
 
@@ -28,7 +28,7 @@ stateDiagram-v2
   [*] --> CANCELLED: [Unverified]
 ```
 
-ADMIN/DISPATCHER; COMPLETED/CANCELLED chặn gán driver. Bằng chứng: `src/main/java/com/company/logicstic/service/TripExecutionService.java`, `src/main/java/com/company/logicstic/config/SecurityConfig.java :: securityFilterChain`. [Partial] Cạnh đánh dấu [Unverified] là trạng thái có tên trong code nhưng chưa xác nhận được lệnh chuyển tương ứng.
+ADMIN/DISPATCHER; COMPLETED/CANCELLED chặn gán driver. Bằng chứng: `src/main/java/com/company/logicstic/service/trip/TripExecutionService.java`, `src/main/java/com/company/logicstic/config/SecurityConfig.java :: securityFilterChain`. [Partial] Cạnh đánh dấu [Unverified] là trạng thái có tên trong code nhưng chưa xác nhận được lệnh chuyển tương ứng.
 
 ## TripStop
 
@@ -41,7 +41,7 @@ stateDiagram-v2
   SERVICE_COMPLETED --> DEPARTED: departStop
 ```
 
-ADMIN/DISPATCHER theo /api/trip-stops/**. Bằng chứng: `src/main/java/com/company/logicstic/service/TripExecutionService.java`, `src/main/java/com/company/logicstic/config/SecurityConfig.java :: securityFilterChain`. [Partial] Cạnh đánh dấu [Unverified] là trạng thái có tên trong code nhưng chưa xác nhận được lệnh chuyển tương ứng.
+ADMIN/DISPATCHER theo /api/trip-stops/**. Bằng chứng: `src/main/java/com/company/logicstic/service/trip/TripExecutionService.java`, `src/main/java/com/company/logicstic/config/SecurityConfig.java :: securityFilterChain`. [Partial] Cạnh đánh dấu [Unverified] là trạng thái có tên trong code nhưng chưa xác nhận được lệnh chuyển tương ứng.
 
 ## Invoice
 
@@ -78,7 +78,7 @@ stateDiagram-v2
   APPROVED --> INVOICED: [Unverified]
 ```
 
-ADMIN/ACCOUNTANT cho approve; còn lại chỉ là trạng thái enum. Bằng chứng: `src/main/java/com/company/logicstic/service/accessorial/AccessorialService.java`, `src/main/java/com/company/logicstic/config/SecurityConfig.java :: securityFilterChain`. [Partial] Cạnh đánh dấu [Unverified] là trạng thái có tên trong code nhưng chưa xác nhận được lệnh chuyển tương ứng.
+ADMIN/ACCOUNTANT cho approve; còn lại chỉ là trạng thái enum. Bằng chứng: `src/main/java/com/company/logicstic/service/cost/AccessorialService.java`, `src/main/java/com/company/logicstic/config/SecurityConfig.java :: securityFilterChain`. [Partial] Cạnh đánh dấu [Unverified] là trạng thái có tên trong code nhưng chưa xác nhận được lệnh chuyển tương ứng.
 
 ## Settlement
 

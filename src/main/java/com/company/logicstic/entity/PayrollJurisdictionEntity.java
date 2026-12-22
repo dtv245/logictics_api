@@ -15,7 +15,7 @@ public class PayrollJurisdictionEntity {
  @Column(name="country_code",nullable=false,length=2) private String countryCode;
  @Column(name="subdivision_code",length=80) private String subdivisionCode;
  @Column(name="locality_code",length=120) private String localityCode;
- public com.company.logicstic.service.payroll.domain.PayrollJurisdiction toDomain() {
- return new com.company.logicstic.service.payroll.domain.PayrollJurisdiction(countryCode,subdivisionCode,localityCode);
+ public com.company.logicstic.domain.payroll.PayrollJurisdiction toDomain() {
+ return new com.company.logicstic.domain.payroll.PayrollJurisdiction(countryCode,subdivisionCode,localityCode);
  }
 }

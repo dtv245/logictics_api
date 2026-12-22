@@ -3,6 +3,7 @@ package com.company.logicstic.service.profitability;
 import com.company.logicstic.common.CurrencyGuard;
 import com.company.logicstic.common.FinancialRoundingPolicy;
 import com.company.logicstic.common.MetricDto;
+import com.company.logicstic.domain.cost.CostBehavior;
 import com.company.logicstic.dto.profitability.CostClassificationSummary;
 import com.company.logicstic.dto.profitability.CostClassificationSummary.CostDetail;
 import com.company.logicstic.entity.ShipmentCost;

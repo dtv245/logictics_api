@@ -1,10 +1,15 @@
 package com.company.logicstic.service.rating;
 
 import com.company.logicstic.common.CurrencyGuard;
+import com.company.logicstic.domain.rating.RateMatchContext;
+import com.company.logicstic.domain.rating.RatingAccessorialInput;
+import com.company.logicstic.domain.rating.RatingInputs;
+import com.company.logicstic.domain.rating.RatingMethod;
+import com.company.logicstic.domain.rating.RatingMileageComponent;
+import com.company.logicstic.domain.rating.ResolvedRatingMileage;
 import com.company.logicstic.dto.rating.RatingPreviewRequest;
 import com.company.logicstic.exception.*;
 import com.company.logicstic.repository.*;
-import com.company.logicstic.service.rating.domain.*;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;

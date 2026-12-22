@@ -26,7 +26,7 @@ public class PayrollRunItem {
  @Column(name="validation_reason",length=1000) private String validationReason;
  @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="jurisdiction_id") private PayrollJurisdictionEntity jurisdiction;
  @Enumerated(EnumType.STRING) @Column(name="worker_classification",length=30)
- private com.company.logicstic.service.payroll.domain.WorkerClassification workerClassification;
+ private com.company.logicstic.domain.payroll.WorkerClassification workerClassification;
  @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="payroll_policy_id") private PayrollPolicyVersion payrollPolicy;
  @Column(name="payroll_policy_version") private Integer payrollPolicyVersion;
  @Column(name="effective_date") private LocalDate effectiveDate;

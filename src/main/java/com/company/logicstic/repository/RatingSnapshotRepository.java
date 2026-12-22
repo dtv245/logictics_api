@@ -1,6 +1,8 @@
 package com.company.logicstic.repository;
 
-import com.company.logicstic.service.rating.domain.*;
+import com.company.logicstic.domain.rating.AcceptedRatingSnapshot;
+import com.company.logicstic.domain.rating.RatingPreview;
+
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;

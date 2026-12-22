@@ -1,5 +1,7 @@
 package com.company.logicstic.service.profitability;
 
+import com.company.logicstic.domain.cost.CostBehavior;
+
 /** Category describes the cost; behavior describes how this policy uses it. */
 public interface CostClassificationPolicy {
     String name();

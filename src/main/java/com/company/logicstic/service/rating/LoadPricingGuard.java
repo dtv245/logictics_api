@@ -7,7 +7,7 @@ import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.repository.EmployeeRepository;
-import com.company.logicstic.service.rating.domain.RatingQuote;
+import com.company.logicstic.domain.rating.RatingQuote;
 import java.math.BigDecimal;
 import java.util.Set;
 import java.util.UUID;

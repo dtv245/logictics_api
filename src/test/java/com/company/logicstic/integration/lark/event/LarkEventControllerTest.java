@@ -21,7 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class LarkEventControllerTest {
   static LarkEventTenantScope scope() {
     return new LarkEventTenantScope(properties(TOKEN, ""), false,
-        new StaticListableBeanFactory().getBeanProvider(com.company.logicstic.service.TenantDataSourceService.class));
+        new StaticListableBeanFactory().getBeanProvider(com.company.logicstic.tenancy.TenantDataSourceService.class));
   }
 
   private MockMvc mvc(LarkEventDispatcher dispatcher, String token) {

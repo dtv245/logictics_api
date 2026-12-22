@@ -1,8 +1,8 @@
 package com.company.logicstic.service.alert;
 
-import com.company.logicstic.dto.TenantRegistryRecord;
-import com.company.logicstic.service.TenantDataSourceService;
-import com.company.logicstic.service.TenantRegistryService;
+import com.company.logicstic.tenancy.TenantRegistryRecord;
+import com.company.logicstic.tenancy.TenantDataSourceService;
+import com.company.logicstic.tenancy.TenantRegistryService;
 import java.time.Instant;
 import javax.sql.DataSource;
 import lombok.extern.slf4j.Slf4j;

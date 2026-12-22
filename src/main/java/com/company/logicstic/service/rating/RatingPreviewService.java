@@ -1,7 +1,7 @@
 package com.company.logicstic.service.rating;
 
 import com.company.logicstic.dto.rating.RatingPreviewRequest;
-import com.company.logicstic.service.rating.domain.RatingPreview;
+import com.company.logicstic.domain.rating.RatingPreview;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

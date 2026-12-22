@@ -13,24 +13,24 @@ Schema dưới đây ghi tên DTO và Java signature được kiểm tra từ co
 
 | API | Request | Response | Validation/lỗi cần đọc | Bằng chứng |
 |---|---|---|---|---|
-| API-PAYROLL-01 GET /api/pay-periods | — | ResponseEntity<ApiResponse<List<PayPeriod>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PayPeriodController.java :: PayPeriodController.list` |
-| API-PAYROLL-02 POST /api/pay-periods | Request | ResponseEntity<ApiResponse<PayPeriod>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PayPeriodController.java :: PayPeriodController.create` |
-| API-PAYROLL-03 POST /api/payroll/configuration/employees/{id}/profiles | Profile | ProfileView | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PayrollConfigurationController.java :: PayrollConfigurationController.profile` |
-| API-PAYROLL-04 POST /api/payroll/configuration/policy-versions | Policy | PayrollPolicy | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PayrollConfigurationController.java :: PayrollConfigurationController.policy` |
-| API-PAYROLL-05 POST /api/payroll/items/{id}/no-payment-required | NoPaymentRequiredRequest | PayrollRunView | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PayrollPaymentController.java :: PayrollPaymentController.markNoPaymentRequired` |
-| API-PAYROLL-06 GET /api/payroll/items/{id}/payments | — | ResponseEntity<List<PayrollPaymentView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PayrollPaymentController.java :: PayrollPaymentController.list` |
-| API-PAYROLL-07 POST /api/payroll/items/{id}/payments | SchedulePayrollPaymentRequest | PayrollPaymentView | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PayrollPaymentController.java :: PayrollPaymentController.schedule` |
-| API-PAYROLL-08 POST /api/payroll/payments/{id}/dispatch | — | PayrollPaymentView | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PayrollPaymentController.java :: PayrollPaymentController.dispatch` |
-| API-PAYROLL-09 POST /api/payroll/payments/{id}/reconcile-bank | ManualPayrollBankReconciliationRequest | PayrollPaymentEventView | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PayrollPaymentController.java :: PayrollPaymentController.reconcileBank` |
-| API-PAYROLL-10 POST /api/payroll/provider-callbacks/{provider} | String | PayrollPaymentEventView | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PayrollCallbackController.java :: PayrollCallbackController.receive` |
-| API-PAYROLL-11 GET /api/payroll/reconciliation-cases | — | org.springframework.data.domain.Page<PayrollReconciliationCaseView> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PayrollPaymentController.java :: PayrollPaymentController.openReconciliationCases` |
-| API-PAYROLL-12 POST /api/payroll/runs/calculate | CalculatePayrollRequest | PayrollRunView | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PayrollRunController.java :: PayrollRunController.calculate` |
-| API-PAYROLL-13 GET /api/payroll/runs/{id} | — | PayrollRunView | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PayrollRunController.java :: PayrollRunController.get` |
-| API-PAYROLL-14 POST /api/payroll/runs/{id}/approve | — | PayrollRunView | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PayrollRunController.java :: PayrollRunController.approve` |
-| API-PAYROLL-15 POST /api/payroll/runs/{id}/lock | — | PayrollRunView | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PayrollRunController.java :: PayrollRunController.lock` |
-| API-PAYROLL-16 POST /api/payroll/runs/{id}/payslips | — | List<PayslipView> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PayslipController.java :: PayslipController.issue` |
-| API-PAYROLL-17 POST /api/payroll/runs/{id}/recalculate | — | PayrollRunView | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PayrollRunController.java :: PayrollRunController.recalculate` |
-| API-PAYROLL-18 POST /api/payroll/runs/{id}/submit-review | — | PayrollRunView | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PayrollRunController.java :: PayrollRunController.review` |
+| API-PAYROLL-01 GET /api/pay-periods | — | ResponseEntity<ApiResponse<List<PayPeriod>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/payroll/PayPeriodController.java :: PayPeriodController.list` |
+| API-PAYROLL-02 POST /api/pay-periods | Request | ResponseEntity<ApiResponse<PayPeriod>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/payroll/PayPeriodController.java :: PayPeriodController.create` |
+| API-PAYROLL-03 POST /api/payroll/configuration/employees/{id}/profiles | Profile | ProfileView | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/payroll/PayrollConfigurationController.java :: PayrollConfigurationController.profile` |
+| API-PAYROLL-04 POST /api/payroll/configuration/policy-versions | Policy | PayrollPolicy | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/payroll/PayrollConfigurationController.java :: PayrollConfigurationController.policy` |
+| API-PAYROLL-05 POST /api/payroll/items/{id}/no-payment-required | NoPaymentRequiredRequest | PayrollRunView | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/payroll/PayrollPaymentController.java :: PayrollPaymentController.markNoPaymentRequired` |
+| API-PAYROLL-06 GET /api/payroll/items/{id}/payments | — | ResponseEntity<List<PayrollPaymentView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/payroll/PayrollPaymentController.java :: PayrollPaymentController.list` |
+| API-PAYROLL-07 POST /api/payroll/items/{id}/payments | SchedulePayrollPaymentRequest | PayrollPaymentView | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/payroll/PayrollPaymentController.java :: PayrollPaymentController.schedule` |
+| API-PAYROLL-08 POST /api/payroll/payments/{id}/dispatch | — | PayrollPaymentView | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/payroll/PayrollPaymentController.java :: PayrollPaymentController.dispatch` |
+| API-PAYROLL-09 POST /api/payroll/payments/{id}/reconcile-bank | ManualPayrollBankReconciliationRequest | PayrollPaymentEventView | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/payroll/PayrollPaymentController.java :: PayrollPaymentController.reconcileBank` |
+| API-PAYROLL-10 POST /api/payroll/provider-callbacks/{provider} | String | PayrollPaymentEventView | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/payroll/PayrollCallbackController.java :: PayrollCallbackController.receive` |
+| API-PAYROLL-11 GET /api/payroll/reconciliation-cases | — | org.springframework.data.domain.Page<PayrollReconciliationCaseView> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/payroll/PayrollPaymentController.java :: PayrollPaymentController.openReconciliationCases` |
+| API-PAYROLL-12 POST /api/payroll/runs/calculate | CalculatePayrollRequest | PayrollRunView | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/payroll/PayrollRunController.java :: PayrollRunController.calculate` |
+| API-PAYROLL-13 GET /api/payroll/runs/{id} | — | PayrollRunView | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/payroll/PayrollRunController.java :: PayrollRunController.get` |
+| API-PAYROLL-14 POST /api/payroll/runs/{id}/approve | — | PayrollRunView | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/payroll/PayrollRunController.java :: PayrollRunController.approve` |
+| API-PAYROLL-15 POST /api/payroll/runs/{id}/lock | — | PayrollRunView | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/payroll/PayrollRunController.java :: PayrollRunController.lock` |
+| API-PAYROLL-16 POST /api/payroll/runs/{id}/payslips | — | List<PayslipView> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/payroll/PayslipController.java :: PayslipController.issue` |
+| API-PAYROLL-17 POST /api/payroll/runs/{id}/recalculate | — | PayrollRunView | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/payroll/PayrollRunController.java :: PayrollRunController.recalculate` |
+| API-PAYROLL-18 POST /api/payroll/runs/{id}/submit-review | — | PayrollRunView | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/payroll/PayrollRunController.java :: PayrollRunController.review` |
 
 ## Request fields từ DTO
 
@@ -94,7 +94,7 @@ PayrollJurisdiction jurisdiction,@NotNull WorkerClassification workerClassificat
 
 ### Request
 
-`src/main/java/com/company/logicstic/controller/PayPeriodController.java :: Request`
+`src/main/java/com/company/logicstic/controller/payroll/PayPeriodController.java :: Request`
 
 ```java
 @NotBlank @Size(max=50) String periodCode, @NotNull LocalDate startDate,

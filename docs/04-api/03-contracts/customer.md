@@ -13,11 +13,11 @@ Schema dưới đây ghi tên DTO và Java signature được kiểm tra từ co
 
 | API | Request | Response | Validation/lỗi cần đọc | Bằng chứng |
 |---|---|---|---|---|
-| API-CUSTOMER-01 GET /api/customers | — | ResponseEntity<ApiResponse<PagedResponse<CustomerView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/CustomerController.java :: CustomerController.search` |
-| API-CUSTOMER-02 POST /api/customers | CreateCustomerRequest | ResponseEntity<ApiResponse<CustomerView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/CustomerController.java :: CustomerController.create` |
-| API-CUSTOMER-03 DELETE /api/customers/{id} | — | ResponseEntity<ApiResponse<Void>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/CustomerController.java :: CustomerController.delete` |
-| API-CUSTOMER-04 GET /api/customers/{id} | — | ResponseEntity<ApiResponse<CustomerView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/CustomerController.java :: CustomerController.getById` |
-| API-CUSTOMER-05 PUT /api/customers/{id} | CreateCustomerRequest | ResponseEntity<ApiResponse<CustomerView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/CustomerController.java :: CustomerController.update` |
+| API-CUSTOMER-01 GET /api/customers | — | ResponseEntity<ApiResponse<PagedResponse<CustomerView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/customer/CustomerController.java :: CustomerController.search` |
+| API-CUSTOMER-02 POST /api/customers | CreateCustomerRequest | ResponseEntity<ApiResponse<CustomerView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/customer/CustomerController.java :: CustomerController.create` |
+| API-CUSTOMER-03 DELETE /api/customers/{id} | — | ResponseEntity<ApiResponse<Void>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/customer/CustomerController.java :: CustomerController.delete` |
+| API-CUSTOMER-04 GET /api/customers/{id} | — | ResponseEntity<ApiResponse<CustomerView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/customer/CustomerController.java :: CustomerController.getById` |
+| API-CUSTOMER-05 PUT /api/customers/{id} | CreateCustomerRequest | ResponseEntity<ApiResponse<CustomerView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/customer/CustomerController.java :: CustomerController.update` |
 
 ## Request fields từ DTO
 

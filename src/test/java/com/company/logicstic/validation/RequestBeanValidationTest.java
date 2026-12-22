@@ -121,10 +121,10 @@ class RequestBeanValidationTest {
         // RateRuleRequest
         assertValid(new com.company.logicstic.dto.rating.RateRuleRequest(
                 1, null, null, null, null, null, null, null, "USD", start, validEnd,
-                com.company.logicstic.service.rating.domain.RatingMethod.FLAT, BigDecimal.ONE, null, null, null, null));
+                com.company.logicstic.domain.rating.RatingMethod.FLAT, BigDecimal.ONE, null, null, null, null));
         assertViolation(new com.company.logicstic.dto.rating.RateRuleRequest(
                 1, null, null, null, null, null, null, null, "USD", start, invalidEnd,
-                com.company.logicstic.service.rating.domain.RatingMethod.FLAT, BigDecimal.ONE, null, null, null, null), "effectiveTo");
+                com.company.logicstic.domain.rating.RatingMethod.FLAT, BigDecimal.ONE, null, null, null, null), "effectiveTo");
     }
 
     @Test void loadMoneyCurrencyAndDatabaseBackedStringLimitsMatchCreateAndUpdateContracts() throws Exception {

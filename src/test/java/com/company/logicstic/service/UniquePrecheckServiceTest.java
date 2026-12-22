@@ -1,6 +1,6 @@
 package com.company.logicstic.service;
 
-import com.company.logicstic.controller.TruckController;
+import com.company.logicstic.controller.fleet.TruckController;
 import com.company.logicstic.dto.employee.CreateEmployeeRequest;
 import com.company.logicstic.dto.role.CreateRoleRequest;
 import com.company.logicstic.entity.Employee;
@@ -11,6 +11,9 @@ import com.company.logicstic.exception.GlobalExceptionHandler;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.TenantRoleRepository;
 import com.company.logicstic.repository.TruckRepository;
+import com.company.logicstic.service.employee.EmployeeService;
+import com.company.logicstic.service.employee.RoleService;
+import com.company.logicstic.service.fleet.TruckService;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;

@@ -53,7 +53,7 @@ trip authorization rule.
 POST /api/trips/{tripId}/route-preview
         │
         ▼
-RoutePlanController                      controller/RoutePlanController.java:25-35
+RoutePlanController                      controller/trip/RoutePlanController.java:25-35
         │
         ▼
 RoutePreviewService  (@Transactional(readOnly = true))
@@ -81,7 +81,7 @@ Source files:
 | Matrix service | `service/routing/DistanceMatrixService.java` | size cap before provider call |
 | Solver | `service/routing/RouteOptimizationSolver.java` | 133 `solve`, 250 exact DFS, 358 greedy, 420 2-opt, 527 diagnosis |
 | Application service | `service/routing/RoutePreviewService.java` | 70 `preview`, 242 response build, 437 SHA-256 fingerprint |
-| API | `controller/RoutePlanController.java` | 29 mapping |
+| API | `controller/trip/RoutePlanController.java` | 29 mapping |
 | DTOs | `dto/routing/RoutePreviewRequest.java`, `RoutePreviewView.java`, `RouteObjective.java` | request/response records |
 | Config | `src/main/resources/application.yml` | `app.routing.*`, line 80 uses the existing AI dispatch URL as fallback |
 
@@ -369,7 +369,7 @@ New tests (all fixtures are synthetic; no real traffic, road or provider data):
 | `integration/routing/OsrmRoutingProviderTest` | 10 | route parsing, asymmetric table, `null` unreachable, rejected/malformed/500/timeout, unconfigured, coordinate and base-URL validation, lon/lat path and query |
 | `service/routing/RouteOptimizationSolverTest` | 11 | reordering optimum, pickup precedence, capacity, time-window infeasible, waiting/service, unreachable, distance objective, heuristic status, budget exhaustion, missing pickup, empty problem |
 | `service/routing/RoutePreviewServiceTest` | 13 | preview performs no writes, locked prefix/clock, completed-trip rejection, unknown trip, all-locked short circuit, hazmat, stop limit, invalid coordinates, missing pickup, time window, provider 502/503 mapping, capacity/start limitations |
-| `controller/RoutePlanControllerTest` | 3 | envelope, omitted body, validation 400 |
+| `controller/trip/RoutePlanControllerTest` | 3 | envelope, omitted body, validation 400 |
 | `config/SecurityAccessControlTest` | 1 added (19 total) | ADMIN/DISPATCHER 200, ACCOUNTANT/DRIVER 403, anonymous 401 |
 | `service/routing/RouteSolverSyntheticBenchmarkTest` | 1 | measured synthetic solver benchmark |
 

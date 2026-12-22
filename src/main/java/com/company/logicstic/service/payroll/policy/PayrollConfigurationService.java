@@ -1,10 +1,11 @@
 package com.company.logicstic.service.payroll.policy;
+import com.company.logicstic.domain.payroll.PayrollJurisdiction;
+import com.company.logicstic.domain.payroll.PayrollPolicy;
 import com.company.logicstic.dto.payroll.PayrollConfigurationRequests.*;
 import com.company.logicstic.entity.*;
 import com.company.logicstic.repository.*;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.common.CurrencyGuard;
-import com.company.logicstic.service.payroll.domain.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

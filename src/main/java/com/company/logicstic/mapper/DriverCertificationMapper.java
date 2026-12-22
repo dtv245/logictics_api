@@ -4,7 +4,7 @@ import com.company.logicstic.dto.driverlicense.DriverCertificationView;
 import com.company.logicstic.entity.DriverCertification;
 import org.springframework.stereotype.Component;
 import org.springframework.beans.factory.annotation.Autowired;
-import com.company.logicstic.service.DriverExpiryStatusCalculator;
+import com.company.logicstic.service.driver.DriverExpiryStatusCalculator;
 
 @Component
 public class DriverCertificationMapper {

@@ -15,6 +15,6 @@ Các mục dưới là đề xuất to-be, suy từ điểm không được code
 |---|---|---|
 | Must | [Planned] Chốt mô hình driver: hồ sơ do office quản lý hay driver self-service | `src/main/java/com/company/logicstic/config/SecurityConfig.java` |
 | Must | [Planned] Chứng minh tenant isolation qua HTTP và multi-replica | `src/test/java/com/company/logicstic/integration/SecurityTenantApiPostgresTest.java` |
-| Must | [Planned] Định nghĩa trạng thái nghiệp vụ Load/Trip/Invoice chính thức | `src/main/java/com/company/logicstic/service/LoadService.java` |
+| Must | [Planned] Định nghĩa trạng thái nghiệp vụ Load/Trip/Invoice chính thức | `src/main/java/com/company/logicstic/service/load/LoadService.java` |
 | Should | [Planned] Chuẩn hóa báo cáo currency và precision | `src/main/java/com/company/logicstic/service/calculation/DriverRankingService.java` |
 | Could | [Planned] Bổ sung runbook provider outage live | `src/main/java/com/company/logicstic/integration/lark/LarkFailurePolicy.java` |

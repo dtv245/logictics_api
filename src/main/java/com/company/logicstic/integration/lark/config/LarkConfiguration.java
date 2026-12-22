@@ -1,6 +1,6 @@
 package com.company.logicstic.integration.lark.config;
 
-import com.company.logicstic.config.TenantRoutingDataSource;
+import com.company.logicstic.tenancy.TenantRoutingDataSource;
 import com.company.logicstic.integration.lark.auth.InMemoryOAuthStateStore;
 import com.company.logicstic.integration.lark.auth.JdbcOAuthStateStore;
 import com.company.logicstic.integration.lark.auth.OAuthStateStore;

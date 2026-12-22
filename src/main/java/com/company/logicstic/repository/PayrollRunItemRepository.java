@@ -5,7 +5,7 @@ import org.springframework.data.repository.query.Param;
 import jakarta.persistence.LockModeType;
 import java.util.*;
 import java.time.LocalDate;
-import com.company.logicstic.service.payroll.domain.WorkerClassification;
+import com.company.logicstic.domain.payroll.WorkerClassification;
 public interface PayrollRunItemRepository extends JpaRepository<PayrollRunItem,UUID> {
  @Query("SELECT i.payrollRun.id FROM PayrollRunItem i WHERE i.id=:id")
  Optional<UUID> findPayrollRunId(@Param("id") UUID id);

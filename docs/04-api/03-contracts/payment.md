@@ -13,12 +13,12 @@ Schema dưới đây ghi tên DTO và Java signature được kiểm tra từ co
 
 | API | Request | Response | Validation/lỗi cần đọc | Bằng chứng |
 |---|---|---|---|---|
-| API-PAYMENT-01 GET /api/payments | — | ResponseEntity<ApiResponse<PagedResponse<PaymentView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PaymentController.java :: PaymentController.search` |
-| API-PAYMENT-02 POST /api/payments | CreatePaymentRequest | ResponseEntity<ApiResponse<PaymentView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PaymentController.java :: PaymentController.create` |
-| API-PAYMENT-03 DELETE /api/payments/{id} | — | ResponseEntity<ApiResponse<Void>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PaymentController.java :: PaymentController.delete` |
-| API-PAYMENT-04 GET /api/payments/{id} | — | ResponseEntity<ApiResponse<PaymentView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PaymentController.java :: PaymentController.getById` |
-| API-PAYMENT-05 PUT /api/payments/{id} | UpdatePaymentRequest | ResponseEntity<ApiResponse<PaymentView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PaymentController.java :: PaymentController.update` |
-| API-PAYMENT-06 POST /api/payments/{id}/cancel | — | ResponseEntity<ApiResponse<PaymentView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PaymentController.java :: PaymentController.cancel` |
+| API-PAYMENT-01 GET /api/payments | — | ResponseEntity<ApiResponse<PagedResponse<PaymentView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/billing/PaymentController.java :: PaymentController.search` |
+| API-PAYMENT-02 POST /api/payments | CreatePaymentRequest | ResponseEntity<ApiResponse<PaymentView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/billing/PaymentController.java :: PaymentController.create` |
+| API-PAYMENT-03 DELETE /api/payments/{id} | — | ResponseEntity<ApiResponse<Void>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/billing/PaymentController.java :: PaymentController.delete` |
+| API-PAYMENT-04 GET /api/payments/{id} | — | ResponseEntity<ApiResponse<PaymentView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/billing/PaymentController.java :: PaymentController.getById` |
+| API-PAYMENT-05 PUT /api/payments/{id} | UpdatePaymentRequest | ResponseEntity<ApiResponse<PaymentView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/billing/PaymentController.java :: PaymentController.update` |
+| API-PAYMENT-06 POST /api/payments/{id}/cancel | — | ResponseEntity<ApiResponse<PaymentView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/billing/PaymentController.java :: PaymentController.cancel` |
 
 ## Request fields từ DTO
 

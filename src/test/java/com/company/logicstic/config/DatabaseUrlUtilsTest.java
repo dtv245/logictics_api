@@ -1,5 +1,8 @@
 package com.company.logicstic.config;
 
+import com.company.logicstic.tenancy.TenancyProperties;
+import com.company.logicstic.tenancy.TenantDataSourceConfiguration;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 

@@ -3,7 +3,7 @@ package com.company.logicstic.integration;
 import com.company.logicstic.common.MetricAvailability;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.repository.FleetHistoryRepository;
-import com.company.logicstic.service.fleet.FleetHistory.*;
+import com.company.logicstic.domain.fleet.FleetHistory.*;
 import com.company.logicstic.service.fleet.FleetHistoryService;
 import com.company.logicstic.service.fleet.FleetHistoryService.*;
 import java.math.BigDecimal;

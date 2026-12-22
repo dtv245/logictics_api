@@ -1,7 +1,7 @@
 package com.company.logicstic.integration;
 
-import com.company.logicstic.service.LoadService;
-import com.company.logicstic.service.TripService;
+import com.company.logicstic.service.load.LoadService;
+import com.company.logicstic.service.trip.TripService;
 import java.util.*;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;

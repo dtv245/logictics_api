@@ -1,7 +1,7 @@
 package com.company.logicstic.service.optimization;
 
 import com.company.logicstic.integration.hos.HosFeasibilityService.Assessment;
-import com.company.logicstic.service.optimization.domain.OptimizationEvidence.*;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.*;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;

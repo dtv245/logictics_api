@@ -3,7 +3,7 @@ package com.company.logicstic.service.rating;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.LoadRepository;
-import com.company.logicstic.service.rating.domain.RatingPricingDate;
+import com.company.logicstic.domain.rating.RatingPricingDate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

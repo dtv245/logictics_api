@@ -1,13 +1,14 @@
 package com.company.logicstic.integration;
 
+import com.company.logicstic.domain.rating.AcceptedRatingSnapshot;
+import com.company.logicstic.domain.rating.RatingMethod;
 import com.company.logicstic.dto.invoice.*;
 import com.company.logicstic.dto.load.*;
 import com.company.logicstic.dto.rating.*;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.service.billing.*;
-import com.company.logicstic.service.billing.domain.BillingInvoice;
+import com.company.logicstic.domain.billing.BillingInvoice;
 import com.company.logicstic.service.rating.*;
-import com.company.logicstic.service.rating.domain.*;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;
@@ -96,8 +97,8 @@ class BillingPrimaryPostgresTest {
     }
     void finalizeSettlement(Fixture f,UUID id) {driverPay.transition(id,"IN_REVIEW",f.actor());driverPay.transition(id,"APPROVED",f.actor());driverPay.transition(id,"LOCKED",f.actor());}
     com.company.logicstic.dto.payroll.PayrollRunView lockedPayroll(Fixture f,com.company.logicstic.dto.payroll.DriverSettlementView settlement) {
-        var date=LocalDate.of(2026,1,1);var jurisdiction=new com.company.logicstic.service.payroll.domain.PayrollJurisdiction("US",UUID.randomUUID().toString(),null);
-        var classification=com.company.logicstic.service.payroll.domain.WorkerClassification.CONTRACTOR;
+        var date=LocalDate.of(2026,1,1);var jurisdiction=new com.company.logicstic.domain.payroll.PayrollJurisdiction("US",UUID.randomUUID().toString(),null);
+        var classification=com.company.logicstic.domain.payroll.WorkerClassification.CONTRACTOR;
         payrollConfiguration.appendProfile(f.actor(),new com.company.logicstic.dto.payroll.PayrollConfigurationRequests.Profile(jurisdiction,classification,date,null,true));
         payrollConfiguration.appendPolicy(new com.company.logicstic.dto.payroll.PayrollConfigurationRequests.Policy(UUID.randomUUID().toString(),jurisdiction,classification,date,null,true,"USD","TEST_ONLY_FIXED","fixture://explicit-test-policy","{}"));
         var run=payroll.calculate(new com.company.logicstic.dto.payroll.CalculatePayrollRequest("payroll-"+UUID.randomUUID(),settlement.payPeriodId(),"USD",date.plusDays(30),List.of(settlement.id()),Map.of(),Map.of(),List.of()));

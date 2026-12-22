@@ -3,7 +3,7 @@ package com.company.logicstic.integration;
 import com.company.logicstic.dto.invoice.TaxAssessmentRequest;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.service.billing.TaxAssessmentService;
-import com.company.logicstic.service.billing.domain.TaxAssessment;
+import com.company.logicstic.domain.billing.TaxAssessment;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.UUID;

@@ -13,7 +13,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 import org.springframework.web.context.WebApplicationContext;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LarkUserMappingRepository;
-import com.company.logicstic.controller.AccessorialController;
+import com.company.logicstic.controller.cost.AccessorialController;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;

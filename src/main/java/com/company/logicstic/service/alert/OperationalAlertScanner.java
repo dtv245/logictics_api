@@ -2,7 +2,7 @@ package com.company.logicstic.service.alert;
 
 import com.company.logicstic.common.enums.NotificationEventType;
 import com.company.logicstic.common.enums.NotificationSeverity;
-import com.company.logicstic.service.NotificationWriter;
+import com.company.logicstic.service.system.NotificationWriter;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;

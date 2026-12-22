@@ -1,7 +1,7 @@
 package com.company.logicstic.integration;
 
-import com.company.logicstic.config.TenantContext;
-import com.company.logicstic.config.TenantRoutingDataSource;
+import com.company.logicstic.tenancy.TenantContext;
+import com.company.logicstic.tenancy.TenantRoutingDataSource;
 import com.company.logicstic.integration.lark.auth.LarkAuthService;
 import com.company.logicstic.integration.lark.config.LarkProperties;
 import java.nio.charset.StandardCharsets;

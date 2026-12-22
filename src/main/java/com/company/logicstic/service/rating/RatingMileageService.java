@@ -1,10 +1,15 @@
 package com.company.logicstic.service.rating;
 
 import com.company.logicstic.common.CurrencyGuard;
+import com.company.logicstic.domain.rating.ContractMileageEvidence;
+import com.company.logicstic.domain.rating.RateRule;
+import com.company.logicstic.domain.rating.RatingContract;
+import com.company.logicstic.domain.rating.RatingMileageBasis;
+import com.company.logicstic.domain.rating.RatingMileageComponent;
+import com.company.logicstic.domain.rating.ResolvedRatingMileage;
 import com.company.logicstic.dto.rating.ContractMileageRequest;
 import com.company.logicstic.exception.*;
 import com.company.logicstic.repository.*;
-import com.company.logicstic.service.rating.domain.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

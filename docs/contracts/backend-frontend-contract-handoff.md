@@ -79,7 +79,7 @@ change the request contract. No FE change required.
 
 ## BE-02 — Document download — BLOCKED_EXTERNAL_DEPENDENCY
 
-**Source:** `src/main/java/com/company/logicstic/controller/DocumentController.java`
+**Source:** `src/main/java/com/company/logicstic/controller/system/DocumentController.java`
 has exactly three mappings: `GET /api/documents` (metadata list),
 `GET /api/documents/{id}` (metadata JSON), `DELETE /api/documents/{id}`. A
 repository-wide scan of every `*Controller.java` found **no** download, content
@@ -104,7 +104,7 @@ must also enforce tenant + object-level authorization and must never expose
 
 ## BE-03 — Terminal Containers endpoint — VERIFIED_FIXED
 
-**Source:** `src/main/java/com/company/logicstic/controller/ContainerController.java`,
+**Source:** `src/main/java/com/company/logicstic/controller/load/ContainerController.java`,
 `ContainerService.java`, `ContainerView.java`.
 
 | Method | Path |
@@ -141,7 +141,7 @@ the `Container` type. No FE change required.
 
 ## BE-04 — Executive reporting endpoints — VERIFIED_FIXED
 
-**Source:** `src/main/java/com/company/logicstic/controller/ReportController.java`.
+**Source:** `src/main/java/com/company/logicstic/controller/report/ReportController.java`.
 
 | Method | Path | Required | Optional |
 | --- | --- | --- | --- |

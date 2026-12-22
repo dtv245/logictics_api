@@ -1,6 +1,6 @@
 package com.company.logicstic.integration.lark.base;
 
-import com.company.logicstic.config.TenantContext;
+import com.company.logicstic.tenancy.TenantContext;
 import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.exception.ApiException;

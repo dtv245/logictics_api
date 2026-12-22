@@ -78,7 +78,7 @@ current status, in this fixed order:
 
 The names and source statuses are exactly the frontend's interim
 `SETTLEMENT_COMMAND_STATES`. The backend source of truth is
-`service/payroll/SettlementActions`, which `DriverPayEngine` now uses for its
+`domain/payroll/SettlementActions`, which `DriverPayEngine` now uses for its
 guards, so the published list and the enforced rules cannot drift.
 
 `allowedActions` is state-based only; role permissions are still enforced by the

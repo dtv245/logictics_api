@@ -20,6 +20,6 @@ sequenceDiagram
  TenantJwtClaimFilter->>TenantContext: clear finally
 ```
 
-[Implemented] Filter chỉ bật khi app.tenancy.enabled=true; JwtAuthenticationToken thiếu claim trả 403; registry active được tra trước cả khi pool đã cache; router không fallback. `src/main/java/com/company/logicstic/config/TenantJwtClaimFilter.java :: doFilterInternal`, `src/main/java/com/company/logicstic/service/TenantDataSourceService.java :: ensureTenantDataSource`, `src/main/java/com/company/logicstic/config/TenantRoutingDataSource.java :: determineTargetDataSource`.
+[Implemented] Filter chỉ bật khi app.tenancy.enabled=true; JwtAuthenticationToken thiếu claim trả 403; registry active được tra trước cả khi pool đã cache; router không fallback. `src/main/java/com/company/logicstic/tenancy/TenantJwtClaimFilter.java :: doFilterInternal`, `src/main/java/com/company/logicstic/tenancy/TenantDataSourceService.java :: ensureTenantDataSource`, `src/main/java/com/company/logicstic/tenancy/TenantRoutingDataSource.java :: determineTargetDataSource`.
 
-Registry → migration → Hikari pool → decrypt credential: `src/main/java/com/company/logicstic/service/TenantRegistryService.java`, `src/main/java/com/company/logicstic/service/TenantMigrationService.java`, `src/main/java/com/company/logicstic/service/TenantCredentialCipher.java`. [Unverified] Chưa có bằng chứng về vận hành nhiều replica.
+Registry → migration → Hikari pool → decrypt credential: `src/main/java/com/company/logicstic/tenancy/TenantRegistryService.java`, `src/main/java/com/company/logicstic/tenancy/TenantMigrationService.java`, `src/main/java/com/company/logicstic/tenancy/TenantCredentialCipher.java`. [Unverified] Chưa có bằng chứng về vận hành nhiều replica.

@@ -1,7 +1,7 @@
 package com.company.logicstic.repository;
 
-import com.company.logicstic.service.fleet.FleetHistory.*;
-import com.company.logicstic.service.fleet.FleetHistory.Period;
+import com.company.logicstic.domain.fleet.FleetHistory.*;
+import com.company.logicstic.domain.fleet.FleetHistory.Period;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;

@@ -1,8 +1,8 @@
 package com.company.logicstic.exception;
 
-import com.company.logicstic.controller.TruckController;
+import com.company.logicstic.controller.fleet.TruckController;
 import com.company.logicstic.dto.PagedResponse;
-import com.company.logicstic.service.TruckService;
+import com.company.logicstic.service.fleet.TruckService;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;

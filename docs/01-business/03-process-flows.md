@@ -18,7 +18,7 @@ flowchart LR
   Load --> TripStop --> Invoice --> Payment
 ```
 
-Nguồn: `src/main/java/com/company/logicstic/service/PaymentService.java`. [Partial] Có thao tác thủ công và điều kiện chuyển trạng thái; xem [05-state-machines](05-state-machines.md).
+Nguồn: `src/main/java/com/company/logicstic/service/billing/PaymentService.java`. [Partial] Có thao tác thủ công và điều kiện chuyển trạng thái; xem [05-state-machines](05-state-machines.md).
 
 ## Thực thi chuyến
 
@@ -27,7 +27,7 @@ flowchart LR
   Trip --> TripDriverAssignment --> TripStop --> LoadEvent
 ```
 
-Nguồn: `src/main/java/com/company/logicstic/service/TripExecutionService.java`. [Partial] Có thao tác thủ công và điều kiện chuyển trạng thái; xem [05-state-machines](05-state-machines.md).
+Nguồn: `src/main/java/com/company/logicstic/service/trip/TripExecutionService.java`. [Partial] Có thao tác thủ công và điều kiện chuyển trạng thái; xem [05-state-machines](05-state-machines.md).
 
 ## Chi phí đến lợi nhuận
 

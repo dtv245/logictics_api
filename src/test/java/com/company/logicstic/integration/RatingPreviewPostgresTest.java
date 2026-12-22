@@ -1,10 +1,13 @@
 package com.company.logicstic.integration;
 
+import com.company.logicstic.domain.rating.RatingContract;
+import com.company.logicstic.domain.rating.RatingMethod;
+import com.company.logicstic.domain.rating.RatingMileageBasis;
+import com.company.logicstic.domain.rating.RatingMileageComponent;
 import com.company.logicstic.dto.load.*;
 import com.company.logicstic.dto.rating.*;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.service.rating.*;
-import com.company.logicstic.service.rating.domain.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;

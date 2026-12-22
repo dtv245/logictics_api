@@ -1,12 +1,16 @@
 package com.company.logicstic.service.rating;
 
+import com.company.logicstic.domain.rating.RateMatchContext;
+import com.company.logicstic.domain.rating.RateRule;
+import com.company.logicstic.domain.rating.RatingMethod;
+import com.company.logicstic.domain.rating.RatingMileageBasis;
+import com.company.logicstic.domain.rating.RatingQuote;
 import com.company.logicstic.dto.rating.RatingQuoteRequest;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.integration.routing.RoadRoutingProvider;
 import com.company.logicstic.integration.routing.RoutingUnavailableException;
 import com.company.logicstic.repository.CustomerRepository;
-import com.company.logicstic.service.rating.domain.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;

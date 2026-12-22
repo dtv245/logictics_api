@@ -9,7 +9,7 @@
 | Kiểm tra theo commit | `cbf0568610e50efe99f09c3e2ecd774675c600a6` |
 | Ngày | 2026-11-09 |
 
-[Implemented] JWT/Lark auth và tenant claim: `src/main/java/com/company/logicstic/config/SecurityConfig.java :: securityFilterChain`, `src/main/java/com/company/logicstic/config/TenantJwtClaimFilter.java :: doFilterInternal`.
+[Implemented] JWT/Lark auth và tenant claim: `src/main/java/com/company/logicstic/config/SecurityConfig.java :: securityFilterChain`, `src/main/java/com/company/logicstic/tenancy/TenantJwtClaimFilter.java :: doFilterInternal`.
 
 Success envelope là ApiResponse(success, code, message, data, errors, meta, params); list có thể dùng PagedResponse(items,totalItems,totalPages,currentPage,pageSize,hasNext) hoặc list + meta.pagination. `src/main/java/com/company/logicstic/dto/ApiResponse.java :: success/successPage`, `src/main/java/com/company/logicstic/dto/PagedResponse.java :: from`.
 

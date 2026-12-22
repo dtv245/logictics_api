@@ -1,8 +1,8 @@
 package com.company.logicstic.service.optimization;
 
 import com.company.logicstic.exception.BadRequestException;
-import com.company.logicstic.service.optimization.domain.OptimizationScoringPolicy;
-import com.company.logicstic.service.optimization.domain.OptimizationScoringPolicy.Utility;
+import com.company.logicstic.domain.optimization.OptimizationScoringPolicy;
+import com.company.logicstic.domain.optimization.OptimizationScoringPolicy.Utility;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;

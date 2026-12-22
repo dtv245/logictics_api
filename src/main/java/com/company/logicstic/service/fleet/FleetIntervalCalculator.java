@@ -2,8 +2,8 @@ package com.company.logicstic.service.fleet;
 
 import com.company.logicstic.common.*;
 import com.company.logicstic.exception.BadRequestException;
-import com.company.logicstic.service.fleet.FleetHistory.*;
-import com.company.logicstic.service.fleet.FleetHistory.Period;
+import com.company.logicstic.domain.fleet.FleetHistory.*;
+import com.company.logicstic.domain.fleet.FleetHistory.Period;
 import java.math.*;
 import java.time.*;
 import java.util.*;

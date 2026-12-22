@@ -1,7 +1,8 @@
 package com.company.logicstic.service.rating;
 
+import com.company.logicstic.domain.rating.FuelIndexObservation;
+import com.company.logicstic.domain.rating.IndexBasedFscPolicy;
 import com.company.logicstic.exception.BadRequestException;
-import com.company.logicstic.service.rating.domain.*;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;

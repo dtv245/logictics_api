@@ -2,6 +2,7 @@ package com.company.logicstic.service.payroll;
 
 import com.company.logicstic.common.CurrencyGuard;
 import com.company.logicstic.common.FinancialRoundingPolicy;
+import com.company.logicstic.domain.payroll.SettlementActions;
 import com.company.logicstic.entity.*;
 import com.company.logicstic.dto.payroll.DriverSettlementView;
 import com.company.logicstic.dto.payroll.SettlementLineView;

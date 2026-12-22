@@ -13,9 +13,9 @@ Schema dưới đây ghi tên DTO và Java signature được kiểm tra từ co
 
 | API | Request | Response | Validation/lỗi cần đọc | Bằng chứng |
 |---|---|---|---|---|
-| API-DOCUMENT-01 GET /api/documents | — | ResponseEntity<ApiResponse<PagedResponse<DocumentView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/DocumentController.java :: DocumentController.search` |
-| API-DOCUMENT-02 DELETE /api/documents/{id} | — | ResponseEntity<ApiResponse<Void>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/DocumentController.java :: DocumentController.delete` |
-| API-DOCUMENT-03 GET /api/documents/{id} | — | ResponseEntity<ApiResponse<DocumentView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/DocumentController.java :: DocumentController.getById` |
+| API-DOCUMENT-01 GET /api/documents | — | ResponseEntity<ApiResponse<PagedResponse<DocumentView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/system/DocumentController.java :: DocumentController.search` |
+| API-DOCUMENT-02 DELETE /api/documents/{id} | — | ResponseEntity<ApiResponse<Void>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/system/DocumentController.java :: DocumentController.delete` |
+| API-DOCUMENT-03 GET /api/documents/{id} | — | ResponseEntity<ApiResponse<DocumentView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/system/DocumentController.java :: DocumentController.getById` |
 
 ## Request fields từ DTO
 

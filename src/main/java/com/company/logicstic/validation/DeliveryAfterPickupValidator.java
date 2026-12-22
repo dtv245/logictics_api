@@ -1,7 +1,7 @@
 package com.company.logicstic.validation;
 
 import com.company.logicstic.dto.load.LoadScheduleAware;
-import com.company.logicstic.service.LoadRequestValidator;
+import com.company.logicstic.service.load.LoadRequestValidator;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 

@@ -1,8 +1,8 @@
 package com.company.logicstic.integration.lark.event;
 
-import com.company.logicstic.config.TenantContext;
+import com.company.logicstic.tenancy.TenantContext;
 import com.company.logicstic.exception.ApiException;
-import com.company.logicstic.service.TenantDataSourceService;
+import com.company.logicstic.tenancy.TenantDataSourceService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;

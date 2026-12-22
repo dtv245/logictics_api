@@ -4,7 +4,7 @@ import com.company.logicstic.common.CurrencyGuard;
 import com.company.logicstic.dto.rating.RateRuleRequest;
 import com.company.logicstic.dto.rating.RatingContractRequest;
 import com.company.logicstic.exception.BadRequestException;
-import com.company.logicstic.service.rating.domain.RatingMethod;
+import com.company.logicstic.domain.rating.RatingMethod;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Set;

@@ -8,7 +8,7 @@ import com.company.logicstic.entity.*;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.*;
-import com.company.logicstic.service.accessorial.AccessorialService;
+import com.company.logicstic.service.cost.AccessorialService;
 import com.company.logicstic.service.calculation.InvoiceReconciliationService;
 import com.company.logicstic.service.cost.ShipmentCostEngine;
 import lombok.RequiredArgsConstructor;

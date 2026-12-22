@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.company.logicstic.common.enums.NotificationEventType;
 import com.company.logicstic.common.enums.NotificationSeverity;
-import com.company.logicstic.service.NotificationWriter;
+import com.company.logicstic.service.system.NotificationWriter;
 import com.company.logicstic.service.alert.OperationalAlertScanner;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;

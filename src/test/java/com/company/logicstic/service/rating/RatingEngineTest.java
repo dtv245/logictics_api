@@ -1,8 +1,16 @@
 package com.company.logicstic.service.rating;
 
+import com.company.logicstic.domain.rating.RateMatchContext;
+import com.company.logicstic.domain.rating.RateRule;
+import com.company.logicstic.domain.rating.RatingAccessorialInput;
+import com.company.logicstic.domain.rating.RatingInputs;
+import com.company.logicstic.domain.rating.RatingMethod;
+import com.company.logicstic.domain.rating.RatingMileageBasis;
+import com.company.logicstic.domain.rating.RatingMileageComponent;
+import com.company.logicstic.domain.rating.RatingPricingDate;
+import com.company.logicstic.domain.rating.ResolvedRatingMileage;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.CurrencyMismatchException;
-import com.company.logicstic.service.rating.domain.*;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;

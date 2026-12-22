@@ -2,7 +2,7 @@ package com.company.logicstic.validation;
 
 import com.company.logicstic.ai.config.AiDispatchConfiguration;
 import com.company.logicstic.ai.config.AiProperties;
-import com.company.logicstic.config.TenancyProperties;
+import com.company.logicstic.tenancy.TenancyProperties;
 import com.company.logicstic.integration.lark.config.LarkProperties;
 import com.company.logicstic.integration.lark.event.LarkEventProcessingProperties;
 import org.junit.jupiter.api.Test;

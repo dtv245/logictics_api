@@ -13,9 +13,9 @@ Schema dưới đây ghi tên DTO và Java signature được kiểm tra từ co
 
 | API | Request | Response | Validation/lỗi cần đọc | Bằng chứng |
 |---|---|---|---|---|
-| API-NOTIFICATION-01 GET /api/notifications | — | ResponseEntity<ApiResponse<PagedResponse<NotificationView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/NotificationController.java :: NotificationController.list` |
-| API-NOTIFICATION-02 POST /api/notifications/mark-all-read | — | ResponseEntity<ApiResponse<Integer>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/NotificationController.java :: NotificationController.markAllAsRead` |
-| API-NOTIFICATION-03 GET /api/notifications/{id} | — | ResponseEntity<ApiResponse<NotificationView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/NotificationController.java :: NotificationController.getById` |
+| API-NOTIFICATION-01 GET /api/notifications | — | ResponseEntity<ApiResponse<PagedResponse<NotificationView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/system/NotificationController.java :: NotificationController.list` |
+| API-NOTIFICATION-02 POST /api/notifications/mark-all-read | — | ResponseEntity<ApiResponse<Integer>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/system/NotificationController.java :: NotificationController.markAllAsRead` |
+| API-NOTIFICATION-03 GET /api/notifications/{id} | — | ResponseEntity<ApiResponse<NotificationView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/system/NotificationController.java :: NotificationController.getById` |
 
 ## Request fields từ DTO
 

@@ -12,7 +12,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.company.logicstic.service.NotificationWriter;
+import com.company.logicstic.service.system.NotificationWriter;
 import java.util.UUID;
 
 import org.junit.jupiter.api.AfterAll;

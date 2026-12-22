@@ -1,7 +1,7 @@
 package com.company.logicstic.dto.profitability;
 
 import com.company.logicstic.common.MetricDto;
-import com.company.logicstic.service.profitability.CostBehavior;
+import com.company.logicstic.domain.cost.CostBehavior;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;

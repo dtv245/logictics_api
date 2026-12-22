@@ -1,7 +1,7 @@
 package com.company.logicstic.integration;
 
-import com.company.logicstic.config.TenantContext;
-import com.company.logicstic.config.TenantRoutingDataSource;
+import com.company.logicstic.tenancy.TenantContext;
+import com.company.logicstic.tenancy.TenantRoutingDataSource;
 import com.company.logicstic.dto.load.CreateLoadRequest;
 import com.company.logicstic.dto.trip.CreateTripRequest;
 import com.company.logicstic.dto.truck.CreateTruckRequest;

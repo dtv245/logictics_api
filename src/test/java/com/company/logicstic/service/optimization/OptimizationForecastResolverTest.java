@@ -2,7 +2,7 @@ package com.company.logicstic.service.optimization;
 
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.service.optimization.OptimizationForecastResolver.*;
-import com.company.logicstic.service.optimization.domain.OptimizationEvidence.*;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.*;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;

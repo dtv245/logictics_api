@@ -7,15 +7,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 @Component
 public class DriverHealthCheckMapper {
-    private final com.company.logicstic.service.DriverExpiryStatusCalculator expiryCalculator;
+    private final com.company.logicstic.service.driver.DriverExpiryStatusCalculator expiryCalculator;
 
     @Autowired
-    public DriverHealthCheckMapper(com.company.logicstic.service.DriverExpiryStatusCalculator expiryCalculator) {
+    public DriverHealthCheckMapper(com.company.logicstic.service.driver.DriverExpiryStatusCalculator expiryCalculator) {
         this.expiryCalculator = expiryCalculator;
     }
 
     public DriverHealthCheckMapper() {
-        this(new com.company.logicstic.service.DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh"));
+        this(new com.company.logicstic.service.driver.DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh"));
     }
 
     public DriverHealthCheckView toView(DriverHealthCheck check) {

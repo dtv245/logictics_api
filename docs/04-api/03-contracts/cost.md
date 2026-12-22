@@ -13,13 +13,13 @@ Schema dưới đây ghi tên DTO và Java signature được kiểm tra từ co
 
 | API | Request | Response | Validation/lỗi cần đọc | Bằng chứng |
 |---|---|---|---|---|
-| API-COST-01 GET /api/loads/{loadId}/costs | — | ResponseEntity<ApiResponse<List<ShipmentCostView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/ShipmentCostController.java :: ShipmentCostController.getCosts` |
-| API-COST-02 POST /api/loads/{loadId}/costs | CreateShipmentCostRequest | ResponseEntity<ApiResponse<ShipmentCostView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/ShipmentCostController.java :: ShipmentCostController.createCost` |
-| API-COST-03 POST /api/loads/{loadId}/costs/allocate-maintenance | — | ResponseEntity<ApiResponse<ShipmentCostView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/ShipmentCostController.java :: ShipmentCostController.allocateMaintenance` |
-| API-COST-04 POST /api/loads/{loadId}/costs/sync-expenses | — | ResponseEntity<ApiResponse<Integer>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/ShipmentCostController.java :: ShipmentCostController.syncExpenses` |
-| API-COST-05 POST /api/loads/{loadId}/costs/{costId}/approve | — | ResponseEntity<ApiResponse<ShipmentCostView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/ShipmentCostController.java :: ShipmentCostController.approveCost` |
-| API-COST-06 POST /api/loads/{loadId}/costs/{costId}/verify | — | ResponseEntity<ApiResponse<ShipmentCostView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/ShipmentCostController.java :: ShipmentCostController.verifyCost` |
-| API-COST-07 POST /api/loads/{loadId}/costs/{costId}/void | — | ResponseEntity<ApiResponse<ShipmentCostView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/ShipmentCostController.java :: ShipmentCostController.voidCost` |
+| API-COST-01 GET /api/loads/{loadId}/costs | — | ResponseEntity<ApiResponse<List<ShipmentCostView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/cost/ShipmentCostController.java :: ShipmentCostController.getCosts` |
+| API-COST-02 POST /api/loads/{loadId}/costs | CreateShipmentCostRequest | ResponseEntity<ApiResponse<ShipmentCostView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/cost/ShipmentCostController.java :: ShipmentCostController.createCost` |
+| API-COST-03 POST /api/loads/{loadId}/costs/allocate-maintenance | — | ResponseEntity<ApiResponse<ShipmentCostView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/cost/ShipmentCostController.java :: ShipmentCostController.allocateMaintenance` |
+| API-COST-04 POST /api/loads/{loadId}/costs/sync-expenses | — | ResponseEntity<ApiResponse<Integer>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/cost/ShipmentCostController.java :: ShipmentCostController.syncExpenses` |
+| API-COST-05 POST /api/loads/{loadId}/costs/{costId}/approve | — | ResponseEntity<ApiResponse<ShipmentCostView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/cost/ShipmentCostController.java :: ShipmentCostController.approveCost` |
+| API-COST-06 POST /api/loads/{loadId}/costs/{costId}/verify | — | ResponseEntity<ApiResponse<ShipmentCostView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/cost/ShipmentCostController.java :: ShipmentCostController.verifyCost` |
+| API-COST-07 POST /api/loads/{loadId}/costs/{costId}/void | — | ResponseEntity<ApiResponse<ShipmentCostView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/cost/ShipmentCostController.java :: ShipmentCostController.voidCost` |
 
 ## Request fields từ DTO
 

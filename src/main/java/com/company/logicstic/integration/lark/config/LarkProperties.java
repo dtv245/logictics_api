@@ -66,7 +66,7 @@ public record LarkProperties(
    * tenant LarkAuthService writes into issued tokens.
    */
   public String currentTenantOrDefault() {
-    return com.company.logicstic.config.TenantContext.getTenantId().orElse(defaultTenantId);
+    return com.company.logicstic.tenancy.TenantContext.getTenantId().orElse(defaultTenantId);
   }
 
   @Override

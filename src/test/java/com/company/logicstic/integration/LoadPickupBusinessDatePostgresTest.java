@@ -2,7 +2,7 @@ package com.company.logicstic.integration;
 
 import com.company.logicstic.dto.load.*;
 import com.company.logicstic.exception.*;
-import com.company.logicstic.service.LoadService;
+import com.company.logicstic.service.load.LoadService;
 import com.company.logicstic.service.rating.LoadPickupBusinessDateService;
 import com.company.logicstic.service.rating.LoadRatingContextService;
 import org.junit.jupiter.api.Test;
