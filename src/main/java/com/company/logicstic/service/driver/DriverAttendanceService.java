@@ -281,7 +281,7 @@ public class DriverAttendanceService {
 
         List<Employee> drivers;
         if (driverId != null) {
-            drivers = List.of(requireDriver(driverId));
+            drivers = new ArrayList<>(List.of(requireDriver(driverId)));
         } else {
             drivers = new ArrayList<>(employees.findAllByEmployeeType(EmployeeType.DRIVER));
         }

@@ -355,6 +355,15 @@ class DriverAttendanceServiceTest {
     }
 
     @Test
+    void overviewOfOneDriverIsReturned() {
+        var page = service.getOverview(
+                LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 16), driverId, null, 1, 20, null);
+
+        assertEquals(1, page.totalItems());
+        assertEquals(driverId, page.items().getFirst().driverId());
+    }
+
+    @Test
     void overviewReturnsPerDriverAggregates() {
         DriverAttendanceShift completed = completedShift();
         completed.setGrossMinutes(480);
