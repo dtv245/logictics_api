@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -19,13 +20,22 @@ public class DriverPayPolicyResolver {
     private final DriverPayPolicyRepository policies;
 
     public DriverPayPolicy resolve(UUID driverId, LocalDate workDate) {
+        return find(driverId, workDate)
+                .orElseThrow(() -> new BadRequestException(
+                        "DRIVER_PAY_POLICY_UNAVAILABLE", "No effective driver pay policy on " + workDate));
+    }
+
+    /**
+     * For callers that go on without a policy. Catching the error of {@link #resolve}
+     * instead would leave their transaction marked for rollback.
+     */
+    public Optional<DriverPayPolicy> find(UUID driverId, LocalDate workDate) {
         if (driverId == null || workDate == null)
             throw new BadRequestException("POLICY_INPUT_REQUIRED", "Driver and work date are required");
         var specific = effective(policies.findDriverPoliciesAt(driverId, workDate), workDate);
-        if (!specific.isEmpty()) return only(specific);
+        if (!specific.isEmpty()) return Optional.of(only(specific));
         var defaults = effective(policies.findDefaultPoliciesAt(workDate), workDate);
-        if (!defaults.isEmpty()) return only(defaults);
-        throw new BadRequestException("DRIVER_PAY_POLICY_UNAVAILABLE", "No effective driver pay policy on " + workDate);
+        return defaults.isEmpty() ? Optional.empty() : Optional.of(only(defaults));
     }
 
     private List<DriverPayPolicy> effective(List<DriverPayPolicy> started, LocalDate date) {

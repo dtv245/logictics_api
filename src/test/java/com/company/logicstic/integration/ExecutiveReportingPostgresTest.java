@@ -134,6 +134,19 @@ class ExecutiveReportingPostgresTest {
         trip(truck1, "2026-11-02T08:00:00Z", "2026-11-03T08:00:00Z", "40.000", "5.000", "50.000");
         trip(truck2, "2026-11-05T08:00:00Z", "2026-11-06T08:00:00Z", null, "10.000", "100.000");
 
+        // January 2027 deliveries: exactly at the start, at the last instant, and just outside on either side.
+        load(customerA, "2026-12-31T22:00:00Z", "2027-01-01T00:00:00Z", "2027-01-01T00:00:00Z");
+        load(customerA, null, "2027-01-31T22:59:59.999999Z", "2027-01-31T23:59:59.999999Z");
+        load(customerA, "2027-01-15T08:00:00Z", null, "2027-01-15T12:00:00Z");
+        load(customerA, "2026-12-31T08:00:00Z", "2026-12-31T09:00:00Z", "2026-12-31T23:59:59.999999Z");
+        load(customerA, "2027-01-31T08:00:00Z", "2027-01-31T09:00:00Z", "2027-02-01T00:00:00Z");
+        load(customerA, "2027-01-20T08:00:00Z", "2027-01-21T08:00:00Z", null);
+        // January 2027 trips have their actual miles; one of the two in February has not.
+        trip(truck1, "2027-01-01T00:00:00Z", "2027-01-02T00:00:00Z", null, null, "10.500");
+        trip(truck1, "2027-01-31T23:59:59.999999Z", "2027-02-02T00:00:00Z", null, null, "20.000");
+        trip(truck1, "2027-02-01T00:00:00Z", "2027-02-03T00:00:00Z", null, null, "40.000");
+        trip(truck2, "2027-02-10T00:00:00Z", "2027-02-11T00:00:00Z", null, null, null);
+
         terminalA = terminal("EXA", "Exec terminal A");
         terminalB = terminal("EXB", "Exec terminal B");
         container("CNT00000001", terminalA, "40GP", "available");
@@ -170,6 +183,68 @@ class ExecutiveReportingPostgresTest {
                 "NO_VEHICLE_AVAILABILITY_HISTORY",
                 data.path("fleetUtilizationPct").path("reason").asString());
         assertEquals("UNAVAILABLE", data.path("difotPct").path("availability").asString());
+    }
+
+    @Test
+    void deliveryReportsCountOnlyLoadsDeliveredInsideThePeriod() throws Exception {
+        var onTime = report("/api/reports/operations/on-time-delivery", "2027-01-01", "2027-01-31");
+        assertEquals(2, onTime.path("totalEligibleLoads").asInt());
+        assertEquals(1, onTime.path("onTimeLoads").asInt());
+        assertEquals(50.00, onTime.path("otdPercentage").asDouble(), 0.001);
+        assertEquals(30.00, onTime.path("averageDelayMinutes").asDouble(), 0.001);
+
+        var delays = report("/api/reports/operations/delays", "2027-01-01", "2027-01-31");
+        assertEquals(2, delays.path("eligibleLoads").asInt());
+        assertEquals(1, delays.path("totalLateLoads").asInt());
+        assertEquals(60.00, delays.path("averageDelayMinutes").asDouble(), 0.001);
+        assertEquals(60.00, delays.path("maxDelayMinutes").asDouble(), 0.001);
+
+        var transit = report("/api/reports/operations/transit-time", "2027-01-01", "2027-01-31");
+        assertEquals(2, transit.path("eligibleLoadCount").asInt());
+        assertEquals(180.00, transit.path("averageTransitMinutes").asDouble(), 0.001);
+    }
+
+    @Test
+    void anOpenPeriodCountsEveryDeliveredLoad() throws Exception {
+        assertEquals(
+                4,
+                report("/api/reports/operations/on-time-delivery", null, null)
+                        .path("totalEligibleLoads")
+                        .asInt());
+        assertEquals(
+                3,
+                report("/api/reports/operations/on-time-delivery", "2027-01-01", null)
+                        .path("totalEligibleLoads")
+                        .asInt());
+        assertEquals(
+                3,
+                report("/api/reports/operations/on-time-delivery", null, "2027-01-31")
+                        .path("totalEligibleLoads")
+                        .asInt());
+    }
+
+    @Test
+    void operatingCostPerMileUsesTripsDispatchedInThePeriodAndNeedsAllTheirMiles() throws Exception {
+        var october = report("/api/reports/costs/known-operating-cpm", "2026-10-01", "2026-10-31");
+        assertEquals(220.000, october.path("eligibleRecordedMiles").asDouble(), 0.0001);
+
+        var january = report("/api/reports/costs/known-operating-cpm", "2027-01-01", "2027-01-31");
+        assertEquals(30.500, january.path("eligibleRecordedMiles").asDouble(), 0.0001);
+
+        var february = report("/api/reports/costs/known-operating-cpm", "2027-02-01", "2027-02-28");
+        assertTrue(february.path("eligibleRecordedMiles").isNull());
+    }
+
+    private JsonNode report(String path, String from, String to) throws Exception {
+        var request = get(path).with(user("admin").roles("ADMIN"));
+        if (from != null) {
+            request.param("from", from);
+        }
+        if (to != null) {
+            request.param("to", to);
+        }
+        var response = mvc().perform(request).andExpect(status().isOk()).andReturn();
+        return json.readTree(response.getResponse().getContentAsString()).path("data");
     }
 
     @Test
@@ -557,6 +632,26 @@ class ExecutiveReportingPostgresTest {
                 loaded == null ? null : new BigDecimal(loaded),
                 empty == null ? null : new BigDecimal(empty),
                 actual == null ? null : new BigDecimal(actual));
+    }
+
+    private void load(UUID customerId, String pickedUpAt, String dueAt, String deliveredAt) {
+        jdbc.update("""
+                INSERT INTO loads(id,name,type,status,distance,is_in_proximity,customer_id,source,is_hazmat,
+                                  delivery_cost_amount,delivery_cost_currency,
+                                  destination_address_city,destination_address_country,destination_address_line1,
+                                  destination_address_state,destination_address_zip_code,
+                                  destination_location_latitude,destination_location_longitude,
+                                  origin_address_city,origin_address_country,origin_address_line1,
+                                  origin_address_state,origin_address_zip_code,
+                                  origin_location_latitude,origin_location_longitude,
+                                  picked_up_at,requested_delivery_date,delivered_at)
+                VALUES (?,'exec-load','FTL','DELIVERED',0,false,?,'MANUAL',false,0,'USD',
+                        'City','US','Address','TX','00000',0,0,'City','US','Address','TX','00000',0,0,?,?,?)
+                """, UUID.randomUUID(), customerId, instant(pickedUpAt), instant(dueAt), instant(deliveredAt));
+    }
+
+    private OffsetDateTime instant(String value) {
+        return value == null ? null : OffsetDateTime.parse(value);
     }
 
     private UUID terminal(String code, String name) {

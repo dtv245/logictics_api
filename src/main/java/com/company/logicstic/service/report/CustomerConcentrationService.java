@@ -5,26 +5,21 @@ import static com.company.logicstic.common.FinancialRoundingPolicy.Boundary.REPO
 import com.company.logicstic.common.CurrencyGuard;
 import com.company.logicstic.common.FinancialRoundingPolicy;
 import com.company.logicstic.common.MetricDto;
-import com.company.logicstic.common.enums.InvoiceStatus;
 import com.company.logicstic.dto.report.CustomerConcentrationReport;
+import com.company.logicstic.dto.report.CustomerConcentrationReport.CustomerConcentrationRow;
 import com.company.logicstic.dto.report.ReportCompleteness;
-import com.company.logicstic.dto.report.ReportPeriodDto;
-import com.company.logicstic.entity.Customer;
 import com.company.logicstic.entity.Invoice;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.repository.CustomerRepository;
 import com.company.logicstic.repository.InvoiceRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.OffsetDateTime;
 import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,103 +45,125 @@ public class CustomerConcentrationService {
             throw new BadRequestException("INVALID_REPORT_LIMIT", "limit must be between 1 and 100");
         }
         String currency = CurrencyGuard.normalize(reportCurrency != null ? reportCurrency : "USD");
-        ZoneId zone = zoneId != null ? zoneId : ZoneOffset.UTC;
-        OffsetDateTime start = from.atStartOfDay(zone).toOffsetDateTime();
-        OffsetDateTime endExclusive = to.plusDays(1).atStartOfDay(zone).toOffsetDateTime();
+        ReportPeriod period = new ReportPeriod(from, to, zoneId);
 
-        List<Invoice> invoices = invoiceRepository.findByPeriodWithCustomer(start, endExclusive);
-        Map<UUID, CustomerTotals> byCustomer = new LinkedHashMap<>();
-        BigDecimal attributedRevenue = BigDecimal.ZERO;
-        BigDecimal unlinkedRevenue = BigDecimal.ZERO;
-        int invoicesWithoutCustomer = 0;
-        int revenueInvoices = 0;
+        List<Invoice> invoices = invoiceRepository.findByPeriodWithCustomer(period.start(), period.endExclusive());
+        CustomerRevenue revenue = new CustomerRevenue(currency);
+        invoices.forEach(revenue::add);
 
-        for (Invoice invoice : invoices) {
-            if (!InvoiceStatus.fromString(invoice.getStatus()).countsAsRevenue()
-                    || invoice.getSubtotalAmount() == null) {
-                continue;
-            }
-            CurrencyGuard.requireSameCurrency(currency, invoice.getSubtotalCurrency());
-            BigDecimal revenue = invoice.getSubtotalAmount().multiply(BigDecimal.valueOf(invoice.economicSign()));
-            revenueInvoices++;
-            Customer customer = invoice.getCustomer();
-            if (customer == null) {
-                unlinkedRevenue = unlinkedRevenue.add(revenue);
-                invoicesWithoutCustomer++;
-            } else {
-                attributedRevenue = attributedRevenue.add(revenue);
-                byCustomer
-                        .computeIfAbsent(
-                                customer.getId(), id -> new CustomerTotals(customer.getId(), customer.getName()))
-                        .add(revenue);
-            }
-        }
+        List<CustomerConcentrationRow> rows = rows(revenue);
+        List<CustomerConcentrationRow> returned = rows.stream().limit(limit).toList();
+        return new CustomerConcentrationReport(
+                currency,
+                period.view(),
+                MetricDto.available(
+                        "TOTAL_REVENUE",
+                        rounding.money(revenue.getAttributed().add(revenue.getUnlinked()), currency, REPORT),
+                        currency,
+                        "ATTRIBUTED_PLUS_UNLINKED_INVOICE_REVENUE"),
+                attributedRevenue(revenue),
+                MetricDto.available(
+                        "UNLINKED_REVENUE",
+                        rounding.money(revenue.getUnlinked(), currency, REPORT),
+                        currency,
+                        "INVOICES_WITHOUT_CUSTOMER"),
+                topShare(rows, 1, revenue.getAttributed()),
+                topShare(rows, 3, revenue.getAttributed()),
+                topShare(rows, 5, revenue.getAttributed()),
+                hhi(rows, revenue.getAttributed()),
+                rows.size(),
+                returned.size(),
+                (int) Math.max(0, customerRepository.count() - rows.size()),
+                revenue.getInvoicesWithoutCustomer(),
+                limit,
+                returned,
+                completeness(revenue, invoices.size()));
+    }
 
-        List<CustomerConcentrationReport.CustomerConcentrationRow> rows = new ArrayList<>();
-        for (CustomerTotals totals : byCustomer.values()) {
-            BigDecimal revenue = rounding.money(totals.revenue, currency, REPORT);
-            MetricDto share = attributedRevenue.signum() > 0
+    /** Every customer with revenue in the period, the largest first. */
+    private List<CustomerConcentrationRow> rows(CustomerRevenue revenue) {
+        BigDecimal attributed = revenue.getAttributed();
+        List<CustomerConcentrationRow> rows = new ArrayList<>();
+        for (CustomerRevenue.Share customer : revenue.getCustomers().values()) {
+            MetricDto share = attributed.signum() > 0
                     ? MetricDto.available(
                             "CUSTOMER_REVENUE_SHARE",
-                            rounding.divide(
-                                    totals.revenue.multiply(BigDecimal.valueOf(100L)), attributedRevenue, 2, REPORT),
+                            percent(customer.getRevenue(), attributed),
                             "PERCENT",
-                            totals.revenue,
-                            attributedRevenue,
+                            customer.getRevenue(),
+                            attributed,
                             "ATTRIBUTED_REVENUE")
                     : MetricDto.unavailable("CUSTOMER_REVENUE_SHARE", "PERCENT", "NON_POSITIVE_ATTRIBUTED_REVENUE");
-            rows.add(new CustomerConcentrationReport.CustomerConcentrationRow(
-                    totals.customerId,
-                    totals.customerName,
+            rows.add(new CustomerConcentrationRow(
+                    customer.getCustomerId(),
+                    customer.getCustomerName(),
                     MetricDto.available(
                             "CUSTOMER_REVENUE",
-                            revenue,
-                            currency,
+                            rounding.money(customer.getRevenue(), revenue.getCurrency(), REPORT),
+                            revenue.getCurrency(),
                             "INVOICE_SUBTOTAL_TIMES_ECONOMIC_SIGN_BY_INVOICE_CREATED_AT"),
                     share,
-                    totals.invoiceCount));
+                    customer.getInvoices()));
         }
-        rows.sort(Comparator.comparing((CustomerConcentrationReport.CustomerConcentrationRow row) ->
-                        row.revenue().value())
+        rows.sort(Comparator.comparing(
+                        (CustomerConcentrationRow row) -> row.revenue().value())
                 .reversed()
-                .thenComparing(CustomerConcentrationReport.CustomerConcentrationRow::customerName));
+                .thenComparing(CustomerConcentrationRow::customerName));
+        return rows;
+    }
 
-        int considered = rows.size();
-        List<CustomerConcentrationReport.CustomerConcentrationRow> limited =
-                rows.stream().limit(limit).toList();
-        long totalCustomers = customerRepository.count();
+    private MetricDto attributedRevenue(CustomerRevenue revenue) {
+        if (revenue.getAttributed().signum() <= 0) {
+            return MetricDto.unavailable(
+                    "ATTRIBUTED_REVENUE", revenue.getCurrency(), "NON_POSITIVE_ATTRIBUTED_REVENUE");
+        }
+        return MetricDto.available(
+                "ATTRIBUTED_REVENUE",
+                rounding.money(revenue.getAttributed(), revenue.getCurrency(), REPORT),
+                revenue.getCurrency(),
+                "INVOICE_SUBTOTAL_TIMES_ECONOMIC_SIGN_WITH_CUSTOMER_LINK");
+    }
 
-        BigDecimal attributedRounded = rounding.money(attributedRevenue, currency, REPORT);
-        BigDecimal unlinkedRounded = rounding.money(unlinkedRevenue, currency, REPORT);
+    private MetricDto topShare(List<CustomerConcentrationRow> rows, int topN, BigDecimal attributed) {
+        String code = "TOP_" + topN + "_SHARE";
+        if (attributed.signum() <= 0) {
+            return MetricDto.unavailable(code, "PERCENT", "NON_POSITIVE_ATTRIBUTED_REVENUE");
+        }
+        BigDecimal sum =
+                rows.stream().limit(topN).map(row -> row.revenue().value()).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return MetricDto.available(
+                code, percent(sum, attributed), "PERCENT", sum, attributed, "ATTRIBUTED_REVENUE_FULL_DATASET");
+    }
 
-        MetricDto attributedMetric = attributedRevenue.signum() > 0
-                ? MetricDto.available(
-                        "ATTRIBUTED_REVENUE",
-                        attributedRounded,
-                        currency,
-                        "INVOICE_SUBTOTAL_TIMES_ECONOMIC_SIGN_WITH_CUSTOMER_LINK")
-                : MetricDto.unavailable("ATTRIBUTED_REVENUE", currency, "NON_POSITIVE_ATTRIBUTED_REVENUE");
-        MetricDto totalMetric = MetricDto.available(
-                "TOTAL_REVENUE",
-                rounding.money(attributedRevenue.add(unlinkedRevenue), currency, REPORT),
-                currency,
-                "ATTRIBUTED_PLUS_UNLINKED_INVOICE_REVENUE");
-        MetricDto unlinkedMetric =
-                MetricDto.available("UNLINKED_REVENUE", unlinkedRounded, currency, "INVOICES_WITHOUT_CUSTOMER");
+    private MetricDto hhi(List<CustomerConcentrationRow> rows, BigDecimal attributed) {
+        if (attributed.signum() <= 0) {
+            return MetricDto.unavailable("HHI", "INDEX_0_TO_10000", "NON_POSITIVE_ATTRIBUTED_REVENUE");
+        }
+        BigDecimal sumSquares = BigDecimal.ZERO;
+        for (CustomerConcentrationRow row : rows) {
+            BigDecimal share = row.revenue().value().divide(attributed, 12, rounding.mode(REPORT));
+            sumSquares = sumSquares.add(share.multiply(share));
+        }
+        return MetricDto.available(
+                "HHI",
+                sumSquares.multiply(BigDecimal.valueOf(10000L)).setScale(2, rounding.mode(REPORT)),
+                "INDEX_0_TO_10000",
+                "ATTRIBUTED_REVENUE_FULL_DATASET");
+    }
 
-        MetricDto top1 = topShare(rows, 1, attributedRevenue, currency);
-        MetricDto top3 = topShare(rows, 3, attributedRevenue, currency);
-        MetricDto top5 = topShare(rows, 5, attributedRevenue, currency);
-        MetricDto hhi = hhi(rows, attributedRevenue, currency);
+    private BigDecimal percent(BigDecimal part, BigDecimal whole) {
+        return rounding.divide(part.multiply(BigDecimal.valueOf(100L)), whole, 2, REPORT);
+    }
 
+    private static ReportCompleteness completeness(CustomerRevenue revenue, int invoicesRead) {
         Map<String, Integer> sourceRows = new LinkedHashMap<>();
-        sourceRows.put("invoicesReadInPeriod", invoices.size());
-        sourceRows.put("revenueBearingInvoices", revenueInvoices);
-        sourceRows.put("customersWithRevenue", considered);
-        sourceRows.put("invoicesWithoutCustomer", invoicesWithoutCustomer);
+        sourceRows.put("invoicesReadInPeriod", invoicesRead);
+        sourceRows.put("revenueBearingInvoices", revenue.getRevenueInvoices());
+        sourceRows.put("customersWithRevenue", revenue.getCustomers().size());
+        sourceRows.put("invoicesWithoutCustomer", revenue.getInvoicesWithoutCustomer());
 
         List<String> unavailable = new ArrayList<>();
-        if (attributedRevenue.signum() <= 0) {
+        if (revenue.getAttributed().signum() <= 0) {
             unavailable.addAll(List.of(
                     "ATTRIBUTED_REVENUE",
                     "CUSTOMER_REVENUE_SHARE",
@@ -157,89 +174,15 @@ public class CustomerConcentrationService {
         }
         unavailable.addAll(List.of("GROSS_MARGIN_PERCENT", "CUSTOMER_DSO_DAYS", "CUSTOMER_REVENUE_PER_MILE"));
 
-        return new CustomerConcentrationReport(
-                currency,
-                new ReportPeriodDto(from.toString(), to.toString()),
-                totalMetric,
-                attributedMetric,
-                unlinkedMetric,
-                top1,
-                top3,
-                top5,
-                hhi,
-                considered,
-                limited.size(),
-                (int) Math.max(0, totalCustomers - considered),
-                invoicesWithoutCustomer,
-                limit,
-                limited,
-                new ReportCompleteness(
-                        sourceRows,
-                        unavailable,
-                        List.of(
-                                "SHARES_AND_HHI_USE_ATTRIBUTED_REVENUE_ONLY",
-                                "TOP_N_AND_HHI_ARE_COMPUTED_BEFORE_LIMIT_IS_APPLIED",
-                                "REVENUE_IS_RECOGNIZED_BY_INVOICE_CREATED_AT",
-                                "CREDIT_NOTES_ARE_NETTED_THROUGH_ECONOMIC_SIGN",
-                                "GROSS_MARGIN_IS_NOT_REPORTED_BECAUSE_COST_HAS_NO_CUSTOMER_ALLOCATION",
-                                "REVENUE_PER_MILE_AND_CUSTOMER_DSO_HAVE_NO_CUSTOMER_MILEAGE_ALLOCATION")));
-    }
-
-    private MetricDto topShare(
-            List<CustomerConcentrationReport.CustomerConcentrationRow> rows,
-            int topN,
-            BigDecimal attributedRevenue,
-            String currency) {
-        String code = "TOP_" + topN + "_SHARE";
-        if (attributedRevenue.signum() <= 0) {
-            return MetricDto.unavailable(code, "PERCENT", "NON_POSITIVE_ATTRIBUTED_REVENUE");
-        }
-        BigDecimal sum =
-                rows.stream().limit(topN).map(row -> row.revenue().value()).reduce(BigDecimal.ZERO, BigDecimal::add);
-        return MetricDto.available(
-                code,
-                rounding.divide(sum.multiply(BigDecimal.valueOf(100L)), attributedRevenue, 2, REPORT),
-                "PERCENT",
-                sum,
-                attributedRevenue,
-                "ATTRIBUTED_REVENUE_FULL_DATASET");
-    }
-
-    private MetricDto hhi(
-            List<CustomerConcentrationReport.CustomerConcentrationRow> rows,
-            BigDecimal attributedRevenue,
-            String currency) {
-        if (attributedRevenue.signum() <= 0) {
-            return MetricDto.unavailable("HHI", "INDEX_0_TO_10000", "NON_POSITIVE_ATTRIBUTED_REVENUE");
-        }
-        BigDecimal sumSquares = BigDecimal.ZERO;
-        for (var row : rows) {
-            BigDecimal share = row.revenue().value().divide(attributedRevenue, 12, rounding.mode(REPORT));
-            sumSquares = sumSquares.add(share.multiply(share));
-        }
-        return MetricDto.available(
-                "HHI",
-                sumSquares.multiply(BigDecimal.valueOf(10000L)).setScale(2, rounding.mode(REPORT)),
-                "INDEX_0_TO_10000",
-                null,
-                null,
-                "ATTRIBUTED_REVENUE_FULL_DATASET");
-    }
-
-    private static final class CustomerTotals {
-        private final UUID customerId;
-        private final String customerName;
-        private BigDecimal revenue = BigDecimal.ZERO;
-        private int invoiceCount;
-
-        private CustomerTotals(UUID customerId, String customerName) {
-            this.customerId = customerId;
-            this.customerName = customerName;
-        }
-
-        private void add(BigDecimal amount) {
-            revenue = revenue.add(amount);
-            invoiceCount++;
-        }
+        return new ReportCompleteness(
+                sourceRows,
+                unavailable,
+                List.of(
+                        "SHARES_AND_HHI_USE_ATTRIBUTED_REVENUE_ONLY",
+                        "TOP_N_AND_HHI_ARE_COMPUTED_BEFORE_LIMIT_IS_APPLIED",
+                        "REVENUE_IS_RECOGNIZED_BY_INVOICE_CREATED_AT",
+                        "CREDIT_NOTES_ARE_NETTED_THROUGH_ECONOMIC_SIGN",
+                        "GROSS_MARGIN_IS_NOT_REPORTED_BECAUSE_COST_HAS_NO_CUSTOMER_ALLOCATION",
+                        "REVENUE_PER_MILE_AND_CUSTOMER_DSO_HAVE_NO_CUSTOMER_MILEAGE_ALLOCATION"));
     }
 }

@@ -1116,6 +1116,26 @@ class CostLedgerPostgresTest {
     }
 
     @Test
+    void payrollWithoutOnePolicyAsksForValidationInsteadOfFailing() {
+        var unconfigured = payrollFixture();
+        payrollProfile(unconfigured.driver(), payrollJurisdiction("VN"));
+        var ambiguous = payrollFixture();
+        var jurisdiction = payrollJurisdiction("VN");
+        payrollProfile(ambiguous.driver(), jurisdiction);
+        for (int i = 0; i < 2; i++)
+            payrollPolicy(
+                    UUID.randomUUID().toString(), jurisdiction, LocalDate.of(2026, 1, 1), null, "TEST_ONLY_FIXED");
+
+        var first = payroll.calculate(payrollRequest(unconfigured));
+        var second = payroll.calculate(payrollRequest(ambiguous));
+
+        assertEquals("VALIDATION_REQUIRED", first.status());
+        assertEquals("PAYROLL_POLICY_NOT_CONFIGURED", first.items().getFirst().validationReason());
+        assertEquals("VALIDATION_REQUIRED", second.status());
+        assertEquals("PAYROLL_POLICY_AMBIGUOUS", second.items().getFirst().validationReason());
+    }
+
+    @Test
     void payrollPoliciesAreAppendOnlyEffectiveDatedAndExpiredNewestCannotResurrectOldVersion() {
         var f = payrollFixture();
         var jurisdiction = payrollJurisdiction("VN");
@@ -1739,6 +1759,20 @@ class CostLedgerPostgresTest {
                 0,
                 jdbc.queryForObject(
                         "select count(*) from settlements where driver_id=?", Integer.class, missing.actor()));
+    }
+
+    @Test
+    void aPolicyThatStartsDuringThePeriodPaysTheWorkFromItsFirstDay() {
+        var fixture = fixture();
+        var start = LocalDate.of(2026, 1, 1);
+        String code = UUID.randomUUID().toString();
+        payPolicies.create(payPolicyRequest(code, fixture.actor(), "1", start.plusDays(9), null));
+        var period = payPeriods.create(code, start, start.plusDays(30), null);
+        addAssignedTrip(fixture, "2026-01-15T12:00:00Z");
+
+        var result = driverPay.calculate(fixture.actor(), period.id());
+
+        assertEquals(new BigDecimal("100.00"), result.grossEarnings());
     }
 
     @Test

@@ -13,7 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.company.logicstic.integration.lark.auth.LarkAuthService;
+import com.company.logicstic.integration.lark.auth.InternalTokenService;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
@@ -73,7 +73,7 @@ class DriverProfileCredentialsPostgresTest {
     DataSource dataSource;
 
     @Autowired
-    LarkAuthService tokens;
+    InternalTokenService tokens;
 
     @Autowired
     Flyway flyway;

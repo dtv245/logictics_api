@@ -22,7 +22,7 @@ import com.company.logicstic.entity.Load;
 import com.company.logicstic.entity.Payment;
 import com.company.logicstic.entity.Trip;
 import com.company.logicstic.entity.Truck;
-import com.company.logicstic.integration.lark.auth.LarkAuthService;
+import com.company.logicstic.integration.lark.auth.InternalTokenService;
 import com.company.logicstic.mapper.TripMapper;
 import com.company.logicstic.tenancy.TenantContext;
 import com.company.logicstic.tenancy.TenantRoutingDataSource;
@@ -69,7 +69,7 @@ class CoreStaleVersionPostgresTest {
     TenantRoutingDataSource routing;
 
     @Autowired
-    LarkAuthService tokens;
+    InternalTokenService tokens;
 
     @Autowired
     EntityManagerFactory factory;

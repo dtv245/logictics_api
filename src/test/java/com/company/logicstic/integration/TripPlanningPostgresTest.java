@@ -11,7 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.company.logicstic.integration.lark.auth.LarkAuthService;
+import com.company.logicstic.integration.lark.auth.InternalTokenService;
 import com.company.logicstic.tenancy.TenantContext;
 import com.company.logicstic.tenancy.TenantRoutingDataSource;
 import java.util.ArrayList;
@@ -53,7 +53,7 @@ class TripPlanningPostgresTest {
     TenantRoutingDataSource routing;
 
     @Autowired
-    LarkAuthService tokens;
+    InternalTokenService tokens;
 
     private final JsonMapper json = JsonMapper.builder().build();
     private UUID actor;

@@ -15,10 +15,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.company.logicstic.integration.lark.auth.InternalTokenService;
 import com.company.logicstic.integration.lark.auth.LarkAuthClient;
-import com.company.logicstic.integration.lark.auth.LarkAuthService;
 import com.company.logicstic.integration.lark.auth.LarkTokenResponse;
 import com.company.logicstic.integration.lark.auth.LarkUserResponse;
+import com.company.logicstic.integration.lark.auth.OAuthStateService;
 import com.company.logicstic.tenancy.TenancyProperties;
 import com.company.logicstic.tenancy.TenantContext;
 import com.company.logicstic.tenancy.TenantCredentialCipher;
@@ -150,7 +151,10 @@ class MultiTenantStartupPostgresTest {
     TenantMigrationService migrations;
 
     @Autowired
-    LarkAuthService tokens;
+    InternalTokenService tokens;
+
+    @Autowired
+    OAuthStateService states;
 
     @Autowired
     WebApplicationContext web;
@@ -293,7 +297,7 @@ class MultiTenantStartupPostgresTest {
         when(provider.extractUser(response))
                 .thenReturn(
                         new LarkUserResponse("fixture-subject", null, null, email, null, "Fixture", null, null, null));
-        String state = tokens.createState("/");
+        String state = states.createState("/");
         var mvc =
                 MockMvcBuilders.webAppContextSetup(web).apply(springSecurity()).build();
         var result = mvc.perform(post("/api/auth/lark/callback")
@@ -322,7 +326,7 @@ class MultiTenantStartupPostgresTest {
                 MockMvcBuilders.webAppContextSetup(web).apply(springSecurity()).build();
         String bearer = tokens.createInternalToken(
                 "fixture", "login@fixture.test", "startup-a", List.of("ADMIN"), "Fixture", null);
-        String state = tokens.createState("/");
+        String state = states.createState("/");
         mvc.perform(post("/api/auth/lark/callback")
                         .header("Authorization", "Bearer " + bearer)
                         .contentType("application/json")
@@ -346,7 +350,7 @@ class MultiTenantStartupPostgresTest {
             mvc.perform(get("/api/internal/build").header("Authorization", "Bearer " + bearer))
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.code").value("INVALID_TENANT_CONTEXT"));
-            String state = tokens.createState("/");
+            String state = states.createState("/");
             mvc.perform(post("/api/auth/lark/callback")
                             .contentType("application/json")
                             .content("{\"code\":\"fixture-code\",\"state\":\"" + state + "\"}"))

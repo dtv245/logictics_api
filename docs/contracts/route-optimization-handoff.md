@@ -80,7 +80,9 @@ Source files:
 | Provider error | `integration/routing/RoutingUnavailableException.java` | `NOT_CONFIGURED`, `UNAVAILABLE`, `INVALID_RESPONSE`, `REJECTED` |
 | Matrix service | `service/routing/DistanceMatrixService.java` | size cap before provider call |
 | Solver | `service/routing/RouteOptimizationSolver.java` | 133 `solve`, 250 exact DFS, 358 greedy, 420 2-opt, 527 diagnosis |
-| Application service | `service/routing/RoutePreviewService.java` | 70 `preview`, 242 response build, 437 SHA-256 fingerprint |
+| Application service | `service/routing/RoutePreviewService.java` | `preview`: rules before routing, solver problem |
+| Plan inputs | `service/routing/RoutePlan.java`, `TripStops.java` | locked and pending stops, start point, options |
+| Response | `service/routing/RoutePreviewAssembler.java` | response build, SHA-256 fingerprint |
 | API | `controller/trip/RoutePlanController.java` | 29 mapping |
 | DTOs | `dto/routing/RoutePreviewRequest.java`, `RoutePreviewView.java`, `RouteObjective.java` | request/response records |
 | Config | `src/main/resources/application.yml` | `app.routing.*`, line 80 uses the existing AI dispatch URL as fallback |

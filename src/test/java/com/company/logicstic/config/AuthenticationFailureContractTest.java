@@ -6,7 +6,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.company.logicstic.integration.lark.auth.LarkAuthService;
+import com.company.logicstic.integration.lark.auth.EmployeeIdentityService;
+import com.company.logicstic.integration.lark.auth.InternalTokenService;
 import com.company.logicstic.integration.lark.auth.LarkAuthenticationFilter;
 import com.company.logicstic.tenancy.TenantContext;
 import io.jsonwebtoken.JwtException;
@@ -36,7 +37,7 @@ class AuthenticationFailureContractTest {
         for (var failure : List.of(
                 new MalformedJwtException("private-token-detail"),
                 new IllegalStateException("private-server-detail"))) {
-            var auth = mock(LarkAuthService.class);
+            var auth = mock(InternalTokenService.class);
             when(auth.validateInternalToken("fixture")).thenThrow(failure);
             var request = new MockHttpServletRequest();
             request.addHeader("Authorization", "Bearer fixture");
@@ -46,7 +47,9 @@ class AuthenticationFailureContractTest {
                     .doFilter(
                             request,
                             response,
-                            (req, res) -> new LarkAuthenticationFilter(auth, false, null).doFilter(req, res, chain));
+                            (req, res) -> new LarkAuthenticationFilter(
+                                            auth, mock(EmployeeIdentityService.class), false, null)
+                                    .doFilter(req, res, chain));
             assertThat(response.getStatus()).isEqualTo(failure instanceof JwtException ? 401 : 500);
             assertThat(response.getContentAsString())
                     .contains(response.getHeader(RequestIds.HEADER))
@@ -59,7 +62,7 @@ class AuthenticationFailureContractTest {
 
     @Test
     void rejectedTenantIsClearedEvenWhenWritingTheResponseFails() throws Exception {
-        var auth = mock(LarkAuthService.class);
+        var auth = mock(InternalTokenService.class);
         var claims = Jwts.claims()
                 .subject("user")
                 .add("email", "user@example.test")
@@ -71,7 +74,7 @@ class AuthenticationFailureContractTest {
         var response = mock(HttpServletResponse.class);
         when(response.getOutputStream()).thenThrow(new IOException("disconnected"));
         TenantContext.setTenantId("bound");
-        assertThatThrownBy(() -> new LarkAuthenticationFilter(auth, false, null)
+        assertThatThrownBy(() -> new LarkAuthenticationFilter(auth, mock(EmployeeIdentityService.class), false, null)
                         .doFilter(request, response, mock(FilterChain.class)))
                 .isInstanceOf(IOException.class);
         assertThat(TenantContext.getTenantId()).isEmpty();

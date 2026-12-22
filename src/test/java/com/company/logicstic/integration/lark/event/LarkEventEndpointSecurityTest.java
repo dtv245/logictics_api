@@ -13,7 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.company.logicstic.config.SecurityConfig;
-import com.company.logicstic.integration.lark.auth.LarkAuthService;
+import com.company.logicstic.integration.lark.auth.EmployeeIdentityService;
+import com.company.logicstic.integration.lark.auth.InternalTokenService;
 import com.company.logicstic.integration.lark.auth.LarkAuthenticationFilter;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -31,13 +32,13 @@ class LarkEventEndpointSecurityTest {
     @EnableWebMvc
     static class Fixtures {
         @Bean
-        LarkAuthService auth() {
-            return mock(LarkAuthService.class);
+        InternalTokenService tokens() {
+            return mock(InternalTokenService.class);
         }
 
         @Bean
-        LarkAuthenticationFilter authenticationFilter(LarkAuthService service) {
-            return new LarkAuthenticationFilter(service, false, null);
+        LarkAuthenticationFilter authenticationFilter(InternalTokenService tokens) {
+            return new LarkAuthenticationFilter(tokens, mock(EmployeeIdentityService.class), false, null);
         }
 
         @Bean
@@ -80,7 +81,7 @@ class LarkEventEndpointSecurityTest {
             mvc.perform(get("/api/lark/events")).andExpect(status().isUnauthorized());
             mvc.perform(post("/api/lark/events/other")).andExpect(status().isUnauthorized());
             mvc.perform(get("/api/loads")).andExpect(status().isUnauthorized());
-            verifyNoInteractions(context.getBean(LarkAuthService.class));
+            verifyNoInteractions(context.getBean(InternalTokenService.class));
         }
     }
 }

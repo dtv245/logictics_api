@@ -19,7 +19,11 @@ public class DatabasePayrollPolicyResolver implements PayrollPolicyResolver {
     private final PayrollJurisdictionRepository jurisdictions;
     private final PayrollPolicyVersionRepository policies;
 
-    @Transactional(readOnly = true)
+    /**
+     * A missing or ambiguous policy is an expected answer: the payroll run records it
+     * and goes on, so this error must not mark the run's transaction for rollback.
+     */
+    @Transactional(readOnly = true, noRollbackFor = BadRequestException.class)
     public PayrollPolicy resolve(
             PayrollJurisdiction jurisdiction, WorkerClassification classification, LocalDate date) {
         if (jurisdiction == null)

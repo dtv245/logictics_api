@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.company.logicstic.exception.GlobalExceptionHandler;
+import com.company.logicstic.service.driver.DriverAttendanceReadService;
 import com.company.logicstic.service.driver.DriverAttendanceService;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,7 +30,8 @@ class DriverAttendanceControllerValidationTest {
     @BeforeEach
     void setUp() {
         service = mock(DriverAttendanceService.class);
-        mvc = MockMvcBuilders.standaloneSetup(new DriverAttendanceController(service))
+        mvc = MockMvcBuilders.standaloneSetup(
+                        new DriverAttendanceController(service, mock(DriverAttendanceReadService.class)))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }

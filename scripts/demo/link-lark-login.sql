@@ -2,7 +2,7 @@
 -- against the demo dataset.
 --
 -- The seed creates only fictional employees, so a real Lark account has no
--- `lark_user_mappings` row and `LarkAuthService.resolveEmployee` rejects the
+-- `lark_user_mappings` row and `EmployeeIdentityService.resolveEmployee` rejects the
 -- callback. This script records that mapping without changing application code
 -- and without creating any login bypass: the backend still verifies the Lark
 -- code and issues the internal JWT itself.

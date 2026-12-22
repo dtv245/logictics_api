@@ -53,7 +53,7 @@ Kiểm tra sau seed: `scripts/demo/verify-demo.sql` (được gọi tự động
   `docker-compose.yml` tự đổi sang `POSTGRES_*` cho image postgres nên
   `docker compose up -d` chạy bằng một lệnh, không cần export biến.
 - **Đăng nhập Lark:** seed chỉ tạo employee hư cấu nên tài khoản Lark thật không có
-  dòng `lark_user_mappings` và `LarkAuthService.resolveEmployee` từ chối callback
+  dòng `lark_user_mappings` và `EmployeeIdentityService.resolveEmployee` từ chối callback
   (`employeeNotLinked`). Đã liên kết lại tài khoản vận hành bằng
   `scripts/demo/link-lark-login.sql` (tham số `lark_email`, `open_id`, `union_id`,
   `lark_user_id`, `employee_email`; giá trị thật **không** lưu trong git) trỏ tới
@@ -61,7 +61,7 @@ Kiểm tra sau seed: `scripts/demo/verify-demo.sql` (được gọi tự động
 - `.env` (gitignored) đặt `LARK_ENABLED=true`. Compose mặc định
   `LARK_ENABLED=false`; nếu container bị tạo lại mà thiếu biến này thì mọi request
   có `Authorization: Bearer ...` trả **503 LARK_DISABLED** (kể cả với token hợp lệ),
-  vì `LarkAuthService.validateInternalToken` chặn trước khi parse JWT.
+  vì `InternalTokenService.validateInternalToken` chặn trước khi parse JWT.
 - **Health contract:** `/api/health` (readiness) trả về cùng bộ field và cùng giá
   trị với liveness: `application`, `profiles`, `database` ∈ {`enabled`, `disabled`},
   `status`. Frontend cần đủ bốn field với `status === "UP"`

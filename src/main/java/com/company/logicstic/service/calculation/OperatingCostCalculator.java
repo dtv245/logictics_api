@@ -10,7 +10,6 @@ import com.company.logicstic.dto.report.FuelReport;
 import com.company.logicstic.dto.report.KnownOperatingCpmReport;
 import com.company.logicstic.dto.report.MaintenanceSummaryReport;
 import com.company.logicstic.entity.Expense;
-import com.company.logicstic.entity.Trip;
 import com.company.logicstic.repository.ExpenseRepository;
 import com.company.logicstic.repository.TripRepository;
 import java.math.BigDecimal;
@@ -189,27 +188,12 @@ public class OperatingCostCalculator {
                 maintenance.currencyAvailabilityReason());
     }
 
+    /** Miles of all trips dispatched in the period, or null when one of them has no usable actual distance. */
     private BigDecimal calculateExplicitActualMiles(OffsetDateTime from, OffsetDateTime to) {
-        List<Trip> trips = tripRepository.findAll();
-        BigDecimal totalMiles = BigDecimal.ZERO;
-        int eligibleCount = 0;
-        boolean complete = true;
-        for (Trip trip : trips) {
-            if (trip.getDispatchedAt() == null) {
-                continue;
-            }
-            if (from != null && trip.getDispatchedAt().isBefore(from)) {
-                continue;
-            }
-            if (to != null && !trip.getDispatchedAt().isBefore(to)) {
-                continue;
-            }
-            eligibleCount++;
-            if (trip.getActualDistanceMiles() != null
-                    && trip.getActualDistanceMiles().signum() >= 0) {
-                totalMiles = totalMiles.add(trip.getActualDistanceMiles());
-            } else complete = false;
+        List<BigDecimal> miles = tripRepository.findActualMilesDispatchedBetween(from, to);
+        if (miles.isEmpty() || miles.stream().anyMatch(value -> value == null || value.signum() < 0)) {
+            return null;
         }
-        return complete && eligibleCount > 0 ? totalMiles.setScale(3, rounding.mode(REPORT)) : null;
+        return miles.stream().reduce(BigDecimal.ZERO, BigDecimal::add).setScale(3, rounding.mode(REPORT));
     }
 }

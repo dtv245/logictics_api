@@ -2,6 +2,7 @@ package com.company.logicstic.repository;
 
 import com.company.logicstic.entity.Load;
 import jakarta.persistence.LockModeType;
+import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -78,4 +79,18 @@ public interface LoadRepository extends JpaRepository<Load, UUID> {
               AND l.status NOT IN ('DELIVERED', 'CANCELLED')
             """)
     List<UUID> findTruckIdsWithActiveLoad(@Param("truckIds") Collection<UUID> truckIds, @Param("loadId") UUID loadId);
+
+    /** When a load was picked up, due and delivered; the first two can be missing. */
+    record DeliveryTimes(OffsetDateTime pickedUpAt, OffsetDateTime requestedDeliveryDate, OffsetDateTime deliveredAt) {}
+
+    /** Every load delivered from {@code from} until just before {@code to}; a null end is open. */
+    @Query("""
+            SELECT new com.company.logicstic.repository.LoadRepository$DeliveryTimes(
+                l.pickedUpAt, l.requestedDeliveryDate, l.deliveredAt)
+            FROM Load l
+            WHERE l.deliveredAt IS NOT NULL
+              AND (CAST(:from AS string) IS NULL OR l.deliveredAt >= :from)
+              AND (CAST(:to AS string) IS NULL OR l.deliveredAt < :to)
+            """)
+    List<DeliveryTimes> findDeliveryTimes(@Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
 }

@@ -9,6 +9,7 @@ import com.company.logicstic.dto.driverattendance.DriverAttendanceTimelineView;
 import com.company.logicstic.dto.driverattendance.ManualShiftRequest;
 import com.company.logicstic.dto.driverattendance.UpdateShiftRequest;
 import com.company.logicstic.dto.driverattendance.VoidShiftRequest;
+import com.company.logicstic.service.driver.DriverAttendanceReadService;
 import com.company.logicstic.service.driver.DriverAttendanceService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -32,7 +33,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class DriverAttendanceController {
 
-    private final DriverAttendanceService service;
+    private final DriverAttendanceService commands;
+    private final DriverAttendanceReadService reads;
 
     @GetMapping("/{driverId}/attendance/timeline")
     public ResponseEntity<ApiResponse<DriverAttendanceTimelineView>> timeline(
@@ -41,7 +43,7 @@ public class DriverAttendanceController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(required = false) String timezone,
             HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(service.getTimeline(driverId, from, to, timezone), request));
+        return ResponseEntity.ok(ApiResponse.success(reads.getTimeline(driverId, from, to, timezone), request));
     }
 
     @GetMapping("/{driverId}/attendance/summary")
@@ -51,14 +53,14 @@ public class DriverAttendanceController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(required = false) String timezone,
             HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(service.getSummary(driverId, from, to, timezone), request));
+        return ResponseEntity.ok(ApiResponse.success(reads.getSummary(driverId, from, to, timezone), request));
     }
 
     @PostMapping("/{driverId}/attendance/shifts")
     public ResponseEntity<ApiResponse<AttendanceShiftView>> createShift(
             @PathVariable UUID driverId, @Valid @RequestBody ManualShiftRequest body, HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success(service.createManualShift(driverId, body), request));
+                .body(ApiResponse.success(commands.createManualShift(driverId, body), request));
     }
 
     @PutMapping("/{driverId}/attendance/shifts/{shiftId}")
@@ -67,7 +69,7 @@ public class DriverAttendanceController {
             @PathVariable UUID shiftId,
             @Valid @RequestBody UpdateShiftRequest body,
             HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(service.updateShift(driverId, shiftId, body), request));
+        return ResponseEntity.ok(ApiResponse.success(commands.updateShift(driverId, shiftId, body), request));
     }
 
     @PostMapping("/{driverId}/attendance/shifts/{shiftId}/void")
@@ -76,7 +78,7 @@ public class DriverAttendanceController {
             @PathVariable UUID shiftId,
             @Valid @RequestBody VoidShiftRequest body,
             HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(service.voidShift(driverId, shiftId, body), request));
+        return ResponseEntity.ok(ApiResponse.success(commands.voidShift(driverId, shiftId, body), request));
     }
 
     @GetMapping("/attendance/overview")
@@ -89,7 +91,7 @@ public class DriverAttendanceController {
             @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(required = false) String timezone,
             HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(
-                service.getOverview(from, to, driverId, status, page, pageSize, timezone), request));
+        return ResponseEntity.ok(
+                ApiResponse.success(reads.getOverview(from, to, driverId, status, page, pageSize, timezone), request));
     }
 }

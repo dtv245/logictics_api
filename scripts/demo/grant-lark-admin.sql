@@ -1,6 +1,6 @@
 -- Grant a Lark account ADMIN access by email, before its first login.
 --
--- LarkAuthService.resolveEmployee accepts a first Lark login when exactly one
+-- EmployeeIdentityService.resolveEmployee accepts a first Lark login when exactly one
 -- lark_user_mappings row has the account's email and no open_id yet; it then
 -- binds the open_id/union_id itself. This script pre-creates that row and an
 -- ACTIVE office-staff employee with the ADMIN role (MODULE=ALL). No login

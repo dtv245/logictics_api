@@ -43,4 +43,5 @@ public record UpdateDriverAccidentRequest(
         @NotBlank @Pattern(regexp = "REPORTED|UNDER_REVIEW|RESOLVED|CLOSED|CANCELLED")
         String status,
 
-        UUID documentId) {}
+        UUID documentId)
+        implements DriverAccidentDetails {}

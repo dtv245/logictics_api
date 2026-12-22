@@ -34,7 +34,7 @@
 | BR-PROFITABILITY-01 | Không tổng hợp kết quả từ các classification policy khác nhau | `src/main/java/com/company/logicstic/service/profitability/ProfitabilityCalculator.java :: aggregate` | [Implemented] |
 | BR-RATING-01 | Tạo version mới không cho đổi customer của contract; stale version trả conflict | `src/main/java/com/company/logicstic/service/rating/RatePolicyService.java :: newContractVersion` | [Implemented] |
 | BR-SETTLEMENT-01 | Settlement CALCULATED → IN_REVIEW → APPROVED → LOCKED; VALIDATION_REQUIRED có thể trở lại CALCULATED | `src/main/java/com/company/logicstic/service/payroll/DriverPayEngine.java :: transition` | [Implemented] |
-| BR-SETTLEMENT-02 | Driver pay tính theo PER_MILE/PER_LOAD/PERCENT_REVENUE/FLAT_RATE/HOURLY/DAILY | `src/main/java/com/company/logicstic/service/payroll/DriverPayEngine.java :: calculate` | [Implemented] |
+| BR-SETTLEMENT-02 | Driver pay tính theo PER_MILE/PER_LOAD/PERCENT_REVENUE/FLAT_RATE/HOURLY/DAILY | `src/main/java/com/company/logicstic/service/payroll/DriverPayLineCalculator.java :: calculate` | [Implemented] |
 | BR-TRIP-01 | Không gán driver cho trip COMPLETED/CANCELLED | `src/main/java/com/company/logicstic/service/trip/TripExecutionService.java :: assignDriver` | [Implemented] |
 | BR-TRIP-02 | TripStop chỉ đi PENDING/EN_ROUTE → ARRIVED → SERVICE_STARTED → SERVICE_COMPLETED → DEPARTED | `src/main/java/com/company/logicstic/service/trip/TripExecutionService.java :: arriveStop/startStopService/completeStopService/departStop` | [Implemented] |
 
