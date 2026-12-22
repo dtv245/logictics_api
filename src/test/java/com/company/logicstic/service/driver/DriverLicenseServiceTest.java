@@ -43,7 +43,8 @@ class DriverLicenseServiceTest {
                 licenses,
                 new DriverLookup(employees),
                 documents,
-                new DriverLicenseMapper(new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh", Clock.systemUTC())),
+                new DriverLicenseMapper(),
+                new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh", Clock.systemUTC()),
                 Clock.systemUTC());
         Employee driver = new Employee();
         driver.setId(driverId);

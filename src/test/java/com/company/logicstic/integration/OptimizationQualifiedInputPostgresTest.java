@@ -14,10 +14,10 @@ import com.company.logicstic.domain.optimization.OptimizationEvidence.CandidateC
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Kind;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Source;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.SourceClass;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Weight;
 import com.company.logicstic.domain.optimization.OptimizationQualifiedInput.Scope;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.repository.OptimizationQualifiedInputRepository;
-import com.company.logicstic.service.optimization.OptimizationEvidenceValidator;
 import com.company.logicstic.service.optimization.OptimizationPolicyService;
 import com.company.logicstic.service.optimization.OptimizationQualifiedInputService;
 import com.company.logicstic.service.optimization.OptimizationQualifiedInputService.CapacityRequest;
@@ -207,7 +207,7 @@ class OptimizationQualifiedInputPostgresTest {
         assertEquals(captured, service.get(captured.id()));
         assertEquals("KILOGRAM", captured.payload().capacity().cargo().originalUnit());
         assertEquals(
-                new OptimizationEvidenceValidator().weight(new BigDecimal("1000"), "KILOGRAM"),
+                Weight.of(new BigDecimal("1000"), "KILOGRAM"),
                 captured.payload().capacity().cargo());
         assertEquals(
                 1,

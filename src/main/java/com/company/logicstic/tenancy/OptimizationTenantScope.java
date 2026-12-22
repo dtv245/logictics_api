@@ -1,7 +1,6 @@
-package com.company.logicstic.service.optimization;
+package com.company.logicstic.tenancy;
 
 import com.company.logicstic.exception.BadRequestException;
-import com.company.logicstic.tenancy.TenantContext;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 

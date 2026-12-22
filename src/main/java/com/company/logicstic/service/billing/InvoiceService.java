@@ -7,6 +7,7 @@ import com.company.logicstic.common.QuerySortPolicy;
 import com.company.logicstic.common.enums.InvoiceStatus;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.invoice.CreateInvoiceRequest;
+import com.company.logicstic.dto.invoice.InvoiceLineView;
 import com.company.logicstic.dto.invoice.InvoiceView;
 import com.company.logicstic.entity.Invoice;
 import com.company.logicstic.exception.ApiException;
@@ -15,10 +16,12 @@ import com.company.logicstic.exception.ErrorCode;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.InvoiceMapper;
 import com.company.logicstic.repository.CustomerRepository;
+import com.company.logicstic.repository.InvoiceLineRepository;
 import com.company.logicstic.repository.InvoiceRepository;
 import com.company.logicstic.repository.LoadRepository;
 import java.math.BigDecimal;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -43,6 +46,7 @@ public class InvoiceService {
     private final CustomerRepository customerRepository;
     private final LoadRepository loadRepository;
     private final InvoiceMapper invoiceMapper;
+    private final InvoiceLineRepository invoiceLines;
 
     public PagedResponse<InvoiceView> search(
             String status,
@@ -80,6 +84,13 @@ public class InvoiceService {
                 .findById(id)
                 .map(invoiceMapper::toView)
                 .orElseThrow(() -> new ResourceNotFoundException("Invoice not found: " + id));
+    }
+
+    public List<InvoiceLineView> lines(UUID id) {
+        if (!invoiceRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Invoice not found: " + id);
+        }
+        return invoiceLines.findByInvoiceId(id);
     }
 
     @Transactional

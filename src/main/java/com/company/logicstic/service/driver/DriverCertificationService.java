@@ -30,6 +30,7 @@ public class DriverCertificationService {
     private final DriverLookup drivers;
     private final DocumentRepository documents;
     private final DriverCertificationMapper mapper;
+    private final DriverExpiryStatusCalculator expiry;
 
     public PagedResponse<DriverCertificationView> list(
             UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
@@ -37,12 +38,12 @@ public class DriverCertificationService {
         var pageable = PaginationValidator.pageRequest(
                 page, pageSize, Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, sortProperty(orderBy)));
         return PagedResponse.from(
-                certifications.findByEmployee_Id(driverId, pageable).map(mapper::toView));
+                certifications.findByEmployee_Id(driverId, pageable).map(this::view));
     }
 
     public DriverCertificationView get(UUID driverId, UUID certificationId) {
         drivers.require(driverId);
-        return mapper.toView(requireCertification(driverId, certificationId));
+        return view(requireCertification(driverId, certificationId));
     }
 
     @Transactional
@@ -60,7 +61,7 @@ public class DriverCertificationService {
                 request.issuer());
         certification.setDocument(requireDocument(request.documentId(), driverId));
         certification.setStatus("active");
-        return mapper.toView(certifications.saveAndFlush(certification));
+        return view(certifications.saveAndFlush(certification));
     }
 
     @Transactional
@@ -79,7 +80,7 @@ public class DriverCertificationService {
                 request.issuer());
         certification.setDocument(requireDocument(request.documentId(), driverId));
         certification.setStatus(Boolean.TRUE.equals(request.active()) ? "active" : "inactive");
-        return mapper.toView(certifications.saveAndFlush(certification));
+        return view(certifications.saveAndFlush(certification));
     }
 
     @Transactional
@@ -88,6 +89,10 @@ public class DriverCertificationService {
         DriverCertification certification = requireCertification(driverId, certificationId);
         certification.setStatus("inactive");
         certifications.saveAndFlush(certification);
+    }
+
+    private DriverCertificationView view(DriverCertification certification) {
+        return mapper.toView(certification, expiry.status(certification.getExpiryDate()));
     }
 
     private void apply(

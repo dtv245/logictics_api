@@ -36,6 +36,7 @@ public class EmploymentContractService {
     private final DriverLookup drivers;
     private final DocumentRepository documents;
     private final EmploymentContractMapper mapper;
+    private final DriverExpiryStatusCalculator expiry;
 
     public PagedResponse<EmploymentContractView> list(
             UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
@@ -43,12 +44,12 @@ public class EmploymentContractService {
         var pageable = PaginationValidator.pageRequest(
                 page, pageSize, Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, sortProperty(orderBy)));
         return PagedResponse.from(
-                contracts.findByEmployee_Id(driverId, pageable).map(mapper::toView));
+                contracts.findByEmployee_Id(driverId, pageable).map(this::view));
     }
 
     public EmploymentContractView get(UUID driverId, UUID contractId) {
         drivers.require(driverId);
-        return mapper.toView(requireContract(driverId, contractId));
+        return view(requireContract(driverId, contractId));
     }
 
     @Transactional
@@ -68,7 +69,7 @@ public class EmploymentContractService {
                 request.terminationReason(),
                 driverId);
         contract.setActive(true);
-        return mapper.toView(save(contract));
+        return view(save(contract));
     }
 
     @Transactional
@@ -88,7 +89,7 @@ public class EmploymentContractService {
                 driverId);
         contract.setActive(Boolean.TRUE.equals(request.active()));
         contract.setEmployee(driver);
-        return mapper.toView(save(contract));
+        return view(save(contract));
     }
 
     @Transactional
@@ -97,6 +98,10 @@ public class EmploymentContractService {
         EmploymentContract contract = requireContract(driverId, contractId);
         contract.setActive(false);
         save(contract);
+    }
+
+    private EmploymentContractView view(EmploymentContract contract) {
+        return mapper.toView(contract, expiry.status(contract.getExpiryDate()));
     }
 
     private void apply(

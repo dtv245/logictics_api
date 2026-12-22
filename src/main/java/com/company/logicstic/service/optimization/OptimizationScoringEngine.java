@@ -1,5 +1,7 @@
 package com.company.logicstic.service.optimization;
 
+import com.company.logicstic.domain.optimization.OptimizationScoring.ComponentResult;
+import com.company.logicstic.domain.optimization.OptimizationScoring.Score;
 import com.company.logicstic.domain.optimization.OptimizationScoringPolicy;
 import com.company.logicstic.domain.optimization.OptimizationScoringPolicy.Utility;
 import com.company.logicstic.exception.BadRequestException;
@@ -27,60 +29,6 @@ public class OptimizationScoringEngine {
             Instant pickupAppointmentStart,
             Instant predictedArrivalAtPickup,
             BigDecimal simulatedMinimumHosHeadroomRatio) {}
-
-    public record ComponentResult(
-            BigDecimal rawValue,
-            String rawUnit,
-            BigDecimal normalizedUtility,
-            BigDecimal weight,
-            BigDecimal contribution) {}
-
-    public record Score(
-            OptimizationScoringPolicy policy, Map<Utility, ComponentResult> components, BigDecimal finalScore) {
-        public Score {
-            if (policy == null
-                    || components == null
-                    || components.size() != Utility.values().length
-                    || finalScore == null) {
-                throw fail("OPTIMIZATION_SCORE_INVALID", "Complete explicit score explanation required");
-            }
-            BigDecimal sum = BigDecimal.ZERO;
-            for (Utility utility : Utility.values()) {
-                ComponentResult component = components.get(utility);
-                if (component == null
-                        || component.rawValue() == null
-                        || component.rawUnit() == null
-                        || component.normalizedUtility() == null
-                        || component.weight() == null
-                        || component.contribution() == null
-                        || component.normalizedUtility().signum() < 0
-                        || component.normalizedUtility().compareTo(BigDecimal.ONE) > 0
-                        || component.normalizedUtility().scale()
-                                != policy.numeric().utilityScale()
-                        || component.weight().scale() != policy.numeric().weightScale()
-                        || component.weight().compareTo(policy.weights().get(utility)) != 0
-                        || component.contribution().scale() != policy.numeric().contributionScale()
-                        || component
-                                        .contribution()
-                                        .compareTo(policy.numeric()
-                                                .contribution(component
-                                                        .normalizedUtility()
-                                                        .multiply(
-                                                                component.weight(),
-                                                                policy.numeric().context())))
-                                != 0) {
-                    throw fail(
-                            "OPTIMIZATION_SCORE_INVALID",
-                            "Stored component precision/weight/contribution is inconsistent");
-                }
-                sum = sum.add(component.contribution());
-            }
-            if (finalScore.scale() != policy.numeric().scoreScale() || finalScore.compareTo(sum) != 0) {
-                throw fail("OPTIMIZATION_SCORE_INVALID", "Final score must equal stored contributions exactly");
-            }
-            components = Map.copyOf(components);
-        }
-    }
 
     public record CandidateScore(UUID candidateId, Score score) {}
 

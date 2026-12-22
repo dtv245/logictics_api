@@ -1,7 +1,7 @@
 package com.company.logicstic.repository;
 
 import com.company.logicstic.domain.billing.TaxAssessment;
-import com.company.logicstic.dto.invoice.TaxAssessmentRequest;
+import com.company.logicstic.domain.billing.TaxEvidence;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -17,7 +17,7 @@ public class TaxAssessmentRepository {
     private final JdbcTemplate jdbc;
 
     private static final RowMapper<TaxAssessment> ROW_MAPPER = (rs, n) -> new TaxAssessment(
-            new TaxAssessmentRequest(
+            new TaxEvidence(
                     rs.getObject("id", UUID.class),
                     rs.getObject("load_id", UUID.class),
                     rs.getObject("customer_id", UUID.class),

@@ -1,5 +1,6 @@
 package com.company.logicstic.service.optimization;
 
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Assessment;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Availability;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Bundle;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.CandidateContext;
@@ -12,7 +13,6 @@ import com.company.logicstic.domain.optimization.OptimizationEvidence.Location;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Policy;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Qualification;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Route;
-import com.company.logicstic.integration.hos.HosFeasibilityService.Assessment;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;

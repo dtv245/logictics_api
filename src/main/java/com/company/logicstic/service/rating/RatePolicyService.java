@@ -31,7 +31,7 @@ public class RatePolicyService {
         UUID id = UUID.randomUUID();
         var at = OffsetDateTime.now(clock);
         policies.createContractIdentity(id, request.customerId(), actor, at);
-        policies.appendContract(id, 1, request, CurrencyGuard.canonical(request.currency()), actor, at);
+        policies.appendContract(contract(id, 1, request, actor, at));
         return getContract(id, 1);
     }
 
@@ -44,13 +44,7 @@ public class RatePolicyService {
         if (!getContract(id, expectedVersion).customerId().equals(request.customerId()))
             throw new BadRequestException(
                     "INVALID_RATE_POLICY", "Contract customer identity cannot change; create another contract");
-        policies.appendContract(
-                id,
-                expectedVersion + 1,
-                request,
-                CurrencyGuard.canonical(request.currency()),
-                actor,
-                OffsetDateTime.now(clock));
+        policies.appendContract(contract(id, expectedVersion + 1, request, actor, OffsetDateTime.now(clock)));
         return getContract(id, expectedVersion + 1);
     }
 
@@ -60,7 +54,7 @@ public class RatePolicyService {
         UUID id = UUID.randomUUID();
         var at = OffsetDateTime.now(clock);
         policies.createRuleIdentity(id, actor, at);
-        policies.appendRule(id, 1, request, CurrencyGuard.canonical(request.currency()), actor, at);
+        policies.appendRule(rule(id, 1, request, actor, at));
         return getRule(id, 1);
     }
 
@@ -69,13 +63,7 @@ public class RatePolicyService {
         validateRuleContext(request, actor);
         if (!policies.lockRule(id)) throw new ResourceNotFoundException("Rate rule not found");
         requireLatest(expectedVersion, policies.latestRuleVersion(id));
-        policies.appendRule(
-                id,
-                expectedVersion + 1,
-                request,
-                CurrencyGuard.canonical(request.currency()),
-                actor,
-                OffsetDateTime.now(clock));
+        policies.appendRule(rule(id, expectedVersion + 1, request, actor, OffsetDateTime.now(clock)));
         return getRule(id, expectedVersion + 1);
     }
 
@@ -89,6 +77,46 @@ public class RatePolicyService {
     public RateRule getRule(UUID id, int version) {
         return policies.rule(id, version)
                 .orElseThrow(() -> new ResourceNotFoundException("Rate rule version not found"));
+    }
+
+    private static RatingContract contract(
+            UUID id, int version, RatingContractRequest r, UUID actor, OffsetDateTime at) {
+        return new RatingContract(
+                id,
+                version,
+                r.customerId(),
+                CurrencyGuard.canonical(r.currency()),
+                r.effectiveFrom(),
+                r.effectiveTo(),
+                actor,
+                at);
+    }
+
+    private static RateRule rule(UUID id, int version, RateRuleRequest r, UUID actor, OffsetDateTime at) {
+        return new RateRule(
+                id,
+                version,
+                r.priority(),
+                r.customerId(),
+                r.contractId(),
+                r.contractVersion(),
+                r.lane(),
+                r.equipment(),
+                r.service(),
+                r.tier(),
+                CurrencyGuard.canonical(r.currency()),
+                r.effectiveFrom(),
+                r.effectiveTo(),
+                r.method(),
+                r.baseRate(),
+                r.linehaulMileageBasis(),
+                r.minimumCharge(),
+                r.maximumCharge(),
+                r.fsc(),
+                RatingV1Rounding.CODE,
+                RatingV1Rounding.VERSION,
+                actor,
+                at);
     }
 
     private void validateRuleContext(RateRuleRequest r, UUID actor) {

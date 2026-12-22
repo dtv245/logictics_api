@@ -921,9 +921,9 @@ class CostLedgerPostgresTest {
         payPolicies.create(payPolicyRequest(code, f.actor(), "1", date, null));
         var period = payPeriods.create(code, date, date.plusDays(30), null);
         addAssignedTrip(f, "2026-01-15T12:00:00Z");
-        var s = driverPay.calculate(f.actor(), period.getId());
+        var s = driverPay.calculate(f.actor(), period.id());
         finalizeSettlement(s.id(), f.actor());
-        return new PayrollFixture(f.actor(), period.getId(), s.id(), f.email());
+        return new PayrollFixture(f.actor(), period.id(), s.id(), f.email());
     }
 
     private CalculatePayrollRequest payrollRequest(PayrollFixture f) {
@@ -1572,7 +1572,7 @@ class CostLedgerPostgresTest {
         jdbc.update("""
                 insert into settlements(id,settlement_number,driver_id,pay_period_id,pay_policy_id,pay_policy_version,status,currency,calculation_snapshot_id,settlement_net,gross_earnings,bonus_amount)
                 values (?, ?, ?, ?, ?, 1, 'LOCKED', 'USD', ?, 10,10,10)
-                """, settlement, settlement.toString(), fixture.actor(), period.getId(), old.getId(), snapshot);
+                """, settlement, settlement.toString(), fixture.actor(), period.id(), old.getId(), snapshot);
         var request = payPolicyRequest(code, fixture.actor(), "2", start.plusMonths(1), start.plusMonths(2));
         var gate = new CountDownLatch(1);
         try (var pool = Executors.newFixedThreadPool(2)) {
@@ -1703,7 +1703,7 @@ class CostLedgerPostgresTest {
                 insert into trip_driver_assignments(id,trip_id,driver_id,effective_from,effective_to,actual_miles,planned_miles)
                 values (?,?,?,'2026-01-14T12:00:00Z','2026-01-15T12:00:00Z',123.456,200)
                 """, assignment, trip, fixture.actor());
-        var result = driverPay.calculate(fixture.actor(), period.getId());
+        var result = driverPay.calculate(fixture.actor(), period.id());
         assertEquals(new BigDecimal("77.16"), result.grossEarnings());
         assertEquals(1, result.lines().size());
         String input = jdbc.queryForObject(
@@ -1720,8 +1720,7 @@ class CostLedgerPostgresTest {
         assertEquals(policy.getId().toString(), calculation.get("policyId").asText());
         assertEquals(1, calculation.get("policyVersion").intValue());
         assertEquals(
-                result.id(),
-                driverPay.calculate(fixture.actor(), period.getId()).id());
+                result.id(), driverPay.calculate(fixture.actor(), period.id()).id());
         var missing = fixture();
         var missingCode = UUID.randomUUID().toString();
         payPolicies.create(payPolicyRequest(missingCode, missing.actor(), "1", start, null));
@@ -1733,9 +1732,7 @@ class CostLedgerPostgresTest {
         int snapshots = jdbc.queryForObject("select count(*) from calculation_snapshots", Integer.class);
         assertEquals(
                 "MILEAGE_VALIDATION_REQUIRED",
-                assertThrows(
-                                BadRequestException.class,
-                                () -> driverPay.calculate(missing.actor(), missingPeriod.getId()))
+                assertThrows(BadRequestException.class, () -> driverPay.calculate(missing.actor(), missingPeriod.id()))
                         .getCode());
         assertEquals(snapshots, jdbc.queryForObject("select count(*) from calculation_snapshots", Integer.class));
         assertEquals(
@@ -1786,7 +1783,7 @@ class CostLedgerPostgresTest {
                             """, UUID.randomUUID(), fixture.actor(), new BigDecimal(hours));
                 }
             }
-            var result = driverPay.calculate(fixture.actor(), period.getId());
+            var result = driverPay.calculate(fixture.actor(), period.id());
             BigDecimal expected = new BigDecimal(
                     method.equals("HOURLY")
                             ? "167.06"
@@ -1833,7 +1830,7 @@ class CostLedgerPostgresTest {
         jdbc.update("update invoices set tax_total_amount=10,total_amount=110 where id=?", invoice);
         addAssignedTrip(fixture, "2026-01-15T12:00:00Z");
         addAssignedTrip(fixture, "2026-01-15T13:00:00Z");
-        var result = driverPay.calculate(fixture.actor(), period.getId());
+        var result = driverPay.calculate(fixture.actor(), period.id());
         assertEquals(new BigDecimal("25.00"), result.grossEarnings());
         assertEquals(1, result.lines().size());
         String input = jdbc.queryForObject(
@@ -1856,9 +1853,7 @@ class CostLedgerPostgresTest {
         addAssignedTrip(missing, "2026-01-15T12:00:00Z");
         assertEquals(
                 "REVENUE_PAY_VALIDATION_REQUIRED",
-                assertThrows(
-                                BadRequestException.class,
-                                () -> driverPay.calculate(missing.actor(), missingPeriod.getId()))
+                assertThrows(BadRequestException.class, () -> driverPay.calculate(missing.actor(), missingPeriod.id()))
                         .getCode());
         assertEquals(
                 0,
@@ -1916,7 +1911,7 @@ class CostLedgerPostgresTest {
         var charge = accessorials.createAccessorial(fixture.load(), request);
         accessorials.approveAccessorial(charge.id(), fixture.email());
         accessorials.createAccessorial(fixture.load(), request); // draft driver pay must remain ineligible
-        var result = driverPay.calculate(fixture.actor(), period.getId());
+        var result = driverPay.calculate(fixture.actor(), period.id());
         assertEquals(new BigDecimal("25.00"), result.grossEarnings());
         assertEquals(
                 1,
@@ -1939,7 +1934,7 @@ class CostLedgerPostgresTest {
                 """, UUID.randomUUID(), trip, other.actor());
         assertEquals(
                 "ACCESSORIAL_PAY_VALIDATION_REQUIRED",
-                assertThrows(BadRequestException.class, () -> driverPay.calculate(other.actor(), otherPeriod.getId()))
+                assertThrows(BadRequestException.class, () -> driverPay.calculate(other.actor(), otherPeriod.id()))
                         .getCode());
     }
 
@@ -1958,8 +1953,8 @@ class CostLedgerPostgresTest {
                     """, UUID.randomUUID(), new BigDecimal(item[1]), item[0], fixture.actor(), fixture.load());
         DriverSettlementView original;
         try (var pool = Executors.newFixedThreadPool(2)) {
-            var a = pool.submit(() -> driverPay.calculate(fixture.actor(), period.getId()));
-            var b = pool.submit(() -> driverPay.calculate(fixture.actor(), period.getId()));
+            var a = pool.submit(() -> driverPay.calculate(fixture.actor(), period.id()));
+            var b = pool.submit(() -> driverPay.calculate(fixture.actor(), period.id()));
             original = a.get(20, TimeUnit.SECONDS);
             assertEquals(original.id(), b.get(20, TimeUnit.SECONDS).id());
         }
@@ -2009,8 +2004,7 @@ class CostLedgerPostgresTest {
                 DataAccessException.class,
                 () -> jdbc.update("update driver_pay_policies set per_mile_rate=2 where policy_code=?", code));
         assertEquals(
-                original.id(),
-                driverPay.calculate(fixture.actor(), period.getId()).id());
+                original.id(), driverPay.calculate(fixture.actor(), period.id()).id());
 
         var request = new SettlementAdjustmentRequest(
                 "adjust-1",
@@ -2059,7 +2053,7 @@ class CostLedgerPostgresTest {
                         "select count(*) from settlements where driver_id=? and pay_period_id=?",
                         Integer.class,
                         fixture.actor(),
-                        period.getId()));
+                        period.id()));
         assertEquals(
                 0,
                 new BigDecimal("10")
@@ -2079,17 +2073,17 @@ class CostLedgerPostgresTest {
         addAssignedTrip(fixture, "2026-02-01T12:00:00Z");
         assertEquals(
                 new BigDecimal("0.00"),
-                driverPay.calculate(fixture.actor(), january.getId()).grossEarnings());
+                driverPay.calculate(fixture.actor(), january.id()).grossEarnings());
         var february = payPeriods.create(
                 code + "-FEB", jan.plusMonths(1), jan.plusMonths(1).plusDays(27), null);
         assertEquals(
                 new BigDecimal("100.00"),
-                driverPay.calculate(fixture.actor(), february.getId()).grossEarnings());
+                driverPay.calculate(fixture.actor(), february.id()).grossEarnings());
         var overlapping = payPeriods.create(
                 code + "-OVERLAP", jan.plusMonths(1), jan.plusMonths(1).plusDays(10), null);
         assertEquals(
                 "SETTLEMENT_SOURCE_ALREADY_USED",
-                assertThrows(BadRequestException.class, () -> driverPay.calculate(fixture.actor(), overlapping.getId()))
+                assertThrows(BadRequestException.class, () -> driverPay.calculate(fixture.actor(), overlapping.id()))
                         .getCode());
         assertEquals(
                 2,
@@ -2112,7 +2106,7 @@ class CostLedgerPostgresTest {
                 """, UUID.randomUUID(), trip, another.load());
         addInvoice(fixture.load());
         addInvoice(another.load());
-        var settlement = driverPay.calculate(fixture.actor(), period.getId());
+        var settlement = driverPay.calculate(fixture.actor(), period.id());
         finalizeSettlement(settlement.id(), fixture.actor());
         assertEquals(
                 1,
@@ -2148,7 +2142,7 @@ class CostLedgerPostgresTest {
         payPolicies.create(payPolicyRequest(code, fixture.actor(), "1", start, null));
         var period = payPeriods.create(code, start, start.plusDays(30), null);
         addAssignedTrip(fixture, "2026-01-15T12:00:00Z");
-        var parent = driverPay.calculate(fixture.actor(), period.getId());
+        var parent = driverPay.calculate(fixture.actor(), period.id());
         finalizeSettlement(parent.id(), fixture.actor());
         var request = new SettlementAdjustmentRequest(
                 "same-key", "Correction", List.of(adjustmentLine("EARNING", "BONUS", "10", fixture.load())));
@@ -2186,7 +2180,7 @@ class CostLedgerPostgresTest {
         payPolicies.create(payPolicyRequest(code, fixture.actor(), "1", start, null));
         var period = payPeriods.create(code, start, start.plusDays(30), null);
         addAssignedTrip(fixture, "2026-01-15T12:00:00Z");
-        var original = driverPay.calculate(fixture.actor(), period.getId());
+        var original = driverPay.calculate(fixture.actor(), period.id());
         driverPay.transition(original.id(), "IN_REVIEW", fixture.actor());
         driverPay.transition(original.id(), "APPROVED", fixture.actor());
         UUID line = original.lines().getFirst().id();
@@ -2217,7 +2211,7 @@ class CostLedgerPostgresTest {
         payPolicies.create(payPolicyRequest(code, fixture.actor(), "1", start, null));
         var period = payPeriods.create(code, start, start.plusDays(30), null);
         addAssignedTrip(fixture, "2026-01-15T12:00:00Z");
-        var original = driverPay.calculate(fixture.actor(), period.getId());
+        var original = driverPay.calculate(fixture.actor(), period.id());
         var mvc = MockMvcBuilders.webAppContextSetup(webContext)
                 .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();

@@ -27,6 +27,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
@@ -96,8 +97,12 @@ class RatePolicyServiceTest {
         assertThat(created.currency()).isEqualTo("USD");
         verify(policies)
                 .createContractIdentity(any(UUID.class), eq(customerId), eq(actorId), any(OffsetDateTime.class));
-        verify(policies)
-                .appendContract(any(UUID.class), eq(1), eq(req), eq("USD"), eq(actorId), any(OffsetDateTime.class));
+        var appended = ArgumentCaptor.forClass(RatingContract.class);
+        verify(policies).appendContract(appended.capture());
+        assertThat(appended.getValue())
+                .usingRecursiveComparison()
+                .ignoringFields("contractId", "createdAt")
+                .isEqualTo(expected);
     }
 
     @Test
@@ -148,8 +153,12 @@ class RatePolicyServiceTest {
         RatingContract updated = ratePolicyService.newContractVersion(contractId, 1, req, actorId);
 
         assertThat(updated.version()).isEqualTo(2);
-        verify(policies)
-                .appendContract(eq(contractId), eq(2), eq(req), eq("USD"), eq(actorId), any(OffsetDateTime.class));
+        var appended = ArgumentCaptor.forClass(RatingContract.class);
+        verify(policies).appendContract(appended.capture());
+        assertThat(appended.getValue())
+                .usingRecursiveComparison()
+                .ignoringFields("createdAt")
+                .isEqualTo(v2);
     }
 
     @Test
@@ -224,7 +233,12 @@ class RatePolicyServiceTest {
         assertThat(created.equipment()).isEqualTo("DRY_VAN");
         assertThat(created.service()).isEqualTo("STANDARD");
         verify(policies).createRuleIdentity(any(UUID.class), eq(actorId), any(OffsetDateTime.class));
-        verify(policies).appendRule(any(UUID.class), eq(1), eq(req), eq("USD"), eq(actorId), any(OffsetDateTime.class));
+        var appended = ArgumentCaptor.forClass(RateRule.class);
+        verify(policies).appendRule(appended.capture());
+        assertThat(appended.getValue())
+                .usingRecursiveComparison()
+                .ignoringFields("ruleId", "createdAt")
+                .isEqualTo(expected);
     }
 
     @Test
@@ -313,7 +327,12 @@ class RatePolicyServiceTest {
         RateRule updated = ratePolicyService.newRuleVersion(ruleId, 1, req, actorId);
 
         assertThat(updated.version()).isEqualTo(2);
-        verify(policies).appendRule(eq(ruleId), eq(2), eq(req), eq("USD"), eq(actorId), any(OffsetDateTime.class));
+        var appended = ArgumentCaptor.forClass(RateRule.class);
+        verify(policies).appendRule(appended.capture());
+        assertThat(appended.getValue())
+                .usingRecursiveComparison()
+                .ignoringFields("createdAt")
+                .isEqualTo(v2);
     }
 
     @Test

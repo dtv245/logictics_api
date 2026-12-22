@@ -232,7 +232,7 @@ public class BillingService {
                     "INVOICE_PRIMARY_EXISTS",
                     "Load already has a primary or unclassified legacy invoice; no inferred legacy adoption");
         var outcome = primary(UUID.randomUUID(), r, snapshot, actor);
-        billing.insert(outcome, r);
+        billing.insert(outcome, r.taxDecision());
         billing.claimCharges(outcome);
         billing.command(operation, r.idempotencyKey(), hash, r, outcome);
         log.info(
@@ -268,7 +268,7 @@ public class BillingService {
             throw new BadRequestException(
                     "INVOICE_VALIDATION_REQUIRED", "Regeneration cannot replace invoice business identity");
         CurrencyGuard.requireSameCurrency(current.currency(), outcome.currency());
-        billing.updateDraft(outcome, r);
+        billing.updateDraft(outcome, r.taxDecision());
         billing.claimCharges(outcome);
         billing.command(operation, r.idempotencyKey(), hash, input, outcome);
         return outcome;
@@ -428,7 +428,7 @@ public class BillingService {
                     "INVOICE_INCREMENTAL_CHARGE_REQUIRED",
                     "Supplemental selects only positive approved incremental charge events from accepted snapshot, not linehaul/FSC");
         var outcome = correction(UUID.randomUUID(), "SUPPLEMENTAL", p, s, generation, selected, List.of(), actor);
-        billing.insert(outcome, generation);
+        billing.insert(outcome, generation.taxDecision());
         billing.claimCharges(outcome);
         billing.command(operation, generation.idempotencyKey(), hash, input, outcome);
         return outcome;
@@ -509,7 +509,7 @@ public class BillingService {
         var generation = new GenerateInvoiceRequest(
                 request.idempotencyKey(), s.snapshotId(), request.taxDecision(), supplied ? allocations : List.of());
         var outcome = correction(UUID.randomUUID(), "CREDIT", p, s, generation, selected, lines, actor);
-        billing.insert(outcome, generation);
+        billing.insert(outcome, generation.taxDecision());
         billing.command(operation, request.idempotencyKey(), hash, input, outcome);
         return outcome;
     }
@@ -555,7 +555,7 @@ public class BillingService {
                     "INVOICE_NEW_RATING_REQUIRED", "Rebill requires a new accepted snapshot, never the original basis");
         var outcome = correction(
                 UUID.randomUUID(), "REBILL", p, s, generation, s.calculation().lines(), List.of(), actor);
-        billing.insert(outcome, generation);
+        billing.insert(outcome, generation.taxDecision());
         billing.claimCharges(outcome);
         billing.creditEvidence(outcome.invoiceId(), evidence);
         billing.command(operation, generation.idempotencyKey(), hash, input, outcome);

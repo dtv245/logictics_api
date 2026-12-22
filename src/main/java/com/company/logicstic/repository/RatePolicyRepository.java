@@ -5,8 +5,6 @@ import com.company.logicstic.domain.rating.RateRule;
 import com.company.logicstic.domain.rating.RatingContract;
 import com.company.logicstic.domain.rating.RatingMethod;
 import com.company.logicstic.domain.rating.RatingMileageBasis;
-import com.company.logicstic.dto.rating.RateRuleRequest;
-import com.company.logicstic.dto.rating.RatingContractRequest;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -59,12 +57,20 @@ public class RatePolicyRepository {
                 id);
     }
 
-    public void appendContract(
-            UUID id, int version, RatingContractRequest r, String currency, UUID actor, OffsetDateTime at) {
-        jdbc.update("""
+    public void appendContract(RatingContract contract) {
+        jdbc.update(
+                """
                 insert into customer_rating_contract_versions(contract_id,contract_version,customer_id,currency,
                 effective_from,effective_to,created_by,created_at) values (?,?,?,?,?,?,?,?)
-                """, id, version, r.customerId(), currency, r.effectiveFrom(), r.effectiveTo(), actor, at);
+                """,
+                contract.contractId(),
+                contract.version(),
+                contract.customerId(),
+                contract.currency(),
+                contract.effectiveFrom(),
+                contract.effectiveTo(),
+                contract.createdBy(),
+                contract.createdAt());
     }
 
     public Optional<RatingContract> contract(UUID id, int version) {
@@ -105,7 +111,7 @@ public class RatePolicyRepository {
                 id);
     }
 
-    public void appendRule(UUID id, int version, RateRuleRequest r, String currency, UUID actor, OffsetDateTime at) {
+    public void appendRule(RateRule r) {
         var f = r.fsc();
         jdbc.update(
                 """
@@ -114,10 +120,10 @@ public class RatePolicyRepository {
                 linehaul_mileage_basis,minimum_charge,maximum_charge,fsc_method,fsc_mileage_basis,index_provider,index_region,
                 max_index_age_days,contract_mpg,base_fuel_price,fuel_price_currency,fuel_price_unit,
                 rounding_policy_code,rounding_policy_version,created_by,created_at)
-                values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'RatingPolicyV1',1,?,?)
+                values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 """,
-                id,
-                version,
+                r.ruleId(),
+                r.version(),
                 r.priority(),
                 r.customerId(),
                 r.contractId(),
@@ -126,7 +132,7 @@ public class RatePolicyRepository {
                 r.equipment(),
                 r.service(),
                 r.tier(),
-                currency,
+                r.currency(),
                 r.effectiveFrom(),
                 r.effectiveTo(),
                 r.method().name(),
@@ -143,8 +149,10 @@ public class RatePolicyRepository {
                 f == null ? null : f.baseFuelPrice(),
                 f == null ? null : f.priceCurrency(),
                 f == null ? null : f.priceUnit(),
-                actor,
-                at);
+                r.roundingPolicyCode(),
+                r.roundingPolicyVersion(),
+                r.createdBy(),
+                r.createdAt());
     }
 
     public Optional<RateRule> rule(UUID id, int version) {

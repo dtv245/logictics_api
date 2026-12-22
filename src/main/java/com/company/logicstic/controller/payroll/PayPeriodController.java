@@ -2,7 +2,7 @@ package com.company.logicstic.controller.payroll;
 
 import com.company.logicstic.common.PaginationValidator;
 import com.company.logicstic.dto.ApiResponse;
-import com.company.logicstic.entity.PayPeriod;
+import com.company.logicstic.dto.payroll.PayPeriodView;
 import com.company.logicstic.service.payroll.PayPeriodService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -35,7 +35,7 @@ public class PayPeriodController {
             LocalDate paymentDate) {}
 
     @GetMapping
-    public ResponseEntity<ApiResponse<List<PayPeriod>>> list(
+    public ResponseEntity<ApiResponse<List<PayPeriodView>>> list(
             @RequestParam(defaultValue = "1") Integer page,
             @RequestParam(defaultValue = "20") Integer pageSize,
             HttpServletRequest request) {
@@ -45,8 +45,9 @@ public class PayPeriodController {
     }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<PayPeriod>> create(@Valid @RequestBody Request body, HttpServletRequest request) {
-        PayPeriod data = service.create(body.periodCode(), body.startDate(), body.endDate(), body.paymentDate());
+    public ResponseEntity<ApiResponse<PayPeriodView>> create(
+            @Valid @RequestBody Request body, HttpServletRequest request) {
+        PayPeriodView data = service.create(body.periodCode(), body.startDate(), body.endDate(), body.paymentDate());
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(data, request));
     }
 }

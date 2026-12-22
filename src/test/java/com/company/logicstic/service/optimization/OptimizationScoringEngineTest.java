@@ -3,12 +3,13 @@ package com.company.logicstic.service.optimization;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.company.logicstic.domain.optimization.OptimizationScoring.ComponentResult;
+import com.company.logicstic.domain.optimization.OptimizationScoring.Score;
 import com.company.logicstic.domain.optimization.OptimizationScoringPolicy;
 import com.company.logicstic.domain.optimization.OptimizationScoringPolicy.Utility;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.service.optimization.OptimizationScoringEngine.CandidateScore;
 import com.company.logicstic.service.optimization.OptimizationScoringEngine.Inputs;
-import com.company.logicstic.service.optimization.OptimizationScoringEngine.Score;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -92,7 +93,7 @@ class OptimizationScoringEngineTest {
         assertEquals(
                 result.finalScore(),
                 result.components().values().stream()
-                        .map(OptimizationScoringEngine.ComponentResult::contribution)
+                        .map(ComponentResult::contribution)
                         .reduce(BigDecimal.ZERO, BigDecimal::add));
         result.components().values().forEach(c -> {
             assertEquals(6, c.normalizedUtility().scale());

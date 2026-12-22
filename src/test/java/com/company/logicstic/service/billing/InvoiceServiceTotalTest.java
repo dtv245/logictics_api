@@ -12,6 +12,7 @@ import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.CurrencyMismatchException;
 import com.company.logicstic.mapper.InvoiceMapper;
 import com.company.logicstic.repository.CustomerRepository;
+import com.company.logicstic.repository.InvoiceLineRepository;
 import com.company.logicstic.repository.InvoiceRepository;
 import com.company.logicstic.repository.LoadRepository;
 import java.math.BigDecimal;
@@ -39,11 +40,14 @@ class InvoiceServiceTotalTest {
     @Mock
     InvoiceMapper mapper;
 
+    @Mock
+    InvoiceLineRepository lines;
+
     private InvoiceService service;
 
     @BeforeEach
     void setUp() {
-        service = new InvoiceService(invoices, customers, loads, mapper);
+        service = new InvoiceService(invoices, customers, loads, mapper, lines);
     }
 
     @Test

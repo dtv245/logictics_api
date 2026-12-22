@@ -1,5 +1,6 @@
 package com.company.logicstic.repository;
 
+import com.company.logicstic.domain.optimization.OptimizationAudit.Accepted;
 import com.company.logicstic.domain.optimization.OptimizationAudit.Explanation;
 import com.company.logicstic.domain.optimization.OptimizationAudit.Run;
 import com.company.logicstic.domain.optimization.OptimizationAudit.SourceSelection;
@@ -24,20 +25,6 @@ import tools.jackson.databind.ObjectMapper;
 public class OptimizationAcceptanceRepository {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
-
-    public record Accepted(
-            UUID id,
-            UUID runId,
-            UUID candidateId,
-            UUID loadId,
-            UUID tripId,
-            UUID driverId,
-            UUID truckId,
-            UUID driverAssignmentId,
-            String originalInputFingerprint,
-            Explanation revalidationSnapshot,
-            UUID acceptedBy,
-            Instant acceptedAt) {}
 
     public record Command(String key, String normalizedInputHash, Accepted outcome) {}
 

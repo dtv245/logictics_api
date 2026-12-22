@@ -1,17 +1,13 @@
 package com.company.logicstic.mapper;
 
 import com.company.logicstic.dto.driverlicense.DriverHealthCheckView;
+import com.company.logicstic.dto.driverprofile.ExpiryStatus;
 import com.company.logicstic.entity.DriverHealthCheck;
-import com.company.logicstic.service.driver.DriverExpiryStatusCalculator;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
-@RequiredArgsConstructor
 public class DriverHealthCheckMapper {
-    private final DriverExpiryStatusCalculator expiryCalculator;
-
-    public DriverHealthCheckView toView(DriverHealthCheck check) {
+    public DriverHealthCheckView toView(DriverHealthCheck check, ExpiryStatus expiryStatus) {
         var employeeId = check.getEmployee().getId();
         return new DriverHealthCheckView(
                 check.getId(),
@@ -24,6 +20,6 @@ public class DriverHealthCheckMapper {
                 "active".equalsIgnoreCase(check.getStatus()),
                 check.getCreatedAt(),
                 check.getLastModifiedAt(),
-                expiryCalculator.status(check.getExpiryDate()));
+                expiryStatus);
     }
 }

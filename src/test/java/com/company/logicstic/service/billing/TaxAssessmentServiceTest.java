@@ -18,6 +18,7 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 class TaxAssessmentServiceTest {
     private final TaxAssessmentService service = new TaxAssessmentService(
@@ -76,5 +77,28 @@ class TaxAssessmentServiceTest {
     void providerLabelNeverSubstitutesPersistedAccountingCaptureActor() {
         assertThrows(
                 ApiException.class, () -> service.capture(request("USD", "1", "TRUSTED_EXTERNAL_TAX_PROVIDER"), null));
+    }
+
+    /** Stored rows keep this hash; a retried capture must still match them. */
+    @Test
+    void inputHashOfAGivenAssessmentNeverChanges() {
+        var id = UUID.fromString("00000000-0000-0000-0000-000000000001");
+        var validated = service.validate(new TaxAssessmentRequest(
+                id,
+                id,
+                id,
+                "ACCOUNTING",
+                "source-1",
+                "US-TX",
+                new BigDecimal("100.00"),
+                new BigDecimal("8.25"),
+                "usd",
+                null,
+                OffsetDateTime.parse("2026-01-12T09:00:00+07:00"),
+                "assessor"));
+
+        assertEquals(
+                "b22bff22ffa1739f2558a0084a043800ccaf2e0ddef23feebaa99ab620a34c63",
+                new RatingFingerprintService(JsonMapper.builder().build()).hash(validated));
     }
 }

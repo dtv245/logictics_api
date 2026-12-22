@@ -9,8 +9,6 @@ import com.company.logicstic.domain.optimization.OptimizationEvidence.Provenance
 import com.company.logicstic.domain.optimization.OptimizationEvidence.SourceClass;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Weight;
 import com.company.logicstic.exception.BadRequestException;
-import java.math.BigDecimal;
-import java.math.MathContext;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -68,30 +66,10 @@ public class OptimizationEvidenceValidator {
         return errors.stream().distinct().toList();
     }
 
-    public Distance distance(BigDecimal originalValue, String originalUnit) {
-        nonnegative(originalValue, "RATE_MILEAGE_UNAVAILABLE");
-        BigDecimal miles = switch (originalUnit == null ? "" : originalUnit) {
-            case "MILE" -> originalValue;
-            case "KILOMETER" -> originalValue.divide(new BigDecimal("1.609344"), MathContext.DECIMAL128);
-            default -> throw fail("RATE_MILEAGE_UNAVAILABLE", "Explicit supported distance unit required");
-        };
-        return new Distance(originalValue, originalUnit, miles);
-    }
-
-    public Weight weight(BigDecimal originalValue, String originalUnit) {
-        nonnegative(originalValue, "CAPACITY_EVIDENCE_UNAVAILABLE");
-        BigDecimal pounds = switch (originalUnit == null ? "" : originalUnit) {
-            case "POUND" -> originalValue;
-            case "KILOGRAM" -> originalValue.divide(new BigDecimal("0.45359237"), MathContext.DECIMAL128);
-            default -> throw fail("CAPACITY_EVIDENCE_UNAVAILABLE", "Explicit supported weight unit required");
-        };
-        return new Weight(originalValue, originalUnit, pounds);
-    }
-
     public boolean valid(Distance distance) {
         try {
             return distance != null
-                    && distance(distance.originalValue(), distance.originalUnit())
+                    && Distance.of(distance.originalValue(), distance.originalUnit())
                                     .normalizedMiles()
                                     .compareTo(distance.normalizedMiles())
                             == 0;
@@ -103,7 +81,7 @@ public class OptimizationEvidenceValidator {
     public boolean valid(Weight weight) {
         try {
             return weight != null
-                    && weight(weight.originalValue(), weight.originalUnit())
+                    && Weight.of(weight.originalValue(), weight.originalUnit())
                                     .normalizedPounds()
                                     .compareTo(weight.normalizedPounds())
                             == 0;
@@ -133,13 +111,5 @@ public class OptimizationEvidenceValidator {
 
     private static boolean blank(String s) {
         return s == null || s.isBlank();
-    }
-
-    private static void nonnegative(BigDecimal value, String code) {
-        if (value == null || value.signum() < 0) throw fail(code, "Nonnegative qualified value required");
-    }
-
-    private static BadRequestException fail(String code, String message) {
-        return new BadRequestException(code, message);
     }
 }

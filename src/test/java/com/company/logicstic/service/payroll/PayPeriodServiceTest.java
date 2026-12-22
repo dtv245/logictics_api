@@ -6,6 +6,7 @@ import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.company.logicstic.dto.payroll.PayPeriodView;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.repository.PayPeriodRepository;
 import java.time.LocalDate;
@@ -19,8 +20,15 @@ class PayPeriodServiceTest {
     void createsOpenPeriodWithInclusiveOrderedDates() {
         when(periods.save(any())).thenAnswer(i -> i.getArgument(0));
         var p = service.create("JAN", LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), LocalDate.of(2026, 2, 5));
-        assertEquals("OPEN", p.getStatus());
-        assertEquals(LocalDate.of(2026, 2, 5), p.getPaymentDate());
+        assertEquals(
+                new PayPeriodView(
+                        null,
+                        "JAN",
+                        LocalDate.of(2026, 1, 1),
+                        LocalDate.of(2026, 1, 31),
+                        LocalDate.of(2026, 2, 5),
+                        "OPEN"),
+                p);
     }
 
     @Test

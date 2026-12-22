@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.company.logicstic.domain.billing.BillingInvoice;
+import com.company.logicstic.domain.billing.TaxDecision;
 import com.company.logicstic.domain.payroll.PayrollJurisdiction;
 import com.company.logicstic.domain.payroll.WorkerClassification;
 import com.company.logicstic.domain.rating.AcceptedRatingSnapshot;
@@ -234,7 +235,7 @@ class BillingPrimaryPostgresTest {
         return new GenerateInvoiceRequest(
                 key,
                 f.snapshot().snapshotId(),
-                new GenerateInvoiceRequest.TaxDecision(
+                new TaxDecision(
                         "NOT_REQUIRED",
                         "ACCOUNTING_TAX_NOT_REQUIRED",
                         "Accounting verified no tax required",
@@ -334,7 +335,7 @@ class BillingPrimaryPostgresTest {
                 UUID.randomUUID(),
                 trip,
                 f.load());
-        return driverPay.calculate(f.actor(), period.getId());
+        return driverPay.calculate(f.actor(), period.id());
     }
 
     void finalizeSettlement(Fixture f, UUID id) {
@@ -415,8 +416,7 @@ class BillingPrimaryPostgresTest {
         var different = new GenerateInvoiceRequest(
                 request.idempotencyKey(),
                 request.snapshotId(),
-                new GenerateInvoiceRequest.TaxDecision(
-                        "NOT_REQUIRED", "OTHER_REASON", "Different reason", "source", null),
+                new TaxDecision("NOT_REQUIRED", "OTHER_REASON", "Different reason", "source", null),
                 List.of());
         assertEquals(
                 "INVOICE_IDEMPOTENCY_CONFLICT",
@@ -427,8 +427,7 @@ class BillingPrimaryPostgresTest {
     @Test
     void mandatoryTaxNeedsRealAssessmentAndExplicitLineAllocation() {
         var f = fixture("USD", "100");
-        var decision = new GenerateInvoiceRequest.TaxDecision(
-                "REQUIRED", "ACCOUNTING_REQUIRED", "Tax required", "accounting decision", null);
+        var decision = new TaxDecision("REQUIRED", "ACCOUNTING_REQUIRED", "Tax required", "accounting decision", null);
         var missing = new GenerateInvoiceRequest(
                 "missing-" + UUID.randomUUID(), f.snapshot().snapshotId(), decision, List.of());
         assertEquals(
@@ -454,7 +453,7 @@ class BillingPrimaryPostgresTest {
         var supplied = new GenerateInvoiceRequest(
                 "tax-" + UUID.randomUUID(),
                 f.snapshot().snapshotId(),
-                new GenerateInvoiceRequest.TaxDecision(
+                new TaxDecision(
                         "REQUIRED",
                         decision.reasonCode(),
                         decision.reason(),
@@ -505,7 +504,7 @@ class BillingPrimaryPostgresTest {
         var r = new GenerateInvoiceRequest(
                 "mismatch-" + UUID.randomUUID(),
                 f.snapshot().snapshotId(),
-                new GenerateInvoiceRequest.TaxDecision(
+                new TaxDecision(
                         "REQUIRED",
                         "REQUIRED",
                         "Required",
@@ -635,6 +634,27 @@ class BillingPrimaryPostgresTest {
                                 "foreign-" + UUID.randomUUID(), UUID.randomUUID(), request.taxDecision(), List.of()),
                         f.actor(),
                         "test"));
+    }
+
+    @Test
+    void linesAreReadThroughTheirInvoiceAndAnUnknownInvoiceIs404() throws Exception {
+        var f = fixture("USD", "100");
+        var invoice = generate(f);
+        var mvc = MockMvcBuilders.webAppContextSetup(web)
+                .apply(SecurityMockMvcConfigurers.springSecurity())
+                .build();
+        mvc.perform(MockMvcRequestBuilders.get("/api/invoices/{id}/lines", invoice.invoiceId())
+                        .with(employee(f.email(), "ACCOUNTANT")))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.data.length()")
+                        .value(invoice.lines().size()))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.data[0].invoiceId")
+                        .value(invoice.invoiceId().toString()))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.data[0].id")
+                        .value(invoice.lines().getFirst().lineId().toString()));
+        mvc.perform(MockMvcRequestBuilders.get("/api/invoices/{id}/lines", UUID.randomUUID())
+                        .with(employee(f.email(), "ACCOUNTANT")))
+                .andExpect(MockMvcResultMatchers.status().isNotFound());
     }
 
     @Test
@@ -1137,7 +1157,7 @@ class BillingPrimaryPostgresTest {
                         OffsetDateTime.parse("2026-01-12T00:00:00Z"),
                         "accountant"),
                 f.actor());
-        var decision = new GenerateInvoiceRequest.TaxDecision(
+        var decision = new TaxDecision(
                 "REQUIRED",
                 "ASSESSMENT",
                 "Explicit assessment",

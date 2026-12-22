@@ -3,7 +3,6 @@ package com.company.logicstic.dto.document;
 import com.company.logicstic.common.PersonNames;
 import com.company.logicstic.dto.driverprofile.ExpiryStatus;
 import com.company.logicstic.entity.Document;
-import com.company.logicstic.service.driver.DriverExpiryStatusCalculator;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -32,7 +31,7 @@ public record DocumentView(
         String notes,
         LocalDate expiryDate,
         ExpiryStatus expiryStatus) {
-    public static DocumentView from(Document d, DriverExpiryStatusCalculator expiryCalculator) {
+    public static DocumentView from(Document d, ExpiryStatus expiryStatus) {
         String uploaderName = d.getUploadedBy() != null
                 ? PersonNames.fullName(
                         d.getUploadedBy().getFirstName(), d.getUploadedBy().getLastName())
@@ -60,6 +59,6 @@ public record DocumentView(
                 d.getCaptureLongitude(),
                 d.getNotes(),
                 d.getExpiryDate(),
-                expiryCalculator.status(d.getExpiryDate()));
+                expiryStatus);
     }
 }

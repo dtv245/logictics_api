@@ -36,6 +36,7 @@ public class DriverInsuranceService {
     private final DriverInsuranceRepository insurances;
     private final DriverLookup drivers;
     private final DriverInsuranceMapper mapper;
+    private final DriverExpiryStatusCalculator expiry;
 
     public PagedResponse<DriverInsuranceView> list(
             UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
@@ -50,17 +51,18 @@ public class DriverInsuranceService {
         var pageable = PaginationValidator.pageRequest(
                 page, pageSize, Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, property));
         return PagedResponse.from(
-                insurances.findByEmployee_Id(driverId, pageable).map(mapper::toView));
+                insurances.findByEmployee_Id(driverId, pageable).map(this::view));
     }
 
     public DriverInsuranceView get(UUID driverId, UUID insuranceId) {
         drivers.require(driverId);
-        return mapper.toView(requireInsurance(driverId, insuranceId));
+        return view(requireInsurance(driverId, insuranceId));
     }
 
     public DriverInsuranceSensitiveView getSensitive(UUID driverId, UUID insuranceId) {
         drivers.require(driverId);
-        return mapper.toSensitiveView(requireInsurance(driverId, insuranceId));
+        DriverInsurance insurance = requireInsurance(driverId, insuranceId);
+        return mapper.toSensitiveView(insurance, expiry.status(insurance.getHealthInsuranceExpiryDate()));
     }
 
     @Transactional
@@ -82,7 +84,7 @@ public class DriverInsuranceService {
                 request.healthInsuranceExpiryDate(),
                 request.note());
         insurance.setActive(true);
-        return mapper.toView(save(insurance));
+        return view(save(insurance));
     }
 
     @Transactional
@@ -104,7 +106,7 @@ public class DriverInsuranceService {
                 request.note());
         insurance.setActive(Boolean.TRUE.equals(request.active()));
         insurance.setEmployee(driver);
-        return mapper.toView(save(insurance));
+        return view(save(insurance));
     }
 
     @Transactional
@@ -113,6 +115,10 @@ public class DriverInsuranceService {
         DriverInsurance insurance = requireInsurance(driverId, insuranceId);
         insurance.setActive(false);
         save(insurance);
+    }
+
+    private DriverInsuranceView view(DriverInsurance insurance) {
+        return mapper.toView(insurance, expiry.status(insurance.getHealthInsuranceExpiryDate()));
     }
 
     private void apply(
