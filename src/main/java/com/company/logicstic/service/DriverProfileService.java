@@ -1,5 +1,6 @@
 package com.company.logicstic.service;
 
+import com.company.logicstic.common.DriverIdentifierFingerprint;
 import com.company.logicstic.dto.driverprofile.DriverProfileSensitiveView;
 import com.company.logicstic.dto.driverprofile.DriverProfileView;
 import com.company.logicstic.dto.driverprofile.UpsertDriverProfileRequest;
@@ -22,19 +23,17 @@ import org.springframework.util.StringUtils;
 @Service
 @Transactional(readOnly = true)
 public class DriverProfileService {
-    private static final String NATIONAL_ID_CONTEXT = "driver-national-id";
-    private static final String TAX_CODE_CONTEXT = "driver-personal-tax-code";
+    private static final String NATIONAL_ID_KIND = "driver-national-id";
+    private static final String TAX_CODE_KIND = "driver-personal-tax-code";
 
     private final DriverProfileRepository profiles;
     private final EmployeeRepository employees;
-    private final DriverPiiCipher piiCipher;
     private final DriverProfileMapper mapper;
 
     public DriverProfileService(DriverProfileRepository profiles, EmployeeRepository employees,
-            DriverPiiCipher piiCipher, DriverProfileMapper mapper) {
+            DriverProfileMapper mapper) {
         this.profiles = profiles;
         this.employees = employees;
-        this.piiCipher = piiCipher;
         this.mapper = mapper;
     }
 
@@ -71,8 +70,8 @@ public class DriverProfileService {
         profile.setTemporaryAddress(blankToNull(request.temporaryAddress()));
         profile.setHometown(blankToNull(request.hometown()));
 
-        applySensitiveIdentifier(profile, driverId, request.nationalIdNumber(), true);
-        applySensitiveIdentifier(profile, driverId, request.personalTaxCode(), false);
+        applySensitiveIdentifier(profile, request.nationalIdNumber(), true);
+        applySensitiveIdentifier(profile, request.personalTaxCode(), false);
         profile.setEmployee(driver);
         try {
             return mapper.toView(profiles.saveAndFlush(profile));
@@ -82,15 +81,13 @@ public class DriverProfileService {
         }
     }
 
-    private void applySensitiveIdentifier(DriverProfile profile, UUID driverId, String submitted, boolean nationalId) {
-        String oldCiphertext = nationalId ? profile.getNationalIdNumber() : profile.getPersonalTaxCode();
+    private void applySensitiveIdentifier(DriverProfile profile, String submitted, boolean nationalId) {
         String field = nationalId ? "nationalIdNumber" : "personalTaxCode";
-        String context = nationalId ? NATIONAL_ID_CONTEXT : TAX_CODE_CONTEXT;
-        if (!StringUtils.hasText(submitted)) return; // Omission preserves existing encrypted PII.
+        if (!StringUtils.hasText(submitted)) return; // Omission keeps the stored identifier.
         String normalized = submitted.trim();
         if (normalized.matches("\\*{4}[0-9]{4}")) {
-            String oldClear = piiCipher.decryptSensitiveValue(oldCiphertext, driverId, context);
-            if (!StringUtils.hasText(oldClear) || !mask(oldClear).equals(normalized)) {
+            String current = nationalId ? profile.getNationalIdNumber() : profile.getPersonalTaxCode();
+            if (!StringUtils.hasText(current) || !mask(current).equals(normalized)) {
                 throw new BadRequestException("MASKED_IDENTIFIER_CANNOT_BE_CHANGED",
                         "A masked identifier can only be sent back unchanged");
             }
@@ -100,8 +97,7 @@ public class DriverProfileService {
         if (!normalized.matches(expectedPattern)) {
             throw new BadRequestException("INVALID_DRIVER_IDENTIFIER", "The supplied driver identifier is invalid");
         }
-        String contextKey = nationalId ? "driver-national-id" : "driver-personal-tax-code";
-        String hmac = piiCipher.sensitiveValueHmac(normalized, contextKey);
+        String hmac = DriverIdentifierFingerprint.identifier(normalized, nationalId ? NATIONAL_ID_KIND : TAX_CODE_KIND);
         UUID currentId = profile.getId();
         boolean exists = nationalId
                 ? currentId == null ? profiles.existsByNationalIdNumberHmac(hmac)
@@ -109,12 +105,11 @@ public class DriverProfileService {
                 : currentId == null ? profiles.existsByPersonalTaxCodeHmac(hmac)
                         : profiles.existsByPersonalTaxCodeHmacAndIdNot(hmac, currentId);
         if (exists) throw ConflictException.forUniqueField(field, "This driver identifier is already in use");
-        String encrypted = piiCipher.encryptSensitiveValue(normalized, driverId, context);
         if (nationalId) {
-            profile.setNationalIdNumber(encrypted);
+            profile.setNationalIdNumber(normalized);
             profile.setNationalIdNumberHmac(hmac);
         } else {
-            profile.setPersonalTaxCode(encrypted);
+            profile.setPersonalTaxCode(normalized);
             profile.setPersonalTaxCodeHmac(hmac);
         }
     }

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+import com.company.logicstic.common.DriverIdentifierFingerprint;
 import com.company.logicstic.dto.driverprofile.UpsertDriverProfileRequest;
 import com.company.logicstic.entity.DriverProfile;
 import com.company.logicstic.entity.Employee;
@@ -22,14 +23,12 @@ class DriverProfileServiceTest {
     private final UUID driverId = UUID.randomUUID();
     private DriverProfileRepository profiles;
     private DriverProfileService service;
-    private DriverPiiCipher cipher;
 
     @BeforeEach
     void setUp() {
         profiles = mock(DriverProfileRepository.class);
         var employees = mock(EmployeeRepository.class);
-        cipher = new DriverPiiCipher();
-        service = new DriverProfileService(profiles, employees, cipher, new DriverProfileMapper(cipher));
+        service = new DriverProfileService(profiles, employees, new DriverProfileMapper());
         var driver = new Employee();
         driver.setId(driverId);
         var role = new TenantRole();
@@ -42,7 +41,7 @@ class DriverProfileServiceTest {
     }
 
     @Test
-    void upsertEncryptsIdentifiersAndReturnsOnlyMasks() {
+    void upsertStoresIdentifiersAndReturnsOnlyMasks() {
         var view = service.upsert(driverId, request("123456789012", "1234567890", null));
         assertEquals("****9012", view.nationalIdNumber());
         assertEquals("****7890", view.personalTaxCode());
@@ -50,15 +49,15 @@ class DriverProfileServiceTest {
         verify(profiles).saveAndFlush(stored.capture());
         assertEquals("123456789012", stored.getValue().getNationalIdNumber());
         assertEquals("1234567890", stored.getValue().getPersonalTaxCode());
-        assertEquals("123456789012", cipher.decryptSensitiveValue(
-                stored.getValue().getNationalIdNumber(), driverId, "driver-national-id"));
-        assertEquals("1234567890", cipher.decryptSensitiveValue(
-                stored.getValue().getPersonalTaxCode(), driverId, "driver-personal-tax-code"));
+        assertEquals(DriverIdentifierFingerprint.identifier("123456789012", "driver-national-id"),
+                stored.getValue().getNationalIdNumberHmac());
+        assertEquals(DriverIdentifierFingerprint.identifier("1234567890", "driver-personal-tax-code"),
+                stored.getValue().getPersonalTaxCodeHmac());
     }
 
     @Test
     void rejectsDuplicateIdentifierAndFutureIssuedDateWithoutPersistence() {
-        String hmac = cipher.sensitiveValueHmac("123456789012", "driver-national-id");
+        String hmac = DriverIdentifierFingerprint.identifier("123456789012", "driver-national-id");
         when(profiles.existsByNationalIdNumberHmac(hmac)).thenReturn(true);
         ApiException duplicate = assertThrows(ApiException.class,
                 () -> service.upsert(driverId, request("123456789012", null, null)));
@@ -76,15 +75,14 @@ class DriverProfileServiceTest {
         DriverProfile stored = new DriverProfile();
         stored.setId(UUID.randomUUID());
         stored.setEmployee(employee());
-        stored.setNationalIdNumber(cipher.encryptSensitiveValue("123456789012", driverId, "driver-national-id"));
-        stored.setNationalIdNumberHmac(cipher.sensitiveValueHmac("123456789012", "driver-national-id"));
+        stored.setNationalIdNumber("123456789012");
+        stored.setNationalIdNumberHmac(DriverIdentifierFingerprint.identifier("123456789012", "driver-national-id"));
         when(profiles.findByEmployee_Id(driverId)).thenReturn(Optional.of(stored));
         when(profiles.existsByNationalIdNumberHmacAndIdNot(any(), any())).thenReturn(false);
 
         var view = service.upsert(driverId, request("****9012", null, null));
         assertEquals("****9012", view.nationalIdNumber());
-        assertEquals("123456789012", cipher.decryptSensitiveValue(
-                stored.getNationalIdNumber(), driverId, "driver-national-id"));
+        assertEquals("123456789012", stored.getNationalIdNumber());
     }
 
     private Employee employee() {

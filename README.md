@@ -24,7 +24,8 @@ database**.
 ## Chức năng hiện có
 
 - Quản lý nhân viên, hồ sơ tài xế, giấy phép, chứng chỉ, bảo hiểm và tài liệu
-  hết hạn (dữ liệu định danh nhạy cảm được mã hóa AES-GCM khi cấu hình khóa).
+  hết hạn. Số định danh của tài xế lưu nguyên văn; API thường chỉ trả 4 ký tự
+  cuối, bản đầy đủ (`/sensitive`) chỉ `ADMIN` xem được.
 - Quản lý khách hàng, load, chuyến, đội xe, sự cố và nhiên liệu.
 - Hóa đơn, thanh toán, callback từ nhà cung cấp thanh toán (có xác thực chữ ký).
 - Bảng lương, payslip và xuất PDF.

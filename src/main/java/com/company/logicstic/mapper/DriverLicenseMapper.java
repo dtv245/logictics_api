@@ -3,30 +3,25 @@ package com.company.logicstic.mapper;
 import com.company.logicstic.dto.driverlicense.DriverLicenseSensitiveView;
 import com.company.logicstic.dto.driverlicense.DriverLicenseView;
 import com.company.logicstic.entity.DriverLicense;
-import com.company.logicstic.service.DriverPiiCipher;
 import org.springframework.stereotype.Component;
 import org.springframework.beans.factory.annotation.Autowired;
 
 @Component
 public class DriverLicenseMapper {
-    private final DriverPiiCipher piiCipher;
     private final com.company.logicstic.service.DriverExpiryStatusCalculator expiryCalculator;
 
     @Autowired
-    public DriverLicenseMapper(DriverPiiCipher piiCipher,
-                               com.company.logicstic.service.DriverExpiryStatusCalculator expiryCalculator) {
-        this.piiCipher = piiCipher;
+    public DriverLicenseMapper(com.company.logicstic.service.DriverExpiryStatusCalculator expiryCalculator) {
         this.expiryCalculator = expiryCalculator;
     }
 
-    public DriverLicenseMapper(DriverPiiCipher piiCipher) {
-        this(piiCipher, new com.company.logicstic.service.DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh"));
+    public DriverLicenseMapper() {
+        this(new com.company.logicstic.service.DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh"));
     }
 
     public DriverLicenseView toView(DriverLicense license) {
-        String clearNumber = clearNumber(license);
         return new DriverLicenseView(
-                license.getId(), license.getEmployee().getId(), mask(clearNumber), license.getLicenseClass(),
+                license.getId(), license.getEmployee().getId(), mask(license.getLicenseNumber()), license.getLicenseClass(),
                 license.getEndorsements(), license.getIssuingCountry(), license.getIssuingRegion(),
                 license.getIssuedDate(), license.getExpiresAt(), license.getMedicalCertExpiresAt(),
                 license.getIssuedPlace(), license.getRemainingPoints() == null ? null : license.getRemainingPoints().intValue(),
@@ -36,12 +31,7 @@ public class DriverLicenseMapper {
     }
 
     public DriverLicenseSensitiveView toSensitiveView(DriverLicense license) {
-        return new DriverLicenseSensitiveView(license.getId(), license.getEmployee().getId(), clearNumber(license));
-    }
-
-    private String clearNumber(DriverLicense license) {
-        return piiCipher.decryptLicenseNumber(license.getLicenseNumber(),
-                license.getEmployee().getId(), license.getIssuingCountry());
+        return new DriverLicenseSensitiveView(license.getId(), license.getEmployee().getId(), license.getLicenseNumber());
     }
 
     private static java.util.UUID id(com.company.logicstic.entity.Document document) {

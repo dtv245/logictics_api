@@ -6,7 +6,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.company.logicstic.entity.DriverLicense;
-import com.company.logicstic.service.DriverPiiCipher;
 import com.company.logicstic.integration.lark.auth.LarkAuthService;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -54,7 +53,6 @@ class DriverProfileCredentialsPostgresTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired javax.sql.DataSource dataSource;
     @Autowired LarkAuthService tokens;
-    @Autowired DriverPiiCipher piiCipher;
     @Autowired Flyway flyway;
     private final JsonMapper json = JsonMapper.builder().build();
 
@@ -106,9 +104,8 @@ class DriverProfileCredentialsPostgresTest {
                         .contentType("application/json").content(updateLicenseBody(null, false)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.licenseNumber").value("****4567"))
                 .andExpect(jsonPath("$.data.active").value(false));
-        assertEquals(licenseNumber, piiCipher.decryptLicenseNumber(
-                jdbc.queryForObject("select license_number from driver_licenses where id = ?", String.class, licenseId),
-                driver.id(), "VN"));
+        assertEquals(licenseNumber,
+                jdbc.queryForObject("select license_number from driver_licenses where id = ?", String.class, licenseId));
 
         mvc().perform(delete(path + "/" + licenseId)
                         .header("Authorization", token("ADMIN", "admin@example.test")))
@@ -172,7 +169,7 @@ class DriverProfileCredentialsPostgresTest {
     }
 
     @Test
-    void healthChecksAndCertificationsValidateDatesEncryptHealthConclusionAndKeepHistory() throws Exception {
+    void healthChecksAndCertificationsValidateDatesAndKeepHistory() throws Exception {
         Fixture driver = employee("DRIVER");
         String base = "/api/drivers/" + driver.id();
         String admin = token("ADMIN", "admin@example.test");
@@ -293,7 +290,7 @@ class DriverProfileCredentialsPostgresTest {
     }
 
     @Test
-    void emergencyContactsPageEnforceSinglePrimaryAndAreDriverSelfReadOnly() throws Exception {
+    void emergencyContactsPageEnforceSinglePrimaryAndAreHiddenFromDrivers() throws Exception {
         Fixture driverA = employee("DRIVER");
         Fixture driverB = employee("DRIVER");
         String pathA = "/api/drivers/" + driverA.id() + "/emergency-contacts";
@@ -375,7 +372,7 @@ class DriverProfileCredentialsPostgresTest {
     }
 
     @Test
-    void insuranceIdentifiersAreEncryptedMaskedAndVisibleToDriverOnlyThroughSelfRoute() throws Exception {
+    void insuranceIdentifiersAreMaskedAndHiddenFromDrivers() throws Exception {
         Fixture driver = employee("DRIVER");
         Fixture otherDriver = employee("DRIVER");
         String path = "/api/drivers/" + driver.id() + "/insurances";
@@ -475,7 +472,7 @@ class DriverProfileCredentialsPostgresTest {
     }
 
     @Test
-    void bankAccountsKeepNumbersEncryptedAndEnforceOneActivePrimary() throws Exception {
+    void bankAccountsMaskNumbersAndEnforceOneActivePrimary() throws Exception {
         Fixture driver = employee("DRIVER");
         Fixture otherDriver = employee("DRIVER");
         String path = "/api/drivers/" + driver.id() + "/bank-accounts";
@@ -601,7 +598,7 @@ class DriverProfileCredentialsPostgresTest {
     }
 
     @Test
-    void cleartextLicenseRowsStayReadableAndTenantForeignKeyRestrictsDeletion() {
+    void licenseRowsWithoutAFingerprintStayReadableAndTenantForeignKeyRestrictsDeletion() throws Exception {
         Fixture driver = employee("DRIVER");
         UUID id = UUID.randomUUID();
         jdbc.update("""
@@ -610,8 +607,9 @@ class DriverProfileCredentialsPostgresTest {
                 values (?,?,?,'C','', 'VN', now(), now() + interval '3 years', 'active')
                 """, id, driver.id(), "LEGACY-1234");
 
-        String stored = jdbc.queryForObject("select license_number from driver_licenses where id = ?", String.class, id);
-        assertEquals("LEGACY-1234", piiCipher.decryptLicenseNumber(stored, driver.id(), "VN"));
+        mvc().perform(get("/api/drivers/" + driver.id() + "/licenses/" + id + "/sensitive")
+                        .header("Authorization", token("ADMIN", "admin@example.test")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.licenseNumber").value("LEGACY-1234"));
         assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
                 () -> jdbc.update("delete from employees where id = ?", driver.id()));
     }

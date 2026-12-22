@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+import com.company.logicstic.common.DriverIdentifierFingerprint;
 import com.company.logicstic.dto.driverprofile.CreateDriverInsuranceRequest;
 import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.TenantRole;
@@ -22,14 +23,12 @@ class DriverInsuranceServiceTest {
     private final UUID driverId = UUID.randomUUID();
     private DriverInsuranceRepository insurances;
     private DriverInsuranceService service;
-    private DriverPiiCipher cipher;
 
     @BeforeEach
     void setUp() {
         insurances = mock(DriverInsuranceRepository.class);
         var employees = mock(EmployeeRepository.class);
-        cipher = new DriverPiiCipher();
-        service = new DriverInsuranceService(insurances, employees, cipher, new DriverInsuranceMapper(cipher));
+        service = new DriverInsuranceService(insurances, employees, new DriverInsuranceMapper());
         Employee driver = new Employee();
         driver.setId(driverId);
         TenantRole role = new TenantRole();
@@ -41,7 +40,7 @@ class DriverInsuranceServiceTest {
     }
 
     @Test
-    void encryptsBothInsuranceIdentifiersAndOnlyReturnsMasks() {
+    void storesBothInsuranceIdentifiersAndOnlyReturnsMasks() {
         var view = service.create(driverId, new CreateDriverInsuranceRequest("1234567890", "ABC1234567",
                 "Bệnh viện A", LocalDate.of(2025, 1, 1), null, "ACTIVE", "ACTIVE", "ACTIVE",
                 new BigDecimal("8000000.00"), LocalDate.of(2026, 12, 31), null));
@@ -52,8 +51,10 @@ class DriverInsuranceServiceTest {
         verify(insurances).saveAndFlush(stored.capture());
         assertEquals("1234567890", stored.getValue().getSocialInsuranceNumber());
         assertEquals("ABC1234567", stored.getValue().getHealthInsuranceCardNumber());
-        assertEquals("1234567890", cipher.decryptSensitiveValue(stored.getValue().getSocialInsuranceNumber(),
-                driverId, "driver-social-insurance-number"));
+        assertEquals(DriverIdentifierFingerprint.identifier("1234567890", "driver-social-insurance-number"),
+                stored.getValue().getSocialInsuranceNumberHmac());
+        assertEquals(DriverIdentifierFingerprint.identifier("ABC1234567", "driver-health-insurance-card"),
+                stored.getValue().getHealthInsuranceCardNumberHmac());
     }
 
     @Test

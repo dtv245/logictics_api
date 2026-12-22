@@ -1,5 +1,6 @@
 package com.company.logicstic.service;
 
+import com.company.logicstic.common.DriverIdentifierFingerprint;
 import com.company.logicstic.common.PaginationValidator;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverlicense.CreateDriverLicenseRequest;
@@ -37,15 +38,13 @@ public class DriverLicenseService {
     private final DriverLicenseRepository licenses;
     private final EmployeeRepository employees;
     private final DocumentRepository documents;
-    private final DriverPiiCipher piiCipher;
     private final DriverLicenseMapper mapper;
 
     public DriverLicenseService(DriverLicenseRepository licenses, EmployeeRepository employees,
-            DocumentRepository documents, DriverPiiCipher piiCipher, DriverLicenseMapper mapper) {
+            DocumentRepository documents, DriverLicenseMapper mapper) {
         this.licenses = licenses;
         this.employees = employees;
         this.documents = documents;
-        this.piiCipher = piiCipher;
         this.mapper = mapper;
     }
 
@@ -72,7 +71,7 @@ public class DriverLicenseService {
         Employee driver = requireDriverForUpdate(driverId);
         String country = normalizeCountry(request.issuingCountry());
         String licenseNumber = request.licenseNumber().trim();
-        String hmac = piiCipher.licenseNumberHmac(licenseNumber, driverId, country);
+        String hmac = DriverIdentifierFingerprint.license(licenseNumber, driverId, country);
         ensureUnique(driverId, country, hmac, null);
 
         DriverLicense license = new DriverLicense();
@@ -81,7 +80,7 @@ public class DriverLicenseService {
                 request.issuedDate(), request.expiryDate(), request.issuedPlace(), request.remainingPoints(),
                 request.medicalCertificateExpiryDate(), request.documentId(), request.frontImageDocumentId(),
                 request.backImageDocumentId());
-        license.setLicenseNumber(piiCipher.encryptLicenseNumber(licenseNumber, driverId, country));
+        license.setLicenseNumber(licenseNumber);
         license.setLicenseNumberHmac(hmac);
         license.setStatus("active");
         return mapper.toView(save(license));
@@ -92,17 +91,17 @@ public class DriverLicenseService {
         Employee driver = requireDriverForUpdate(driverId);
         DriverLicense license = requireLicense(driverId, licenseId);
         String country = normalizeCountry(request.issuingCountry());
-        String clearNumber = StringUtils.hasText(request.licenseNumber())
+        String licenseNumber = StringUtils.hasText(request.licenseNumber())
                 ? request.licenseNumber().trim()
-                : piiCipher.decryptLicenseNumber(license.getLicenseNumber(), driverId, license.getIssuingCountry());
-        String hmac = piiCipher.licenseNumberHmac(clearNumber, driverId, country);
+                : license.getLicenseNumber();
+        String hmac = DriverIdentifierFingerprint.license(licenseNumber, driverId, country);
         ensureUnique(driverId, country, hmac, licenseId);
 
         apply(license, request.licenseClass(), request.endorsements(), country, request.issuingRegion(),
                 request.issuedDate(), request.expiryDate(), request.issuedPlace(), request.remainingPoints(),
                 request.medicalCertificateExpiryDate(), request.documentId(), request.frontImageDocumentId(),
                 request.backImageDocumentId());
-        license.setLicenseNumber(piiCipher.encryptLicenseNumber(clearNumber, driverId, country));
+        license.setLicenseNumber(licenseNumber);
         license.setLicenseNumberHmac(hmac);
         license.setStatus(Boolean.TRUE.equals(request.active()) ? "active" : "inactive");
         license.setEmployee(driver);

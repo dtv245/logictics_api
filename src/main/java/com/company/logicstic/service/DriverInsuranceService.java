@@ -1,5 +1,6 @@
 package com.company.logicstic.service;
 
+import com.company.logicstic.common.DriverIdentifierFingerprint;
 import com.company.logicstic.common.PaginationValidator;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverprofile.CreateDriverInsuranceRequest;
@@ -27,19 +28,17 @@ import org.springframework.util.StringUtils;
 @Service
 @Transactional(readOnly = true)
 public class DriverInsuranceService {
-    private static final String SOCIAL_INSURANCE_CONTEXT = "driver-social-insurance-number";
-    private static final String HEALTH_CARD_CONTEXT = "driver-health-insurance-card";
+    private static final String SOCIAL_INSURANCE_KIND = "driver-social-insurance-number";
+    private static final String HEALTH_CARD_KIND = "driver-health-insurance-card";
 
     private final DriverInsuranceRepository insurances;
     private final EmployeeRepository employees;
-    private final DriverPiiCipher piiCipher;
     private final DriverInsuranceMapper mapper;
 
     public DriverInsuranceService(DriverInsuranceRepository insurances, EmployeeRepository employees,
-            DriverPiiCipher piiCipher, DriverInsuranceMapper mapper) {
+            DriverInsuranceMapper mapper) {
         this.insurances = insurances;
         this.employees = employees;
-        this.piiCipher = piiCipher;
         this.mapper = mapper;
     }
 
@@ -77,7 +76,7 @@ public class DriverInsuranceService {
                 request.registeredClinic(), request.participationStartDate(), request.participationEndDate(),
                 request.socialInsuranceStatus(), request.healthInsuranceStatus(),
                 request.unemploymentInsuranceStatus(), request.insuredSalary(),
-                request.healthInsuranceExpiryDate(), request.note(), driverId);
+                request.healthInsuranceExpiryDate(), request.note());
         insurance.setActive(true);
         return mapper.toView(save(insurance));
     }
@@ -90,7 +89,7 @@ public class DriverInsuranceService {
                 request.registeredClinic(), request.participationStartDate(), request.participationEndDate(),
                 request.socialInsuranceStatus(), request.healthInsuranceStatus(),
                 request.unemploymentInsuranceStatus(), request.insuredSalary(),
-                request.healthInsuranceExpiryDate(), request.note(), driverId);
+                request.healthInsuranceExpiryDate(), request.note());
         insurance.setActive(Boolean.TRUE.equals(request.active()));
         insurance.setEmployee(driver);
         return mapper.toView(save(insurance));
@@ -106,8 +105,7 @@ public class DriverInsuranceService {
 
     private void apply(DriverInsurance insurance, String socialInsuranceNumber, String healthInsuranceCardNumber,
             String registeredClinic, LocalDate startDate, LocalDate endDate, String socialStatus, String healthStatus,
-            String unemploymentStatus, java.math.BigDecimal insuredSalary, LocalDate healthExpiry, String note,
-            UUID driverId) {
+            String unemploymentStatus, java.math.BigDecimal insuredSalary, LocalDate healthExpiry, String note) {
         if (endDate != null && endDate.isBefore(startDate)) {
             throw new BadRequestException("INVALID_INSURANCE_DATES", "Participation end date cannot precede its start date");
         }
@@ -123,18 +121,16 @@ public class DriverInsuranceService {
         insurance.setInsuredSalary(insuredSalary);
         insurance.setHealthInsuranceExpiryDate(healthExpiry);
         insurance.setNote(blankToNull(note));
-        applyIdentifier(insurance, driverId, socialInsuranceNumber, true);
-        applyIdentifier(insurance, driverId, healthInsuranceCardNumber, false);
+        applyIdentifier(insurance, socialInsuranceNumber, true);
+        applyIdentifier(insurance, healthInsuranceCardNumber, false);
     }
 
-    private void applyIdentifier(DriverInsurance insurance, UUID driverId, String submitted, boolean social) {
+    private void applyIdentifier(DriverInsurance insurance, String submitted, boolean social) {
         if (!StringUtils.hasText(submitted)) return;
-        String oldEncrypted = social ? insurance.getSocialInsuranceNumber() : insurance.getHealthInsuranceCardNumber();
-        String context = social ? SOCIAL_INSURANCE_CONTEXT : HEALTH_CARD_CONTEXT;
         String normalized = submitted.trim();
         if (normalized.matches("\\*{4}[A-Za-z0-9]{4}")) {
-            String oldClear = piiCipher.decryptSensitiveValue(oldEncrypted, driverId, context);
-            if (!StringUtils.hasText(oldClear) || !mask(oldClear).equals(normalized.toUpperCase(Locale.ROOT))) {
+            String current = social ? insurance.getSocialInsuranceNumber() : insurance.getHealthInsuranceCardNumber();
+            if (!StringUtils.hasText(current) || !mask(current).equals(normalized.toUpperCase(Locale.ROOT))) {
                 throw new BadRequestException("MASKED_IDENTIFIER_CANNOT_BE_CHANGED",
                         "A masked insurance identifier can only be sent back unchanged");
             }
@@ -144,14 +140,12 @@ public class DriverInsuranceService {
             throw new BadRequestException("INVALID_INSURANCE_IDENTIFIER", "The supplied insurance identifier is invalid");
         }
         String canonical = normalized.replaceAll("[\\s-]+", "").toUpperCase(Locale.ROOT);
-        String contextKey = social ? "driver-social-insurance-number" : "driver-health-insurance-card";
-        String encrypted = piiCipher.encryptSensitiveValue(canonical, driverId, context);
-        String hmac = piiCipher.sensitiveValueHmac(canonical, contextKey);
+        String hmac = DriverIdentifierFingerprint.identifier(canonical, social ? SOCIAL_INSURANCE_KIND : HEALTH_CARD_KIND);
         if (social) {
-            insurance.setSocialInsuranceNumber(encrypted);
+            insurance.setSocialInsuranceNumber(canonical);
             insurance.setSocialInsuranceNumberHmac(hmac);
         } else {
-            insurance.setHealthInsuranceCardNumber(encrypted);
+            insurance.setHealthInsuranceCardNumber(canonical);
             insurance.setHealthInsuranceCardNumberHmac(hmac);
         }
     }

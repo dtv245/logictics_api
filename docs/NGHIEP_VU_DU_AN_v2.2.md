@@ -159,8 +159,8 @@
 - `Idempotency-Key` bắt buộc cho: phát hành hóa đơn, phiếu thu, chi lương `[HIỆN TRẠNG]`; tạm ứng, tính phí chờ, đồng bộ chi phí, tính quyết toán, phát hành HĐĐT `[SỬA: mở rộng phạm vi]`.
 
 **BR-GLB-12 — Dữ liệu cá nhân** · P0 · `[SỬA]`
-- PII tài xế được mã hóa AES-GCM `[HIỆN TRẠNG]`.
-- Mỗi lần giải mã (`/sensitive`) bắt buộc nhập lý do và ghi vào `pii_access_log(user, driverId, field, reason, at)`. Chủ doanh nghiệp xem được nhật ký này.
+- Số định danh của tài xế lưu nguyên văn; API thường chỉ trả 4 ký tự cuối, chỉ ADMIN xem được bản đầy đủ `[HIỆN TRẠNG]`.
+- Mỗi lần xem đầy đủ (`/sensitive`) bắt buộc nhập lý do và ghi vào `pii_access_log(user, driverId, field, reason, at)`. Chủ doanh nghiệp xem được nhật ký này.
 - Dữ liệu gửi sang nhà cung cấp AI/LLM bên ngoài phải được tối thiểu hóa: không gửi họ tên, SĐT, số CCCD, số GPLX, số tài khoản; dùng mã định danh nội bộ thay thế. Mỗi lượt gọi ghi lại nhà cung cấp, model và loại dữ liệu đã gửi.
 - Áp dụng Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 (Phụ lục A).
 
@@ -229,7 +229,7 @@ Ma trận dưới đây là **mẫu vai trò mặc định**. Tenant có thể t
 
 | Vai trò | Vận hành | AI | Hồ sơ tài xế | Cước / Hóa đơn / Thu tiền / Chi phí | Quyết toán / Lương | Báo cáo | Quản trị & PII |
 |---|---|---|---|---|---|---|---|
-| ADMIN | Toàn quyền | Toàn quyền | Toàn quyền | Toàn quyền, chịu maker–checker | Toàn quyền, chịu maker–checker | Toàn bộ | Toàn quyền; giải mã PII phải nhập lý do |
+| ADMIN | Toàn quyền | Toàn quyền | Toàn quyền | Toàn quyền, chịu maker–checker | Toàn quyền, chịu maker–checker | Toàn bộ | Toàn quyền; xem đầy đủ PII phải nhập lý do |
 | OWNER | Xem | Xem | Xem | Duyệt vượt hạn mức | Duyệt cấp cuối, khóa bảng lương | Toàn bộ | Xem nhật ký kiểm toán, tự duyệt, truy cập PII |
 | DISPATCHER | Toàn quyền, trừ các trường đã khóa sau chốt giá | Toàn quyền | Hồ sơ vận hành: GPLX, khám SK, chứng chỉ, tai nạn, vi phạm, trạng thái | Tạo phụ phí, yêu cầu tính phí chờ, đề nghị tạm ứng; **không** sửa đầu vào định giá sau chốt giá | Không | Báo cáo vận hành | Không |
 | ACCOUNTANT | Xem Load/Trip; sửa Load qua phiếu điều chỉnh; sửa danh mục Khách hàng, Bãi, Container, Tài liệu | Không | Không | Toàn quyền, chịu maker–checker và hạn mức | Xem quyết toán, bảng lương | Tài chính & vận hành | Không |
@@ -627,7 +627,7 @@ Ghi chú `[ĐÃ XÁC MINH X-08]`: dùng enum `InvoiceStatus` hiện có. `CANCEL
 - **Không** gọi chức năng hủy hóa đơn của API với hóa đơn đã phát hành (mục 6.5).
 - Mẫu số, ký hiệu được đăng ký trên cổng S-Invoice theo Nghị định 70/2025; hệ thống chỉ lưu và chọn, không tự đặt.
 - Viettel S-Invoice cũng phát hành chứng từ khấu trừ thuế TNCN điện tử; dùng cho BR-PAY-04 `[ĐỀ XUẤT]`.
-- Cấu hình (tài khoản API, MST, mẫu số, ký hiệu) lưu theo từng công ty; mật khẩu và khóa được mã hóa như PII (BR-GLB-12).
+- Cấu hình (tài khoản API, MST, mẫu số, ký hiệu) lưu theo từng công ty; mật khẩu và khóa được mã hóa AES-GCM theo cách `TenantCredentialCipher` đang làm với mật khẩu database của tenant.
 - `EInvoice`: `invoiceId`, `provider`, `templateCode` (mẫu số), `series` (ký hiệu), `number`, `taxAuthorityCode`, `issuedAt`, `status` (`PENDING`, `ISSUED`, `ERROR`), `xmlDocumentId`, `pdfDocumentId`, `lastError`.
 - Lệnh gửi phát hành có `idempotencyKey` theo `invoiceId`. Lỗi tạm thời → thử lại có giới hạn. Lỗi nghiệp vụ → `ERROR`, hiển thị cho kế toán, không tự sửa nội dung.
 - Lưu XML và PDF do nhà cung cấp trả về (BR-GLB-14).
@@ -1088,8 +1088,8 @@ Thực thể `TruckDocument` (`/api/trucks/{id}/documents` `[ĐỀ XUẤT]`):
 #### 17.2. Quy tắc dữ liệu
 
 - **BR-DRV-01** `[MỚI]` · P1 — Chỉ được xóa bản ghi hồ sơ con (GPLX, khám SK, hợp đồng…) khi nhập nhầm và chưa từng được dùng làm căn cứ (chưa qua cổng đủ điều kiện, chưa dùng tính lương). Các trường hợp khác chuyển `INACTIVE` hoặc ghi ngày kết thúc.
-- **BR-DRV-02** `[SỬA]` · P0 — Giải mã PII theo BR-GLB-12 (lý do + nhật ký).
-- **BR-DRV-03** `[HIỆN TRẠNG]` — HMAC chống trùng số GPLX trong cùng tenant.
+- **BR-DRV-02** `[SỬA]` · P0 — Xem đầy đủ PII theo BR-GLB-12 (lý do + nhật ký).
+- **BR-DRV-03** `[HIỆN TRẠNG]` — Mã SHA-256 chống trùng số GPLX trong cùng tenant.
 - **BR-DRV-04** `[MỚI]` — Tài khoản ngân hàng tài xế có trạng thái `PENDING_VERIFICATION`, `VERIFIED`, `INACTIVE`; chỉ thay đổi theo quy trình BR-PAYOUT-02.
 
 #### 17.3. Hạng GPLX ↔ loại xe `[MỚI]` · P1

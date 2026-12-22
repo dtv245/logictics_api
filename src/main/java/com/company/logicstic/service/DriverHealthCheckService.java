@@ -30,15 +30,13 @@ public class DriverHealthCheckService {
     private final EmployeeRepository employees;
     private final DocumentRepository documents;
     private final DriverHealthCheckMapper mapper;
-    private final DriverPiiCipher piiCipher;
 
     public DriverHealthCheckService(DriverHealthCheckRepository checks, EmployeeRepository employees,
-            DocumentRepository documents, DriverHealthCheckMapper mapper, DriverPiiCipher piiCipher) {
+            DocumentRepository documents, DriverHealthCheckMapper mapper) {
         this.checks = checks;
         this.employees = employees;
         this.documents = documents;
         this.mapper = mapper;
-        this.piiCipher = piiCipher;
     }
 
     public PagedResponse<DriverHealthCheckView> list(UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
@@ -62,7 +60,7 @@ public class DriverHealthCheckService {
         check.setCheckedDate(request.checkedDate());
         check.setExpiryDate(request.expiryDate());
         check.setFacility(request.facility().trim());
-        check.setConclusion(piiCipher.encryptSensitiveValue(request.conclusion(), driverId, "health-check-conclusion"));
+        check.setConclusion(request.conclusion());
         check.setDocument(requireDocument(request.documentId(), driverId));
         check.setStatus("active");
         return mapper.toView(checks.saveAndFlush(check));
@@ -77,7 +75,7 @@ public class DriverHealthCheckService {
         check.setCheckedDate(request.checkedDate());
         check.setExpiryDate(request.expiryDate());
         check.setFacility(request.facility().trim());
-        check.setConclusion(piiCipher.encryptSensitiveValue(request.conclusion(), driverId, "health-check-conclusion"));
+        check.setConclusion(request.conclusion());
         check.setDocument(requireDocument(request.documentId(), driverId));
         check.setStatus(Boolean.TRUE.equals(request.active()) ? "active" : "inactive");
         return mapper.toView(checks.saveAndFlush(check));

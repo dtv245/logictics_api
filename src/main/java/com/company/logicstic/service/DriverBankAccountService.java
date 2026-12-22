@@ -1,5 +1,6 @@
 package com.company.logicstic.service;
 
+import com.company.logicstic.common.DriverIdentifierFingerprint;
 import com.company.logicstic.common.PaginationValidator;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverprofile.CreateDriverBankAccountRequest;
@@ -26,17 +27,15 @@ import org.springframework.util.StringUtils;
 @Service
 @Transactional(readOnly = true)
 public class DriverBankAccountService {
-    private static final String ACCOUNT_CONTEXT = "driver-bank-account-number";
+    private static final String ACCOUNT_NUMBER_KIND = "driver-bank-account-number";
     private final DriverBankAccountRepository accounts;
     private final EmployeeRepository employees;
-    private final DriverPiiCipher piiCipher;
     private final DriverBankAccountMapper mapper;
 
     public DriverBankAccountService(DriverBankAccountRepository accounts, EmployeeRepository employees,
-            DriverPiiCipher piiCipher, DriverBankAccountMapper mapper) {
+            DriverBankAccountMapper mapper) {
         this.accounts = accounts;
         this.employees = employees;
-        this.piiCipher = piiCipher;
         this.mapper = mapper;
     }
 
@@ -69,7 +68,7 @@ public class DriverBankAccountService {
         Employee driver = requireDriverForUpdate(driverId);
         DriverBankAccount account = new DriverBankAccount();
         account.setEmployee(driver);
-        apply(account, driverId, request.bankName(), request.accountNumber(), request.accountHolderName());
+        apply(account, request.bankName(), request.accountNumber(), request.accountHolderName());
         account.setActive(true);
         if (Boolean.TRUE.equals(request.primary())) clearExistingPrimary(driverId, null);
         account.setPrimary(Boolean.TRUE.equals(request.primary()));
@@ -80,7 +79,7 @@ public class DriverBankAccountService {
     public DriverBankAccountView update(UUID driverId, UUID accountId, UpdateDriverBankAccountRequest request) {
         Employee driver = requireDriverForUpdate(driverId);
         DriverBankAccount account = requireAccount(driverId, accountId);
-        apply(account, driverId, request.bankName(), request.accountNumber(), request.accountHolderName());
+        apply(account, request.bankName(), request.accountNumber(), request.accountHolderName());
         if (Boolean.TRUE.equals(request.primary()) && Boolean.TRUE.equals(request.active())) {
             clearExistingPrimary(driverId, accountId);
         }
@@ -108,14 +107,14 @@ public class DriverBankAccountService {
                 });
     }
 
-    private void apply(DriverBankAccount account, UUID driverId, String bankName, String submittedNumber,
+    private void apply(DriverBankAccount account, String bankName, String submittedNumber,
             String accountHolderName) {
         account.setBankName(bankName.trim());
         account.setAccountHolderName(accountHolderName.trim());
         String normalized = submittedNumber.trim();
-        String oldClear = piiCipher.decryptSensitiveValue(account.getAccountNumber(), driverId, ACCOUNT_CONTEXT);
         if (normalized.matches("\\*{4}[A-Za-z0-9]{4}")) {
-            if (!StringUtils.hasText(oldClear) || !mask(oldClear).equals(normalized.toUpperCase(Locale.ROOT))) {
+            String current = account.getAccountNumber();
+            if (!StringUtils.hasText(current) || !mask(current).equals(normalized.toUpperCase(Locale.ROOT))) {
                 throw new BadRequestException("MASKED_IDENTIFIER_CANNOT_BE_CHANGED",
                         "A masked bank account number can only be sent back unchanged");
             }
@@ -125,8 +124,8 @@ public class DriverBankAccountService {
             throw new BadRequestException("INVALID_BANK_ACCOUNT_NUMBER", "The supplied bank account number is invalid");
         }
         String canonical = normalized.replaceAll("[\\s-]+", "").toUpperCase(Locale.ROOT);
-        account.setAccountNumber(piiCipher.encryptSensitiveValue(canonical, driverId, ACCOUNT_CONTEXT));
-        account.setAccountNumberHmac(piiCipher.sensitiveValueHmac(canonical, ACCOUNT_CONTEXT));
+        account.setAccountNumber(canonical);
+        account.setAccountNumberHmac(DriverIdentifierFingerprint.identifier(canonical, ACCOUNT_NUMBER_KIND));
     }
 
     private DriverBankAccount save(DriverBankAccount account) {

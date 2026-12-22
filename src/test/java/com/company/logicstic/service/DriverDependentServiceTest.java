@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+import com.company.logicstic.common.DriverIdentifierFingerprint;
 import com.company.logicstic.dto.driverprofile.CreateDriverDependentRequest;
 import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.TenantRole;
@@ -21,14 +22,12 @@ class DriverDependentServiceTest {
     private final UUID driverId = UUID.randomUUID();
     private DriverDependentRepository dependents;
     private DriverDependentService service;
-    private DriverPiiCipher cipher;
 
     @BeforeEach
     void setUp() {
         dependents = mock(DriverDependentRepository.class);
         var employees = mock(EmployeeRepository.class);
-        cipher = new DriverPiiCipher();
-        service = new DriverDependentService(dependents, employees, cipher, new DriverDependentMapper(cipher));
+        service = new DriverDependentService(dependents, employees, new DriverDependentMapper());
         Employee driver = new Employee();
         driver.setId(driverId);
         TenantRole role = new TenantRole();
@@ -40,7 +39,7 @@ class DriverDependentServiceTest {
     }
 
     @Test
-    void encryptsDependentIdentifiersAndReturnsMaskedView() {
+    void storesDependentIdentifiersAndReturnsMaskedView() {
         var view = service.create(driverId, new CreateDriverDependentRequest("Nguyễn An", "Child",
                 LocalDate.of(2015, 1, 2), "079123456789", "1234567890",
                 LocalDate.of(2025, 1, 1), null));
@@ -50,8 +49,10 @@ class DriverDependentServiceTest {
         verify(dependents).saveAndFlush(stored.capture());
         assertEquals("079123456789", stored.getValue().getNationalIdNumber());
         assertEquals("1234567890", stored.getValue().getTaxCode());
-        assertEquals("079123456789", cipher.decryptSensitiveValue(stored.getValue().getNationalIdNumber(),
-                driverId, "driver-dependent-national-id"));
+        assertEquals(DriverIdentifierFingerprint.identifier("079123456789", "driver-dependent-national-id"),
+                stored.getValue().getNationalIdNumberHmac());
+        assertEquals(DriverIdentifierFingerprint.identifier("1234567890", "driver-dependent-tax-code"),
+                stored.getValue().getTaxCodeHmac());
     }
 
     @Test

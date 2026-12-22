@@ -37,7 +37,7 @@ public class DriverBankAccount extends BaseAuditableEntity {
     @Column(name = "bank_name", nullable = false, length = 128)
     private String bankName;
 
-    /** AES-GCM ciphertext; clear account number is exposed only by the ADMIN-sensitive view. */
+    /** Stored as entered; the full account number is exposed only by the ADMIN-sensitive view. */
     @Column(name = "account_number", nullable = false, length = 512)
     private String accountNumber;
 

@@ -1,5 +1,6 @@
 package com.company.logicstic.service;
 
+import com.company.logicstic.common.DriverIdentifierFingerprint;
 import com.company.logicstic.common.PaginationValidator;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverprofile.CreateDriverDependentRequest;
@@ -27,18 +28,16 @@ import org.springframework.util.StringUtils;
 @Service
 @Transactional(readOnly = true)
 public class DriverDependentService {
-    private static final String NATIONAL_ID_CONTEXT = "driver-dependent-national-id";
-    private static final String TAX_CODE_CONTEXT = "driver-dependent-tax-code";
+    private static final String NATIONAL_ID_KIND = "driver-dependent-national-id";
+    private static final String TAX_CODE_KIND = "driver-dependent-tax-code";
     private final DriverDependentRepository dependents;
     private final EmployeeRepository employees;
-    private final DriverPiiCipher piiCipher;
     private final DriverDependentMapper mapper;
 
     public DriverDependentService(DriverDependentRepository dependents, EmployeeRepository employees,
-            DriverPiiCipher piiCipher, DriverDependentMapper mapper) {
+            DriverDependentMapper mapper) {
         this.dependents = dependents;
         this.employees = employees;
-        this.piiCipher = piiCipher;
         this.mapper = mapper;
     }
 
@@ -74,7 +73,7 @@ public class DriverDependentService {
         dependent.setEmployee(driver);
         apply(dependent, request.fullName(), request.relationship(), request.dateOfBirth(),
                 request.nationalIdNumber(), request.taxCode(), request.deductionStartDate(),
-                request.deductionEndDate(), driverId);
+                request.deductionEndDate());
         dependent.setActive(true);
         return mapper.toView(save(dependent));
     }
@@ -85,7 +84,7 @@ public class DriverDependentService {
         DriverDependent dependent = requireDependent(driverId, dependentId);
         apply(dependent, request.fullName(), request.relationship(), request.dateOfBirth(),
                 request.nationalIdNumber(), request.taxCode(), request.deductionStartDate(),
-                request.deductionEndDate(), driverId);
+                request.deductionEndDate());
         dependent.setActive(Boolean.TRUE.equals(request.active()));
         dependent.setEmployee(driver);
         return mapper.toView(save(dependent));
@@ -100,7 +99,7 @@ public class DriverDependentService {
     }
 
     private void apply(DriverDependent dependent, String fullName, String relationship, LocalDate dateOfBirth,
-            String nationalId, String taxCode, LocalDate deductionStart, LocalDate deductionEnd, UUID driverId) {
+            String nationalId, String taxCode, LocalDate deductionStart, LocalDate deductionEnd) {
         if (deductionEnd != null && (deductionStart == null || deductionEnd.isBefore(deductionStart))) {
             throw new BadRequestException("INVALID_DEDUCTION_DATES", "Deduction end date requires a start date and cannot precede it");
         }
@@ -109,19 +108,17 @@ public class DriverDependentService {
         dependent.setDateOfBirth(dateOfBirth);
         dependent.setDeductionStartDate(deductionStart);
         dependent.setDeductionEndDate(deductionEnd);
-        applyIdentifier(dependent, driverId, nationalId, true);
-        applyIdentifier(dependent, driverId, taxCode, false);
+        applyIdentifier(dependent, nationalId, true);
+        applyIdentifier(dependent, taxCode, false);
     }
 
-    private void applyIdentifier(DriverDependent dependent, UUID driverId, String submitted, boolean nationalId) {
+    private void applyIdentifier(DriverDependent dependent, String submitted, boolean nationalId) {
         if (!StringUtils.hasText(submitted)) return;
-        String oldEncrypted = nationalId ? dependent.getNationalIdNumber() : dependent.getTaxCode();
-        String fieldContext = nationalId ? NATIONAL_ID_CONTEXT : TAX_CODE_CONTEXT;
         String expected = nationalId ? "[0-9]{9}|[0-9]{12}" : "[0-9]{10}|[0-9]{13}";
         String normalized = submitted.trim();
         if (normalized.matches("\\*{4}[0-9]{4}")) {
-            String oldClear = piiCipher.decryptSensitiveValue(oldEncrypted, driverId, fieldContext);
-            if (!StringUtils.hasText(oldClear) || !mask(oldClear).equals(normalized)) {
+            String current = nationalId ? dependent.getNationalIdNumber() : dependent.getTaxCode();
+            if (!StringUtils.hasText(current) || !mask(current).equals(normalized)) {
                 throw new BadRequestException("MASKED_IDENTIFIER_CANNOT_BE_CHANGED",
                         "A masked dependent identifier can only be sent back unchanged");
             }
@@ -130,14 +127,12 @@ public class DriverDependentService {
         if (!normalized.matches(expected)) {
             throw new BadRequestException("INVALID_DEPENDENT_IDENTIFIER", "The supplied dependent identifier is invalid");
         }
-        String contextKey = nationalId ? "driver-dependent-national-id" : "driver-dependent-tax-code";
-        String ciphertext = piiCipher.encryptSensitiveValue(normalized, driverId, fieldContext);
-        String hmac = piiCipher.sensitiveValueHmac(normalized, contextKey);
+        String hmac = DriverIdentifierFingerprint.identifier(normalized, nationalId ? NATIONAL_ID_KIND : TAX_CODE_KIND);
         if (nationalId) {
-            dependent.setNationalIdNumber(ciphertext);
+            dependent.setNationalIdNumber(normalized);
             dependent.setNationalIdNumberHmac(hmac);
         } else {
-            dependent.setTaxCode(ciphertext);
+            dependent.setTaxCode(normalized);
             dependent.setTaxCodeHmac(hmac);
         }
     }
