@@ -4,7 +4,6 @@ import com.company.logicstic.dto.trip.AssignDriverRequest;
 import com.company.logicstic.dto.trip.TripDriverAssignmentView;
 import com.company.logicstic.dto.trip.TripStopView;
 import com.company.logicstic.entity.Employee;
-import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.entity.Trip;
 import com.company.logicstic.entity.TripDriverAssignment;
 import com.company.logicstic.entity.TripStop;
@@ -12,10 +11,10 @@ import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ErrorCode;
 import com.company.logicstic.exception.ResourceNotFoundException;
-import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.TripDriverAssignmentRepository;
 import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TripStopRepository;
+import com.company.logicstic.service.driver.DriverLookup;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Locale;
@@ -36,7 +35,7 @@ public class TripExecutionService {
     private static final Set<String> ASSIGNMENT_TYPES = Set.of("PRIMARY", "SECONDARY", "TEAM", "RELIEF");
 
     private final TripRepository tripRepository;
-    private final EmployeeRepository employeeRepository;
+    private final DriverLookup drivers;
     private final TripDriverAssignmentRepository assignmentRepository;
     private final TripStopRepository tripStopRepository;
 
@@ -55,12 +54,7 @@ public class TripExecutionService {
                     Map.of("status", trip.getStatus()));
         }
 
-        Employee driver = employeeRepository
-                .findById(req.driverId())
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + req.driverId()));
-        if (driver.getEmployeeType() != EmployeeType.DRIVER) {
-            throw new ResourceNotFoundException("Driver not found: " + req.driverId());
-        }
+        Employee driver = drivers.require(req.driverId());
 
         OffsetDateTime effectiveFrom = req.effectiveFrom() != null ? req.effectiveFrom() : OffsetDateTime.now();
         List<TripDriverAssignment> activeAssignments =

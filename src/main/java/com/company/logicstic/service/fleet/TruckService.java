@@ -8,13 +8,11 @@ import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.truck.CreateTruckRequest;
 import com.company.logicstic.dto.truck.TruckView;
 import com.company.logicstic.dto.truck.UpdateTruckRequest;
-import com.company.logicstic.entity.Employee;
-import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.entity.Truck;
 import com.company.logicstic.exception.ConflictException;
 import com.company.logicstic.exception.ResourceNotFoundException;
-import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.TruckRepository;
+import com.company.logicstic.service.driver.DriverLookup;
 import java.util.UUID;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -25,11 +23,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class TruckService {
 
     private final TruckRepository truckRepository;
-    private final EmployeeRepository employeeRepository;
+    private final DriverLookup drivers;
 
-    public TruckService(TruckRepository truckRepository, EmployeeRepository employeeRepository) {
+    public TruckService(TruckRepository truckRepository, DriverLookup drivers) {
         this.truckRepository = truckRepository;
-        this.employeeRepository = employeeRepository;
+        this.drivers = drivers;
     }
 
     public PagedResponse<TruckView> search(
@@ -85,16 +83,6 @@ public class TruckService {
         truckRepository.deleteById(id);
     }
 
-    private Employee requireDriver(UUID id) {
-        Employee employee = employeeRepository
-                .findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (employee.getEmployeeType() != EmployeeType.DRIVER) {
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        }
-        return employee;
-    }
-
     private void applyFields(Truck truck, CreateTruckRequest req) {
         truck.setNumber(req.number());
         truck.setType(ApiEnumVocabulary.require(ApiEnumVocabulary.TRUCKS_TYPE, req.type()));
@@ -114,13 +102,13 @@ public class TruckService {
         truck.setAdrEquipmentOrangePlateNumber(req.adrEquipmentOrangePlateNumber());
 
         if (req.mainDriverId() != null) {
-            truck.setMainDriver(requireDriver(req.mainDriverId()));
+            truck.setMainDriver(drivers.require(req.mainDriverId()));
         } else {
             truck.setMainDriver(null);
         }
 
         if (req.secondaryDriverId() != null) {
-            truck.setSecondaryDriver(requireDriver(req.secondaryDriverId()));
+            truck.setSecondaryDriver(drivers.require(req.secondaryDriverId()));
         } else {
             truck.setSecondaryDriver(null);
         }

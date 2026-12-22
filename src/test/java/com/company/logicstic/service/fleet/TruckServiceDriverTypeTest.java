@@ -14,6 +14,7 @@ import com.company.logicstic.entity.Truck;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.TruckRepository;
+import com.company.logicstic.service.driver.DriverLookup;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -21,7 +22,7 @@ import org.junit.jupiter.api.Test;
 class TruckServiceDriverTypeTest {
     private final TruckRepository trucks = mock(TruckRepository.class);
     private final EmployeeRepository employees = mock(EmployeeRepository.class);
-    private final TruckService service = new TruckService(trucks, employees);
+    private final TruckService service = new TruckService(trucks, new DriverLookup(employees));
 
     @Test
     void officeStaffCannotBeAssignedToTruck() {

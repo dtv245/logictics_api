@@ -8,14 +8,12 @@ import com.company.logicstic.dto.driverprofile.UpdateDriverViolationRequest;
 import com.company.logicstic.entity.Document;
 import com.company.logicstic.entity.DriverViolation;
 import com.company.logicstic.entity.Employee;
-import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.entity.Trip;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverViolationMapper;
 import com.company.logicstic.repository.DocumentRepository;
 import com.company.logicstic.repository.DriverViolationRepository;
-import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.TripDriverAssignmentRepository;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -32,19 +30,19 @@ public class DriverViolationService {
     private static final Set<String> DOCUMENT_TYPES = Set.of("DRIVER_VIOLATION", "VIOLATION_REPORT");
 
     private final DriverViolationRepository violations;
-    private final EmployeeRepository employees;
+    private final DriverLookup drivers;
     private final DocumentRepository documents;
     private final TripDriverAssignmentRepository assignments;
     private final DriverViolationMapper mapper;
 
     public DriverViolationService(
             DriverViolationRepository violations,
-            EmployeeRepository employees,
+            DriverLookup drivers,
             DocumentRepository documents,
             TripDriverAssignmentRepository assignments,
             DriverViolationMapper mapper) {
         this.violations = violations;
-        this.employees = employees;
+        this.drivers = drivers;
         this.documents = documents;
         this.assignments = assignments;
         this.mapper = mapper;
@@ -52,7 +50,7 @@ public class DriverViolationService {
 
     public PagedResponse<DriverViolationView> list(
             UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         Sort sort = Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, sortProperty(orderBy));
         return PagedResponse.from(violations
                 .findByEmployee_IdAndActiveTrue(driverId, PaginationValidator.pageRequest(page, pageSize, sort))
@@ -60,13 +58,13 @@ public class DriverViolationService {
     }
 
     public DriverViolationView get(UUID driverId, UUID violationId) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         return mapper.toView(requireViolation(driverId, violationId));
     }
 
     @Transactional
     public DriverViolationView create(UUID driverId, CreateDriverViolationRequest request) {
-        Employee driver = requireDriverForUpdate(driverId);
+        Employee driver = drivers.requireForUpdate(driverId);
         DriverViolation violation = new DriverViolation();
         violation.setEmployee(driver);
         apply(
@@ -86,7 +84,7 @@ public class DriverViolationService {
 
     @Transactional
     public DriverViolationView update(UUID driverId, UUID violationId, UpdateDriverViolationRequest request) {
-        Employee driver = requireDriverForUpdate(driverId);
+        Employee driver = drivers.requireForUpdate(driverId);
         DriverViolation violation = requireViolation(driverId, violationId);
         apply(
                 violation,
@@ -106,7 +104,7 @@ public class DriverViolationService {
 
     @Transactional
     public void deactivate(UUID driverId, UUID violationId) {
-        requireDriverForUpdate(driverId);
+        drivers.requireForUpdate(driverId);
         DriverViolation violation = requireViolation(driverId, violationId);
         violation.setActive(false);
         violations.saveAndFlush(violation);
@@ -165,25 +163,6 @@ public class DriverViolationService {
         return violations
                 .findByIdAndEmployee_Id(violationId, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver violation not found: " + violationId));
-    }
-
-    private Employee requireDriver(UUID id) {
-        Employee employee =
-                employees.findById(id).orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (employee.getEmployeeType() != EmployeeType.DRIVER) {
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        }
-        return employee;
-    }
-
-    private Employee requireDriverForUpdate(UUID id) {
-        Employee employee = employees
-                .findByIdForUpdate(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (employee.getEmployeeType() != EmployeeType.DRIVER) {
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        }
-        return employee;
     }
 
     private static String sortProperty(String field) {

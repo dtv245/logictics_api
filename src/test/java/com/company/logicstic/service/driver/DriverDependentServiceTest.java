@@ -35,7 +35,7 @@ class DriverDependentServiceTest {
     void setUp() {
         dependents = mock(DriverDependentRepository.class);
         var employees = mock(EmployeeRepository.class);
-        service = new DriverDependentService(dependents, employees, new DriverDependentMapper());
+        service = new DriverDependentService(dependents, new DriverLookup(employees), new DriverDependentMapper());
         Employee driver = new Employee();
         driver.setId(driverId);
         TenantRole role = new TenantRole();

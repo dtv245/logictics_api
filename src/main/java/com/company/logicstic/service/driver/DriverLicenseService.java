@@ -10,14 +10,12 @@ import com.company.logicstic.dto.driverlicense.UpdateDriverLicenseRequest;
 import com.company.logicstic.entity.Document;
 import com.company.logicstic.entity.DriverLicense;
 import com.company.logicstic.entity.Employee;
-import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ConflictException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverLicenseMapper;
 import com.company.logicstic.repository.DocumentRepository;
 import com.company.logicstic.repository.DriverLicenseRepository;
-import com.company.logicstic.repository.EmployeeRepository;
 import java.time.OffsetDateTime;
 import java.util.Locale;
 import java.util.Set;
@@ -36,42 +34,42 @@ public class DriverLicenseService {
             Set.of("GPLX", "DRIVER_LICENSE", "DRIVER_LICENSE_FRONT", "DRIVER_LICENSE_BACK");
 
     private final DriverLicenseRepository licenses;
-    private final EmployeeRepository employees;
+    private final DriverLookup drivers;
     private final DocumentRepository documents;
     private final DriverLicenseMapper mapper;
 
     public DriverLicenseService(
             DriverLicenseRepository licenses,
-            EmployeeRepository employees,
+            DriverLookup drivers,
             DocumentRepository documents,
             DriverLicenseMapper mapper) {
         this.licenses = licenses;
-        this.employees = employees;
+        this.drivers = drivers;
         this.documents = documents;
         this.mapper = mapper;
     }
 
     public PagedResponse<DriverLicenseView> list(
             UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         var pageable = PaginationValidator.pageRequest(
                 page, pageSize, Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, sortProperty(orderBy)));
         return PagedResponse.from(licenses.findByEmployee_Id(driverId, pageable).map(mapper::toView));
     }
 
     public DriverLicenseView get(UUID driverId, UUID licenseId) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         return mapper.toView(requireLicense(driverId, licenseId));
     }
 
     public DriverLicenseSensitiveView getSensitive(UUID driverId, UUID licenseId) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         return mapper.toSensitiveView(requireLicense(driverId, licenseId));
     }
 
     @Transactional
     public DriverLicenseView create(UUID driverId, CreateDriverLicenseRequest request) {
-        Employee driver = requireDriverForUpdate(driverId);
+        Employee driver = drivers.requireForUpdate(driverId);
         String country = normalizeCountry(request.issuingCountry());
         String licenseNumber = request.licenseNumber().trim();
         String hmac = DriverIdentifierFingerprint.license(licenseNumber, driverId, country);
@@ -101,7 +99,7 @@ public class DriverLicenseService {
 
     @Transactional
     public DriverLicenseView update(UUID driverId, UUID licenseId, UpdateDriverLicenseRequest request) {
-        Employee driver = requireDriverForUpdate(driverId);
+        Employee driver = drivers.requireForUpdate(driverId);
         DriverLicense license = requireLicense(driverId, licenseId);
         String country = normalizeCountry(request.issuingCountry());
         String licenseNumber = StringUtils.hasText(request.licenseNumber())
@@ -133,7 +131,7 @@ public class DriverLicenseService {
 
     @Transactional
     public void deactivate(UUID driverId, UUID licenseId) {
-        requireDriverForUpdate(driverId);
+        drivers.requireForUpdate(driverId);
         DriverLicense license = requireLicense(driverId, licenseId);
         license.setStatus("inactive");
         save(license);
@@ -217,25 +215,6 @@ public class DriverLicenseService {
     private DriverLicense requireLicense(UUID driverId, UUID licenseId) {
         return licenses.findByIdAndEmployee_Id(licenseId, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver license not found: " + licenseId));
-    }
-
-    private Employee requireDriver(UUID id) {
-        Employee driver =
-                employees.findById(id).orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (driver.getEmployeeType() != EmployeeType.DRIVER) {
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        }
-        return driver;
-    }
-
-    private Employee requireDriverForUpdate(UUID id) {
-        Employee driver = employees
-                .findByIdForUpdate(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (driver.getEmployeeType() != EmployeeType.DRIVER) {
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        }
-        return driver;
     }
 
     private static String sortProperty(String field) {

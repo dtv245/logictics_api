@@ -40,7 +40,8 @@ class DriverOperationalStatusServiceTest {
         statuses = mock(DriverOperationalStatusRepository.class);
         employees = mock(EmployeeRepository.class);
         trucks = mock(TruckRepository.class);
-        service = new DriverOperationalStatusService(statuses, employees, trucks, new DriverOperationalStatusMapper());
+        service = new DriverOperationalStatusService(
+                statuses, new DriverLookup(employees), trucks, new DriverOperationalStatusMapper());
         Employee driver = new Employee();
         driver.setId(driverId);
         TenantRole role = new TenantRole();

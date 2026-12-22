@@ -8,13 +8,11 @@ import com.company.logicstic.dto.driverlicense.UpdateDriverHealthCheckRequest;
 import com.company.logicstic.entity.Document;
 import com.company.logicstic.entity.DriverHealthCheck;
 import com.company.logicstic.entity.Employee;
-import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverHealthCheckMapper;
 import com.company.logicstic.repository.DocumentRepository;
 import com.company.logicstic.repository.DriverHealthCheckRepository;
-import com.company.logicstic.repository.EmployeeRepository;
 import java.time.LocalDate;
 import java.util.Locale;
 import java.util.UUID;
@@ -26,37 +24,37 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class DriverHealthCheckService {
     private final DriverHealthCheckRepository checks;
-    private final EmployeeRepository employees;
+    private final DriverLookup drivers;
     private final DocumentRepository documents;
     private final DriverHealthCheckMapper mapper;
 
     public DriverHealthCheckService(
             DriverHealthCheckRepository checks,
-            EmployeeRepository employees,
+            DriverLookup drivers,
             DocumentRepository documents,
             DriverHealthCheckMapper mapper) {
         this.checks = checks;
-        this.employees = employees;
+        this.drivers = drivers;
         this.documents = documents;
         this.mapper = mapper;
     }
 
     public PagedResponse<DriverHealthCheckView> list(
             UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         var pageable = PaginationValidator.pageRequest(
                 page, pageSize, Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, sortProperty(orderBy)));
         return PagedResponse.from(checks.findByEmployee_Id(driverId, pageable).map(mapper::toView));
     }
 
     public DriverHealthCheckView get(UUID driverId, UUID checkId) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         return mapper.toView(requireCheck(driverId, checkId));
     }
 
     @Transactional
     public DriverHealthCheckView create(UUID driverId, CreateDriverHealthCheckRequest request) {
-        Employee driver = requireDriverForUpdate(driverId);
+        Employee driver = drivers.requireForUpdate(driverId);
         validateDates(request.checkedDate(), request.expiryDate());
         DriverHealthCheck check = new DriverHealthCheck();
         check.setEmployee(driver);
@@ -71,7 +69,7 @@ public class DriverHealthCheckService {
 
     @Transactional
     public DriverHealthCheckView update(UUID driverId, UUID checkId, UpdateDriverHealthCheckRequest request) {
-        Employee driver = requireDriverForUpdate(driverId);
+        Employee driver = drivers.requireForUpdate(driverId);
         DriverHealthCheck check = requireCheck(driverId, checkId);
         validateDates(request.checkedDate(), request.expiryDate());
         check.setEmployee(driver);
@@ -86,7 +84,7 @@ public class DriverHealthCheckService {
 
     @Transactional
     public void deactivate(UUID driverId, UUID checkId) {
-        requireDriverForUpdate(driverId);
+        drivers.requireForUpdate(driverId);
         DriverHealthCheck check = requireCheck(driverId, checkId);
         check.setStatus("inactive");
         checks.saveAndFlush(check);
@@ -109,23 +107,6 @@ public class DriverHealthCheckService {
     private DriverHealthCheck requireCheck(UUID driverId, UUID checkId) {
         return checks.findByIdAndEmployee_Id(checkId, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver health check not found: " + checkId));
-    }
-
-    private Employee requireDriver(UUID id) {
-        Employee driver =
-                employees.findById(id).orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (driver.getEmployeeType() != EmployeeType.DRIVER)
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        return driver;
-    }
-
-    private Employee requireDriverForUpdate(UUID id) {
-        Employee driver = employees
-                .findByIdForUpdate(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (driver.getEmployeeType() != EmployeeType.DRIVER)
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        return driver;
     }
 
     private static void validateDates(LocalDate checkedDate, LocalDate expiryDate) {

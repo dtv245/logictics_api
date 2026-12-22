@@ -25,6 +25,7 @@ import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.TripDriverAssignmentRepository;
 import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TripStopRepository;
+import com.company.logicstic.service.driver.DriverLookup;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -35,7 +36,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -56,7 +56,6 @@ class TripExecutionServiceTest {
     @Mock
     private TripStopRepository tripStopRepository;
 
-    @InjectMocks
     private TripExecutionService tripExecutionService;
 
     private UUID tripId;
@@ -66,6 +65,8 @@ class TripExecutionServiceTest {
 
     @BeforeEach
     void setUp() {
+        tripExecutionService = new TripExecutionService(
+                tripRepository, new DriverLookup(employeeRepository), assignmentRepository, tripStopRepository);
         tripId = UUID.randomUUID();
         driverId = UUID.randomUUID();
 

@@ -9,13 +9,11 @@ import com.company.logicstic.dto.driverprofile.DriverDependentView;
 import com.company.logicstic.dto.driverprofile.UpdateDriverDependentRequest;
 import com.company.logicstic.entity.DriverDependent;
 import com.company.logicstic.entity.Employee;
-import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ConflictException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverDependentMapper;
 import com.company.logicstic.repository.DriverDependentRepository;
-import com.company.logicstic.repository.EmployeeRepository;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -30,19 +28,19 @@ public class DriverDependentService {
     private static final String NATIONAL_ID_KIND = "driver-dependent-national-id";
     private static final String TAX_CODE_KIND = "driver-dependent-tax-code";
     private final DriverDependentRepository dependents;
-    private final EmployeeRepository employees;
+    private final DriverLookup drivers;
     private final DriverDependentMapper mapper;
 
     public DriverDependentService(
-            DriverDependentRepository dependents, EmployeeRepository employees, DriverDependentMapper mapper) {
+            DriverDependentRepository dependents, DriverLookup drivers, DriverDependentMapper mapper) {
         this.dependents = dependents;
-        this.employees = employees;
+        this.drivers = drivers;
         this.mapper = mapper;
     }
 
     public PagedResponse<DriverDependentView> list(
             UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         String property = switch (orderBy == null ? "createdAt" : orderBy) {
             case "fullName" -> "fullName";
             case "dateOfBirth" -> "dateOfBirth";
@@ -57,18 +55,18 @@ public class DriverDependentService {
     }
 
     public DriverDependentView get(UUID driverId, UUID dependentId) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         return mapper.toView(requireDependent(driverId, dependentId));
     }
 
     public DriverDependentSensitiveView getSensitive(UUID driverId, UUID dependentId) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         return mapper.toSensitiveView(requireDependent(driverId, dependentId));
     }
 
     @Transactional
     public DriverDependentView create(UUID driverId, CreateDriverDependentRequest request) {
-        Employee driver = requireDriverForUpdate(driverId);
+        Employee driver = drivers.requireForUpdate(driverId);
         DriverDependent dependent = new DriverDependent();
         dependent.setEmployee(driver);
         apply(
@@ -86,7 +84,7 @@ public class DriverDependentService {
 
     @Transactional
     public DriverDependentView update(UUID driverId, UUID dependentId, UpdateDriverDependentRequest request) {
-        Employee driver = requireDriverForUpdate(driverId);
+        Employee driver = drivers.requireForUpdate(driverId);
         DriverDependent dependent = requireDependent(driverId, dependentId);
         apply(
                 dependent,
@@ -104,7 +102,7 @@ public class DriverDependentService {
 
     @Transactional
     public void deactivate(UUID driverId, UUID dependentId) {
-        requireDriverForUpdate(driverId);
+        drivers.requireForUpdate(driverId);
         DriverDependent dependent = requireDependent(driverId, dependentId);
         dependent.setActive(false);
         save(dependent);
@@ -171,25 +169,6 @@ public class DriverDependentService {
         return dependents
                 .findByIdAndEmployee_Id(dependentId, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver dependent not found: " + dependentId));
-    }
-
-    private Employee requireDriver(UUID id) {
-        Employee driver =
-                employees.findById(id).orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (driver.getEmployeeType() != EmployeeType.DRIVER) {
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        }
-        return driver;
-    }
-
-    private Employee requireDriverForUpdate(UUID id) {
-        Employee driver = employees
-                .findByIdForUpdate(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (driver.getEmployeeType() != EmployeeType.DRIVER) {
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        }
-        return driver;
     }
 
     private static String mask(String value) {

@@ -6,11 +6,9 @@ import com.company.logicstic.common.QuerySortPolicy;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.employee.CreateEmployeeRequest;
 import com.company.logicstic.dto.employee.EmployeeView;
-import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ConflictException;
-import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.DriverBankAccountRepository;
 import com.company.logicstic.repository.DriverCertificationRepository;
 import com.company.logicstic.repository.DriverDependentRepository;
@@ -18,7 +16,6 @@ import com.company.logicstic.repository.DriverDirectoryRepository;
 import com.company.logicstic.repository.DriverHealthCheckRepository;
 import com.company.logicstic.repository.DriverInsuranceRepository;
 import com.company.logicstic.repository.DriverLicenseRepository;
-import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.EmploymentContractRepository;
 import com.company.logicstic.service.employee.EmployeeService;
 import java.util.Locale;
@@ -35,7 +32,7 @@ public class DriverService {
             Set.of("AVAILABLE", "ON_TRIP", "OFF_DUTY", "ON_LEAVE", "SUSPENDED");
 
     private final EmployeeService employeeService;
-    private final EmployeeRepository employeeRepository;
+    private final DriverLookup drivers;
     private final DriverLicenseRepository driverLicenses;
     private final DriverHealthCheckRepository healthChecks;
     private final DriverCertificationRepository certifications;
@@ -47,7 +44,7 @@ public class DriverService {
 
     public DriverService(
             EmployeeService employeeService,
-            EmployeeRepository employeeRepository,
+            DriverLookup drivers,
             DriverLicenseRepository driverLicenses,
             DriverHealthCheckRepository healthChecks,
             DriverCertificationRepository certifications,
@@ -57,7 +54,7 @@ public class DriverService {
             DriverBankAccountRepository bankAccounts,
             DriverDirectoryRepository driverDirectory) {
         this.employeeService = employeeService;
-        this.employeeRepository = employeeRepository;
+        this.drivers = drivers;
         this.driverLicenses = driverLicenses;
         this.healthChecks = healthChecks;
         this.certifications = certifications;
@@ -101,7 +98,7 @@ public class DriverService {
     }
 
     public EmployeeView getById(UUID id) {
-        return EmployeeView.from(requireDriver(id));
+        return EmployeeView.from(drivers.require(id));
     }
 
     @Transactional
@@ -111,13 +108,13 @@ public class DriverService {
 
     @Transactional
     public EmployeeView update(UUID id, CreateEmployeeRequest request) {
-        requireDriver(id);
+        drivers.require(id);
         return employeeService.updateDriver(id, request);
     }
 
     @Transactional
     public void delete(UUID id) {
-        requireDriver(id);
+        drivers.require(id);
         if (driverLicenses.existsByEmployee_Id(id)
                 || healthChecks.existsByEmployee_Id(id)
                 || certifications.existsByEmployee_Id(id)
@@ -130,15 +127,5 @@ public class DriverService {
                     "Driver cannot be permanently deleted while compliance records exist");
         }
         employeeService.delete(id);
-    }
-
-    private Employee requireDriver(UUID id) {
-        Employee employee = employeeRepository
-                .findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (employee.getEmployeeType() != EmployeeType.DRIVER) {
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        }
-        return employee;
     }
 }

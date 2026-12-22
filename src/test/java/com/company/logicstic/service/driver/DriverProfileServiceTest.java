@@ -36,7 +36,7 @@ class DriverProfileServiceTest {
     void setUp() {
         profiles = mock(DriverProfileRepository.class);
         var employees = mock(EmployeeRepository.class);
-        service = new DriverProfileService(profiles, employees, new DriverProfileMapper());
+        service = new DriverProfileService(profiles, new DriverLookup(employees), new DriverProfileMapper());
         var driver = new Employee();
         driver.setId(driverId);
         var role = new TenantRole();

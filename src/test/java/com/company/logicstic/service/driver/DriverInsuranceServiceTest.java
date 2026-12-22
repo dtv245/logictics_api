@@ -36,7 +36,7 @@ class DriverInsuranceServiceTest {
     void setUp() {
         insurances = mock(DriverInsuranceRepository.class);
         var employees = mock(EmployeeRepository.class);
-        service = new DriverInsuranceService(insurances, employees, new DriverInsuranceMapper());
+        service = new DriverInsuranceService(insurances, new DriverLookup(employees), new DriverInsuranceMapper());
         Employee driver = new Employee();
         driver.setId(driverId);
         TenantRole role = new TenantRole();

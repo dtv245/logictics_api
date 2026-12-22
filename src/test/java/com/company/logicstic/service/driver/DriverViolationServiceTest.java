@@ -47,7 +47,11 @@ class DriverViolationServiceTest {
         employees = mock(EmployeeRepository.class);
         assignments = mock(TripDriverAssignmentRepository.class);
         service = new DriverViolationService(
-                violations, employees, mock(DocumentRepository.class), assignments, new DriverViolationMapper());
+                violations,
+                new DriverLookup(employees),
+                mock(DocumentRepository.class),
+                assignments,
+                new DriverViolationMapper());
         Employee driver = driver();
         when(employees.findById(driverId)).thenReturn(Optional.of(driver));
         when(employees.findByIdForUpdate(driverId)).thenReturn(Optional.of(driver));

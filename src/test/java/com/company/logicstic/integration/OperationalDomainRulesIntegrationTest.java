@@ -65,6 +65,7 @@ import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TripStopRepository;
 import com.company.logicstic.repository.TruckRepository;
 import com.company.logicstic.service.cost.DetentionCalculator;
+import com.company.logicstic.service.driver.DriverLookup;
 import com.company.logicstic.service.load.LoadService;
 import com.company.logicstic.service.rating.LoadPickupBusinessDateService;
 import com.company.logicstic.service.system.CurrentUserService;
@@ -206,8 +207,8 @@ class OperationalDomainRulesIntegrationTest {
         tripService =
                 new TripService(tripRepository, truckRepository, tripMapper, assignmentRepository, tripStopRepository);
 
-        tripExecutionService =
-                new TripExecutionService(tripRepository, employeeRepository, assignmentRepository, tripStopRepository);
+        tripExecutionService = new TripExecutionService(
+                tripRepository, new DriverLookup(employeeRepository), assignmentRepository, tripStopRepository);
 
         detentionCalculator = new DetentionCalculator(new FinancialRoundingPolicy(
                 "TEST-V1", RoundingMode.HALF_UP, RoundingMode.HALF_UP, RoundingMode.HALF_UP));

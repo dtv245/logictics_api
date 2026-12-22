@@ -8,7 +8,6 @@ import com.company.logicstic.dto.driverprofile.UpdateDriverAccidentRequest;
 import com.company.logicstic.entity.AccidentReport;
 import com.company.logicstic.entity.Document;
 import com.company.logicstic.entity.Employee;
-import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.entity.Trip;
 import com.company.logicstic.entity.Truck;
 import com.company.logicstic.exception.BadRequestException;
@@ -17,7 +16,6 @@ import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverAccidentMapper;
 import com.company.logicstic.repository.AccidentReportProfileRepository;
 import com.company.logicstic.repository.DocumentRepository;
-import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.TripDriverAssignmentRepository;
 import com.company.logicstic.repository.TruckRepository;
 import java.math.BigDecimal;
@@ -41,7 +39,7 @@ public class DriverAccidentService {
     private static final Set<String> DOCUMENT_TYPES = Set.of("ACCIDENT_REPORT", "ACCIDENT_PHOTO", "POLICE_REPORT");
 
     private final AccidentReportProfileRepository accidents;
-    private final EmployeeRepository employees;
+    private final DriverLookup drivers;
     private final TruckRepository trucks;
     private final DocumentRepository documents;
     private final TripDriverAssignmentRepository assignments;
@@ -49,13 +47,13 @@ public class DriverAccidentService {
 
     public DriverAccidentService(
             AccidentReportProfileRepository accidents,
-            EmployeeRepository employees,
+            DriverLookup drivers,
             TruckRepository trucks,
             DocumentRepository documents,
             TripDriverAssignmentRepository assignments,
             DriverAccidentMapper mapper) {
         this.accidents = accidents;
-        this.employees = employees;
+        this.drivers = drivers;
         this.trucks = trucks;
         this.documents = documents;
         this.assignments = assignments;
@@ -64,7 +62,7 @@ public class DriverAccidentService {
 
     public PagedResponse<DriverAccidentView> list(
             UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         Sort sort = Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, sortProperty(orderBy));
         var result = accidents.findByDriver_IdAndStatusNot(
                 driverId, CANCELLED, PaginationValidator.pageRequest(page, pageSize, sort));
@@ -75,14 +73,14 @@ public class DriverAccidentService {
     }
 
     public DriverAccidentView get(UUID driverId, UUID accidentId) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         AccidentReport accident = requireAccident(driverId, accidentId);
         return mapper.toView(accident, documentIds(List.of(accidentId)).getOrDefault(accidentId, List.of()));
     }
 
     @Transactional
     public DriverAccidentView create(UUID driverId, CreateDriverAccidentRequest request) {
-        Employee driver = requireDriverForUpdate(driverId);
+        Employee driver = drivers.requireForUpdate(driverId);
         AccidentReport accident = new AccidentReport();
         accident.setDriver(driver);
         apply(
@@ -121,7 +119,7 @@ public class DriverAccidentService {
 
     @Transactional
     public DriverAccidentView update(UUID driverId, UUID accidentId, UpdateDriverAccidentRequest request) {
-        Employee driver = requireDriverForUpdate(driverId);
+        Employee driver = drivers.requireForUpdate(driverId);
         AccidentReport accident = requireAccident(driverId, accidentId);
         apply(
                 accident,
@@ -160,7 +158,7 @@ public class DriverAccidentService {
 
     @Transactional
     public void cancel(UUID driverId, UUID accidentId) {
-        requireDriverForUpdate(driverId);
+        drivers.requireForUpdate(driverId);
         AccidentReport accident = requireAccident(driverId, accidentId);
         accident.setStatus(CANCELLED);
         accidents.saveAndFlush(accident);
@@ -305,25 +303,6 @@ public class DriverAccidentService {
         return accidents
                 .findByIdAndDriver_Id(accidentId, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver accident not found: " + accidentId));
-    }
-
-    private Employee requireDriver(UUID id) {
-        Employee employee =
-                employees.findById(id).orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (employee.getEmployeeType() != EmployeeType.DRIVER) {
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        }
-        return employee;
-    }
-
-    private Employee requireDriverForUpdate(UUID id) {
-        Employee employee = employees
-                .findByIdForUpdate(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (employee.getEmployeeType() != EmployeeType.DRIVER) {
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        }
-        return employee;
     }
 
     private static String sortProperty(String field) {

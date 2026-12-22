@@ -6,13 +6,11 @@ import com.company.logicstic.dto.driverprofile.DriverProfileView;
 import com.company.logicstic.dto.driverprofile.UpsertDriverProfileRequest;
 import com.company.logicstic.entity.DriverProfile;
 import com.company.logicstic.entity.Employee;
-import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ConflictException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverProfileMapper;
 import com.company.logicstic.repository.DriverProfileRepository;
-import com.company.logicstic.repository.EmployeeRepository;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -27,29 +25,28 @@ public class DriverProfileService {
     private static final String TAX_CODE_KIND = "driver-personal-tax-code";
 
     private final DriverProfileRepository profiles;
-    private final EmployeeRepository employees;
+    private final DriverLookup drivers;
     private final DriverProfileMapper mapper;
 
-    public DriverProfileService(
-            DriverProfileRepository profiles, EmployeeRepository employees, DriverProfileMapper mapper) {
+    public DriverProfileService(DriverProfileRepository profiles, DriverLookup drivers, DriverProfileMapper mapper) {
         this.profiles = profiles;
-        this.employees = employees;
+        this.drivers = drivers;
         this.mapper = mapper;
     }
 
     public DriverProfileView get(UUID driverId) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         return mapper.toView(requireProfile(driverId));
     }
 
     public DriverProfileSensitiveView getSensitive(UUID driverId) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         return mapper.toSensitiveView(requireProfile(driverId));
     }
 
     @Transactional
     public DriverProfileView upsert(UUID driverId, UpsertDriverProfileRequest request) {
-        Employee driver = requireDriverForUpdate(driverId);
+        Employee driver = drivers.requireForUpdate(driverId);
         DriverProfile profile = profiles.findByEmployee_Id(driverId).orElseGet(() -> {
             DriverProfile created = new DriverProfile();
             created.setEmployee(driver);
@@ -121,25 +118,6 @@ public class DriverProfileService {
     private DriverProfile requireProfile(UUID driverId) {
         return profiles.findByEmployee_Id(driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver profile not found: " + driverId));
-    }
-
-    private Employee requireDriver(UUID id) {
-        Employee driver =
-                employees.findById(id).orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (driver.getEmployeeType() != EmployeeType.DRIVER) {
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        }
-        return driver;
-    }
-
-    private Employee requireDriverForUpdate(UUID id) {
-        Employee driver = employees
-                .findByIdForUpdate(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (driver.getEmployeeType() != EmployeeType.DRIVER) {
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        }
-        return driver;
     }
 
     private static String mask(String value) {
