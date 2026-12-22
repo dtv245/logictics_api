@@ -5,7 +5,7 @@ import org.springframework.data.repository.query.Param;
 import jakarta.persistence.LockModeType;
 import java.util.*;
 import java.time.LocalDate;
-import com.company.logicstic.service.payroll.domain.WorkerClassification;
+import com.company.logicstic.domain.payroll.WorkerClassification;
 public interface PayrollJurisdictionRepository extends JpaRepository<PayrollJurisdictionEntity,UUID> {
  Optional<PayrollJurisdictionEntity> findByCountryCodeAndSubdivisionCodeAndLocalityCode(String c,String s,String l);
  @Lock(LockModeType.PESSIMISTIC_WRITE) @Query("SELECT j FROM PayrollJurisdictionEntity j WHERE j.id=:id")

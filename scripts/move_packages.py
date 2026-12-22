@@ -276,6 +276,8 @@ def run(phase, dry):
         if not dry:
             target.parent.mkdir(parents=True, exist_ok=True)
             subprocess.run(["git", "mv", str(path), str(target)], cwd=ROOT, check=True)
+            if not any(path.parent.iterdir()):
+                path.parent.rmdir()
     print(f"{'sẽ ' if dry else ''}dời {len(moving)} file, sửa {edited} file")
 
 

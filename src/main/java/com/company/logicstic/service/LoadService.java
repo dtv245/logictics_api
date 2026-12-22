@@ -204,7 +204,7 @@ public class LoadService {
                     // Same resolution as the AI controllers, so generated gaps land in the
                     // tenant the UI and runDispatch read (previously fell back to "default").
                     larkProperties != null ? larkProperties.currentTenantOrDefault()
-                            : com.company.logicstic.config.TenantContext.getTenantId()
+                            : com.company.logicstic.tenancy.TenantContext.getTenantId()
                                     .orElse(com.company.logicstic.integration.lark.config.LarkProperties.DEFAULT_TENANT_ID),
                     "TMS",
                     fields,

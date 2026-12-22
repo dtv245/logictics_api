@@ -2,8 +2,8 @@ package com.company.logicstic.service.optimization;
 
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.service.optimization.OptimizationApplicationService.CreateRequest;
-import com.company.logicstic.service.optimization.domain.OptimizationAudit.*;
-import com.company.logicstic.service.optimization.domain.OptimizationQualifiedInput.Scope;
+import com.company.logicstic.domain.optimization.OptimizationAudit.*;
+import com.company.logicstic.domain.optimization.OptimizationQualifiedInput.Scope;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;

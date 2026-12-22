@@ -1,6 +1,6 @@
 package com.company.logicstic.service.payroll.tax;
 import com.company.logicstic.common.CurrencyGuard;
-import com.company.logicstic.service.payroll.domain.PayrollPolicy;
+import com.company.logicstic.domain.payroll.PayrollPolicy;
 import org.springframework.stereotype.Component;
 import java.util.*;
 @Component @org.springframework.context.annotation.Primary

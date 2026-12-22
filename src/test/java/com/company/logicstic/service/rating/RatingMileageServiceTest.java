@@ -1,5 +1,14 @@
 package com.company.logicstic.service.rating;
 
+import com.company.logicstic.domain.rating.ContractMileageEvidence;
+import com.company.logicstic.domain.rating.IndexBasedFscPolicy;
+import com.company.logicstic.domain.rating.RateRule;
+import com.company.logicstic.domain.rating.RatingContract;
+import com.company.logicstic.domain.rating.RatingMethod;
+import com.company.logicstic.domain.rating.RatingMileageBasis;
+import com.company.logicstic.domain.rating.RatingMileageComponent;
+import com.company.logicstic.domain.rating.RatingPricingDate;
+import com.company.logicstic.domain.rating.ResolvedRatingMileage;
 import com.company.logicstic.dto.rating.ContractMileageRequest;
 import com.company.logicstic.entity.Customer;
 import com.company.logicstic.entity.Load;
@@ -9,7 +18,6 @@ import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.repository.RatingMileageRepository;
-import com.company.logicstic.service.rating.domain.*;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

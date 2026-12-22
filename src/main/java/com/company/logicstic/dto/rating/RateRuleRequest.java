@@ -1,8 +1,8 @@
 package com.company.logicstic.dto.rating;
 
-import com.company.logicstic.service.rating.domain.IndexBasedFscPolicy;
-import com.company.logicstic.service.rating.domain.RatingMethod;
-import com.company.logicstic.service.rating.domain.RatingMileageBasis;
+import com.company.logicstic.domain.rating.IndexBasedFscPolicy;
+import com.company.logicstic.domain.rating.RatingMethod;
+import com.company.logicstic.domain.rating.RatingMileageBasis;
 import com.company.logicstic.validation.EffectiveDateRange;
 import com.company.logicstic.validation.EffectiveDateRangeAware;
 import jakarta.validation.constraints.NotBlank;

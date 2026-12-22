@@ -4,7 +4,7 @@ import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.integration.hos.HosFeasibilityService;
 import com.company.logicstic.service.optimization.OptimizationEvidenceValidator;
 import com.company.logicstic.service.optimization.OptimizationTenantScope;
-import com.company.logicstic.service.optimization.domain.OptimizationEvidence.*;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.*;
 import java.net.URI;
 import java.net.http.*;
 import java.time.Duration;

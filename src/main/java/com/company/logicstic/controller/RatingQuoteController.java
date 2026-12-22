@@ -3,7 +3,7 @@ package com.company.logicstic.controller;
 import com.company.logicstic.dto.ApiResponse;
 import com.company.logicstic.dto.rating.RatingQuoteRequest;
 import com.company.logicstic.service.rating.RatingQuoteService;
-import com.company.logicstic.service.rating.domain.RatingQuote;
+import com.company.logicstic.domain.rating.RatingQuote;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.UUID;

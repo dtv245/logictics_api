@@ -1,6 +1,7 @@
 package com.company.logicstic.controller;
+import com.company.logicstic.domain.payroll.PayrollJurisdiction;
+import com.company.logicstic.domain.payroll.PayrollPolicy;
 import com.company.logicstic.service.payroll.policy.PayrollConfigurationService;
-import com.company.logicstic.service.payroll.domain.*;
 import com.company.logicstic.dto.payroll.PayrollConfigurationRequests.*;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;

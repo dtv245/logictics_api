@@ -1,8 +1,8 @@
 package com.company.logicstic.integration.lark.event;
 
-import com.company.logicstic.config.TenantContext;
+import com.company.logicstic.tenancy.TenantContext;
 import com.company.logicstic.integration.lark.config.LarkProperties;
-import com.company.logicstic.service.TenantDataSourceService;
+import com.company.logicstic.tenancy.TenantDataSourceService;
 import java.util.function.Supplier;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;

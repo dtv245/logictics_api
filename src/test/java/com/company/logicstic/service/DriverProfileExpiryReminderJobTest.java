@@ -17,12 +17,12 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 class DriverProfileExpiryReminderJobTest {
     @SuppressWarnings("unchecked")
-    private ObjectProvider<com.company.logicstic.service.TenantRegistryService> registry() {
+    private ObjectProvider<com.company.logicstic.tenancy.TenantRegistryService> registry() {
         return mock(ObjectProvider.class);
     }
 
     @SuppressWarnings("unchecked")
-    private ObjectProvider<com.company.logicstic.service.TenantDataSourceService> tenants() {
+    private ObjectProvider<com.company.logicstic.tenancy.TenantDataSourceService> tenants() {
         return mock(ObjectProvider.class);
     }
 

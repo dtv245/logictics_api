@@ -1,6 +1,6 @@
 package com.company.logicstic.service.rating;
 
-import com.company.logicstic.service.rating.domain.FuelIndexObservation;
+import com.company.logicstic.domain.rating.FuelIndexObservation;
 import java.time.LocalDate;
 import java.util.List;
 

@@ -11,7 +11,7 @@ class PayrollReconciliationServiceTest {
  private PayrollRunItem item() {
   var i=new PayrollRunItem();i.setCurrency("USD");i.setTaxAvailability("AVAILABLE");i.setGrossAmount(new BigDecimal("100"));i.setIncomeTaxAmount(new BigDecimal("7"));
   i.setInsuranceAmount(new BigDecimal("3"));i.setOtherDeductionAmount(new BigDecimal("2"));i.setReimbursementAmount(new BigDecimal("5"));i.setNetAmount(new BigDecimal("93"));
-  i.setJurisdiction(new PayrollJurisdictionEntity());i.setWorkerClassification(com.company.logicstic.service.payroll.domain.WorkerClassification.CONTRACTOR);
+  i.setJurisdiction(new PayrollJurisdictionEntity());i.setWorkerClassification(com.company.logicstic.domain.payroll.WorkerClassification.CONTRACTOR);
   i.setEffectiveDate(LocalDate.of(2026,1,31));var p=new PayrollPolicyVersion();p.setPolicyVersion(1);i.setPayrollPolicy(p);i.setPayrollPolicyVersion(1);return i;
  }
  @Test void checksFormulaAndDetectsTamperedNet() {

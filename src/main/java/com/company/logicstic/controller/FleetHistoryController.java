@@ -4,7 +4,7 @@ import com.company.logicstic.dto.ApiResponse;
 import com.company.logicstic.common.PaginationValidator;
 import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.repository.EmployeeRepository;
-import com.company.logicstic.service.fleet.FleetHistory.*;
+import com.company.logicstic.domain.fleet.FleetHistory.*;
 import com.company.logicstic.service.fleet.FleetHistoryService;
 import com.company.logicstic.service.fleet.FleetHistoryService.*;
 import jakarta.servlet.http.HttpServletRequest;

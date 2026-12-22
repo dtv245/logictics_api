@@ -26,6 +26,6 @@ public record DriverSettlementView(UUID id, String settlementNumber, UUID driver
                 SettlementLineView.displayMoney(s.getSettlementNet(),s.getCurrency()), s.getCalculatedAt(), s.getApprovedAt(), s.getLockedAt(), lines,
                 s.getParentSettlement()==null?null:s.getParentSettlement().getId(),s.getSequenceNumber(),s.getPayPolicy().getId(),s.getPayPolicyVersion(),s.getValidationReason(),
                 driverName, payPeriodCode,
-                com.company.logicstic.service.payroll.SettlementActions.allowedFor(s.getStatus()));
+                com.company.logicstic.domain.payroll.SettlementActions.allowedFor(s.getStatus()));
     }
 }

@@ -2,9 +2,11 @@ package com.company.logicstic.service;
 
 import com.company.logicstic.common.enums.NotificationEventType;
 import com.company.logicstic.common.enums.NotificationSeverity;
-import com.company.logicstic.dto.TenantRegistryRecord;
+import com.company.logicstic.tenancy.TenantRegistryRecord;
 import com.company.logicstic.repository.DriverExpiringItemRepository;
 import com.company.logicstic.repository.DriverExpiringItemRepository.DriverExpiringItemRow;
+import com.company.logicstic.tenancy.TenantDataSourceService;
+import com.company.logicstic.tenancy.TenantRegistryService;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.LinkedHashSet;

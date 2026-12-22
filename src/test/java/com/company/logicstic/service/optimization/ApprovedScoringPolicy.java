@@ -1,10 +1,10 @@
 package com.company.logicstic.service.optimization;
 
-import com.company.logicstic.service.optimization.domain.OptimizationScoringPolicy;
-import com.company.logicstic.service.optimization.domain.OptimizationScoringPolicy.Knot;
-import com.company.logicstic.service.optimization.domain.OptimizationScoringPolicy.NumericPolicy;
-import com.company.logicstic.service.optimization.domain.OptimizationScoringPolicy.PolicyReference;
-import com.company.logicstic.service.optimization.domain.OptimizationScoringPolicy.Utility;
+import com.company.logicstic.domain.optimization.OptimizationScoringPolicy;
+import com.company.logicstic.domain.optimization.OptimizationScoringPolicy.Knot;
+import com.company.logicstic.domain.optimization.OptimizationScoringPolicy.NumericPolicy;
+import com.company.logicstic.domain.optimization.OptimizationScoringPolicy.PolicyReference;
+import com.company.logicstic.domain.optimization.OptimizationScoringPolicy.Utility;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;

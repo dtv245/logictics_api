@@ -1,8 +1,8 @@
 package com.company.logicstic.repository;
 
 import com.company.logicstic.service.optimization.OptimizationForecastResolver.*;
-import com.company.logicstic.service.optimization.domain.OptimizationEvidence.*;
-import com.company.logicstic.service.optimization.domain.OptimizationQualifiedInput.*;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.*;
+import com.company.logicstic.domain.optimization.OptimizationQualifiedInput.*;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;

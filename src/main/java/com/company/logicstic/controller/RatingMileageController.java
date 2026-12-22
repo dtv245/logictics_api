@@ -5,7 +5,7 @@ import com.company.logicstic.dto.rating.ContractMileageRequest;
 import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.service.rating.RatingMileageService;
-import com.company.logicstic.service.rating.domain.ContractMileageEvidence;
+import com.company.logicstic.domain.rating.ContractMileageEvidence;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

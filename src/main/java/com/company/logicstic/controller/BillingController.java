@@ -6,7 +6,7 @@ import com.company.logicstic.dto.invoice.BillingCorrectionRequests;
 import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.service.billing.BillingService;
-import com.company.logicstic.service.billing.domain.BillingInvoice;
+import com.company.logicstic.domain.billing.BillingInvoice;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

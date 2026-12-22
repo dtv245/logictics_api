@@ -75,7 +75,7 @@
 | tenant | 58 | allow payments without legacy tenant id | `src/main/resources/db/migration/tenant/V58__allow_payments_without_legacy_tenant_id.sql` |
 | tenant | 59 | drop legacy payment tenant id | `src/main/resources/db/migration/tenant/V59__drop_legacy_payment_tenant_id.sql` |
 
-Thêm migration: version kế tiếp trong lane đúng; chỉ forward-fix khi version đã áp dụng; chạy PostgreSQL disposable từ baseline; kiểm tra batch trên N tenant. `src/main/java/com/company/logicstic/config/TenantMigrationBootstrapConfiguration.java :: migrateActiveTenants` ném lỗi nếu batch không thành công; `src/main/resources/application.yml :: spring.flyway` bật validate-on-migrate, tắt baseline-on-migrate. [Unverified] Không có lịch sử Flyway của production trong nguồn được phép.
+Thêm migration: version kế tiếp trong lane đúng; chỉ forward-fix khi version đã áp dụng; chạy PostgreSQL disposable từ baseline; kiểm tra batch trên N tenant. `src/main/java/com/company/logicstic/tenancy/TenantMigrationBootstrapConfiguration.java :: migrateActiveTenants` ném lỗi nếu batch không thành công; `src/main/resources/application.yml :: spring.flyway` bật validate-on-migrate, tắt baseline-on-migrate. [Unverified] Không có lịch sử Flyway của production trong nguồn được phép.
 
 ## Q-02: V58 và V59 trong một lần deploy có ngừng dịch vụ
 

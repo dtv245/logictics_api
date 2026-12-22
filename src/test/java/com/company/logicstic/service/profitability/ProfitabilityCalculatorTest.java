@@ -1,10 +1,10 @@
 package com.company.logicstic.service.profitability;
 
 import com.company.logicstic.common.MetricAvailability;
+import com.company.logicstic.domain.cost.CostBehavior;
 import com.company.logicstic.entity.ShipmentCost;
 import com.company.logicstic.exception.CurrencyMismatchException;
 import com.company.logicstic.service.calculation.TestRoundingPolicies;
-import com.company.logicstic.service.profitability.*;
 import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.util.List;

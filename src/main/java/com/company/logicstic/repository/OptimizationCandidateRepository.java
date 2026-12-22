@@ -2,9 +2,9 @@ package com.company.logicstic.repository;
 
 import com.company.logicstic.integration.optimization.OptimizationInputProvider.RoutingContext;
 import com.company.logicstic.service.optimization.OptimizationForecastResolver.Revenue;
-import com.company.logicstic.service.optimization.domain.OptimizationAudit.Target;
-import com.company.logicstic.service.optimization.domain.OptimizationEvidence.*;
-import com.company.logicstic.service.optimization.domain.OptimizationQualifiedInput.Scope;
+import com.company.logicstic.domain.optimization.OptimizationAudit.Target;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.*;
+import com.company.logicstic.domain.optimization.OptimizationQualifiedInput.Scope;
 import java.time.*;
 import java.util.*;
 import lombok.RequiredArgsConstructor;

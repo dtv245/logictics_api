@@ -1,10 +1,12 @@
 package com.company.logicstic.integration;
 
+import com.company.logicstic.domain.rating.RateMatchContext;
+import com.company.logicstic.domain.rating.RatingMethod;
+import com.company.logicstic.domain.rating.RatingMileageBasis;
 import com.company.logicstic.dto.rating.*;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.service.rating.RatePolicyService;
-import com.company.logicstic.service.rating.domain.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;

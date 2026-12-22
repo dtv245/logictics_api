@@ -4,7 +4,7 @@ import com.company.logicstic.common.MetricDto;
 import com.company.logicstic.dto.report.*;
 import com.company.logicstic.exception.GlobalExceptionHandler;
 import com.company.logicstic.service.calculation.*;
-import com.company.logicstic.service.fleet.FleetHistory;
+import com.company.logicstic.domain.fleet.FleetHistory;
 import com.company.logicstic.service.fleet.FleetHistoryService;
 import com.company.logicstic.service.profitability.ProfitabilityService;
 import com.company.logicstic.service.report.CostBreakdownService;

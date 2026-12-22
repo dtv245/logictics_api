@@ -5,7 +5,7 @@ import org.springframework.data.repository.query.Param;
 import jakarta.persistence.LockModeType;
 import java.util.*;
 import java.time.LocalDate;
-import com.company.logicstic.service.payroll.domain.WorkerClassification;
+import com.company.logicstic.domain.payroll.WorkerClassification;
 public interface TenantPayrollSettingsRepository extends JpaRepository<TenantPayrollSettings,Integer> {
  @Lock(LockModeType.PESSIMISTIC_WRITE) @Query("SELECT s FROM TenantPayrollSettings s WHERE s.id=1")
  Optional<TenantPayrollSettings> lockSettings();

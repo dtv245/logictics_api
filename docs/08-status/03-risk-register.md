@@ -13,8 +13,8 @@ Xác suất/tác động là đánh giá sơ bộ to-be, cần owner duyệt.
 
 | ID | Xác suất | Tác động | Rủi ro | Biện pháp | Bằng chứng |
 |---|---|---|---|---|---|
-| RISK-01 | Medium | High | Một tenant migration lỗi làm startup dừng; tenant khác có thể đã migrate | Preflight từng tenant, backup, forward fix | `src/main/java/com/company/logicstic/config/TenantMigrationBootstrapConfiguration.java` |
-| RISK-02 | Medium | High | Pool N tenant × max connections gây cạn DB | Giới hạn tổng connection/capacity test | `src/main/java/com/company/logicstic/service/TenantDataSourceService.java` |
+| RISK-01 | Medium | High | Một tenant migration lỗi làm startup dừng; tenant khác có thể đã migrate | Preflight từng tenant, backup, forward fix | `src/main/java/com/company/logicstic/tenancy/TenantMigrationBootstrapConfiguration.java` |
+| RISK-02 | Medium | High | Pool N tenant × max connections gây cạn DB | Giới hạn tổng connection/capacity test | `src/main/java/com/company/logicstic/tenancy/TenantDataSourceService.java` |
 | RISK-05 | Medium | Medium | Ranking double làm sai precision | BigDecimal và golden tests | `src/main/java/com/company/logicstic/service/calculation/DriverRankingService.java` |
 | RISK-06 | Low | High | Thanh toán trùng khi adapter mới bỏ idempotency | Concurrent contract tests | `src/main/java/com/company/logicstic/service/PaymentService.java` |
 | RISK-08 | Medium | High | V59 bỏ cột khi binary cũ hoặc object ngoài source còn dùng cột | Tắt mọi instance cũ, backup/dry-run từng tenant, xác minh guard mới trước khi mở dịch vụ | `src/main/resources/db/migration/tenant/V59__drop_legacy_payment_tenant_id.sql`; [ADR-005](../02-architecture/adr/ADR-005.md) |

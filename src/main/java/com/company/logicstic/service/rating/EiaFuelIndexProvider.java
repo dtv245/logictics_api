@@ -1,7 +1,7 @@
 package com.company.logicstic.service.rating;
 
 import com.company.logicstic.exception.BadRequestException;
-import com.company.logicstic.service.rating.domain.FuelIndexObservation;
+import com.company.logicstic.domain.rating.FuelIndexObservation;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.net.URLEncoder;

@@ -1,7 +1,7 @@
 package com.company.logicstic.repository;
 
 import com.company.logicstic.exception.ResourceNotFoundException;
-import com.company.logicstic.service.billing.domain.BillingInvoice;
+import com.company.logicstic.domain.billing.BillingInvoice;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

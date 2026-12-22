@@ -1,6 +1,7 @@
 package com.company.logicstic.config;
 
 import com.company.logicstic.integration.lark.auth.*;
+import com.company.logicstic.tenancy.TenantContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.*;

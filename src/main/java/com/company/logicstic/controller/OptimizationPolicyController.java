@@ -5,7 +5,7 @@ import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.service.optimization.OptimizationPolicyService;
 import com.company.logicstic.service.optimization.OptimizationPolicyService.PublishRequest;
-import com.company.logicstic.service.optimization.domain.OptimizationAudit.PublishedPolicy;
+import com.company.logicstic.domain.optimization.OptimizationAudit.PublishedPolicy;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

@@ -18,4 +18,4 @@ flowchart LR
  API --> External[LLM/Optimization provider]
 ```
 
-Container và kết nối: `src/main/java/com/company/logicstic/config/TenantDataSourceConfiguration.java`, `src/main/java/com/company/logicstic/integration/lark/auth/LarkAuthClient.java`, `src/main/java/com/company/logicstic/ai/llm/GroqLlmClient.java`. [Unverified] Topology production chưa nằm trong nguồn.
+Container và kết nối: `src/main/java/com/company/logicstic/tenancy/TenantDataSourceConfiguration.java`, `src/main/java/com/company/logicstic/integration/lark/auth/LarkAuthClient.java`, `src/main/java/com/company/logicstic/ai/llm/GroqLlmClient.java`. [Unverified] Topology production chưa nằm trong nguồn.

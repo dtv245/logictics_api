@@ -1,8 +1,12 @@
 package com.company.logicstic.service.rating;
 
 import com.company.logicstic.common.CurrencyGuard;
+import com.company.logicstic.domain.rating.FuelIndexObservation;
+import com.company.logicstic.domain.rating.FuelSurchargeResult;
+import com.company.logicstic.domain.rating.IndexBasedFscPolicy;
+import com.company.logicstic.domain.rating.RatingMileageComponent;
+import com.company.logicstic.domain.rating.ResolvedRatingMileage;
 import com.company.logicstic.exception.BadRequestException;
-import com.company.logicstic.service.rating.domain.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;

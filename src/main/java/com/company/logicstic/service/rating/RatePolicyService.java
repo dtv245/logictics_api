@@ -1,13 +1,14 @@
 package com.company.logicstic.service.rating;
 
 import com.company.logicstic.common.CurrencyGuard;
+import com.company.logicstic.domain.rating.RateRule;
+import com.company.logicstic.domain.rating.RatingContract;
 import com.company.logicstic.dto.rating.RateRuleRequest;
 import com.company.logicstic.dto.rating.RatingContractRequest;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.RatePolicyRepository;
-import com.company.logicstic.service.rating.domain.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;

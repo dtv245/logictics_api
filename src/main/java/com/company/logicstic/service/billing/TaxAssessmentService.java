@@ -4,7 +4,7 @@ import com.company.logicstic.common.CurrencyGuard;
 import com.company.logicstic.dto.invoice.TaxAssessmentRequest;
 import com.company.logicstic.exception.*;
 import com.company.logicstic.repository.*;
-import com.company.logicstic.service.billing.domain.TaxAssessment;
+import com.company.logicstic.domain.billing.TaxAssessment;
 import com.company.logicstic.service.rating.CurrencyScaleProvider;
 import com.company.logicstic.service.rating.RatingFingerprintService;
 import java.math.RoundingMode;

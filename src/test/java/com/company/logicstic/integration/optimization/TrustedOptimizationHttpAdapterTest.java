@@ -1,13 +1,13 @@
 package com.company.logicstic.integration.optimization;
 
-import com.company.logicstic.config.TenantContext;
+import com.company.logicstic.tenancy.TenantContext;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.integration.hos.HosFeasibilityService.Assessment;
 import com.company.logicstic.integration.optimization.OptimizationInputProvider.*;
 import com.company.logicstic.integration.optimization.TrustedOptimizationHttpAdapter.*;
 import com.company.logicstic.service.optimization.OptimizationEvidenceValidator;
 import com.company.logicstic.service.optimization.OptimizationTenantScope;
-import com.company.logicstic.service.optimization.domain.OptimizationEvidence.*;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.*;
 import com.sun.net.httpserver.HttpServer;
 import java.math.BigDecimal;
 import java.net.InetSocketAddress;

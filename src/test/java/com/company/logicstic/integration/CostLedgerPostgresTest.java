@@ -54,7 +54,7 @@ class CostLedgerPostgresTest {
         return paymentCallbacks.receive("TEST_ONLY_ASYNC",tools.jackson.databind.json.JsonMapper.builder().build().writeValueAsString(event),
                 java.util.Map.of("x-fixture-signature","SIGNED_FIXTURE"));
     }
-    private com.company.logicstic.dto.payroll.PayrollRunView lockedPayroll(PayrollFixture f,com.company.logicstic.service.payroll.domain.PayrollJurisdiction j) {
+    private com.company.logicstic.dto.payroll.PayrollRunView lockedPayroll(PayrollFixture f,com.company.logicstic.domain.payroll.PayrollJurisdiction j) {
         payrollProfile(f.driver(),j);var run=payroll.calculate(payrollRequest(f));
         payrollWorkflow.transition(run.id(),"IN_REVIEW",f.driver());payrollWorkflow.transition(run.id(),"APPROVED",f.driver());
         return payrollWorkflow.transition(run.id(),"LOCKED",f.driver());
@@ -391,7 +391,7 @@ class CostLedgerPostgresTest {
                 public String key() { return "TEST_ONLY_FIXED"; }
                 public com.company.logicstic.service.payroll.tax.PayrollTaxResult calculate(
                         com.company.logicstic.service.payroll.tax.PayrollTaxContext context,
-                        com.company.logicstic.service.payroll.domain.PayrollPolicy policy) {
+                        com.company.logicstic.domain.payroll.PayrollPolicy policy) {
                     // Fixed arithmetic fixtures, never regional/statutory rates.
                     var zero=context.grossAmount().signum()==0;
                     return new com.company.logicstic.service.payroll.tax.PayrollTaxResult("AVAILABLE",null,context.currency(),
@@ -426,18 +426,18 @@ class CostLedgerPostgresTest {
                 """,settlement,"ZERO-"+settlement,driver,period,payPolicy,snapshot);
         return settlement;
     }
-    private com.company.logicstic.service.payroll.domain.PayrollJurisdiction payrollJurisdiction(String country) {
-        return new com.company.logicstic.service.payroll.domain.PayrollJurisdiction(country,UUID.randomUUID().toString(),null);
+    private com.company.logicstic.domain.payroll.PayrollJurisdiction payrollJurisdiction(String country) {
+        return new com.company.logicstic.domain.payroll.PayrollJurisdiction(country,UUID.randomUUID().toString(),null);
     }
-    private void payrollProfile(UUID driver,com.company.logicstic.service.payroll.domain.PayrollJurisdiction jurisdiction) {
+    private void payrollProfile(UUID driver,com.company.logicstic.domain.payroll.PayrollJurisdiction jurisdiction) {
         payrollConfiguration.appendProfile(driver,new com.company.logicstic.dto.payroll.PayrollConfigurationRequests.Profile(
-                jurisdiction,com.company.logicstic.service.payroll.domain.WorkerClassification.CONTRACTOR,
+                jurisdiction,com.company.logicstic.domain.payroll.WorkerClassification.CONTRACTOR,
                 java.time.LocalDate.of(2026,1,1),null,true));
     }
-    private com.company.logicstic.service.payroll.domain.PayrollPolicy payrollPolicy(
-            String code,com.company.logicstic.service.payroll.domain.PayrollJurisdiction jurisdiction,java.time.LocalDate from,java.time.LocalDate to,String adapter) {
+    private com.company.logicstic.domain.payroll.PayrollPolicy payrollPolicy(
+            String code,com.company.logicstic.domain.payroll.PayrollJurisdiction jurisdiction,java.time.LocalDate from,java.time.LocalDate to,String adapter) {
         return payrollConfiguration.appendPolicy(new com.company.logicstic.dto.payroll.PayrollConfigurationRequests.Policy(code,jurisdiction,
-                com.company.logicstic.service.payroll.domain.WorkerClassification.CONTRACTOR,from,to,true,"USD",adapter,
+                com.company.logicstic.domain.payroll.WorkerClassification.CONTRACTOR,from,to,true,"USD",adapter,
                 "fixture://explicit-test-policy","{}"));
     }
 
@@ -477,7 +477,7 @@ class CostLedgerPostgresTest {
                             new com.company.logicstic.dto.payroll.CalculatePayrollRequest.Supplement(UUID.randomUUID(),f.driver(),"REIMBURSEMENT","Expense fixture",new java.math.BigDecimal("5"))));
             var run=payroll.calculate(request);assertEquals("CALCULATED",run.status());var item=run.items().getFirst();
             assertEquals(work,item.jurisdiction());assertEquals(workPolicy.id(),item.policyId());
-            assertEquals(com.company.logicstic.service.payroll.domain.WorkerClassification.CONTRACTOR,item.workerClassification());
+            assertEquals(com.company.logicstic.domain.payroll.WorkerClassification.CONTRACTOR,item.workerClassification());
             assertEquals(0,new java.math.BigDecimal("7").compareTo(item.incomeTaxAmount()));assertEquals(0,new java.math.BigDecimal("93").compareTo(item.netAmount()));
             var snapshot=tools.jackson.databind.json.JsonMapper.builder().build().readTree(item.calculationSnapshotJson());
             assertEquals("WORK_PAYROLL_OVERRIDE",snapshot.get("jurisdictionResolution").get("source").asText());
@@ -500,11 +500,11 @@ class CostLedgerPostgresTest {
         var run=payroll.calculate(payrollRequest(f));var saved=run.items().getFirst().calculationSnapshotJson();
         var second=payrollPolicy(code,jurisdiction,jan.plusMonths(1),jan.plusMonths(1).plusDays(27),"TEST_ONLY_FIXED");
         assertEquals(2,second.version());assertEquals(first.id(),payrollPolicyResolver.resolve(jurisdiction,
-                com.company.logicstic.service.payroll.domain.WorkerClassification.CONTRACTOR,jan.plusDays(30)).id());
+                com.company.logicstic.domain.payroll.WorkerClassification.CONTRACTOR,jan.plusDays(30)).id());
         assertEquals(second.id(),payrollPolicyResolver.resolve(jurisdiction,
-                com.company.logicstic.service.payroll.domain.WorkerClassification.CONTRACTOR,jan.plusMonths(1)).id());
+                com.company.logicstic.domain.payroll.WorkerClassification.CONTRACTOR,jan.plusMonths(1)).id());
         assertEquals("PAYROLL_POLICY_NOT_CONFIGURED",assertThrows(com.company.logicstic.exception.BadRequestException.class,
-                () -> payrollPolicyResolver.resolve(jurisdiction,com.company.logicstic.service.payroll.domain.WorkerClassification.CONTRACTOR,jan.plusMonths(2))).getCode());
+                () -> payrollPolicyResolver.resolve(jurisdiction,com.company.logicstic.domain.payroll.WorkerClassification.CONTRACTOR,jan.plusMonths(2))).getCode());
         assertThrows(org.springframework.dao.DataAccessException.class,() -> jdbc.update("update payroll_policy_versions set configuration_json='{}' where id=?",first.id()));
         assertThrows(org.springframework.dao.DataAccessException.class,() -> jdbc.update("delete from employee_payroll_profiles where employee_id=?",f.driver()));
         var mapper=tools.jackson.databind.json.JsonMapper.builder().build();

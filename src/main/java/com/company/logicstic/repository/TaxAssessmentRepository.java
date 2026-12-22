@@ -1,7 +1,7 @@
 package com.company.logicstic.repository;
 
 import com.company.logicstic.dto.invoice.TaxAssessmentRequest;
-import com.company.logicstic.service.billing.domain.TaxAssessment;
+import com.company.logicstic.domain.billing.TaxAssessment;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;

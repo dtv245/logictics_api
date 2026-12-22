@@ -8,7 +8,7 @@ import com.company.logicstic.service.optimization.OptimizationApplicationService
 import com.company.logicstic.service.optimization.OptimizationAcceptanceService;
 import com.company.logicstic.service.optimization.OptimizationAcceptanceService.AcceptRequest;
 import com.company.logicstic.repository.OptimizationAcceptanceRepository.Accepted;
-import com.company.logicstic.service.optimization.domain.OptimizationAudit.Outcome;
+import com.company.logicstic.domain.optimization.OptimizationAudit.Outcome;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

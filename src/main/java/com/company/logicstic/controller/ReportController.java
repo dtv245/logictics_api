@@ -63,7 +63,7 @@ public class ReportController {
     private final ZoneId appZoneId;
 
     @GetMapping({"/reports/fleet/utilization-history", "/reports/fleet/health"})
-    public ResponseEntity<ApiResponse<com.company.logicstic.service.fleet.FleetHistory.Report>> getFleetHistory(
+    public ResponseEntity<ApiResponse<com.company.logicstic.domain.fleet.FleetHistory.Report>> getFleetHistory(
             @RequestParam UUID policyId, @RequestParam java.util.List<UUID> truckIds,
             @RequestParam(required=false) java.time.Instant from, @RequestParam(required=false) java.time.Instant to,
             @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) java.time.LocalDate firstDate,

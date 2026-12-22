@@ -1,13 +1,14 @@
 package com.company.logicstic.service.billing;
 
 import com.company.logicstic.common.CurrencyGuard;
+import com.company.logicstic.domain.rating.AcceptedRatingSnapshot;
+import com.company.logicstic.domain.rating.RatingLine;
 import com.company.logicstic.dto.invoice.GenerateInvoiceRequest;
 import com.company.logicstic.dto.invoice.BillingCorrectionRequests;
 import com.company.logicstic.exception.*;
 import com.company.logicstic.repository.*;
-import com.company.logicstic.service.billing.domain.BillingInvoice;
+import com.company.logicstic.domain.billing.BillingInvoice;
 import com.company.logicstic.service.rating.*;
-import com.company.logicstic.service.rating.domain.*;
 import java.math.*;
 import java.time.*;
 import java.time.temporal.ChronoUnit;

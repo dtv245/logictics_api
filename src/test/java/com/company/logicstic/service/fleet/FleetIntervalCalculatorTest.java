@@ -2,7 +2,7 @@ package com.company.logicstic.service.fleet;
 
 import com.company.logicstic.common.MetricAvailability;
 import com.company.logicstic.exception.ApiException;
-import com.company.logicstic.service.fleet.FleetHistory.*;
+import com.company.logicstic.domain.fleet.FleetHistory.*;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;

@@ -1,5 +1,7 @@
 package com.company.logicstic.service.payroll.tax;
-import com.company.logicstic.service.payroll.domain.*;
+import com.company.logicstic.domain.payroll.PayrollJurisdiction;
+import com.company.logicstic.domain.payroll.PayrollPolicy;
+import com.company.logicstic.domain.payroll.WorkerClassification;
 import com.company.logicstic.service.payroll.tax.*;
 import com.company.logicstic.exception.BadRequestException;
 import org.junit.jupiter.api.Test;

@@ -1,5 +1,6 @@
 package com.company.logicstic.service.payroll.policy;
-import com.company.logicstic.service.payroll.domain.*;
+import com.company.logicstic.domain.payroll.PayrollJurisdiction;
+import com.company.logicstic.domain.payroll.WorkerClassification;
 import com.company.logicstic.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

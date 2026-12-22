@@ -1,7 +1,7 @@
 package com.company.logicstic.integration.lark.auth;
 
-import com.company.logicstic.config.TenantContext;
-import com.company.logicstic.service.TenantDataSourceService;
+import com.company.logicstic.tenancy.TenantContext;
+import com.company.logicstic.tenancy.TenantDataSourceService;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

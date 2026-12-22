@@ -1,9 +1,10 @@
 package com.company.logicstic.service.rating;
 
+import com.company.logicstic.domain.rating.AcceptedRatingSnapshot;
+import com.company.logicstic.domain.rating.RatingPreview;
 import com.company.logicstic.dto.rating.RatingAcceptRequest;
 import com.company.logicstic.exception.*;
 import com.company.logicstic.repository.*;
-import com.company.logicstic.service.rating.domain.*;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.UUID;

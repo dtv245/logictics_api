@@ -21,6 +21,6 @@
 | DriverSettlement | Entity DriverSettlement; chi tiết thuộc tính ở [từ điển](../03-data/02-data-dictionary.md) | `src/main/java/com/company/logicstic/entity/DriverSettlement.java` |
 | PayrollRun | Entity PayrollRun; chi tiết thuộc tính ở [từ điển](../03-data/02-data-dictionary.md) | `src/main/java/com/company/logicstic/entity/PayrollRun.java` |
 | Payslip | Entity Payslip; chi tiết thuộc tính ở [từ điển](../03-data/02-data-dictionary.md) | `src/main/java/com/company/logicstic/entity/Payslip.java` |
-| Tenant | Registry record của tenant; chi tiết thuộc tính ở [từ điển](../03-data/02-data-dictionary.md) | `src/main/java/com/company/logicstic/dto/TenantRegistryRecord.java` |
+| Tenant | Registry record của tenant; chi tiết thuộc tính ở [từ điển](../03-data/02-data-dictionary.md) | `src/main/java/com/company/logicstic/tenancy/TenantRegistryRecord.java` |
 
 [Unverified] Định nghĩa ngôn ngữ nghiệp vụ do khách hàng phê duyệt chưa có trong code.

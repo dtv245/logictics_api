@@ -1,7 +1,9 @@
 package com.company.logicstic.service.payroll.policy;
+import com.company.logicstic.domain.payroll.PayrollJurisdiction;
+import com.company.logicstic.domain.payroll.PayrollPolicy;
+import com.company.logicstic.domain.payroll.WorkerClassification;
 import com.company.logicstic.entity.PayrollPolicyVersion;
 import com.company.logicstic.repository.*;
-import com.company.logicstic.service.payroll.domain.*;
 import com.company.logicstic.exception.BadRequestException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

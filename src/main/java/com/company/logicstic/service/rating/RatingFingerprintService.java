@@ -1,9 +1,10 @@
 package com.company.logicstic.service.rating;
 
 import com.company.logicstic.common.CurrencyGuard;
+import com.company.logicstic.domain.rating.RatingInputs;
+import com.company.logicstic.domain.rating.RatingPreview;
 import com.company.logicstic.dto.rating.*;
 import com.company.logicstic.exception.BadRequestException;
-import com.company.logicstic.service.rating.domain.*;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;

@@ -1,5 +1,5 @@
 package com.company.logicstic.dto.payroll;
-import com.company.logicstic.service.payroll.domain.PayrollJurisdiction;
+import com.company.logicstic.domain.payroll.PayrollJurisdiction;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.time.LocalDate;

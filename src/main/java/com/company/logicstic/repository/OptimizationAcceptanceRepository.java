@@ -1,7 +1,7 @@
 package com.company.logicstic.repository;
 
-import com.company.logicstic.service.optimization.domain.OptimizationAudit.*;
-import com.company.logicstic.service.optimization.domain.OptimizationQualifiedInput.Scope;
+import com.company.logicstic.domain.optimization.OptimizationAudit.*;
+import com.company.logicstic.domain.optimization.OptimizationQualifiedInput.Scope;
 import java.time.*;
 import java.util.*;
 import lombok.RequiredArgsConstructor;

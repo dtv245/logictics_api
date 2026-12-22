@@ -1,7 +1,7 @@
 package com.company.logicstic.service.optimization;
 
 import com.company.logicstic.exception.BadRequestException;
-import com.company.logicstic.service.optimization.domain.OptimizationEvidence.*;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.*;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.time.Duration;

@@ -15,7 +15,7 @@ public class EmployeePayrollProfile {
  @ManyToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="employee_id",nullable=false) private Employee employee;
  @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="jurisdiction_id") private PayrollJurisdictionEntity jurisdiction;
  @Enumerated(EnumType.STRING) @Column(name="worker_classification",nullable=false,length=30)
- private com.company.logicstic.service.payroll.domain.WorkerClassification workerClassification;
+ private com.company.logicstic.domain.payroll.WorkerClassification workerClassification;
  @Column(name="effective_from",nullable=false) private LocalDate effectiveFrom;
  @Column(name="effective_to") private LocalDate effectiveTo;
  @Column(name="profile_version",nullable=false) private Integer profileVersion;

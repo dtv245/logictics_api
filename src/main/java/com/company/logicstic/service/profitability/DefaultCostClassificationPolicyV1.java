@@ -1,6 +1,7 @@
 package com.company.logicstic.service.profitability;
 
 import com.company.logicstic.common.enums.ShipmentCostCategory;
+import com.company.logicstic.domain.cost.CostBehavior;
 import org.springframework.stereotype.Component;
 import java.util.Locale;
 

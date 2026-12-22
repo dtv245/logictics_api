@@ -1,5 +1,8 @@
 package com.company.logicstic.service.payroll.tax;
-import com.company.logicstic.service.payroll.domain.*;
+
+import com.company.logicstic.domain.payroll.PayrollJurisdiction;
+import com.company.logicstic.domain.payroll.WorkerClassification;
+
 import java.time.LocalDate;
 import java.math.BigDecimal;
 import java.util.List;

@@ -3,7 +3,7 @@ package com.company.logicstic.service.fleet;
 import com.company.logicstic.common.MetricDto;
 import com.company.logicstic.exception.*;
 import com.company.logicstic.repository.*;
-import com.company.logicstic.service.fleet.FleetHistory.*;
+import com.company.logicstic.domain.fleet.FleetHistory.*;
 import com.company.logicstic.service.rating.RatingFingerprintService;
 import java.math.BigDecimal;
 import java.time.*;

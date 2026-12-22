@@ -5,7 +5,7 @@ import org.springframework.data.repository.query.Param;
 import jakarta.persistence.LockModeType;
 import java.util.*;
 import java.time.LocalDate;
-import com.company.logicstic.service.payroll.domain.WorkerClassification;
+import com.company.logicstic.domain.payroll.WorkerClassification;
 public interface PayrollPolicyVersionRepository extends JpaRepository<PayrollPolicyVersion,UUID> {
  Optional<PayrollPolicyVersion> findTopByPolicyCodeOrderByPolicyVersionDesc(String code);
  List<PayrollPolicyVersion> findByJurisdictionIdAndWorkerClassificationAndEffectiveFromLessThanEqualOrderByEffectiveFromDescPolicyVersionDesc(UUID jurisdiction,WorkerClassification classification,LocalDate date);

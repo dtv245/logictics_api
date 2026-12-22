@@ -1,11 +1,16 @@
 package com.company.logicstic.integration;
 
-import com.company.logicstic.config.*;
 import com.company.logicstic.integration.lark.auth.LarkAuthService;
 import com.company.logicstic.integration.lark.auth.LarkAuthClient;
 import com.company.logicstic.integration.lark.auth.LarkTokenResponse;
 import com.company.logicstic.integration.lark.auth.LarkUserResponse;
-import com.company.logicstic.service.*;
+import com.company.logicstic.tenancy.TenancyProperties;
+import com.company.logicstic.tenancy.TenantContext;
+import com.company.logicstic.tenancy.TenantCredentialCipher;
+import com.company.logicstic.tenancy.TenantDataSourceService;
+import com.company.logicstic.tenancy.TenantMigrationService;
+import com.company.logicstic.tenancy.TenantRegistryService;
+import com.company.logicstic.tenancy.TenantRoutingDataSource;
 import java.util.*;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterAll;

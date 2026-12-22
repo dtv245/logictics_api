@@ -15,7 +15,7 @@ public class PayrollPolicyVersion {
  @Column(name="policy_code",nullable=false,length=80) private String policyCode;
  @ManyToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="jurisdiction_id",nullable=false) private PayrollJurisdictionEntity jurisdiction;
  @Enumerated(EnumType.STRING) @Column(name="worker_classification",nullable=false,length=30)
- private com.company.logicstic.service.payroll.domain.WorkerClassification workerClassification;
+ private com.company.logicstic.domain.payroll.WorkerClassification workerClassification;
  @Column(name="effective_from",nullable=false) private LocalDate effectiveFrom;
  @Column(name="effective_to") private LocalDate effectiveTo;
  @Column(name="policy_version",nullable=false) private Integer policyVersion;
@@ -24,8 +24,8 @@ public class PayrollPolicyVersion {
  @Column(name="calculator_key",nullable=false,length=100) private String calculatorKey;
  @Column(name="authoritative_source",nullable=false,length=1000) private String authoritativeSource;
  @JdbcTypeCode(SqlTypes.JSON) @Column(name="configuration_json",nullable=false,columnDefinition="jsonb") private String configurationJson;
- public com.company.logicstic.service.payroll.domain.PayrollPolicy toDomain() {
- return new com.company.logicstic.service.payroll.domain.PayrollPolicy(id,policyCode,jurisdiction.toDomain(),workerClassification,
+ public com.company.logicstic.domain.payroll.PayrollPolicy toDomain() {
+ return new com.company.logicstic.domain.payroll.PayrollPolicy(id,policyCode,jurisdiction.toDomain(),workerClassification,
  effectiveFrom,effectiveTo,policyVersion,active,currency,calculatorKey,authoritativeSource,configurationJson);
  }
 }

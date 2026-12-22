@@ -1,6 +1,7 @@
 package com.company.logicstic.config;
 
 import com.company.logicstic.integration.lark.auth.LarkAuthenticationFilter;
+import com.company.logicstic.tenancy.TenantJwtClaimFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;

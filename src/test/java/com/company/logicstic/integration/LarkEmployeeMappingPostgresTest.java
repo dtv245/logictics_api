@@ -1,6 +1,6 @@
 package com.company.logicstic.integration;
 
-import com.company.logicstic.config.TenantContext;
+import com.company.logicstic.tenancy.TenantContext;
 import com.company.logicstic.integration.lark.auth.LarkAuthClient;
 import com.company.logicstic.integration.lark.auth.LarkAuthService;
 import com.company.logicstic.integration.lark.auth.LarkTokenResponse;

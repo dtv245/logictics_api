@@ -1,8 +1,8 @@
 package com.company.logicstic.integration.hos;
 
-import com.company.logicstic.service.optimization.domain.OptimizationEvidence.CandidateContext;
-import com.company.logicstic.service.optimization.domain.OptimizationEvidence.Input;
-import com.company.logicstic.service.optimization.domain.OptimizationEvidence.Route;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.CandidateContext;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Input;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Route;
 import java.math.BigDecimal;
 
 /** Port to a qualified full HOS subsystem. No legal rules or remaining-hours shortcut live in the optimizer. */

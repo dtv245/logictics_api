@@ -19,4 +19,4 @@
 | Money | BigDecimal và scale theo currency | `src/main/java/com/company/logicstic/common/MoneyRoundingPolicy.java` |
 | Validation | Bean validation/validator | `src/main/java/com/company/logicstic/service/LoadRequestValidator.java` |
 
-NFR-01 [Implemented]: router yêu cầu tenant context (`src/main/java/com/company/logicstic/config/TenantRoutingDataSource.java :: determineTargetDataSource`). NFR-02 [Partial]: request ID có filter; correlation xuyên job chưa chứng minh (`src/main/java/com/company/logicstic/config/RequestIdFilter.java`).
+NFR-01 [Implemented]: router yêu cầu tenant context (`src/main/java/com/company/logicstic/tenancy/TenantRoutingDataSource.java :: determineTargetDataSource`). NFR-02 [Partial]: request ID có filter; correlation xuyên job chưa chứng minh (`src/main/java/com/company/logicstic/config/RequestIdFilter.java`).

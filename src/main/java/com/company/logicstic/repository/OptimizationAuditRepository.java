@@ -1,8 +1,8 @@
 package com.company.logicstic.repository;
 
-import com.company.logicstic.service.optimization.domain.OptimizationAudit.*;
-import com.company.logicstic.service.optimization.domain.OptimizationEvidence.Policy;
-import com.company.logicstic.service.optimization.domain.OptimizationScoringPolicy;
+import com.company.logicstic.domain.optimization.OptimizationAudit.*;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Policy;
+import com.company.logicstic.domain.optimization.OptimizationScoringPolicy;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -71,9 +71,9 @@ public class OptimizationAuditRepository {
         policy.statusAllowlists().forEach((kind, values) -> statuses.set(kind.name(), json.valueToTree(values.stream().sorted().toList())));
         var sources = json.createObjectNode();
         policy.qualifiedSources().forEach((kind, values) -> sources.set(kind.name(), json.valueToTree(values.stream().sorted(java.util.Comparator
-                .comparing(com.company.logicstic.service.optimization.domain.OptimizationEvidence.Source::type)
-                .thenComparing(com.company.logicstic.service.optimization.domain.OptimizationEvidence.Source::reference)
-                .thenComparing(com.company.logicstic.service.optimization.domain.OptimizationEvidence.Source::version)
+                .comparing(com.company.logicstic.domain.optimization.OptimizationEvidence.Source::type)
+                .thenComparing(com.company.logicstic.domain.optimization.OptimizationEvidence.Source::reference)
+                .thenComparing(com.company.logicstic.domain.optimization.OptimizationEvidence.Source::version)
                 .thenComparing(s -> s.classification().name())).toList())));
         tree.set("statusAllowlists", statuses); tree.set("qualifiedSources", sources);
         return json.writeValueAsString(tree);

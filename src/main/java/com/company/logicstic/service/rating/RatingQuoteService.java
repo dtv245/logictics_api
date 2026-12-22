@@ -7,14 +7,14 @@ import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.integration.routing.RoadRoutingProvider;
 import com.company.logicstic.integration.routing.RoutingUnavailableException;
 import com.company.logicstic.repository.CustomerRepository;
-import com.company.logicstic.service.rating.domain.RateMatchContext;
-import com.company.logicstic.service.rating.domain.RateRule;
-import com.company.logicstic.service.rating.domain.RatingInputs;
-import com.company.logicstic.service.rating.domain.RatingMethod;
-import com.company.logicstic.service.rating.domain.RatingMileageComponent;
-import com.company.logicstic.service.rating.domain.RatingPricingDate;
-import com.company.logicstic.service.rating.domain.RatingQuote;
-import com.company.logicstic.service.rating.domain.ResolvedRatingMileage;
+import com.company.logicstic.domain.rating.RateMatchContext;
+import com.company.logicstic.domain.rating.RateRule;
+import com.company.logicstic.domain.rating.RatingInputs;
+import com.company.logicstic.domain.rating.RatingMethod;
+import com.company.logicstic.domain.rating.RatingMileageComponent;
+import com.company.logicstic.domain.rating.RatingPricingDate;
+import com.company.logicstic.domain.rating.RatingQuote;
+import com.company.logicstic.domain.rating.ResolvedRatingMileage;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
@@ -64,7 +64,7 @@ public class RatingQuoteService {
 
         var inputs = new RatingInputs(null, new RatingPricingDate(request.pickupDate(), PRICING_DATE_SOURCE, null),
                 context, CONTEXT_SOURCE, rule, linehaul, fuel, List.of());
-        var observations = rule.fsc() == null ? List.<com.company.logicstic.service.rating.domain.FuelIndexObservation>of()
+        var observations = rule.fsc() == null ? List.<com.company.logicstic.domain.rating.FuelIndexObservation>of()
                 : indexes.observations(rule.fsc().indexRegion(), request.pickupDate());
         var preview = fingerprints.stamp(engine.calculate(inputs, observations, correlationId));
         log.info("rating_quote outcome=SUCCESS correlationId={} ruleId={} ruleVersion={}", correlationId, rule.ruleId(), rule.version());

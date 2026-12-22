@@ -1,6 +1,8 @@
 package com.company.logicstic.repository;
 
-import com.company.logicstic.service.rating.domain.*;
+import com.company.logicstic.domain.rating.ContractMileageEvidence;
+import com.company.logicstic.domain.rating.RatingMileageComponent;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;

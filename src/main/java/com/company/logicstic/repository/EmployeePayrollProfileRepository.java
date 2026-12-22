@@ -5,7 +5,7 @@ import org.springframework.data.repository.query.Param;
 import jakarta.persistence.LockModeType;
 import java.util.*;
 import java.time.LocalDate;
-import com.company.logicstic.service.payroll.domain.WorkerClassification;
+import com.company.logicstic.domain.payroll.WorkerClassification;
 public interface EmployeePayrollProfileRepository extends JpaRepository<EmployeePayrollProfile,UUID> {
  List<EmployeePayrollProfile> findByEmployeeIdAndEffectiveFromLessThanEqualOrderByEffectiveFromDescProfileVersionDesc(UUID employee,LocalDate date);
  Optional<EmployeePayrollProfile> findTopByEmployeeIdOrderByProfileVersionDesc(UUID employee);

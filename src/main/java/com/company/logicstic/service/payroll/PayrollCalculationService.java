@@ -1,12 +1,12 @@
 package com.company.logicstic.service.payroll;
 
 import com.company.logicstic.common.*;
+import com.company.logicstic.domain.payroll.PayrollPolicy;
 import com.company.logicstic.dto.payroll.*;
 import com.company.logicstic.entity.*;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.repository.*;
 import com.company.logicstic.service.payroll.policy.*;
-import com.company.logicstic.service.payroll.domain.*;
 import com.company.logicstic.service.payroll.tax.*;
 import com.company.logicstic.service.calculation.CalculationSnapshotService;
 import lombok.RequiredArgsConstructor;

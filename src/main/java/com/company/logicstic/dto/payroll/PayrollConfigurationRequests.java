@@ -1,5 +1,8 @@
 package com.company.logicstic.dto.payroll;
-import com.company.logicstic.service.payroll.domain.*;
+
+import com.company.logicstic.domain.payroll.PayrollJurisdiction;
+import com.company.logicstic.domain.payroll.WorkerClassification;
+
 import jakarta.validation.constraints.*;
 import java.time.LocalDate;
 import java.util.UUID;
