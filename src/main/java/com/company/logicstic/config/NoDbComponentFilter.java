@@ -14,7 +14,7 @@ public class NoDbComponentFilter implements TypeFilter, EnvironmentAware {
             "com.company.logicstic.LogisticApplication",
             "com.company.logicstic.config.SecurityConfig",
             "com.company.logicstic.config.RequestIdFilter",
-            "com.company.logicstic.controller.HealthController",
+            "com.company.logicstic.controller.system.HealthController",
             "com.company.logicstic.exception.GlobalExceptionHandler",
             "com.company.logicstic.integration.lark.config.LarkConfiguration",
             "com.company.logicstic.integration.lark.LarkFailurePolicy",

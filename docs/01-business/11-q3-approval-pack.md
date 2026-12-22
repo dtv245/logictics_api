@@ -12,7 +12,7 @@
 
 | Dữ liệu cho loại trừ | Kết luận từ source | Bằng chứng |
 |---|---|---|
-| Detention đã tính phí | [Partial] Có tính charge, nhưng chưa chứng minh liên kết charge với khoảng chờ/stop cần loại trừ | `service/accessorial/DetentionCalculator.java`; `entity/TripStop.java:49-70` |
+| Detention đã tính phí | [Partial] Có tính charge, nhưng chưa chứng minh liên kết charge với khoảng chờ/stop cần loại trừ | `service/cost/DetentionCalculator.java`; `entity/TripStop.java:49-70` |
 | Bất khả kháng có cờ | [Unverified] `LoadException` có type/reason, chưa thấy cờ xác nhận | `entity/LoadException.java:36-58` |
 | Khách đổi lịch sau điều phối | [Unverified] Có appointment và actual, chưa thấy audit nguồn thay đổi lịch sau điều phối | `entity/TripStop.java:49-70` |
 

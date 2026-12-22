@@ -13,9 +13,9 @@ Schema dưới đây ghi tên DTO và Java signature được kiểm tra từ co
 
 | API | Request | Response | Validation/lỗi cần đọc | Bằng chứng |
 |---|---|---|---|---|
-| API-PROFITABILITY-01 GET /api/reports/profitability/by-lane | — | ResponseEntity<ApiResponse<java.util.List<com.company.logicstic.dto.profitability.LaneProfitabilityReport>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/ReportController.java :: ReportController.profitabilityByLane` |
-| API-PROFITABILITY-02 GET /api/reports/profitability/by-load | — | ResponseEntity<ApiResponse<java.util.List<com.company.logicstic.dto.profitability.LoadFinancialSummary>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/ReportController.java :: ReportController.profitabilityByLoad` |
-| API-PROFITABILITY-03 GET /api/reports/profitability/by-truck | — | ResponseEntity<ApiResponse<java.util.List<com.company.logicstic.dto.profitability.TruckProfitabilityReport>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/ReportController.java :: ReportController.profitabilityByTruck` |
+| API-PROFITABILITY-01 GET /api/reports/profitability/by-lane | — | ResponseEntity<ApiResponse<java.util.List<com.company.logicstic.dto.profitability.LaneProfitabilityReport>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/report/ReportController.java :: ReportController.profitabilityByLane` |
+| API-PROFITABILITY-02 GET /api/reports/profitability/by-load | — | ResponseEntity<ApiResponse<java.util.List<com.company.logicstic.dto.profitability.LoadFinancialSummary>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/report/ReportController.java :: ReportController.profitabilityByLoad` |
+| API-PROFITABILITY-03 GET /api/reports/profitability/by-truck | — | ResponseEntity<ApiResponse<java.util.List<com.company.logicstic.dto.profitability.TruckProfitabilityReport>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/report/ReportController.java :: ReportController.profitabilityByTruck` |
 
 ## Request fields từ DTO
 

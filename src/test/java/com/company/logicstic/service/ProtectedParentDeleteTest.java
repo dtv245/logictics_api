@@ -18,6 +18,8 @@ import com.company.logicstic.repository.TripDriverAssignmentRepository;
 import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TripStopRepository;
 import com.company.logicstic.repository.TruckRepository;
+import com.company.logicstic.service.customer.CustomerService;
+import com.company.logicstic.service.trip.TripService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;

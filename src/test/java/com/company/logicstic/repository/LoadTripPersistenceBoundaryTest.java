@@ -1,7 +1,7 @@
 package com.company.logicstic.repository;
 
-import com.company.logicstic.service.LoadService;
-import com.company.logicstic.service.TripService;
+import com.company.logicstic.service.load.LoadService;
+import com.company.logicstic.service.trip.TripService;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;

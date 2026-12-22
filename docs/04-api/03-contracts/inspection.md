@@ -13,11 +13,11 @@ Schema dưới đây ghi tên DTO và Java signature được kiểm tra từ co
 
 | API | Request | Response | Validation/lỗi cần đọc | Bằng chứng |
 |---|---|---|---|---|
-| API-INSPECTION-01 GET /api/inspections | — | ResponseEntity<ApiResponse<PagedResponse<InspectionView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/InspectionController.java :: InspectionController.search` |
-| API-INSPECTION-02 POST /api/inspections | CreateInspectionRequest | ResponseEntity<ApiResponse<InspectionView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/InspectionController.java :: InspectionController.create` |
-| API-INSPECTION-03 DELETE /api/inspections/{id} | — | ResponseEntity<ApiResponse<Void>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/InspectionController.java :: InspectionController.delete` |
-| API-INSPECTION-04 GET /api/inspections/{id} | — | ResponseEntity<ApiResponse<InspectionView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/InspectionController.java :: InspectionController.getById` |
-| API-INSPECTION-05 PUT /api/inspections/{id} | CreateInspectionRequest | ResponseEntity<ApiResponse<InspectionView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/InspectionController.java :: InspectionController.update` |
+| API-INSPECTION-01 GET /api/inspections | — | ResponseEntity<ApiResponse<PagedResponse<InspectionView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/load/InspectionController.java :: InspectionController.search` |
+| API-INSPECTION-02 POST /api/inspections | CreateInspectionRequest | ResponseEntity<ApiResponse<InspectionView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/load/InspectionController.java :: InspectionController.create` |
+| API-INSPECTION-03 DELETE /api/inspections/{id} | — | ResponseEntity<ApiResponse<Void>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/load/InspectionController.java :: InspectionController.delete` |
+| API-INSPECTION-04 GET /api/inspections/{id} | — | ResponseEntity<ApiResponse<InspectionView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/load/InspectionController.java :: InspectionController.getById` |
+| API-INSPECTION-05 PUT /api/inspections/{id} | CreateInspectionRequest | ResponseEntity<ApiResponse<InspectionView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/load/InspectionController.java :: InspectionController.update` |
 
 ## Request fields từ DTO
 

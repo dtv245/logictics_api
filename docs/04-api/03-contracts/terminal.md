@@ -13,11 +13,11 @@ Schema dưới đây ghi tên DTO và Java signature được kiểm tra từ co
 
 | API | Request | Response | Validation/lỗi cần đọc | Bằng chứng |
 |---|---|---|---|---|
-| API-TERMINAL-01 GET /api/terminals | — | ResponseEntity<ApiResponse<PagedResponse<TerminalView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/TerminalController.java :: TerminalController.search` |
-| API-TERMINAL-02 POST /api/terminals | CreateTerminalRequest | ResponseEntity<ApiResponse<TerminalView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/TerminalController.java :: TerminalController.create` |
-| API-TERMINAL-03 DELETE /api/terminals/{id} | — | ResponseEntity<ApiResponse<Void>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/TerminalController.java :: TerminalController.delete` |
-| API-TERMINAL-04 GET /api/terminals/{id} | — | ResponseEntity<ApiResponse<TerminalView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/TerminalController.java :: TerminalController.getById` |
-| API-TERMINAL-05 PUT /api/terminals/{id} | CreateTerminalRequest | ResponseEntity<ApiResponse<TerminalView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/TerminalController.java :: TerminalController.update` |
+| API-TERMINAL-01 GET /api/terminals | — | ResponseEntity<ApiResponse<PagedResponse<TerminalView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/load/TerminalController.java :: TerminalController.search` |
+| API-TERMINAL-02 POST /api/terminals | CreateTerminalRequest | ResponseEntity<ApiResponse<TerminalView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/load/TerminalController.java :: TerminalController.create` |
+| API-TERMINAL-03 DELETE /api/terminals/{id} | — | ResponseEntity<ApiResponse<Void>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/load/TerminalController.java :: TerminalController.delete` |
+| API-TERMINAL-04 GET /api/terminals/{id} | — | ResponseEntity<ApiResponse<TerminalView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/load/TerminalController.java :: TerminalController.getById` |
+| API-TERMINAL-05 PUT /api/terminals/{id} | CreateTerminalRequest | ResponseEntity<ApiResponse<TerminalView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/load/TerminalController.java :: TerminalController.update` |
 
 ## Request fields từ DTO
 

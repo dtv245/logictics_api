@@ -15,7 +15,7 @@ Công sức S/M/L là ước lượng to-be để lập kế hoạch, không ph�
 |---|---|---|---|---|---|
 | DEBT-01 | High | Dùng double cho revenue/percentage trong driver ranking [Planned] | Sai lệch precision và khó giải thích điểm | M | `src/main/java/com/company/logicstic/service/calculation/DriverRankingService.java` |
 | DEBT-02 | High | V58 và V59 đã có trong source; rollout mọi tenant còn [Unverified] | Một lần dừng dịch vụ cần GO/NO-GO và restore đã diễn tập | M | `src/main/resources/db/migration/tenant/V59__drop_legacy_payment_tenant_id.sql`; [ADR-005](../02-architecture/adr/ADR-005.md) |
-| DEBT-05 | Medium | Trạng thái Load/Trip dùng String [Planned] | Khó kiểm soát transition toàn cục | L | `src/main/java/com/company/logicstic/service/LoadService.java` |
+| DEBT-05 | Medium | Trạng thái Load/Trip dùng String [Planned] | Khó kiểm soát transition toàn cục | L | `src/main/java/com/company/logicstic/service/load/LoadService.java` |
 | DEBT-06 | Medium | Compose đã bắt buộc biến DB credential; `SPRING_FLYWAY_ENABLED` còn mặc định false [Partial] | Cần cấu hình rollout migration rõ ràng | S | `docker-compose.yml:6-9,43-53` |
 | DEBT-07 | Medium | Không pin Docker digest [Planned] | Rebuild không tái lập | S | `Dockerfile` |
 | DEBT-09 | Low | Entity và migration còn legacy tên/quan hệ [Planned] | Khó onboarding/schema review | L | `src/main/resources/db/migration/tenant/V1__baseline_business_schema.sql` |

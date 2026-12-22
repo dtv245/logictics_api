@@ -15,32 +15,32 @@ Kiểm kê tự động từ cây source hiện tại: 79 class @Entity, 285 map
 |---|---:|---:|---|---|
 | ACCESSORIAL | 6 | 1 | [Partial] | `src/main/java/com/company/logicstic/controller/AccessorialChargeController.java :: AccessorialChargeController` |
 | AI | 17 | 14 | [Partial] | `src/main/java/com/company/logicstic/ai/dispatch/AiDispatchController.java :: AiDispatchController` |
-| CORE | 5 | 1 | [Partial] | `src/main/java/com/company/logicstic/controller/HealthController.java :: HealthController` |
-| COST | 7 | 7 | [Partial] | `src/main/java/com/company/logicstic/controller/ShipmentCostController.java :: ShipmentCostController` |
-| CUSTOMER | 5 | 1 | [Partial] | `src/main/java/com/company/logicstic/controller/CustomerController.java :: CustomerController` |
-| DOCUMENT | 3 | 1 | [Partial] | `src/main/java/com/company/logicstic/controller/DocumentController.java :: DocumentController` |
-| DRIVER | 81 | 23 | [Partial] | `src/main/java/com/company/logicstic/controller/DriverPayPolicyController.java :: DriverPayPolicyController` |
-| EMPLOYEE | 5 | 3 | [Partial] | `src/main/java/com/company/logicstic/controller/EmployeeController.java :: EmployeeController` |
-| EXPENSE | 3 | 1 | [Partial] | `src/main/java/com/company/logicstic/controller/ExpenseApprovalController.java :: ExpenseApprovalController` |
-| FLEET | 9 | 2 | [Partial] | `src/main/java/com/company/logicstic/controller/FleetHistoryController.java :: FleetHistoryController` |
-| INSPECTION | 5 | 0 | [Partial] | `src/main/java/com/company/logicstic/controller/InspectionController.java :: InspectionController` |
-| INVOICE | 16 | 2 | [Partial] | `src/main/java/com/company/logicstic/controller/InvoiceController.java :: InvoiceController` |
+| CORE | 5 | 1 | [Partial] | `src/main/java/com/company/logicstic/controller/system/HealthController.java :: HealthController` |
+| COST | 7 | 7 | [Partial] | `src/main/java/com/company/logicstic/controller/cost/ShipmentCostController.java :: ShipmentCostController` |
+| CUSTOMER | 5 | 1 | [Partial] | `src/main/java/com/company/logicstic/controller/customer/CustomerController.java :: CustomerController` |
+| DOCUMENT | 3 | 1 | [Partial] | `src/main/java/com/company/logicstic/controller/system/DocumentController.java :: DocumentController` |
+| DRIVER | 81 | 23 | [Partial] | `src/main/java/com/company/logicstic/controller/payroll/DriverPayPolicyController.java :: DriverPayPolicyController` |
+| EMPLOYEE | 5 | 3 | [Partial] | `src/main/java/com/company/logicstic/controller/employee/EmployeeController.java :: EmployeeController` |
+| EXPENSE | 3 | 1 | [Partial] | `src/main/java/com/company/logicstic/controller/cost/ExpenseApprovalController.java :: ExpenseApprovalController` |
+| FLEET | 9 | 2 | [Partial] | `src/main/java/com/company/logicstic/controller/fleet/FleetHistoryController.java :: FleetHistoryController` |
+| INSPECTION | 5 | 0 | [Partial] | `src/main/java/com/company/logicstic/controller/load/InspectionController.java :: InspectionController` |
+| INVOICE | 16 | 2 | [Partial] | `src/main/java/com/company/logicstic/controller/billing/InvoiceController.java :: InvoiceController` |
 | LARK | 13 | 21 | [Partial] | `src/main/java/com/company/logicstic/integration/lark/auth/LarkAuthController.java :: LarkAuthController` |
-| LOAD | 9 | 9 | [Partial] | `src/main/java/com/company/logicstic/controller/LoadController.java :: LoadController` |
-| NOTIFICATION | 3 | 0 | [Partial] | `src/main/java/com/company/logicstic/controller/NotificationController.java :: NotificationController` |
-| OPTIMIZATION | 8 | 9 | [Partial] | `src/main/java/com/company/logicstic/controller/OptimizationPolicyController.java :: OptimizationPolicyController` |
-| PAYMENT | 6 | 5 | [Partial] | `src/main/java/com/company/logicstic/controller/PaymentController.java :: PaymentController` |
-| PAYROLL | 18 | 10 | [Partial] | `src/main/java/com/company/logicstic/controller/PayPeriodController.java :: PayPeriodController` |
-| PAYSLIP | 3 | 2 | [Partial] | `src/main/java/com/company/logicstic/controller/PayslipController.java :: PayslipController` |
-| PROFITABILITY | 3 | 3 | [Partial] | `src/main/java/com/company/logicstic/controller/ReportController.java :: ReportController` |
-| RATING | 11 | 8 | [Partial] | `src/main/java/com/company/logicstic/controller/RatingController.java :: RatingController` |
-| REPORT | 8 | 4 | [Partial] | `src/main/java/com/company/logicstic/controller/ReportController.java :: ReportController` |
-| ROLE | 5 | 0 | [Partial] | `src/main/java/com/company/logicstic/controller/RoleController.java :: RoleController` |
-| SETTLEMENT | 12 | 2 | [Partial] | `src/main/java/com/company/logicstic/controller/DriverSettlementController.java :: DriverSettlementController` |
-| TENANT | 1 | 7 | [Partial] | `src/main/java/com/company/logicstic/controller/PayrollConfigurationController.java :: PayrollConfigurationController` |
-| TERMINAL | 5 | 1 | [Partial] | `src/main/java/com/company/logicstic/controller/TerminalController.java :: TerminalController` |
-| TRIP | 13 | 4 | [Partial] | `src/main/java/com/company/logicstic/controller/TripExecutionController.java :: TripExecutionController` |
-| TRUCK | 5 | 1 | [Partial] | `src/main/java/com/company/logicstic/controller/TruckController.java :: TruckController` |
+| LOAD | 9 | 9 | [Partial] | `src/main/java/com/company/logicstic/controller/load/LoadController.java :: LoadController` |
+| NOTIFICATION | 3 | 0 | [Partial] | `src/main/java/com/company/logicstic/controller/system/NotificationController.java :: NotificationController` |
+| OPTIMIZATION | 8 | 9 | [Partial] | `src/main/java/com/company/logicstic/controller/optimization/OptimizationPolicyController.java :: OptimizationPolicyController` |
+| PAYMENT | 6 | 5 | [Partial] | `src/main/java/com/company/logicstic/controller/billing/PaymentController.java :: PaymentController` |
+| PAYROLL | 18 | 10 | [Partial] | `src/main/java/com/company/logicstic/controller/payroll/PayPeriodController.java :: PayPeriodController` |
+| PAYSLIP | 3 | 2 | [Partial] | `src/main/java/com/company/logicstic/controller/payroll/PayslipController.java :: PayslipController` |
+| PROFITABILITY | 3 | 3 | [Partial] | `src/main/java/com/company/logicstic/controller/report/ReportController.java :: ReportController` |
+| RATING | 11 | 8 | [Partial] | `src/main/java/com/company/logicstic/controller/rating/RatingController.java :: RatingController` |
+| REPORT | 8 | 4 | [Partial] | `src/main/java/com/company/logicstic/controller/report/ReportController.java :: ReportController` |
+| ROLE | 5 | 0 | [Partial] | `src/main/java/com/company/logicstic/controller/employee/RoleController.java :: RoleController` |
+| SETTLEMENT | 12 | 2 | [Partial] | `src/main/java/com/company/logicstic/controller/payroll/DriverSettlementController.java :: DriverSettlementController` |
+| TENANT | 1 | 7 | [Partial] | `src/main/java/com/company/logicstic/controller/payroll/PayrollConfigurationController.java :: PayrollConfigurationController` |
+| TERMINAL | 5 | 1 | [Partial] | `src/main/java/com/company/logicstic/controller/load/TerminalController.java :: TerminalController` |
+| TRIP | 13 | 4 | [Partial] | `src/main/java/com/company/logicstic/controller/trip/TripExecutionController.java :: TripExecutionController` |
+| TRUCK | 5 | 1 | [Partial] | `src/main/java/com/company/logicstic/controller/fleet/TruckController.java :: TruckController` |
 
 Không truy cập được: không có file nguồn nào báo lỗi đọc trong vòng kiểm kê. [Unverified] Không truy cập DB production hoặc trạng thái deploy; số test class không chứng minh suite đã pass trong lượt này.
 

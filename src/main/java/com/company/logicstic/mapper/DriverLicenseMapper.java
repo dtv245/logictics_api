@@ -8,15 +8,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 @Component
 public class DriverLicenseMapper {
-    private final com.company.logicstic.service.DriverExpiryStatusCalculator expiryCalculator;
+    private final com.company.logicstic.service.driver.DriverExpiryStatusCalculator expiryCalculator;
 
     @Autowired
-    public DriverLicenseMapper(com.company.logicstic.service.DriverExpiryStatusCalculator expiryCalculator) {
+    public DriverLicenseMapper(com.company.logicstic.service.driver.DriverExpiryStatusCalculator expiryCalculator) {
         this.expiryCalculator = expiryCalculator;
     }
 
     public DriverLicenseMapper() {
-        this(new com.company.logicstic.service.DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh"));
+        this(new com.company.logicstic.service.driver.DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh"));
     }
 
     public DriverLicenseView toView(DriverLicense license) {

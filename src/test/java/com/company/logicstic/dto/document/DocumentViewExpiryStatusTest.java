@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.company.logicstic.dto.driverprofile.ExpiryStatus;
 import com.company.logicstic.entity.Document;
-import com.company.logicstic.service.DriverExpiryStatusCalculator;
+import com.company.logicstic.service.driver.DriverExpiryStatusCalculator;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import org.junit.jupiter.api.Test;

@@ -36,7 +36,7 @@ class AiDispatchServiceTest {
     @Mock private TruckRepository truckRepository;
     @Mock private EmployeeRepository employeeRepository;
     @Mock private AiGapService gapService;
-    @Mock private com.company.logicstic.service.LoadService loadService;
+    @Mock private com.company.logicstic.service.load.LoadService loadService;
     @Mock private com.company.logicstic.repository.AiLoadGapRepository gapRepository;
     @Mock private com.company.logicstic.repository.AiRunRepository runRepository;
     @Mock private DispatchEvidenceService dispatchEvidenceService;

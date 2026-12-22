@@ -70,7 +70,7 @@ Kiểm tra sau seed: `scripts/demo/verify-demo.sql` (được gọi tự động
   trả `{status, database}` và `database: "UP"` nên UI báo "API đã phản hồi nhưng
   không báo trạng thái hoạt động bình thường" dù HTTP 200. Readiness vẫn probe DB
   thật và trả 503 + `status: DOWN` khi mất kết nối. Hợp đồng được pin bằng
-  `src/test/java/com/company/logicstic/controller/HealthControllerTest.java`.
+  `src/test/java/com/company/logicstic/controller/system/HealthControllerTest.java`.
 - 4 trigger test gắn thủ công vào `us_logisticsx` bằng `scripts/seed_trip_stops.sql`
   (`trg_trip_auto_seed_stops`, `trg_trip_driver_assign_auto_fill`,
   `trg_deactivate_prior_policies`, `trg_deactivate_prior_driver_policies`) đã bị

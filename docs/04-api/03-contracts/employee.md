@@ -13,11 +13,11 @@ Schema dưới đây ghi tên DTO và Java signature được kiểm tra từ co
 
 | API | Request | Response | Validation/lỗi cần đọc | Bằng chứng |
 |---|---|---|---|---|
-| API-EMPLOYEE-01 GET /api/employees | — | ResponseEntity<ApiResponse<PagedResponse<EmployeeView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/EmployeeController.java :: EmployeeController.search` |
-| API-EMPLOYEE-02 POST /api/employees | CreateEmployeeRequest | ResponseEntity<ApiResponse<EmployeeView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/EmployeeController.java :: EmployeeController.create` |
-| API-EMPLOYEE-03 DELETE /api/employees/{id} | — | ResponseEntity<ApiResponse<Void>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/EmployeeController.java :: EmployeeController.delete` |
-| API-EMPLOYEE-04 GET /api/employees/{id} | — | ResponseEntity<ApiResponse<EmployeeView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/EmployeeController.java :: EmployeeController.getById` |
-| API-EMPLOYEE-05 PUT /api/employees/{id} | CreateEmployeeRequest | ResponseEntity<ApiResponse<EmployeeView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/EmployeeController.java :: EmployeeController.update` |
+| API-EMPLOYEE-01 GET /api/employees | — | ResponseEntity<ApiResponse<PagedResponse<EmployeeView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/employee/EmployeeController.java :: EmployeeController.search` |
+| API-EMPLOYEE-02 POST /api/employees | CreateEmployeeRequest | ResponseEntity<ApiResponse<EmployeeView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/employee/EmployeeController.java :: EmployeeController.create` |
+| API-EMPLOYEE-03 DELETE /api/employees/{id} | — | ResponseEntity<ApiResponse<Void>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/employee/EmployeeController.java :: EmployeeController.delete` |
+| API-EMPLOYEE-04 GET /api/employees/{id} | — | ResponseEntity<ApiResponse<EmployeeView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/employee/EmployeeController.java :: EmployeeController.getById` |
+| API-EMPLOYEE-05 PUT /api/employees/{id} | CreateEmployeeRequest | ResponseEntity<ApiResponse<EmployeeView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/employee/EmployeeController.java :: EmployeeController.update` |
 
 ## Request fields từ DTO
 

@@ -13,11 +13,11 @@ Schema dưới đây ghi tên DTO và Java signature được kiểm tra từ co
 
 | API | Request | Response | Validation/lỗi cần đọc | Bằng chứng |
 |---|---|---|---|---|
-| API-TRUCK-01 GET /api/trucks | — | ResponseEntity<ApiResponse<PagedResponse<TruckView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/TruckController.java :: TruckController.search` |
-| API-TRUCK-02 POST /api/trucks | CreateTruckRequest | ResponseEntity<ApiResponse<TruckView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/TruckController.java :: TruckController.create` |
-| API-TRUCK-03 DELETE /api/trucks/{id} | — | ResponseEntity<ApiResponse<Void>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/TruckController.java :: TruckController.delete` |
-| API-TRUCK-04 GET /api/trucks/{id} | — | ResponseEntity<ApiResponse<TruckView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/TruckController.java :: TruckController.getById` |
-| API-TRUCK-05 PUT /api/trucks/{id} | UpdateTruckRequest | ResponseEntity<ApiResponse<TruckView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/TruckController.java :: TruckController.update` |
+| API-TRUCK-01 GET /api/trucks | — | ResponseEntity<ApiResponse<PagedResponse<TruckView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/fleet/TruckController.java :: TruckController.search` |
+| API-TRUCK-02 POST /api/trucks | CreateTruckRequest | ResponseEntity<ApiResponse<TruckView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/fleet/TruckController.java :: TruckController.create` |
+| API-TRUCK-03 DELETE /api/trucks/{id} | — | ResponseEntity<ApiResponse<Void>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/fleet/TruckController.java :: TruckController.delete` |
+| API-TRUCK-04 GET /api/trucks/{id} | — | ResponseEntity<ApiResponse<TruckView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/fleet/TruckController.java :: TruckController.getById` |
+| API-TRUCK-05 PUT /api/trucks/{id} | UpdateTruckRequest | ResponseEntity<ApiResponse<TruckView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/fleet/TruckController.java :: TruckController.update` |
 
 ## Request fields từ DTO
 

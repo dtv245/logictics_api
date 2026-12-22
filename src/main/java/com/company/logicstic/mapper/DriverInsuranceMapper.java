@@ -9,15 +9,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 @Component
 public class DriverInsuranceMapper {
 
-    private final com.company.logicstic.service.DriverExpiryStatusCalculator expiryCalculator;
+    private final com.company.logicstic.service.driver.DriverExpiryStatusCalculator expiryCalculator;
 
     @Autowired
-    public DriverInsuranceMapper(com.company.logicstic.service.DriverExpiryStatusCalculator expiryCalculator) {
+    public DriverInsuranceMapper(com.company.logicstic.service.driver.DriverExpiryStatusCalculator expiryCalculator) {
         this.expiryCalculator = expiryCalculator;
     }
 
     public DriverInsuranceMapper() {
-        this(new com.company.logicstic.service.DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh"));
+        this(new com.company.logicstic.service.driver.DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh"));
     }
 
     public DriverInsuranceView toView(DriverInsurance insurance) {

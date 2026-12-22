@@ -21,7 +21,7 @@ class ProfitabilityFactsTest {
     final TripStopRepository stops = mock(TripStopRepository.class);
     final ProfitabilityService service = new ProfitabilityService(loads, invoices, costs, accessorials,
             mock(com.company.logicstic.service.cost.ShipmentCostEngine.class),
-            mock(com.company.logicstic.service.accessorial.AccessorialService.class), stops,
+            mock(com.company.logicstic.service.cost.AccessorialService.class), stops,
             TestRoundingPolicies.standard(), new InvoiceReconciliationService(TestRoundingPolicies.standard()),
             new com.company.logicstic.service.profitability.ProfitabilityCalculator(
                     new com.company.logicstic.service.profitability.DefaultCostClassificationPolicyV1(), TestRoundingPolicies.standard()));

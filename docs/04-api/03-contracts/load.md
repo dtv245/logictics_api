@@ -13,15 +13,15 @@ Schema dưới đây ghi tên DTO và Java signature được kiểm tra từ co
 
 | API | Request | Response | Validation/lỗi cần đọc | Bằng chứng |
 |---|---|---|---|---|
-| API-LOAD-01 GET /api/loads | — | ResponseEntity<ApiResponse<PagedResponse<LoadView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/LoadController.java :: LoadController.search` |
-| API-LOAD-02 POST /api/loads | CreateLoadRequest | ResponseEntity<ApiResponse<LoadView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/LoadController.java :: LoadController.create` |
-| API-LOAD-03 GET /api/loads/dispatch-board/risk | — | ResponseEntity<ApiResponse<PagedResponse<LoadOperationalRiskView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/LoadOperationalController.java :: LoadOperationalController.findAtRisk` |
-| API-LOAD-04 GET /api/loads/dispatch-board/unassigned | — | ResponseEntity<ApiResponse<PagedResponse<LoadView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/LoadOperationalController.java :: LoadOperationalController.findUnassigned` |
-| API-LOAD-05 DELETE /api/loads/{id} | — | ResponseEntity<ApiResponse<Void>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/LoadController.java :: LoadController.delete` |
-| API-LOAD-06 GET /api/loads/{id} | — | ResponseEntity<ApiResponse<LoadView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/LoadController.java :: LoadController.getById` |
-| API-LOAD-07 PUT /api/loads/{id} | UpdateLoadRequest | ResponseEntity<ApiResponse<LoadView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/LoadController.java :: LoadController.update` |
-| API-LOAD-08 POST /api/loads/{id}/requested-pickup-business-date | SetPickupBusinessDateRequest | ResponseEntity<ApiResponse<LoadView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/LoadPickupBusinessDateController.java :: LoadPickupBusinessDateController.remediate` |
-| API-LOAD-09 GET /api/loads/{loadId}/timeline | — | ResponseEntity<ApiResponse<LoadTimelineResponse>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/LoadTimelineController.java :: LoadTimelineController.getTimeline` |
+| API-LOAD-01 GET /api/loads | — | ResponseEntity<ApiResponse<PagedResponse<LoadView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/load/LoadController.java :: LoadController.search` |
+| API-LOAD-02 POST /api/loads | CreateLoadRequest | ResponseEntity<ApiResponse<LoadView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/load/LoadController.java :: LoadController.create` |
+| API-LOAD-03 GET /api/loads/dispatch-board/risk | — | ResponseEntity<ApiResponse<PagedResponse<LoadOperationalRiskView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/load/LoadOperationalController.java :: LoadOperationalController.findAtRisk` |
+| API-LOAD-04 GET /api/loads/dispatch-board/unassigned | — | ResponseEntity<ApiResponse<PagedResponse<LoadView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/load/LoadOperationalController.java :: LoadOperationalController.findUnassigned` |
+| API-LOAD-05 DELETE /api/loads/{id} | — | ResponseEntity<ApiResponse<Void>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/load/LoadController.java :: LoadController.delete` |
+| API-LOAD-06 GET /api/loads/{id} | — | ResponseEntity<ApiResponse<LoadView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/load/LoadController.java :: LoadController.getById` |
+| API-LOAD-07 PUT /api/loads/{id} | UpdateLoadRequest | ResponseEntity<ApiResponse<LoadView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/load/LoadController.java :: LoadController.update` |
+| API-LOAD-08 POST /api/loads/{id}/requested-pickup-business-date | SetPickupBusinessDateRequest | ResponseEntity<ApiResponse<LoadView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/load/LoadPickupBusinessDateController.java :: LoadPickupBusinessDateController.remediate` |
+| API-LOAD-09 GET /api/loads/{loadId}/timeline | — | ResponseEntity<ApiResponse<LoadTimelineResponse>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/load/LoadTimelineController.java :: LoadTimelineController.getTimeline` |
 
 ## Request fields từ DTO
 

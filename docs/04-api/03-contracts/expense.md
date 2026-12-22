@@ -13,9 +13,9 @@ Schema dưới đây ghi tên DTO và Java signature được kiểm tra từ co
 
 | API | Request | Response | Validation/lỗi cần đọc | Bằng chứng |
 |---|---|---|---|---|
-| API-EXPENSE-01 POST /api/expenses/{id}/approve | — | ResponseEntity<ApiResponse<ExpenseApprovalService.ApprovalResult>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/ExpenseApprovalController.java :: ExpenseApprovalController.approve` |
-| API-EXPENSE-02 POST /api/expenses/{id}/reject | RejectExpenseRequest | ResponseEntity<ApiResponse<ExpenseApprovalService.ApprovalResult>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/ExpenseApprovalController.java :: ExpenseApprovalController.reject` |
-| API-EXPENSE-03 GET /api/reports/expenses | — | ResponseEntity<ApiResponse<ExpenseSummaryReport>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/ReportController.java :: ReportController.getExpensesReport` |
+| API-EXPENSE-01 POST /api/expenses/{id}/approve | — | ResponseEntity<ApiResponse<ExpenseApprovalService.ApprovalResult>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/cost/ExpenseApprovalController.java :: ExpenseApprovalController.approve` |
+| API-EXPENSE-02 POST /api/expenses/{id}/reject | RejectExpenseRequest | ResponseEntity<ApiResponse<ExpenseApprovalService.ApprovalResult>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/cost/ExpenseApprovalController.java :: ExpenseApprovalController.reject` |
+| API-EXPENSE-03 GET /api/reports/expenses | — | ResponseEntity<ApiResponse<ExpenseSummaryReport>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/report/ReportController.java :: ReportController.getExpensesReport` |
 
 ## Request fields từ DTO
 

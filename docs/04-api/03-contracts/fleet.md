@@ -13,15 +13,15 @@ Schema dưới đây ghi tên DTO và Java signature được kiểm tra từ co
 
 | API | Request | Response | Validation/lỗi cần đọc | Bằng chứng |
 |---|---|---|---|---|
-| API-FLEET-01 POST /api/fleet/mileage-attributions | Attribute | ResponseEntity<ApiResponse<Mileage>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/FleetHistoryController.java :: FleetHistoryController.attribute` |
-| API-FLEET-02 GET /api/fleet/policies | — | ResponseEntity<ApiResponse<List<Policy>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/FleetHistoryController.java :: FleetHistoryController.policies` |
-| API-FLEET-03 POST /api/fleet/policies | Publish | ResponseEntity<ApiResponse<Policy>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/FleetHistoryController.java :: FleetHistoryController.publish` |
-| API-FLEET-04 GET /api/fleet/policies/{id} | — | ResponseEntity<ApiResponse<Policy>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/FleetHistoryController.java :: FleetHistoryController.policy` |
-| API-FLEET-05 POST /api/fleet/status-events | Capture | ResponseEntity<ApiResponse<Event>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/FleetHistoryController.java :: FleetHistoryController.capture` |
-| API-FLEET-06 GET /api/reports/fleet/fuel | — | ResponseEntity<ApiResponse<FuelReport>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/ReportController.java :: ReportController.getFuelReport` |
-| API-FLEET-07 GET /api/reports/fleet/health | — | ResponseEntity<ApiResponse<com.company.logicstic.domain.fleet.FleetHistory.Report>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/ReportController.java :: ReportController.getFleetHistory` |
-| API-FLEET-08 GET /api/reports/fleet/maintenance | — | ResponseEntity<ApiResponse<MaintenanceSummaryReport>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/ReportController.java :: ReportController.getMaintenanceReport` |
-| API-FLEET-09 GET /api/reports/fleet/utilization-history | — | ResponseEntity<ApiResponse<com.company.logicstic.domain.fleet.FleetHistory.Report>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/ReportController.java :: ReportController.getFleetHistory` |
+| API-FLEET-01 POST /api/fleet/mileage-attributions | Attribute | ResponseEntity<ApiResponse<Mileage>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/fleet/FleetHistoryController.java :: FleetHistoryController.attribute` |
+| API-FLEET-02 GET /api/fleet/policies | — | ResponseEntity<ApiResponse<List<Policy>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/fleet/FleetHistoryController.java :: FleetHistoryController.policies` |
+| API-FLEET-03 POST /api/fleet/policies | Publish | ResponseEntity<ApiResponse<Policy>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/fleet/FleetHistoryController.java :: FleetHistoryController.publish` |
+| API-FLEET-04 GET /api/fleet/policies/{id} | — | ResponseEntity<ApiResponse<Policy>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/fleet/FleetHistoryController.java :: FleetHistoryController.policy` |
+| API-FLEET-05 POST /api/fleet/status-events | Capture | ResponseEntity<ApiResponse<Event>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/fleet/FleetHistoryController.java :: FleetHistoryController.capture` |
+| API-FLEET-06 GET /api/reports/fleet/fuel | — | ResponseEntity<ApiResponse<FuelReport>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/report/ReportController.java :: ReportController.getFuelReport` |
+| API-FLEET-07 GET /api/reports/fleet/health | — | ResponseEntity<ApiResponse<com.company.logicstic.domain.fleet.FleetHistory.Report>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/report/ReportController.java :: ReportController.getFleetHistory` |
+| API-FLEET-08 GET /api/reports/fleet/maintenance | — | ResponseEntity<ApiResponse<MaintenanceSummaryReport>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/report/ReportController.java :: ReportController.getMaintenanceReport` |
+| API-FLEET-09 GET /api/reports/fleet/utilization-history | — | ResponseEntity<ApiResponse<com.company.logicstic.domain.fleet.FleetHistory.Report>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/report/ReportController.java :: ReportController.getFleetHistory` |
 
 ## Request fields từ DTO
 

@@ -1,6 +1,6 @@
 package com.company.logicstic.integration;
 
-import com.company.logicstic.controller.ReportController;
+import com.company.logicstic.controller.report.ReportController;
 import com.company.logicstic.repository.ExpenseRepository;
 import com.company.logicstic.repository.InvoiceRepository;
 import com.company.logicstic.repository.LoadExceptionRepository;

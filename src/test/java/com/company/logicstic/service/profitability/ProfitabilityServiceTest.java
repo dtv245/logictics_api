@@ -32,7 +32,7 @@ class ProfitabilityServiceTest {
     @Mock TripStopRepository stops;
     @Mock AccessorialChargeRepository accessorials;
     @Mock com.company.logicstic.service.cost.ShipmentCostEngine engine;
-    @Mock com.company.logicstic.service.accessorial.AccessorialService accessorialService;
+    @Mock com.company.logicstic.service.cost.AccessorialService accessorialService;
     @Mock InvoiceReconciliationService reconciliation;
     @Spy com.company.logicstic.common.FinancialRoundingPolicy rounding = TestRoundingPolicies.standard();
     @Spy com.company.logicstic.service.profitability.ProfitabilityCalculator calculator =

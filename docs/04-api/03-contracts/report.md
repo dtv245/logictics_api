@@ -13,14 +13,14 @@ Schema dưới đây ghi tên DTO và Java signature được kiểm tra từ co
 
 | API | Request | Response | Validation/lỗi cần đọc | Bằng chứng |
 |---|---|---|---|---|
-| API-REPORT-01 GET /api/customers/{customerId}/balance | — | ResponseEntity<ApiResponse<CustomerBalanceReport>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/ReportController.java :: ReportController.getCustomerBalance` |
-| API-REPORT-02 GET /api/loads/{loadId}/financial-summary | — | ResponseEntity<ApiResponse<LoadProfitabilityReport>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/ReportController.java :: ReportController.getLoadProfitability` |
-| API-REPORT-03 GET /api/reports/financials/monthly | — | ResponseEntity<ApiResponse<MonthlyFinancialSummary>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/ReportController.java :: ReportController.getMonthlyFinancials` |
-| API-REPORT-04 GET /api/reports/operations/delays | — | ResponseEntity<ApiResponse<DeliveryDelayReport>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/ReportController.java :: ReportController.getDelayReport` |
-| API-REPORT-05 GET /api/reports/operations/exceptions-summary | — | ResponseEntity<ApiResponse<ExceptionSummaryReport>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/ReportController.java :: ReportController.getExceptionsSummary` |
-| API-REPORT-06 GET /api/reports/operations/on-time-delivery | — | ResponseEntity<ApiResponse<OtdReport>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/ReportController.java :: ReportController.getOtdReport` |
-| API-REPORT-07 GET /api/reports/operations/transit-time | — | ResponseEntity<ApiResponse<TransitTimeReport>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/ReportController.java :: ReportController.getTransitTimeReport` |
-| API-REPORT-08 GET /api/reports/revenue | — | ResponseEntity<ApiResponse<LoadRevenueSummary>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/ReportController.java :: ReportController.getLoadRevenue` |
+| API-REPORT-01 GET /api/customers/{customerId}/balance | — | ResponseEntity<ApiResponse<CustomerBalanceReport>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/report/ReportController.java :: ReportController.getCustomerBalance` |
+| API-REPORT-02 GET /api/loads/{loadId}/financial-summary | — | ResponseEntity<ApiResponse<LoadProfitabilityReport>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/report/ReportController.java :: ReportController.getLoadProfitability` |
+| API-REPORT-03 GET /api/reports/financials/monthly | — | ResponseEntity<ApiResponse<MonthlyFinancialSummary>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/report/ReportController.java :: ReportController.getMonthlyFinancials` |
+| API-REPORT-04 GET /api/reports/operations/delays | — | ResponseEntity<ApiResponse<DeliveryDelayReport>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/report/ReportController.java :: ReportController.getDelayReport` |
+| API-REPORT-05 GET /api/reports/operations/exceptions-summary | — | ResponseEntity<ApiResponse<ExceptionSummaryReport>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/report/ReportController.java :: ReportController.getExceptionsSummary` |
+| API-REPORT-06 GET /api/reports/operations/on-time-delivery | — | ResponseEntity<ApiResponse<OtdReport>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/report/ReportController.java :: ReportController.getOtdReport` |
+| API-REPORT-07 GET /api/reports/operations/transit-time | — | ResponseEntity<ApiResponse<TransitTimeReport>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/report/ReportController.java :: ReportController.getTransitTimeReport` |
+| API-REPORT-08 GET /api/reports/revenue | — | ResponseEntity<ApiResponse<LoadRevenueSummary>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/report/ReportController.java :: ReportController.getLoadRevenue` |
 
 ## Request fields từ DTO
 

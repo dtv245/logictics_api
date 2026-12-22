@@ -13,11 +13,11 @@ Schema dưới đây ghi tên DTO và Java signature được kiểm tra từ co
 
 | API | Request | Response | Validation/lỗi cần đọc | Bằng chứng |
 |---|---|---|---|---|
-| API-CORE-01 GET /actuator/health | — | ResponseEntity<Map<String, String>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/HealthController.java :: HealthController.health` |
-| API-CORE-02 GET /api/health | — | ResponseEntity<Map<String, String>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/HealthController.java :: HealthController.health` |
-| API-CORE-03 GET /api/internal/build | — | ApiResponse<Identity> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/InternalBuildController.java :: InternalBuildController.build` |
-| API-CORE-04 GET /api/me | — | ResponseEntity<ApiResponse<CurrentUserResponse>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/CurrentUserController.java :: CurrentUserController.current` |
-| API-CORE-05 GET /health | — | ResponseEntity<Map<String, String>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/HealthController.java :: HealthController.health` |
+| API-CORE-01 GET /actuator/health | — | ResponseEntity<Map<String, String>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/system/HealthController.java :: HealthController.health` |
+| API-CORE-02 GET /api/health | — | ResponseEntity<Map<String, String>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/system/HealthController.java :: HealthController.health` |
+| API-CORE-03 GET /api/internal/build | — | ApiResponse<Identity> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/system/InternalBuildController.java :: InternalBuildController.build` |
+| API-CORE-04 GET /api/me | — | ResponseEntity<ApiResponse<CurrentUserResponse>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/system/CurrentUserController.java :: CurrentUserController.current` |
+| API-CORE-05 GET /health | — | ResponseEntity<Map<String, String>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/system/HealthController.java :: HealthController.health` |
 
 ## Request fields từ DTO
 

@@ -9,7 +9,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 import org.testcontainers.postgresql.PostgreSQLContainer;
-import com.company.logicstic.controller.AccessorialController;
+import com.company.logicstic.controller.cost.AccessorialController;
 import org.springframework.context.ApplicationContext;
 import static org.junit.jupiter.api.Assertions.*;
 

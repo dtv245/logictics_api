@@ -5,6 +5,7 @@ import com.company.logicstic.dto.accessorial.DetentionCalculationRequest;
 import com.company.logicstic.dto.accessorial.DetentionCalculationResult;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.service.calculation.TestRoundingPolicies;
+import com.company.logicstic.service.cost.DetentionCalculator;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

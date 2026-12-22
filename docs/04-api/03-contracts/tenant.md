@@ -13,7 +13,7 @@ Schema dưới đây ghi tên DTO và Java signature được kiểm tra từ co
 
 | API | Request | Response | Validation/lỗi cần đọc | Bằng chứng |
 |---|---|---|---|---|
-| API-TENANT-01 PUT /api/payroll/configuration/tenant-default | TenantDefault | PayrollJurisdiction | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PayrollConfigurationController.java :: PayrollConfigurationController.tenant` |
+| API-TENANT-01 PUT /api/payroll/configuration/tenant-default | TenantDefault | PayrollJurisdiction | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/payroll/PayrollConfigurationController.java :: PayrollConfigurationController.tenant` |
 
 ## Request fields từ DTO
 

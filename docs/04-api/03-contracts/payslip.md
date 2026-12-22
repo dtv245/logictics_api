@@ -13,8 +13,8 @@ Schema dưới đây ghi tên DTO và Java signature được kiểm tra từ co
 
 | API | Request | Response | Validation/lỗi cần đọc | Bằng chứng |
 |---|---|---|---|---|
-| API-PAYSLIP-02 GET /api/payslips/{id} | — | PayslipView | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PayslipController.java :: PayslipController.get` |
-| API-PAYSLIP-03 GET /api/payslips/{id}/pdf | — | ResponseEntity<byte[]> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/PayslipController.java :: PayslipController.pdf` |
+| API-PAYSLIP-02 GET /api/payslips/{id} | — | PayslipView | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/payroll/PayslipController.java :: PayslipController.get` |
+| API-PAYSLIP-03 GET /api/payslips/{id}/pdf | — | ResponseEntity<byte[]> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/payroll/PayslipController.java :: PayslipController.pdf` |
 
 ## Request fields từ DTO
 

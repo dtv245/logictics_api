@@ -27,7 +27,7 @@ class CostLedgerPostgresTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired ExpenseApprovalService approvals;
     @Autowired com.company.logicstic.service.cost.CostAllocator allocator;
-    @Autowired com.company.logicstic.service.accessorial.AccessorialService accessorials;
+    @Autowired com.company.logicstic.service.cost.AccessorialService accessorials;
     @Autowired org.springframework.web.context.WebApplicationContext webContext;
     @Autowired com.company.logicstic.service.payroll.DriverPayPolicyService payPolicies;
     @Autowired com.company.logicstic.service.payroll.DriverPayPolicyResolver payPolicyResolver;
