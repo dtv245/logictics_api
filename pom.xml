@@ -168,8 +168,8 @@
 	<build>
 		<pluginManagement>
 			<plugins>
-				<!-- Code style: "./mvnw spotless:apply" fixes it, "./mvnw spotless:check" reports it.
-				     Only managed here, so the image build does not download the formatter. -->
+				<!-- CI runs "./mvnw spotless:check checkstyle:check"; "./mvnw spotless:apply" fixes the format.
+				     Both are only managed here, so the image build does not download them. -->
 				<plugin>
 					<groupId>com.diffplug.spotless</groupId>
 					<artifactId>spotless-maven-plugin</artifactId>
@@ -182,6 +182,25 @@
 								<version>2.103.0</version>
 							</palantirJavaFormat>
 						</java>
+					</configuration>
+				</plugin>
+				<plugin>
+					<groupId>org.apache.maven.plugins</groupId>
+					<artifactId>maven-checkstyle-plugin</artifactId>
+					<version>3.6.0</version>
+					<dependencies>
+						<dependency>
+							<groupId>com.puppycrawl.tools</groupId>
+							<artifactId>checkstyle</artifactId>
+							<version>10.21.4</version>
+						</dependency>
+					</dependencies>
+					<configuration>
+						<configLocation>${project.basedir}/config/checkstyle/checkstyle.xml</configLocation>
+						<suppressionsLocation>${project.basedir}/config/checkstyle/suppressions.xml</suppressionsLocation>
+						<includeTestSourceDirectory>false</includeTestSourceDirectory>
+						<consoleOutput>false</consoleOutput>
+						<outputFile>${project.build.directory}/checkstyle-result.xml</outputFile>
 					</configuration>
 				</plugin>
 			</plugins>
@@ -243,8 +262,8 @@
 	</build>
 
 	<profiles>
-		<!-- Phase 1 static-analysis baseline: reports are produced for every build
-		     in CI, while legacy findings stay visible without blocking merges.
+		<!-- Reports of all Checkstyle, PMD and SpotBugs findings for every CI build. They do not
+		     block a merge; the Checkstyle rules with severity "error" do, in "checkstyle:check".
 		     Suppressions must be narrow and documented in config/*. -->
 		<profile>
 			<id>static-analysis</id>
@@ -253,22 +272,9 @@
 					<plugin>
 						<groupId>org.apache.maven.plugins</groupId>
 						<artifactId>maven-checkstyle-plugin</artifactId>
-						<version>3.6.0</version>
-						<dependencies>
-							<dependency>
-								<groupId>com.puppycrawl.tools</groupId>
-								<artifactId>checkstyle</artifactId>
-								<version>10.21.4</version>
-							</dependency>
-						</dependencies>
 						<configuration>
-							<configLocation>${project.basedir}/config/checkstyle/checkstyle.xml</configLocation>
-							<suppressionsLocation>${project.basedir}/config/checkstyle/suppressions.xml</suppressionsLocation>
-							<includeTestSourceDirectory>false</includeTestSourceDirectory>
-							<consoleOutput>false</consoleOutput>
 							<failOnViolation>false</failOnViolation>
 							<violationSeverity>warning</violationSeverity>
-							<outputFile>${project.build.directory}/checkstyle-result.xml</outputFile>
 						</configuration>
 						<executions>
 							<execution>
