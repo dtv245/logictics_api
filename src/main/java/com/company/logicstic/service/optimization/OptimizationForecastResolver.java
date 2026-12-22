@@ -14,16 +14,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /** Reads qualified ESTIMATE/APPROVED facts; never creates or mutates accounting costs. */
 @Component
+@RequiredArgsConstructor
 public class OptimizationForecastResolver {
     private final OptimizationEvidenceValidator validator;
-
-    public OptimizationForecastResolver(OptimizationEvidenceValidator validator) {
-        this.validator = validator;
-    }
 
     public enum Category {
         FUEL,

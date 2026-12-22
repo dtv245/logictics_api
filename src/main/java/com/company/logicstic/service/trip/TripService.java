@@ -17,12 +17,14 @@ import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TripStopRepository;
 import com.company.logicstic.repository.TruckRepository;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class TripService {
 
     private final TripRepository tripRepository;
@@ -30,19 +32,6 @@ public class TripService {
     private final TripMapper tripMapper;
     private final TripDriverAssignmentRepository assignmentRepository;
     private final TripStopRepository tripStopRepository;
-
-    public TripService(
-            TripRepository tripRepository,
-            TruckRepository truckRepository,
-            TripMapper tripMapper,
-            TripDriverAssignmentRepository assignmentRepository,
-            TripStopRepository tripStopRepository) {
-        this.tripRepository = tripRepository;
-        this.truckRepository = truckRepository;
-        this.tripMapper = tripMapper;
-        this.assignmentRepository = assignmentRepository;
-        this.tripStopRepository = tripStopRepository;
-    }
 
     public PagedResponse<TripView> search(
             String search,

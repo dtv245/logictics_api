@@ -17,6 +17,7 @@ import com.company.logicstic.mapper.DriverBankAccountMapper;
 import com.company.logicstic.repository.DriverBankAccountRepository;
 import java.util.Locale;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -25,18 +26,12 @@ import org.springframework.util.StringUtils;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class DriverBankAccountService {
     private static final String ACCOUNT_NUMBER_KIND = "driver-bank-account-number";
     private final DriverBankAccountRepository accounts;
     private final DriverLookup drivers;
     private final DriverBankAccountMapper mapper;
-
-    public DriverBankAccountService(
-            DriverBankAccountRepository accounts, DriverLookup drivers, DriverBankAccountMapper mapper) {
-        this.accounts = accounts;
-        this.drivers = drivers;
-        this.mapper = mapper;
-    }
 
     public PagedResponse<DriverBankAccountView> list(
             UUID driverId, int page, int pageSize, String orderBy, boolean descending) {

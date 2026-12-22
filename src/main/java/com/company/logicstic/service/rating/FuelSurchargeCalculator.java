@@ -10,17 +10,14 @@ import com.company.logicstic.exception.BadRequestException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class FuelSurchargeCalculator {
     private final RatingV1Rounding rounding;
     private final FuelIndexSelector indexes;
-
-    public FuelSurchargeCalculator(RatingV1Rounding rounding, FuelIndexSelector indexes) {
-        this.rounding = rounding;
-        this.indexes = indexes;
-    }
 
     public FuelSurchargeResult calculate(
             IndexBasedFscPolicy policy,

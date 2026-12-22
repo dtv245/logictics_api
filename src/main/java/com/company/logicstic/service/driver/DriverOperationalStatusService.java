@@ -14,11 +14,13 @@ import java.time.ZoneOffset;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class DriverOperationalStatusService {
     private static final Set<String> AVAILABILITIES =
             Set.of("AVAILABLE", "ON_TRIP", "OFF_DUTY", "ON_LEAVE", "SUSPENDED");
@@ -27,17 +29,6 @@ public class DriverOperationalStatusService {
     private final DriverLookup drivers;
     private final TruckRepository trucks;
     private final DriverOperationalStatusMapper mapper;
-
-    public DriverOperationalStatusService(
-            DriverOperationalStatusRepository statuses,
-            DriverLookup drivers,
-            TruckRepository trucks,
-            DriverOperationalStatusMapper mapper) {
-        this.statuses = statuses;
-        this.drivers = drivers;
-        this.trucks = trucks;
-        this.mapper = mapper;
-    }
 
     public DriverOperationalStatusView get(UUID driverId) {
         drivers.require(driverId);

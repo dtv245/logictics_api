@@ -19,6 +19,7 @@ import java.time.LocalDate;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,7 @@ import org.springframework.util.StringUtils;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class EmploymentContractService {
     private static final Set<String> CONTRACT_DOCUMENT_TYPES = Set.of("CONTRACT", "EMPLOYMENT_CONTRACT");
 
@@ -34,17 +36,6 @@ public class EmploymentContractService {
     private final DriverLookup drivers;
     private final DocumentRepository documents;
     private final EmploymentContractMapper mapper;
-
-    public EmploymentContractService(
-            EmploymentContractRepository contracts,
-            DriverLookup drivers,
-            DocumentRepository documents,
-            EmploymentContractMapper mapper) {
-        this.contracts = contracts;
-        this.drivers = drivers;
-        this.documents = documents;
-        this.mapper = mapper;
-    }
 
     public PagedResponse<EmploymentContractView> list(
             UUID driverId, int page, int pageSize, String orderBy, boolean descending) {

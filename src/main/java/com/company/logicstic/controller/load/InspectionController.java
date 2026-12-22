@@ -8,6 +8,7 @@ import com.company.logicstic.service.load.InspectionService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -22,13 +23,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/inspections")
+@RequiredArgsConstructor
 public class InspectionController {
 
     private final InspectionService inspectionService;
-
-    public InspectionController(InspectionService inspectionService) {
-        this.inspectionService = inspectionService;
-    }
 
     @GetMapping
     public ResponseEntity<ApiResponse<PagedResponse<InspectionView>>> search(

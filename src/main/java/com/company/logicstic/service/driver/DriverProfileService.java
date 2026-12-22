@@ -14,6 +14,7 @@ import com.company.logicstic.mapper.DriverProfileMapper;
 import com.company.logicstic.repository.DriverProfileRepository;
 import java.time.LocalDate;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +22,7 @@ import org.springframework.util.StringUtils;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class DriverProfileService {
     private static final String NATIONAL_ID_KIND = "driver-national-id";
     private static final String TAX_CODE_KIND = "driver-personal-tax-code";
@@ -28,12 +30,6 @@ public class DriverProfileService {
     private final DriverProfileRepository profiles;
     private final DriverLookup drivers;
     private final DriverProfileMapper mapper;
-
-    public DriverProfileService(DriverProfileRepository profiles, DriverLookup drivers, DriverProfileMapper mapper) {
-        this.profiles = profiles;
-        this.drivers = drivers;
-        this.mapper = mapper;
-    }
 
     public DriverProfileView get(UUID driverId) {
         drivers.require(driverId);

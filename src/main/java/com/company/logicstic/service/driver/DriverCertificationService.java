@@ -17,28 +17,19 @@ import com.company.logicstic.repository.DriverCertificationRepository;
 import java.time.LocalDate;
 import java.util.Locale;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class DriverCertificationService {
     private final DriverCertificationRepository certifications;
     private final DriverLookup drivers;
     private final DocumentRepository documents;
     private final DriverCertificationMapper mapper;
-
-    public DriverCertificationService(
-            DriverCertificationRepository certifications,
-            DriverLookup drivers,
-            DocumentRepository documents,
-            DriverCertificationMapper mapper) {
-        this.certifications = certifications;
-        this.drivers = drivers;
-        this.documents = documents;
-        this.mapper = mapper;
-    }
 
     public PagedResponse<DriverCertificationView> list(
             UUID driverId, int page, int pageSize, String orderBy, boolean descending) {

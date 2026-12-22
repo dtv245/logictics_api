@@ -5,6 +5,7 @@ import java.sql.Types;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Repository;
 
 /** Paged, single-query view over all driver compliance dates that can expire. */
 @Repository
+@RequiredArgsConstructor
 public class DriverExpiringItemRepository {
     private static final String ITEMS_CTE = """
             WITH expiring_items AS (
@@ -72,10 +74,6 @@ public class DriverExpiringItemRepository {
             """;
 
     private final NamedParameterJdbcTemplate jdbc;
-
-    public DriverExpiringItemRepository(NamedParameterJdbcTemplate jdbc) {
-        this.jdbc = jdbc;
-    }
 
     public List<DriverExpiringItemRow> findPage(
             LocalDate fromDate, LocalDate toDate, String type, UUID driverId, String timeZone, Pageable pageable) {

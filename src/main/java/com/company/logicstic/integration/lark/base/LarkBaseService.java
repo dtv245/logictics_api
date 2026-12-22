@@ -4,20 +4,16 @@ import com.company.logicstic.common.PaginationValidator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /** Compatibility facade: every write now passes through persisted, declarative sync. */
 @Service
+@RequiredArgsConstructor
 public class LarkBaseService {
     private final LarkSyncService sync;
     private final LarkSyncMapping mapping;
     private final LarkBaseClient client;
-
-    public LarkBaseService(LarkSyncService sync, LarkSyncMapping mapping, LarkBaseClient client) {
-        this.sync = sync;
-        this.mapping = mapping;
-        this.client = client;
-    }
 
     private LarkBaseRecord result(LarkSyncView view) {
         if (!"SYNCED".equals(view.state()))

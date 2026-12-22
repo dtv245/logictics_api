@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class LoadOperationalReadService {
 
     private static final Sort RISK_SORT = Sort.by(
@@ -35,13 +37,6 @@ public class LoadOperationalReadService {
     private final LoadOperationalReadRepository loads;
     private final OpenLoadExceptionReadRepository exceptions;
     private final LoadMapper mapper;
-
-    public LoadOperationalReadService(
-            LoadOperationalReadRepository loads, OpenLoadExceptionReadRepository exceptions, LoadMapper mapper) {
-        this.loads = loads;
-        this.exceptions = exceptions;
-        this.mapper = mapper;
-    }
 
     public PagedResponse<LoadOperationalRiskView> findAtRisk(int page, int pageSize) {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);

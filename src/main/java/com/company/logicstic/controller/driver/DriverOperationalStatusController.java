@@ -7,6 +7,7 @@ import com.company.logicstic.service.driver.DriverOperationalStatusService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,12 +18,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/drivers/{driverId}/operational-status")
+@RequiredArgsConstructor
 public class DriverOperationalStatusController {
     private final DriverOperationalStatusService service;
-
-    public DriverOperationalStatusController(DriverOperationalStatusService service) {
-        this.service = service;
-    }
 
     @GetMapping
     public ResponseEntity<ApiResponse<DriverOperationalStatusView>> get(

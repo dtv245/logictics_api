@@ -10,19 +10,17 @@ import com.company.logicstic.exception.ConflictException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.TenantRoleRepository;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class RoleService {
 
     private final TenantRoleRepository roleRepository;
-
-    public RoleService(TenantRoleRepository roleRepository) {
-        this.roleRepository = roleRepository;
-    }
 
     public PagedResponse<RoleView> list(int page, int pageSize) {
         var pageable = PaginationValidator.pageRequest(

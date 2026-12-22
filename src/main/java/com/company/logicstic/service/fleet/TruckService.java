@@ -14,21 +14,18 @@ import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.TruckRepository;
 import com.company.logicstic.service.driver.DriverLookup;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class TruckService {
 
     private final TruckRepository truckRepository;
     private final DriverLookup drivers;
-
-    public TruckService(TruckRepository truckRepository, DriverLookup drivers) {
-        this.truckRepository = truckRepository;
-        this.drivers = drivers;
-    }
 
     public PagedResponse<TruckView> search(
             String search, String status, String type, int page, int pageSize, String orderBy, boolean descending) {

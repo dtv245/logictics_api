@@ -25,7 +25,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,21 +36,12 @@ import org.springframework.transaction.annotation.Transactional;
  * because it cannot be assigned to a customer.
  */
 @Service
+@RequiredArgsConstructor
 public class CustomerConcentrationService {
 
     private final InvoiceRepository invoiceRepository;
     private final CustomerRepository customerRepository;
     private final FinancialRoundingPolicy rounding;
-
-    @Autowired
-    public CustomerConcentrationService(
-            InvoiceRepository invoiceRepository,
-            CustomerRepository customerRepository,
-            FinancialRoundingPolicy rounding) {
-        this.invoiceRepository = invoiceRepository;
-        this.customerRepository = customerRepository;
-        this.rounding = rounding;
-    }
 
     @Transactional(readOnly = true)
     public CustomerConcentrationReport calculate(

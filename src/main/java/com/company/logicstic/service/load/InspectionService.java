@@ -11,26 +11,19 @@ import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LoadConditionReportRepository;
 import com.company.logicstic.repository.LoadRepository;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class InspectionService {
 
     private final LoadConditionReportRepository reportRepository;
     private final LoadRepository loadRepository;
     private final EmployeeRepository employeeRepository;
-
-    public InspectionService(
-            LoadConditionReportRepository reportRepository,
-            LoadRepository loadRepository,
-            EmployeeRepository employeeRepository) {
-        this.reportRepository = reportRepository;
-        this.loadRepository = loadRepository;
-        this.employeeRepository = employeeRepository;
-    }
 
     public PagedResponse<InspectionView> search(
             UUID loadId, String type, int page, int pageSize, String orderBy, boolean descending) {

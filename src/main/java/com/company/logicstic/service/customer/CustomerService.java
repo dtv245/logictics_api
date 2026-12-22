@@ -16,29 +16,20 @@ import com.company.logicstic.repository.InvoiceRepository;
 import com.company.logicstic.repository.LoadRepository;
 import java.util.Locale;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class CustomerService {
 
     private final CustomerRepository customerRepository;
     private final CustomerMapper customerMapper;
     private final LoadRepository loadRepository;
     private final InvoiceRepository invoiceRepository;
-
-    public CustomerService(
-            CustomerRepository customerRepository,
-            CustomerMapper customerMapper,
-            LoadRepository loadRepository,
-            InvoiceRepository invoiceRepository) {
-        this.customerRepository = customerRepository;
-        this.customerMapper = customerMapper;
-        this.loadRepository = loadRepository;
-        this.invoiceRepository = invoiceRepository;
-    }
 
     public PagedResponse<CustomerView> search(
             String search, String status, int page, int pageSize, String orderBy, boolean descending) {

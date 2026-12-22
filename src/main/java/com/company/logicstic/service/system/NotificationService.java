@@ -13,6 +13,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
@@ -27,15 +28,11 @@ import org.springframework.util.StringUtils;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final EmployeeRepository employeeRepository;
-
-    public NotificationService(NotificationRepository notificationRepository, EmployeeRepository employeeRepository) {
-        this.notificationRepository = notificationRepository;
-        this.employeeRepository = employeeRepository;
-    }
 
     public PagedResponse<NotificationView> list(int page, int pageSize) {
         Caller caller = caller();

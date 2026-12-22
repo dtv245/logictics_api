@@ -19,6 +19,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Locale;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,7 @@ import org.springframework.util.StringUtils;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class DriverInsuranceService {
     private static final String SOCIAL_INSURANCE_KIND = "driver-social-insurance-number";
     private static final String HEALTH_CARD_KIND = "driver-health-insurance-card";
@@ -34,13 +36,6 @@ public class DriverInsuranceService {
     private final DriverInsuranceRepository insurances;
     private final DriverLookup drivers;
     private final DriverInsuranceMapper mapper;
-
-    public DriverInsuranceService(
-            DriverInsuranceRepository insurances, DriverLookup drivers, DriverInsuranceMapper mapper) {
-        this.insurances = insurances;
-        this.drivers = drivers;
-        this.mapper = mapper;
-    }
 
     public PagedResponse<DriverInsuranceView> list(
             UUID driverId, int page, int pageSize, String orderBy, boolean descending) {

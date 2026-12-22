@@ -2,6 +2,7 @@ package com.company.logicstic.integration.lark.event;
 
 import com.company.logicstic.exception.ApiException;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -13,14 +14,10 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@RequiredArgsConstructor
 public class LarkEventController {
     private final LarkEventSecurity security;
     private final LarkEventDispatcher dispatcher;
-
-    public LarkEventController(LarkEventSecurity security, LarkEventDispatcher dispatcher) {
-        this.security = security;
-        this.dispatcher = dispatcher;
-    }
 
     @PostMapping(
             value = "/api/lark/events",

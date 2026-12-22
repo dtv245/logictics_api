@@ -5,12 +5,14 @@ import java.time.LocalDate;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /** One aggregate query for driver profile counts and the current compliance dates. */
 @Repository
+@RequiredArgsConstructor
 public class DriverProfileSummaryRepository {
     private static final String SUMMARY_SQL = """
             SELECT
@@ -49,10 +51,6 @@ public class DriverProfileSummaryRepository {
             """;
 
     private final NamedParameterJdbcTemplate jdbc;
-
-    public DriverProfileSummaryRepository(NamedParameterJdbcTemplate jdbc) {
-        this.jdbc = jdbc;
-    }
 
     public Optional<DriverProfileSummaryRow> findByDriverId(UUID driverId, LocalDate today, String timeZone) {
         var parameters = new MapSqlParameterSource(

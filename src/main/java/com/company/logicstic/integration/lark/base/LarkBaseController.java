@@ -4,6 +4,7 @@ import com.company.logicstic.dto.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,13 +15,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/lark/base")
+@RequiredArgsConstructor
 public class LarkBaseController {
 
     private final LarkBaseService baseService;
-
-    public LarkBaseController(LarkBaseService baseService) {
-        this.baseService = baseService;
-    }
 
     @PostMapping("/sync/load/{loadId}")
     public ResponseEntity<ApiResponse<LarkBaseRecord>> syncLoad(@PathVariable UUID loadId, HttpServletRequest request) {

@@ -29,12 +29,14 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class DriverAccidentService {
     private static final String CANCELLED = "CANCELLED";
     private static final Set<String> DOCUMENT_TYPES = Set.of("ACCIDENT_REPORT", "ACCIDENT_PHOTO", "POLICE_REPORT");
@@ -45,21 +47,6 @@ public class DriverAccidentService {
     private final DocumentRepository documents;
     private final TripDriverAssignmentRepository assignments;
     private final DriverAccidentMapper mapper;
-
-    public DriverAccidentService(
-            AccidentReportProfileRepository accidents,
-            DriverLookup drivers,
-            TruckRepository trucks,
-            DocumentRepository documents,
-            TripDriverAssignmentRepository assignments,
-            DriverAccidentMapper mapper) {
-        this.accidents = accidents;
-        this.drivers = drivers;
-        this.trucks = trucks;
-        this.documents = documents;
-        this.assignments = assignments;
-        this.mapper = mapper;
-    }
 
     public PagedResponse<DriverAccidentView> list(
             UUID driverId, int page, int pageSize, String orderBy, boolean descending) {

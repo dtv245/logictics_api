@@ -21,6 +21,7 @@ import java.time.OffsetDateTime;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,7 @@ import org.springframework.util.StringUtils;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class DriverLicenseService {
     private static final Set<String> LEGACY_LICENSE_DOCUMENT_TYPES = Set.of("GPLX", "DRIVER_LICENSE");
     private static final Set<String> IMAGE_DOCUMENT_TYPES =
@@ -38,17 +40,6 @@ public class DriverLicenseService {
     private final DriverLookup drivers;
     private final DocumentRepository documents;
     private final DriverLicenseMapper mapper;
-
-    public DriverLicenseService(
-            DriverLicenseRepository licenses,
-            DriverLookup drivers,
-            DocumentRepository documents,
-            DriverLicenseMapper mapper) {
-        this.licenses = licenses;
-        this.drivers = drivers;
-        this.documents = documents;
-        this.mapper = mapper;
-    }
 
     public PagedResponse<DriverLicenseView> list(
             UUID driverId, int page, int pageSize, String orderBy, boolean descending) {

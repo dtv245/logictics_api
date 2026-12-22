@@ -21,11 +21,13 @@ import com.company.logicstic.service.employee.EmployeeService;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class DriverService {
 
     private static final Set<String> AVAILABILITIES =
@@ -41,29 +43,6 @@ public class DriverService {
     private final DriverDependentRepository dependents;
     private final DriverBankAccountRepository bankAccounts;
     private final DriverDirectoryRepository driverDirectory;
-
-    public DriverService(
-            EmployeeService employeeService,
-            DriverLookup drivers,
-            DriverLicenseRepository driverLicenses,
-            DriverHealthCheckRepository healthChecks,
-            DriverCertificationRepository certifications,
-            EmploymentContractRepository contracts,
-            DriverInsuranceRepository insurances,
-            DriverDependentRepository dependents,
-            DriverBankAccountRepository bankAccounts,
-            DriverDirectoryRepository driverDirectory) {
-        this.employeeService = employeeService;
-        this.drivers = drivers;
-        this.driverLicenses = driverLicenses;
-        this.healthChecks = healthChecks;
-        this.certifications = certifications;
-        this.contracts = contracts;
-        this.insurances = insurances;
-        this.dependents = dependents;
-        this.bankAccounts = bankAccounts;
-        this.driverDirectory = driverDirectory;
-    }
 
     public PagedResponse<EmployeeView> search(
             String search, String status, int page, int pageSize, String orderBy, boolean descending) {

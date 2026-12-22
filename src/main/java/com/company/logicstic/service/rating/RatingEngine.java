@@ -12,17 +12,14 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class RatingEngine {
     private final RatingV1Rounding rounding;
     private final FuelSurchargeCalculator fsc;
-
-    public RatingEngine(RatingV1Rounding rounding, FuelSurchargeCalculator fsc) {
-        this.rounding = rounding;
-        this.fsc = fsc;
-    }
 
     public RatingPreview calculate(RatingInputs input, List<FuelIndexObservation> observations, String correlationId) {
         var rule = input.rule();

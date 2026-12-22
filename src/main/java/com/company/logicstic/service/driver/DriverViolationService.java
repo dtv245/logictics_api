@@ -20,12 +20,14 @@ import java.time.OffsetDateTime;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class DriverViolationService {
     private static final Set<String> DOCUMENT_TYPES = Set.of("DRIVER_VIOLATION", "VIOLATION_REPORT");
 
@@ -34,19 +36,6 @@ public class DriverViolationService {
     private final DocumentRepository documents;
     private final TripDriverAssignmentRepository assignments;
     private final DriverViolationMapper mapper;
-
-    public DriverViolationService(
-            DriverViolationRepository violations,
-            DriverLookup drivers,
-            DocumentRepository documents,
-            TripDriverAssignmentRepository assignments,
-            DriverViolationMapper mapper) {
-        this.violations = violations;
-        this.drivers = drivers;
-        this.documents = documents;
-        this.assignments = assignments;
-        this.mapper = mapper;
-    }
 
     public PagedResponse<DriverViolationView> list(
             UUID driverId, int page, int pageSize, String orderBy, boolean descending) {

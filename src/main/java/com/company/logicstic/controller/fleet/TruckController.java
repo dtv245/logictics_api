@@ -9,6 +9,7 @@ import com.company.logicstic.service.fleet.TruckService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -23,13 +24,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/trucks")
+@RequiredArgsConstructor
 public class TruckController {
 
     private final TruckService truckService;
-
-    public TruckController(TruckService truckService) {
-        this.truckService = truckService;
-    }
 
     @GetMapping
     public ResponseEntity<ApiResponse<PagedResponse<TruckView>>> search(

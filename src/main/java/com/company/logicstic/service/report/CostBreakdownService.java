@@ -27,7 +27,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,21 +38,12 @@ import org.springframework.transaction.annotation.Transactional;
  * records have no stored currency and are reported outside the total.
  */
 @Service
+@RequiredArgsConstructor
 public class CostBreakdownService {
 
     private final ExpenseRepository expenseRepository;
     private final MaintenanceRecordRepository maintenanceRecordRepository;
     private final FinancialRoundingPolicy rounding;
-
-    @Autowired
-    public CostBreakdownService(
-            ExpenseRepository expenseRepository,
-            MaintenanceRecordRepository maintenanceRecordRepository,
-            FinancialRoundingPolicy rounding) {
-        this.expenseRepository = expenseRepository;
-        this.maintenanceRecordRepository = maintenanceRecordRepository;
-        this.rounding = rounding;
-    }
 
     @Transactional(readOnly = true)
     public CostBreakdownReport calculate(LocalDate from, LocalDate to, String reportCurrency, ZoneId zoneId) {

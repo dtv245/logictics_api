@@ -4,6 +4,7 @@ import com.company.logicstic.dto.ApiResponse;
 import com.company.logicstic.exception.ApiException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.http.HttpStatus;
@@ -12,12 +13,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Packaged identity only: no environment, registry, credentials or connection details. */
 @RestController
+@RequiredArgsConstructor
 public class InternalBuildController {
     private final ObjectProvider<BuildProperties> builds;
-
-    public InternalBuildController(ObjectProvider<BuildProperties> builds) {
-        this.builds = builds;
-    }
 
     public record Identity(
             String version, String sourceCommit, String sourceHash, String buildId, boolean dirty, Instant builtAt) {}

@@ -16,28 +16,19 @@ import com.company.logicstic.repository.DriverHealthCheckRepository;
 import java.time.LocalDate;
 import java.util.Locale;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class DriverHealthCheckService {
     private final DriverHealthCheckRepository checks;
     private final DriverLookup drivers;
     private final DocumentRepository documents;
     private final DriverHealthCheckMapper mapper;
-
-    public DriverHealthCheckService(
-            DriverHealthCheckRepository checks,
-            DriverLookup drivers,
-            DocumentRepository documents,
-            DriverHealthCheckMapper mapper) {
-        this.checks = checks;
-        this.drivers = drivers;
-        this.documents = documents;
-        this.mapper = mapper;
-    }
 
     public PagedResponse<DriverHealthCheckView> list(
             UUID driverId, int page, int pageSize, String orderBy, boolean descending) {

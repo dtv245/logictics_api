@@ -17,6 +17,7 @@ import com.company.logicstic.mapper.DriverDependentMapper;
 import com.company.logicstic.repository.DriverDependentRepository;
 import java.time.LocalDate;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -25,19 +26,13 @@ import org.springframework.util.StringUtils;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class DriverDependentService {
     private static final String NATIONAL_ID_KIND = "driver-dependent-national-id";
     private static final String TAX_CODE_KIND = "driver-dependent-tax-code";
     private final DriverDependentRepository dependents;
     private final DriverLookup drivers;
     private final DriverDependentMapper mapper;
-
-    public DriverDependentService(
-            DriverDependentRepository dependents, DriverLookup drivers, DriverDependentMapper mapper) {
-        this.dependents = dependents;
-        this.drivers = drivers;
-        this.mapper = mapper;
-    }
 
     public PagedResponse<DriverDependentView> list(
             UUID driverId, int page, int pageSize, String orderBy, boolean descending) {

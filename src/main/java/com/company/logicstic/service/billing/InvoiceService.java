@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -31,6 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class InvoiceService {
 
     /** Canonical statuses accepted from the legacy CRUD surface. */
@@ -41,17 +43,6 @@ public class InvoiceService {
     private final CustomerRepository customerRepository;
     private final LoadRepository loadRepository;
     private final InvoiceMapper invoiceMapper;
-
-    public InvoiceService(
-            InvoiceRepository invoiceRepository,
-            CustomerRepository customerRepository,
-            LoadRepository loadRepository,
-            InvoiceMapper invoiceMapper) {
-        this.invoiceRepository = invoiceRepository;
-        this.customerRepository = customerRepository;
-        this.loadRepository = loadRepository;
-        this.invoiceMapper = invoiceMapper;
-    }
 
     public PagedResponse<InvoiceView> search(
             String status,

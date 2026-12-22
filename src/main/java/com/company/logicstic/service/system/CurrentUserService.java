@@ -8,6 +8,7 @@ import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.tenancy.TenantContext;
 import java.util.List;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -18,12 +19,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 @Service
+@RequiredArgsConstructor
 public class CurrentUserService {
     private final EmployeeRepository employees;
-
-    public CurrentUserService(EmployeeRepository employees) {
-        this.employees = employees;
-    }
 
     public CurrentUserResponse current() {
         return current(SecurityContextHolder.getContext().getAuthentication());

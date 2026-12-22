@@ -13,6 +13,7 @@ import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverEmergencyContactMapper;
 import com.company.logicstic.repository.DriverEmergencyContactRepository;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -21,17 +22,11 @@ import org.springframework.util.StringUtils;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class DriverEmergencyContactService {
     private final DriverEmergencyContactRepository contacts;
     private final DriverLookup drivers;
     private final DriverEmergencyContactMapper mapper;
-
-    public DriverEmergencyContactService(
-            DriverEmergencyContactRepository contacts, DriverLookup drivers, DriverEmergencyContactMapper mapper) {
-        this.contacts = contacts;
-        this.drivers = drivers;
-        this.mapper = mapper;
-    }
 
     public PagedResponse<DriverEmergencyContactView> list(
             UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
