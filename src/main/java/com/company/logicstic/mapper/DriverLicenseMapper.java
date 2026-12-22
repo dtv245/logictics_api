@@ -3,20 +3,17 @@ package com.company.logicstic.mapper;
 import com.company.logicstic.common.Texts;
 import com.company.logicstic.dto.driverlicense.DriverLicenseSensitiveView;
 import com.company.logicstic.dto.driverlicense.DriverLicenseView;
+import com.company.logicstic.dto.driverprofile.ExpiryStatus;
 import com.company.logicstic.entity.Document;
 import com.company.logicstic.entity.DriverLicense;
-import com.company.logicstic.service.driver.DriverExpiryStatusCalculator;
 import java.util.Objects;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
-@RequiredArgsConstructor
 public class DriverLicenseMapper {
-    private final DriverExpiryStatusCalculator expiryCalculator;
-
-    public DriverLicenseView toView(DriverLicense license) {
+    public DriverLicenseView toView(
+            DriverLicense license, ExpiryStatus expiryStatus, ExpiryStatus medicalCertificateExpiryStatus) {
         return new DriverLicenseView(
                 license.getId(),
                 license.getEmployee().getId(),
@@ -38,8 +35,8 @@ public class DriverLicenseMapper {
                 "active".equalsIgnoreCase(license.getStatus()),
                 license.getCreatedAt(),
                 license.getLastModifiedAt(),
-                expiryCalculator.status(license.getExpiresAt()),
-                expiryCalculator.status(license.getMedicalCertExpiresAt()));
+                expiryStatus,
+                medicalCertificateExpiryStatus);
     }
 
     public DriverLicenseSensitiveView toSensitiveView(DriverLicense license) {

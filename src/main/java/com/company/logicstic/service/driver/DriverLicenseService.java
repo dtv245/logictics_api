@@ -41,6 +41,7 @@ public class DriverLicenseService {
     private final DriverLookup drivers;
     private final DocumentRepository documents;
     private final DriverLicenseMapper mapper;
+    private final DriverExpiryStatusCalculator expiry;
     private final Clock clock;
 
     public PagedResponse<DriverLicenseView> list(
@@ -48,12 +49,12 @@ public class DriverLicenseService {
         drivers.require(driverId);
         var pageable = PaginationValidator.pageRequest(
                 page, pageSize, Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, sortProperty(orderBy)));
-        return PagedResponse.from(licenses.findByEmployee_Id(driverId, pageable).map(mapper::toView));
+        return PagedResponse.from(licenses.findByEmployee_Id(driverId, pageable).map(this::view));
     }
 
     public DriverLicenseView get(UUID driverId, UUID licenseId) {
         drivers.require(driverId);
-        return mapper.toView(requireLicense(driverId, licenseId));
+        return view(requireLicense(driverId, licenseId));
     }
 
     public DriverLicenseSensitiveView getSensitive(UUID driverId, UUID licenseId) {
@@ -88,7 +89,7 @@ public class DriverLicenseService {
         license.setLicenseNumber(licenseNumber);
         license.setLicenseNumberHmac(hmac);
         license.setStatus("active");
-        return mapper.toView(save(license));
+        return view(save(license));
     }
 
     @Transactional
@@ -120,7 +121,7 @@ public class DriverLicenseService {
         license.setLicenseNumberHmac(hmac);
         license.setStatus(Boolean.TRUE.equals(request.active()) ? "active" : "inactive");
         license.setEmployee(driver);
-        return mapper.toView(save(license));
+        return view(save(license));
     }
 
     @Transactional
@@ -129,6 +130,11 @@ public class DriverLicenseService {
         DriverLicense license = requireLicense(driverId, licenseId);
         license.setStatus("inactive");
         save(license);
+    }
+
+    private DriverLicenseView view(DriverLicense license) {
+        return mapper.toView(
+                license, expiry.status(license.getExpiresAt()), expiry.status(license.getMedicalCertExpiresAt()));
     }
 
     private void apply(

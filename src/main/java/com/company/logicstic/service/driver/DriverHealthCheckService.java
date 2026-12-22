@@ -29,18 +29,19 @@ public class DriverHealthCheckService {
     private final DriverLookup drivers;
     private final DocumentRepository documents;
     private final DriverHealthCheckMapper mapper;
+    private final DriverExpiryStatusCalculator expiry;
 
     public PagedResponse<DriverHealthCheckView> list(
             UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
         drivers.require(driverId);
         var pageable = PaginationValidator.pageRequest(
                 page, pageSize, Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, sortProperty(orderBy)));
-        return PagedResponse.from(checks.findByEmployee_Id(driverId, pageable).map(mapper::toView));
+        return PagedResponse.from(checks.findByEmployee_Id(driverId, pageable).map(this::view));
     }
 
     public DriverHealthCheckView get(UUID driverId, UUID checkId) {
         drivers.require(driverId);
-        return mapper.toView(requireCheck(driverId, checkId));
+        return view(requireCheck(driverId, checkId));
     }
 
     @Transactional
@@ -55,7 +56,7 @@ public class DriverHealthCheckService {
         check.setConclusion(request.conclusion());
         check.setDocument(requireDocument(request.documentId(), driverId));
         check.setStatus("active");
-        return mapper.toView(checks.saveAndFlush(check));
+        return view(checks.saveAndFlush(check));
     }
 
     @Transactional
@@ -70,7 +71,7 @@ public class DriverHealthCheckService {
         check.setConclusion(request.conclusion());
         check.setDocument(requireDocument(request.documentId(), driverId));
         check.setStatus(Boolean.TRUE.equals(request.active()) ? "active" : "inactive");
-        return mapper.toView(checks.saveAndFlush(check));
+        return view(checks.saveAndFlush(check));
     }
 
     @Transactional
@@ -79,6 +80,10 @@ public class DriverHealthCheckService {
         DriverHealthCheck check = requireCheck(driverId, checkId);
         check.setStatus("inactive");
         checks.saveAndFlush(check);
+    }
+
+    private DriverHealthCheckView view(DriverHealthCheck check) {
+        return mapper.toView(check, expiry.status(check.getExpiryDate()));
     }
 
     private Document requireDocument(UUID id, UUID driverId) {

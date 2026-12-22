@@ -1,17 +1,13 @@
 package com.company.logicstic.mapper;
 
 import com.company.logicstic.dto.driverprofile.EmploymentContractView;
+import com.company.logicstic.dto.driverprofile.ExpiryStatus;
 import com.company.logicstic.entity.EmploymentContract;
-import com.company.logicstic.service.driver.DriverExpiryStatusCalculator;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
-@RequiredArgsConstructor
 public class EmploymentContractMapper {
-    private final DriverExpiryStatusCalculator expiryCalculator;
-
-    public EmploymentContractView toView(EmploymentContract contract) {
+    public EmploymentContractView toView(EmploymentContract contract, ExpiryStatus expiryStatus) {
         return new EmploymentContractView(
                 contract.getId(),
                 contract.getEmployee().getId(),
@@ -26,6 +22,6 @@ public class EmploymentContractMapper {
                 contract.isActive(),
                 contract.getCreatedAt(),
                 contract.getLastModifiedAt(),
-                expiryCalculator.status(contract.getExpiryDate()));
+                expiryStatus);
     }
 }

@@ -40,7 +40,8 @@ class DriverInsuranceServiceTest {
         service = new DriverInsuranceService(
                 insurances,
                 new DriverLookup(employees),
-                new DriverInsuranceMapper(new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh", Clock.systemUTC())));
+                new DriverInsuranceMapper(),
+                new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh", Clock.systemUTC()));
         Employee driver = new Employee();
         driver.setId(driverId);
         TenantRole role = new TenantRole();

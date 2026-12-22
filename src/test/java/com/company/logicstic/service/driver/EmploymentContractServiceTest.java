@@ -39,8 +39,8 @@ class EmploymentContractServiceTest {
                 contracts,
                 new DriverLookup(employees),
                 mock(DocumentRepository.class),
-                new EmploymentContractMapper(
-                        new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh", Clock.systemUTC())));
+                new EmploymentContractMapper(),
+                new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh", Clock.systemUTC()));
         Employee driver = new Employee();
         driver.setId(driverId);
         TenantRole role = new TenantRole();

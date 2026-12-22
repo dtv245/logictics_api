@@ -3,18 +3,14 @@ package com.company.logicstic.mapper;
 import com.company.logicstic.common.Texts;
 import com.company.logicstic.dto.driverprofile.DriverInsuranceSensitiveView;
 import com.company.logicstic.dto.driverprofile.DriverInsuranceView;
+import com.company.logicstic.dto.driverprofile.ExpiryStatus;
 import com.company.logicstic.entity.DriverInsurance;
-import com.company.logicstic.service.driver.DriverExpiryStatusCalculator;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
-@RequiredArgsConstructor
 public class DriverInsuranceMapper {
 
-    private final DriverExpiryStatusCalculator expiryCalculator;
-
-    public DriverInsuranceView toView(DriverInsurance insurance) {
+    public DriverInsuranceView toView(DriverInsurance insurance, ExpiryStatus expiryStatus) {
         var employeeId = insurance.getEmployee().getId();
         return new DriverInsuranceView(
                 insurance.getId(),
@@ -33,10 +29,10 @@ public class DriverInsuranceMapper {
                 insurance.isActive(),
                 insurance.getCreatedAt(),
                 insurance.getLastModifiedAt(),
-                expiryCalculator.status(insurance.getHealthInsuranceExpiryDate()));
+                expiryStatus);
     }
 
-    public DriverInsuranceSensitiveView toSensitiveView(DriverInsurance insurance) {
+    public DriverInsuranceSensitiveView toSensitiveView(DriverInsurance insurance, ExpiryStatus expiryStatus) {
         var employeeId = insurance.getEmployee().getId();
         return new DriverInsuranceSensitiveView(
                 insurance.getId(),
@@ -55,6 +51,6 @@ public class DriverInsuranceMapper {
                 insurance.isActive(),
                 insurance.getCreatedAt(),
                 insurance.getLastModifiedAt(),
-                expiryCalculator.status(insurance.getHealthInsuranceExpiryDate()));
+                expiryStatus);
     }
 }

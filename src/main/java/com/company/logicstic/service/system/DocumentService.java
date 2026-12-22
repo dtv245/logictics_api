@@ -4,6 +4,7 @@ import com.company.logicstic.common.PaginationValidator;
 import com.company.logicstic.common.QuerySortPolicy;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.document.DocumentView;
+import com.company.logicstic.entity.Document;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.DocumentRepository;
 import com.company.logicstic.service.driver.DriverExpiryStatusCalculator;
@@ -19,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class DocumentService {
 
     private final DocumentRepository documentRepository;
-    private final DriverExpiryStatusCalculator expiryCalculator;
+    private final DriverExpiryStatusCalculator expiry;
 
     public PagedResponse<DocumentView> search(
             String type,
@@ -35,13 +36,13 @@ public class DocumentService {
         var pageable = PaginationValidator.pageRequest(page, pageSize, sort);
         return PagedResponse.from(documentRepository
                 .search(type, status, loadId, truckId, employeeId, pageable)
-                .map(document -> DocumentView.from(document, expiryCalculator)));
+                .map(this::view));
     }
 
     public DocumentView getById(UUID id) {
         return documentRepository
                 .findById(id)
-                .map(document -> DocumentView.from(document, expiryCalculator))
+                .map(this::view)
                 .orElseThrow(() -> new ResourceNotFoundException("Document not found: " + id));
     }
 
@@ -51,5 +52,9 @@ public class DocumentService {
             throw new ResourceNotFoundException("Document not found: " + id);
         }
         documentRepository.deleteById(id);
+    }
+
+    private DocumentView view(Document document) {
+        return DocumentView.from(document, expiry.status(document.getExpiryDate()));
     }
 }
