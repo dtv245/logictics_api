@@ -1116,6 +1116,26 @@ class CostLedgerPostgresTest {
     }
 
     @Test
+    void payrollWithoutOnePolicyAsksForValidationInsteadOfFailing() {
+        var unconfigured = payrollFixture();
+        payrollProfile(unconfigured.driver(), payrollJurisdiction("VN"));
+        var ambiguous = payrollFixture();
+        var jurisdiction = payrollJurisdiction("VN");
+        payrollProfile(ambiguous.driver(), jurisdiction);
+        for (int i = 0; i < 2; i++)
+            payrollPolicy(
+                    UUID.randomUUID().toString(), jurisdiction, LocalDate.of(2026, 1, 1), null, "TEST_ONLY_FIXED");
+
+        var first = payroll.calculate(payrollRequest(unconfigured));
+        var second = payroll.calculate(payrollRequest(ambiguous));
+
+        assertEquals("VALIDATION_REQUIRED", first.status());
+        assertEquals("PAYROLL_POLICY_NOT_CONFIGURED", first.items().getFirst().validationReason());
+        assertEquals("VALIDATION_REQUIRED", second.status());
+        assertEquals("PAYROLL_POLICY_AMBIGUOUS", second.items().getFirst().validationReason());
+    }
+
+    @Test
     void payrollPoliciesAreAppendOnlyEffectiveDatedAndExpiredNewestCannotResurrectOldVersion() {
         var f = payrollFixture();
         var jurisdiction = payrollJurisdiction("VN");
