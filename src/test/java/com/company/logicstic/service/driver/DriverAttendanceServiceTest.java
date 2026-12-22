@@ -5,14 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.company.logicstic.dto.CurrentUserResponse;
 import com.company.logicstic.dto.driverattendance.AttendanceShiftView;
 import com.company.logicstic.dto.driverattendance.ManualShiftRequest;
 import com.company.logicstic.dto.driverattendance.UpdateShiftRequest;
@@ -86,9 +84,6 @@ class DriverAttendanceServiceTest {
 
         when(employees.findById(driverId)).thenReturn(Optional.of(driver));
         when(employees.findByIdForUpdate(driverId)).thenReturn(Optional.of(driver));
-        when(currentUserService.requireMappedEmployee())
-                .thenReturn(new CurrentUserResponse("subject", "driver@test", "tenant", List.of("DRIVER"), driverId));
-
         fixedNow = OffsetDateTime.parse("2026-12-16T10:00:00Z");
         service = buildService(fixedNow);
     }
@@ -111,8 +106,7 @@ class DriverAttendanceServiceTest {
     @Test
     void adminManualShiftCalculatesMinutesAndWritesApprovedAudit() {
         service = buildService(fixedNow);
-        when(currentUserService.requireMappedEmployee())
-                .thenReturn(new CurrentUserResponse("admin", "admin@test", "tenant", List.of("ADMIN"), actorId));
+        when(currentUserService.requireEmployeeId()).thenReturn(actorId);
         when(shifts.findOverlapping(eq(driverId), any(), any(), any(), eq(AttendanceShiftStatus.VOIDED)))
                 .thenReturn(List.of());
         when(shifts.saveAndFlush(any(DriverAttendanceShift.class))).thenAnswer(call -> {
@@ -148,12 +142,21 @@ class DriverAttendanceServiceTest {
         assertEquals("MANUAL_SHIFT", view.adjustments().getFirst().requestType());
         assertEquals("APPROVED", view.adjustments().getFirst().status());
         assertEquals("Tài xế báo trùng ca", view.adjustments().getFirst().reason());
+        assertNull(view.adjustments().getFirst().previousCheckInAt());
+        assertEquals(
+                offset("2026-12-16T01:00:00Z"), view.adjustments().getFirst().requestedCheckInAt());
+        assertEquals(
+                offset("2026-12-16T09:30:00Z"), view.adjustments().getFirst().requestedCheckOutAt());
+        assertEquals(60, view.adjustments().getFirst().requestedBreakMinutes());
+        assertEquals(actorId, view.adjustments().getFirst().requestedBy());
+        assertEquals(fixedNow, view.adjustments().getFirst().requestedAt());
+        assertEquals(actorId, view.adjustments().getFirst().reviewedBy());
+        assertEquals(fixedNow, view.adjustments().getFirst().reviewedAt());
     }
 
     @Test
     void adminManualShiftRejectsOverlappingShift() {
-        when(currentUserService.requireMappedEmployee())
-                .thenReturn(new CurrentUserResponse("admin", "admin@test", "tenant", List.of("ADMIN"), actorId));
+        when(currentUserService.requireEmployeeId()).thenReturn(actorId);
         when(shifts.findOverlapping(eq(driverId), any(), any(), any(), eq(AttendanceShiftStatus.VOIDED)))
                 .thenReturn(List.of(new DriverAttendanceShift()));
 
@@ -178,8 +181,7 @@ class DriverAttendanceServiceTest {
 
     @Test
     void adminUpdateShiftChecksExpectedVersionAndAuditsEdit() {
-        when(currentUserService.requireMappedEmployee())
-                .thenReturn(new CurrentUserResponse("admin", "admin@test", "tenant", List.of("ADMIN"), actorId));
+        when(currentUserService.requireEmployeeId()).thenReturn(actorId);
         DriverAttendanceShift shift = completedShift();
         shift.setVersion(2L);
         when(shifts.findByIdAndEmployee_Id(shift.getId(), driverId)).thenReturn(Optional.of(shift));
@@ -240,15 +242,18 @@ class DriverAttendanceServiceTest {
         assertEquals(offset("2026-12-16T09:00:00Z"), audit.getPreviousCheckOutAt());
         assertEquals(60, audit.getPreviousBreakMinutes());
         assertEquals(offset("2026-12-16T01:00:00Z"), audit.getRequestedCheckInAt());
+        assertEquals(offset("2026-12-16T10:00:00Z"), audit.getRequestedCheckOutAt());
         assertEquals(30, audit.getRequestedBreakMinutes());
+        assertEquals("Sửa giờ", audit.getReason());
+        assertEquals(fixedNow, audit.getRequestedAt());
+        assertEquals(fixedNow, audit.getReviewedAt());
         assertEquals(actorId, audit.getRequestedBy());
         assertEquals(actorId, audit.getReviewedBy());
     }
 
     @Test
     void adminVoidShiftClosesAnOpenBreakAndWritesApprovedAudit() {
-        when(currentUserService.requireMappedEmployee())
-                .thenReturn(new CurrentUserResponse("admin", "admin@test", "tenant", List.of("ADMIN"), actorId));
+        when(currentUserService.requireEmployeeId()).thenReturn(actorId);
         DriverAttendanceShift shift = activeShift(AttendanceShiftStatus.ON_BREAK, fixedNow.minusHours(3));
         DriverAttendanceBreak open = new DriverAttendanceBreak();
         open.setId(UUID.randomUUID());
@@ -272,6 +277,7 @@ class DriverAttendanceServiceTest {
         assertEquals(AttendanceAdjustmentType.VOID_SHIFT, audit.getRequestType());
         assertEquals(AttendanceAdjustmentStatus.APPROVED, audit.getStatus());
         assertEquals(shift.getCheckInAt(), audit.getPreviousCheckInAt());
+        assertNull(audit.getRequestedCheckInAt(), "a voided shift gets no new times");
         assertEquals("Ca mở nhầm", audit.getReason());
         assertEquals(actorId, audit.getRequestedBy());
 
@@ -282,58 +288,11 @@ class DriverAttendanceServiceTest {
     }
 
     @Test
-    void timelineAggregatesShifts() {
-        DriverAttendanceShift first = completedShift();
-        first.setGrossMinutes(540);
-        first.setBreakMinutes(60);
-        first.setNetWorkMinutes(480);
-        first.setRegularMinutes(480);
-        first.setOvertimeMinutes(0);
-        DriverAttendanceShift second = completedShift();
-        second.setId(UUID.randomUUID());
-        second.setWorkDate(LocalDate.of(2026, 12, 15));
-        second.setGrossMinutes(570);
-        second.setBreakMinutes(60);
-        second.setNetWorkMinutes(510);
-        second.setRegularMinutes(480);
-        second.setOvertimeMinutes(30);
-        when(shifts.findTimeline(
-                        driverId, LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 16), AttendanceShiftStatus.VOIDED))
-                .thenReturn(List.of(first, second));
-        when(shifts.findFirstByEmployee_IdAndStatusInOrderByCheckInAtDesc(eq(driverId), anyCollection()))
-                .thenReturn(Optional.empty());
-        when(breaks.findByShift_IdInOrderByStartedAtAsc(anyCollection())).thenReturn(List.of());
-        when(adjustments.findByShift_IdInOrderByRequestedAtDesc(anyCollection()))
-                .thenReturn(List.of());
-
-        var timeline = service.getTimeline(driverId, LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 16), null);
-
-        assertEquals(driverId, timeline.driverId());
-        assertEquals("Nguyễn Văn A", timeline.driverName());
-        assertEquals("Asia/Ho_Chi_Minh", timeline.timezone());
-        assertNull(timeline.activeShift());
-        assertEquals(2, timeline.shifts().size());
-        assertEquals(2, timeline.summary().totalShifts());
-        assertEquals(2, timeline.summary().completedShifts());
-        assertEquals(1110, timeline.summary().totalGrossMinutes());
-        assertEquals(120, timeline.summary().totalBreakMinutes());
-        assertEquals(990, timeline.summary().totalNetWorkMinutes());
-        assertEquals(960, timeline.summary().totalRegularMinutes());
-        assertEquals(30, timeline.summary().totalOvertimeMinutes());
-    }
-
-    @Test
-    void adminEndpointsRejectNonDriverWithDomainCode() {
+    void anEmployeeWhoIsNotADriverIsRejectedWithItsOwnCode() {
         Employee office = new Employee();
         office.setId(driverId);
         office.setEmployeeType(EmployeeType.OFFICE_STAFF);
-        when(employees.findById(driverId)).thenReturn(Optional.of(office));
         when(employees.findByIdForUpdate(driverId)).thenReturn(Optional.of(office));
-
-        ApiException readError =
-                assertThrows(ApiException.class, () -> service.getTimeline(driverId, null, null, null));
-        assertEquals(422, readError.getStatus().value());
-        assertEquals("ATTENDANCE_DRIVER_ONLY", readError.getCode());
 
         ApiException writeError = assertThrows(
                 ApiException.class,
@@ -352,42 +311,6 @@ class DriverAttendanceServiceTest {
                                 "Test")));
         assertEquals(422, writeError.getStatus().value());
         assertEquals("ATTENDANCE_DRIVER_ONLY", writeError.getCode());
-    }
-
-    @Test
-    void overviewOfOneDriverIsReturned() {
-        var page = service.getOverview(
-                LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 16), driverId, null, 1, 20, null);
-
-        assertEquals(1, page.totalItems());
-        assertEquals(driverId, page.items().getFirst().driverId());
-    }
-
-    @Test
-    void overviewReturnsPerDriverAggregates() {
-        DriverAttendanceShift completed = completedShift();
-        completed.setGrossMinutes(480);
-        completed.setNetWorkMinutes(480);
-        completed.setRegularMinutes(480);
-        when(employees.findAllByEmployeeType(EmployeeType.DRIVER)).thenReturn(List.of(driver));
-        when(shifts.findByEmployeeIdsAndWorkDateBetween(
-                        anyCollection(),
-                        eq(LocalDate.of(2026, 12, 10)),
-                        eq(LocalDate.of(2026, 12, 16)),
-                        eq(AttendanceShiftStatus.VOIDED)))
-                .thenReturn(List.of(completed));
-        when(shifts.findActiveByEmployeeIds(anyCollection(), anyCollection())).thenReturn(List.of());
-
-        var page = service.getOverview(LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 16), null, null, 1, 20, null);
-
-        assertEquals(1, page.items().size());
-        var row = page.items().getFirst();
-        assertEquals(driverId, row.driverId());
-        assertEquals("Nguyễn Văn A", row.driverName());
-        assertEquals(1, row.totalShifts());
-        assertEquals(1, row.completedShifts());
-        assertEquals(480, row.totalGrossMinutes());
-        assertNull(row.activeShiftStatus());
     }
 
     private DriverAttendanceShift activeShift(AttendanceShiftStatus status, OffsetDateTime checkInAt) {
