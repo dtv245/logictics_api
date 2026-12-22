@@ -29,9 +29,21 @@ import jakarta.validation.Valid;
 public class LoadController {
 
     private final LoadService loadService;
+    private final com.company.logicstic.service.rating.LoadPricingGuard pricingGuard;
+    private final com.company.logicstic.service.LoadCreationService creation;
 
+    /** Không kiểm giá (dùng trong test controller độc lập). */
     public LoadController(LoadService loadService) {
+        this(loadService, null, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public LoadController(LoadService loadService,
+                          com.company.logicstic.service.rating.LoadPricingGuard pricingGuard,
+                          com.company.logicstic.service.LoadCreationService creation) {
         this.loadService = loadService;
+        this.pricingGuard = pricingGuard;
+        this.creation = creation;
     }
 
     @GetMapping
@@ -62,7 +74,16 @@ public class LoadController {
             @Valid @RequestBody CreateLoadRequest body,
             HttpServletRequest request
     ) {
-        LoadView data = loadService.create(body);
+        LoadView data;
+        if (pricingGuard == null || creation == null) {
+            data = loadService.create(body);
+        } else {
+            String correlation = (String) request.getAttribute("correlationId");
+            if (correlation == null) correlation = java.util.UUID.randomUUID().toString();
+            // Kiểm giá (có gọi tuyến đường) xong rồi mới mở transaction tạo Load + ghi audit giá.
+            var decision = pricingGuard.verify(body, correlation);
+            data = creation.create(body, decision);
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(data, request));
     }
 

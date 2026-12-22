@@ -15,6 +15,11 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
     @Override
     java.util.Optional<Trip> findById(UUID id);
 
+    /** Locks the trip row so stop changes (attach, detach, reorder) on one trip run one at a time. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM Trip t WHERE t.id = :id")
+    java.util.Optional<Trip> findByIdForUpdate(@Param("id") UUID id);
+
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"truck"})
     @Query("""
             SELECT t FROM Trip t

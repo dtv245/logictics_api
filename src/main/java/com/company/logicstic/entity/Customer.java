@@ -72,4 +72,15 @@ public class Customer extends BaseAuditableEntity {
 
     @Column(name = "address_zip_code", columnDefinition = "text")
     private String addressZipCode;
+
+    /** Short reference code used by operations (e.g. MINHPHAT); unique per tenant when set. */
+    @Column(name = "code", length = 32)
+    private String code;
+
+    /** Person to contact at the customer for this account. */
+    @Column(name = "contact_name", length = 200)
+    private String contactName;
+
+    @Column(name = "contact_phone", length = 50)
+    private String contactPhone;
 }

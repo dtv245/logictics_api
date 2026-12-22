@@ -192,31 +192,6 @@ public class TripExecutionService {
     }
 
     private TripStopView toStopView(TripStop s) {
-        Long dwell = null;
-        if (s.getArrivedAt() != null && s.getDepartedAt() != null) {
-            dwell = Duration.between(s.getArrivedAt(), s.getDepartedAt()).toMinutes();
-        }
-
-        return new TripStopView(
-                s.getId(),
-                s.getTrip() != null ? s.getTrip().getId() : null,
-                s.getLoad() != null ? s.getLoad().getId() : null,
-                s.getOrder(),
-                s.getType(),
-                s.getStatus(),
-                s.getAppointmentStart(),
-                s.getAppointmentEnd(),
-                s.getArrivedAt(),
-                s.getServiceStartedAt(),
-                s.getServiceCompletedAt(),
-                s.getDepartedAt(),
-                dwell,
-                s.getAddressLine1(),
-                s.getAddressLine2(),
-                s.getAddressCity(),
-                s.getAddressState(),
-                s.getLocationLatitude(),
-                s.getLocationLongitude()
-        );
+        return TripStopView.of(s);
     }
 }

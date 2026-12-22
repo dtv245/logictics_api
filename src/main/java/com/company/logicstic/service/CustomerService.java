@@ -51,6 +51,7 @@ public class CustomerService {
     public CustomerView create(CreateCustomerRequest request) {
         Customer customer = customerMapper.toEntity(request);
         customer.setStatus(ApiEnumVocabulary.require(ApiEnumVocabulary.CUSTOMERS_STATUS, request.status()));
+        applyContact(customer, request, null);
         return customerMapper.toView(customerRepository.save(customer));
     }
 
@@ -60,7 +61,29 @@ public class CustomerService {
                 .orElseThrow(() -> new ResourceNotFoundException("Customer not found: " + id));
         customerMapper.updateEntity(request, customer);
         customer.setStatus(ApiEnumVocabulary.require(ApiEnumVocabulary.CUSTOMERS_STATUS, request.status()));
+        applyContact(customer, request, id);
         return customerMapper.toView(customerRepository.save(customer));
+    }
+
+    /**
+     * Code is stored trimmed and upper-cased (blank = none) and must be unique in the tenant;
+     * contact fields are stored trimmed (blank = none).
+     */
+    private void applyContact(Customer customer, CreateCustomerRequest request, UUID currentId) {
+        String code = blankToNull(request.code());
+        code = code == null ? null : code.toUpperCase(java.util.Locale.ROOT);
+        if (code != null && (currentId == null
+                ? customerRepository.existsByCode(code)
+                : customerRepository.existsByCodeAndIdNot(code, currentId))) {
+            throw new ConflictException("CUSTOMER_CODE_TAKEN", "Another customer already uses code " + code);
+        }
+        customer.setCode(code);
+        customer.setContactName(blankToNull(request.contactName()));
+        customer.setContactPhone(blankToNull(request.contactPhone()));
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     @Transactional

@@ -20,5 +20,8 @@ public interface TripStopRepository extends JpaRepository<TripStop, UUID> {
 
     List<TripStop> findByLoadId(UUID loadId);
 
+    @EntityGraph(attributePaths = {"trip", "load"})
+    List<TripStop> findWithTripByLoadIdOrderByOrderAsc(UUID loadId);
+
     List<TripStop> findByTripIdIn(List<UUID> tripIds);
 }
