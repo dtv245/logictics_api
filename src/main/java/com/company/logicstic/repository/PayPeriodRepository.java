@@ -11,6 +11,5 @@ public interface PayPeriodRepository extends JpaRepository<PayPeriod, UUID> {
     @org.springframework.data.jpa.repository.Query("SELECT p FROM PayPeriod p WHERE p.id = :id")
     java.util.Optional<PayPeriod> findByIdForUpdate(@org.springframework.data.repository.query.Param("id") UUID id);
     boolean existsByPeriodCode(String code);
-    java.util.List<PayPeriod> findAllByOrderByStartDateDesc();
     Page<PayPeriod> findAll(Pageable pageable);
 }

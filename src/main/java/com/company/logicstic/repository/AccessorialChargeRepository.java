@@ -23,8 +23,4 @@ public interface AccessorialChargeRepository extends JpaRepository<AccessorialCh
     Page<AccessorialCharge> findPageByLoadId(UUID loadId, Pageable pageable);
 
     List<AccessorialCharge> findByTripId(UUID tripId);
-
-    List<AccessorialCharge> findByTripStopId(UUID tripStopId);
-
-    List<AccessorialCharge> findByStatus(String status);
 }

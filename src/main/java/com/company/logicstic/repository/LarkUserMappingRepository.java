@@ -28,10 +28,6 @@ public interface LarkUserMappingRepository extends JpaRepository<LarkUserMapping
     @Query("SELECT m FROM LarkUserMapping m WHERE m.unionId = :unionId")
     Optional<LarkUserMapping> findByUnionIdWithEmployee(@Param("unionId") String unionId);
 
-    Optional<LarkUserMapping> findByOpenId(String openId);
-
-    Optional<LarkUserMapping> findByUnionId(String unionId);
-
     @EntityGraph(attributePaths = {"employee", "employee.role"})
     @Query("""
             SELECT m FROM LarkUserMapping m
@@ -58,6 +54,4 @@ public interface LarkUserMappingRepository extends JpaRepository<LarkUserMapping
             @Param("larkUserId") String larkUserId,
             @Param("email") String email
     );
-
-    Optional<LarkUserMapping> findByEmployeeId(UUID employeeId);
 }

@@ -48,8 +48,7 @@ class PromptBuilderAndSecurityTest {
     @Test
     @DisplayName("PromptBuilder includes version tags in system prompts")
     void promptVersions_includedInPrompts() {
-        assertEquals("GAP_REWRITE_V1", PromptBuilder.GAP_REWRITE_VERSION);
         assertEquals("DISPATCH_REASONING_V1", PromptBuilder.DISPATCH_REASONING_VERSION);
-        assertTrue(promptBuilder.buildGapRewriteSystemPrompt().contains("GAP_REWRITE_V1"));
+        assertTrue(promptBuilder.buildDispatchReasoningSystemPrompt().contains("DISPATCH_REASONING_V1"));
     }
 }

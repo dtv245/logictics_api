@@ -53,11 +53,6 @@ public final class SettlementActions {
         return java.util.Collections.unmodifiableMap(map);
     }
 
-    /** Source statuses per action, in a stable order. */
-    public static Map<String, Set<String>> sourceStatusesByAction() {
-        return SOURCE_STATUSES;
-    }
-
     /** Actions the settlement accepts in {@code status}, in a stable order; empty when none. */
     public static List<String> allowedFor(String status) {
         if (status == null) return List.of();

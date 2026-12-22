@@ -31,8 +31,4 @@ public record MetricDto(
     public static MetricDto unavailable(String code, String unit, String reason) {
         return new MetricDto(code, null, unit, null, null, MetricAvailability.UNAVAILABLE, null, reason);
     }
-
-    public static MetricDto notApplicable(String code, String reason) {
-        return new MetricDto(code, null, null, null, null, MetricAvailability.NOT_APPLICABLE, null, reason);
-    }
 }

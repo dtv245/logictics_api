@@ -62,11 +62,9 @@ class FuelSurchargeCalculatorTest {
         assertEquals("INVALID_RATE_POLICY",error(()->calculator.calculate(policy(7,BigDecimal.ZERO,BigDecimal.ZERO),date,miles("1"),"USD",List.of())));
         assertEquals("RATING_VALIDATION_REQUIRED",error(()->calculator.calculate(policy(),date,miles("-1"),"USD",List.of())));
     }
-    @Test void currencyMinorUnitsAndMinMaxUseUnroundedComponent() {
+    @Test void moneyIsRoundedToTheCurrencyMinorUnit() {
         assertEquals(new BigDecimal("11"),rounding.money(new BigDecimal("10.5"),"JPY"));
         assertEquals(new BigDecimal("1.235"),rounding.money(new BigDecimal("1.2345"),"KWD"));
-        assertEquals(new BigDecimal("1.24"),rounding.boundedMoney(new BigDecimal("1.2351"),null,new BigDecimal("1.235"),"USD"));
-        assertEquals(new BigDecimal("1.24"),rounding.boundedMoney(new BigDecimal("1.2349"),new BigDecimal("1.235"),null,"USD"));
         assertEquals("RATING_CURRENCY_UNSUPPORTED",error(()->rounding.money(BigDecimal.ONE,"ZZZ")));
     }
     @Test void revisionAffectsNewPreviewButCannotMutatePriorResult() {

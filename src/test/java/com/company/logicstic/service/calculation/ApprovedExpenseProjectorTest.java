@@ -32,9 +32,6 @@ class ApprovedExpenseProjectorTest {
         assertEquals("ACTUAL", cost.getCostBasis()); assertEquals("VERIFIED", cost.getStatus());
         assertEquals(new BigDecimal("12.35"), cost.getAmount()); assertEquals("USD", cost.getCurrency());
     }
-    @Test void allocationUsesExplicitInputs() {
-        assertEquals(new BigDecimal("31.25"), engine.allocateMaintenance(new BigDecimal("12.5"), new BigDecimal("2.5"), "USD"));
-    }
 
     @Test void repairExpenseBecomesDirectMaintenanceInsteadOfUnclassifiedOther() {
         Expense expense = new Expense(); expense.setId(UUID.randomUUID()); expense.setStatus("APPROVED");

@@ -267,8 +267,7 @@ class LarkAuthServiceTest {
     assertThat(result.roles()).contains("DISPATCHER");
     assertThat(result.employeeId()).isEqualTo(employee.getId());
 
-    verify(employeeRepository, never()).findAllByEmailForLarkLogin(anyString());
-    verify(employeeRepository, never()).findByEmailForLarkLogin(anyString());
+    verifyNoInteractions(employeeRepository);
   }
 
   @Test
@@ -295,7 +294,7 @@ class LarkAuthServiceTest {
 
     assertThat(result.email()).isEqualTo("original@company.com");
     assertThat(result.roles()).contains("ADMIN");
-    verify(employeeRepository, never()).findAllByEmailForLarkLogin(anyString());
+    verifyNoInteractions(employeeRepository);
   }
 
   @Test
@@ -304,13 +303,11 @@ class LarkAuthServiceTest {
     String email = "dispatcher@company.com";
     String openId = "ou_unmapped_employee";
     stubUser(new LarkUserResponse(openId, null, "usr_unmapped", email, null, "Employee", null, null, null));
-    lenient().when(employeeRepository.findAllByEmailForLarkLogin(email))
-        .thenReturn(List.of(createEmployee(email, "ACTIVE", "DISPATCHER")));
     given(larkUserMappingRepository.findAllByEmailWithEmployee(email)).willReturn(List.of());
 
     assertNotLinked();
 
-    verify(employeeRepository, never()).findAllByEmailForLarkLogin(anyString());
+    verifyNoInteractions(employeeRepository);
     verify(larkUserMappingRepository, never()).bindFirstOpenIdIfMissing(any(), anyString(), any(), any(), anyString());
   }
 
@@ -337,7 +334,7 @@ class LarkAuthServiceTest {
     assertThat(result.roles()).contains("DISPATCHER");
     verify(larkUserMappingRepository).bindFirstOpenIdIfMissing(
         mapping.getId(), openId, unionId, "usr_precreated", email);
-    verify(employeeRepository, never()).findAllByEmailForLarkLogin(anyString());
+    verifyNoInteractions(employeeRepository);
   }
 
   @Test
@@ -426,7 +423,7 @@ class LarkAuthServiceTest {
           assertThat(apiEx.getCode()).isEqualTo("LARK_EMPLOYEE_NOT_LINKED");
         });
 
-    verify(employeeRepository, never()).findAllByEmailForLarkLogin(anyString());
+    verifyNoInteractions(employeeRepository);
   }
 
   @Test
@@ -576,8 +573,7 @@ class LarkAuthServiceTest {
 
     verify(larkUserMappingRepository).bindFirstOpenIdIfMissing(
         mapping.getId(), "open", "union", "user", "mixed@company.test");
-    verify(employeeRepository, never()).findAllByEmailForLarkLogin(anyString());
-    verify(employeeRepository, never()).save(any());
+    verifyNoInteractions(employeeRepository);
   }
 
   @ParameterizedTest

@@ -13,15 +13,11 @@ import java.util.UUID;
 @Repository
 public interface AiDispatchDecisionRepository extends JpaRepository<AiDispatchDecision, UUID> {
 
-    List<AiDispatchDecision> findBySessionId(UUID sessionId);
-
     Page<AiDispatchDecision> findPageBySessionId(UUID sessionId, Pageable pageable);
 
     List<AiDispatchDecision> findByTenantIdAndStatus(String tenantId, String status);
 
     Page<AiDispatchDecision> findPageByTenantIdAndStatus(String tenantId, String status, Pageable pageable);
-
-    List<AiDispatchDecision> findByLoadIdAndStatus(UUID loadId, String status);
 
     List<AiDispatchDecision> findByLoadIdAndStatusAndTenantId(UUID loadId, String status, String tenantId);
 

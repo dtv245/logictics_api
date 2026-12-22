@@ -1,6 +1,5 @@
 package com.company.logicstic.repository;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -25,15 +24,9 @@ public interface ShipmentCostRepository extends JpaRepository<ShipmentCost, UUID
     @EntityGraph(attributePaths = {"load", "trip", "truck", "driver"})
     Page<ShipmentCost> findPageByLoadId(UUID loadId, Pageable pageable);
 
-    List<ShipmentCost> findByLoadIdAndCostBasisAndStatusIn(UUID loadId, String costBasis, Collection<String> statuses);
-
     Optional<ShipmentCost> findBySourceTypeAndSourceId(String sourceType, UUID sourceId);
 
-    boolean existsBySourceTypeAndSourceId(String sourceType, UUID sourceId);
-
     List<ShipmentCost> findByTripId(UUID tripId);
-
-    List<ShipmentCost> findByTruckId(UUID truckId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from ShipmentCost c where c.id = :id")
