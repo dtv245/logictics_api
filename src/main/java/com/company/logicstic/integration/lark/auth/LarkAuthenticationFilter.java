@@ -33,15 +33,18 @@ public class LarkAuthenticationFilter extends OncePerRequestFilter {
 
     private static final Logger log = LoggerFactory.getLogger(LarkAuthenticationFilter.class);
 
-    private final LarkAuthService authService;
+    private final InternalTokenService tokens;
+    private final EmployeeIdentityService identities;
     private final boolean tenancyEnabled;
     private final ObjectProvider<TenantDataSourceService> tenants;
 
     public LarkAuthenticationFilter(
-            LarkAuthService authService,
+            InternalTokenService tokens,
+            EmployeeIdentityService identities,
             @Value("${app.tenancy.enabled:false}") boolean tenancyEnabled,
             ObjectProvider<TenantDataSourceService> tenants) {
-        this.authService = authService;
+        this.tokens = tokens;
+        this.identities = identities;
         this.tenancyEnabled = tenancyEnabled;
         this.tenants = tenants;
     }
@@ -55,7 +58,7 @@ public class LarkAuthenticationFilter extends OncePerRequestFilter {
             String token = header.substring(7).trim();
             if (SecurityContextHolder.getContext().getAuthentication() == null) {
                 try {
-                    Claims claims = authService.validateInternalToken(token);
+                    Claims claims = tokens.validateInternalToken(token);
                     String email = claims.get("email", String.class);
                     String tenant = claims.get("tenant", String.class);
                     if (!StringUtils.hasText(claims.getSubject())
@@ -118,7 +121,7 @@ public class LarkAuthenticationFilter extends OncePerRequestFilter {
                             return;
                         }
                     }
-                    authService.validateCurrentIdentity(claims, roles);
+                    identities.validateCurrentIdentity(claims, roles);
 
                     List<SimpleGrantedAuthority> authorities = roles.stream()
                             .map(r -> r.startsWith("ROLE_") ? r : "ROLE_" + r)

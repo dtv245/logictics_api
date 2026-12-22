@@ -7,7 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.company.logicstic.integration.lark.auth.LarkAuthService;
+import com.company.logicstic.integration.lark.auth.InternalTokenService;
 import com.company.logicstic.tenancy.TenantContext;
 import com.company.logicstic.tenancy.TenantRoutingDataSource;
 import java.math.BigDecimal;
@@ -45,7 +45,7 @@ class SettledPaymentReportPostgresTest {
     TenantRoutingDataSource routing;
 
     @Autowired
-    LarkAuthService tokens;
+    InternalTokenService tokens;
 
     private record LegacyPayment(String status, String amount, String currency) {}
 

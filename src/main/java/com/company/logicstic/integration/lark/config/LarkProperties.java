@@ -1,5 +1,6 @@
 package com.company.logicstic.integration.lark.config;
 
+import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.tenancy.TenantContext;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -7,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.ConstructorBinding;
+import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 
 @ConfigurationProperties(prefix = "app.lark")
@@ -92,6 +94,13 @@ public record LarkProperties(
      */
     public String currentTenantOrDefault() {
         return TenantContext.getTenantId().orElse(defaultTenantId);
+    }
+
+    /** Refuses the call while the Lark login is switched off. */
+    public void requireEnabled() {
+        if (!enabled) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "LARK_DISABLED", "Lark authentication is disabled");
+        }
     }
 
     @Override

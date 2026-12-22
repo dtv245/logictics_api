@@ -15,7 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.company.logicstic.dto.payment.CreatePaymentRequest;
 import com.company.logicstic.entity.Payment;
-import com.company.logicstic.integration.lark.auth.LarkAuthService;
+import com.company.logicstic.integration.lark.auth.InternalTokenService;
 import com.company.logicstic.service.billing.PaymentService;
 import com.company.logicstic.tenancy.TenantContext;
 import com.company.logicstic.tenancy.TenantRoutingDataSource;
@@ -70,7 +70,7 @@ class PaymentCommandPostgresTest {
     TenantRoutingDataSource routing;
 
     @Autowired
-    LarkAuthService tokens;
+    InternalTokenService tokens;
 
     @Autowired
     PaymentService payments;

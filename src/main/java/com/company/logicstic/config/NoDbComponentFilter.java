@@ -18,10 +18,13 @@ public class NoDbComponentFilter implements TypeFilter, EnvironmentAware {
             "com.company.logicstic.exception.GlobalExceptionHandler",
             "com.company.logicstic.integration.lark.config.LarkConfiguration",
             "com.company.logicstic.integration.lark.LarkFailurePolicy",
+            "com.company.logicstic.integration.lark.auth.EmployeeIdentityService",
+            "com.company.logicstic.integration.lark.auth.InternalTokenService",
             "com.company.logicstic.integration.lark.auth.LarkAuthClient",
             "com.company.logicstic.integration.lark.auth.LarkAuthController",
             "com.company.logicstic.integration.lark.auth.LarkAuthService",
-            "com.company.logicstic.integration.lark.auth.LarkAuthenticationFilter");
+            "com.company.logicstic.integration.lark.auth.LarkAuthenticationFilter",
+            "com.company.logicstic.integration.lark.auth.OAuthStateService");
 
     private Environment environment;
 

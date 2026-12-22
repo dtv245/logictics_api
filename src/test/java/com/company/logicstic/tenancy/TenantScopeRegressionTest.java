@@ -16,7 +16,8 @@ import static org.mockito.Mockito.when;
 import com.company.logicstic.ai.config.AiProperties;
 import com.company.logicstic.ai.event.LoadChangedInternalEvent;
 import com.company.logicstic.ai.event.LoadEventDebouncer;
-import com.company.logicstic.integration.lark.auth.LarkAuthService;
+import com.company.logicstic.integration.lark.auth.EmployeeIdentityService;
+import com.company.logicstic.integration.lark.auth.InternalTokenService;
 import com.company.logicstic.integration.lark.auth.LarkAuthenticationFilter;
 import com.company.logicstic.integration.lark.config.LarkProperties;
 import io.jsonwebtoken.Jwts;
@@ -120,16 +121,18 @@ class TenantScopeRegressionTest {
 
     // ── BUG-04 ────────────────────────────────────────────────────────────────
 
-    private static LarkAuthService authFor(String tenant) {
-        LarkAuthService auth = mock(LarkAuthService.class);
+    private final EmployeeIdentityService identities = mock(EmployeeIdentityService.class);
+
+    private static InternalTokenService tokensFor(String tenant) {
+        InternalTokenService tokens = mock(InternalTokenService.class);
         var claims = Jwts.claims()
                 .subject("user")
                 .add("email", "user@example.test")
                 .add("tenant", tenant)
                 .add("roles", List.of("ADMIN"))
                 .build();
-        when(auth.validateInternalToken("fixture")).thenReturn(claims);
-        return auth;
+        when(tokens.validateInternalToken("fixture")).thenReturn(claims);
+        return tokens;
     }
 
     private static MockHttpServletResponse run(LarkAuthenticationFilter filter, FilterChain chain) throws Exception {
@@ -142,16 +145,16 @@ class TenantScopeRegressionTest {
 
     @Test
     void filterRegistersTheTenantDataSourceBeforeRevalidatingTheIdentity() throws Exception {
-        LarkAuthService auth = authFor("acme");
+        InternalTokenService tokens = tokensFor("acme");
         TenantDataSourceService service = mock(TenantDataSourceService.class);
         FilterChain chain = mock(FilterChain.class);
 
-        var response = run(new LarkAuthenticationFilter(auth, true, provider(service)), chain);
+        var response = run(new LarkAuthenticationFilter(tokens, identities, true, provider(service)), chain);
 
         assertThat(response.getStatus()).isEqualTo(200);
-        InOrder order = inOrder(service, auth);
+        InOrder order = inOrder(service, identities);
         order.verify(service).ensureTenantDataSource("acme");
-        order.verify(auth).validateCurrentIdentity(any(), anyList());
+        order.verify(identities).validateCurrentIdentity(any(), anyList());
         verify(chain).doFilter(any(), any());
     }
 
@@ -159,12 +162,12 @@ class TenantScopeRegressionTest {
     void inactiveTenantIs403AndUnavailableTenantIs503NotA500() throws Exception {
         for (var failure : List.<RuntimeException>of(
                 new IllegalArgumentException("inactive"), new IllegalStateException("pool limit"))) {
-            LarkAuthService auth = authFor("acme");
+            InternalTokenService tokens = tokensFor("acme");
             TenantDataSourceService service = mock(TenantDataSourceService.class);
             doThrow(failure).when(service).ensureTenantDataSource("acme");
             FilterChain chain = mock(FilterChain.class);
 
-            var response = run(new LarkAuthenticationFilter(auth, true, provider(service)), chain);
+            var response = run(new LarkAuthenticationFilter(tokens, identities, true, provider(service)), chain);
 
             if (failure instanceof IllegalArgumentException) {
                 assertThat(response.getStatus()).isEqualTo(403);
@@ -173,7 +176,7 @@ class TenantScopeRegressionTest {
                 assertThat(response.getStatus()).isEqualTo(503);
                 assertThat(response.getContentAsString()).contains("TENANT_UNAVAILABLE");
             }
-            verify(auth, never()).validateCurrentIdentity(any(), anyList());
+            verify(identities, never()).validateCurrentIdentity(any(), anyList());
             verifyNoInteractions(chain);
             assertThat(TenantContext.getTenantId()).isEmpty();
             assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
@@ -182,12 +185,12 @@ class TenantScopeRegressionTest {
 
     @Test
     void singleTenantModeDoesNotNeedTheTenantDataSourceService() throws Exception {
-        LarkAuthService auth = authFor("acme");
+        InternalTokenService tokens = tokensFor("acme");
         FilterChain chain = mock(FilterChain.class);
 
-        var response = run(new LarkAuthenticationFilter(auth, false, null), chain);
+        var response = run(new LarkAuthenticationFilter(tokens, identities, false, null), chain);
 
         assertThat(response.getStatus()).isEqualTo(200);
-        verify(auth).validateCurrentIdentity(any(), anyList());
+        verify(identities).validateCurrentIdentity(any(), anyList());
     }
 }

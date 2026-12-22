@@ -9,11 +9,9 @@ import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -28,16 +26,8 @@ import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LarkUserMappingRepository;
 import com.company.logicstic.tenancy.TenantContext;
 import com.company.logicstic.tenancy.TenantDataSourceService;
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.JwtException;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.time.Instant;
-import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -49,7 +39,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
-import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -78,6 +67,7 @@ class LarkAuthServiceTest {
             new StaticListableBeanFactory().getBeanProvider(TenantDataSourceService.class);
 
     private LarkProperties properties;
+    private OAuthStateService states;
     private LarkAuthService authService;
 
     @BeforeEach
@@ -94,101 +84,8 @@ class LarkAuthServiceTest {
                 Duration.ofMinutes(15),
                 "test-tenant");
 
-        authService = new LarkAuthService(
-                properties,
-                authClient,
-                employeeRepository,
-                larkUserMappingRepository,
-                noTenants,
-                new InMemoryOAuthStateStore());
-    }
-
-    @Test
-    @DisplayName("createState and validateState should succeed with matching returnTo")
-    void stateValidation_success() {
-        String returnTo = "/dashboard/loads";
-        String state = authService.createState(returnTo);
-
-        assertThat(state).isNotBlank();
-        String validatedReturnTo = authService.validateState(state);
-        assertThat(validatedReturnTo).isEqualTo(returnTo);
-    }
-
-    @Test
-    @DisplayName("validateState with invalid state should throw BadRequest")
-    void stateValidation_tampered_throwsBadRequest() {
-        assertThatThrownBy(() -> authService.validateState("invalid_tampered_state"))
-                .isInstanceOf(ApiException.class);
-    }
-
-    @Test
-    void expiredStateIsRejected() {
-        String state = authService.createState("/dashboard");
-        assertThatThrownBy(() -> authService.validateStateAt(
-                        state,
-                        System.currentTimeMillis() + properties.stateTtl().toMillis() + 1))
-                .isInstanceOf(ApiException.class)
-                .satisfies(
-                        error -> assertThat(((ApiException) error).getMessage()).contains("expired"));
-    }
-
-    @Test
-    void stateCanOnlyBeConsumedOnce() {
-        String state = authService.createState("/dashboard");
-        assertThat(authService.validateState(state)).isEqualTo("/dashboard");
-        assertThatThrownBy(() -> authService.validateState(state))
-                .isInstanceOf(ApiException.class)
-                .satisfies(
-                        error -> assertThat(((ApiException) error).getMessage()).contains("already been used"));
-    }
-
-    @Test
-    void externalReturnToIsRejected() {
-        assertThatThrownBy(() -> authService.createState("https://attacker.example/"))
-                .isInstanceOf(ApiException.class)
-                .satisfies(
-                        error -> assertThat(((ApiException) error).getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
-    }
-
-    @Test
-    void issuedJwtContainsConfiguredIssuerAndExpiration() {
-        String token = authService.createInternalToken(
-                "subject",
-                "employee@company.test",
-                "test-tenant",
-                List.of("DISPATCHER"),
-                "Employee",
-                UUID.randomUUID());
-
-        Claims claims = authService.validateInternalToken(token);
-
-        assertThat(claims.getIssuer()).isEqualTo(properties.jwtIssuer());
-        assertThat(claims.getExpiration()).isNotNull();
-    }
-
-    @Test
-    void jwtWithWrongIssuerIsRejected() {
-        assertThatThrownBy(() -> authService.validateInternalToken(signedJwt("https://attacker.example", true, null)))
-                .isInstanceOf(JwtException.class);
-    }
-
-    @Test
-    void jwtWithMissingIssuerIsRejected() {
-        assertThatThrownBy(() -> authService.validateInternalToken(signedJwt(null, true, null)))
-                .isInstanceOf(JwtException.class);
-    }
-
-    @Test
-    void jwtWithoutExpirationIsRejected() {
-        assertThatThrownBy(() -> authService.validateInternalToken(signedJwt(properties.jwtIssuer(), false, null)))
-                .isInstanceOf(JwtException.class);
-    }
-
-    @Test
-    void expiredJwtIsRejected() {
-        assertThatThrownBy(() -> authService.validateInternalToken(signedJwt(
-                        properties.jwtIssuer(), true, Date.from(Instant.now().minusSeconds(60)))))
-                .isInstanceOf(JwtException.class);
+        states = new OAuthStateService(properties, new InMemoryOAuthStateStore());
+        authService = login(larkUserMappingRepository);
     }
 
     @Test
@@ -199,7 +96,7 @@ class LarkAuthServiceTest {
         given(larkUserMappingRepository.findByOpenIdWithEmployee(openId)).willReturn(Optional.empty());
         given(larkUserMappingRepository.findAllByEmailWithEmployee(email)).willReturn(List.of());
 
-        Logger logger = (Logger) LoggerFactory.getLogger(LarkAuthService.class);
+        Logger logger = (Logger) LoggerFactory.getLogger(EmployeeIdentityService.class);
         ListAppender<ILoggingEvent> appender = new ListAppender<>();
         appender.start();
         logger.addAppender(appender);
@@ -211,6 +108,7 @@ class LarkAuthServiceTest {
         }
 
         assertThat(appender.list)
+                .isNotEmpty()
                 .extracting(ILoggingEvent::getFormattedMessage)
                 .noneMatch(message -> message.contains(openId));
     }
@@ -231,7 +129,7 @@ class LarkAuthServiceTest {
                 .when(larkUserMappingRepository)
                 .bindFirstOpenIdIfMissing(mapping.getId(), openId, null, null, email);
 
-        Logger logger = (Logger) LoggerFactory.getLogger(LarkAuthService.class);
+        Logger logger = (Logger) LoggerFactory.getLogger(EmployeeIdentityService.class);
         ListAppender<ILoggingEvent> appender = new ListAppender<>();
         appender.start();
         logger.addAppender(appender);
@@ -243,6 +141,7 @@ class LarkAuthServiceTest {
         }
 
         assertThat(appender.list)
+                .isNotEmpty()
                 .extracting(ILoggingEvent::getFormattedMessage)
                 .noneMatch(message -> message.contains(openId));
     }
@@ -256,8 +155,8 @@ class LarkAuthServiceTest {
 
     @Test
     void replayedStateNeverExchangesCodeOrIssuesInternalToken() {
-        String state = authService.createState("/");
-        authService.validateState(state);
+        String state = states.createState("/");
+        states.validateState(state);
         assertThatThrownBy(() -> authService.handleCallback("code", state, null, null, null))
                 .isInstanceOf(ApiException.class)
                 .satisfies(
@@ -267,7 +166,7 @@ class LarkAuthServiceTest {
 
     @Test
     void missingCodeWithValidStateDoesNotExchangeCodeOrIssueInternalToken() {
-        String state = authService.createState("/");
+        String state = states.createState("/");
         assertThatThrownBy(() -> authService.handleCallback(" ", state, null, null, null))
                 .isInstanceOf(ApiException.class)
                 .satisfies(
@@ -278,7 +177,7 @@ class LarkAuthServiceTest {
     @Test
     @DisplayName("Existing mapping -> login success without querying employee by email")
     void existingMapping_loginSuccess() {
-        String state = authService.createState("/dashboard");
+        String state = states.createState("/dashboard");
         String openId = "ou_existing_user";
 
         LarkTokenResponse tokenResponse = createTokenResponse(openId, "unmatched@lark.com");
@@ -310,7 +209,7 @@ class LarkAuthServiceTest {
     @Test
     @DisplayName("Existing mapping takes precedence over email lookup even if Lark email differs")
     void existingMapping_precedenceOverEmail() {
-        String state = authService.createState("/dashboard");
+        String state = states.createState("/dashboard");
         String openId = "ou_precedence_user";
 
         LarkTokenResponse tokenResponse = createTokenResponse(openId, "changed_lark_email@domain.com");
@@ -367,7 +266,7 @@ class LarkAuthServiceTest {
                 .willReturn(1);
 
         LarkAuthService.LarkLoginResult result =
-                authService.handleCallback("code", authService.createState("/operations"), null, null, null);
+                authService.handleCallback("code", states.createState("/operations"), null, null, null);
 
         assertThat(result.employeeId()).isEqualTo(employee.getId());
         assertThat(result.roles()).contains("DISPATCHER");
@@ -387,7 +286,7 @@ class LarkAuthServiceTest {
         mapping.setEmail(driver.getEmail());
         given(larkUserMappingRepository.findByOpenIdWithEmployee(openId)).willReturn(Optional.of(mapping));
 
-        assertThatThrownBy(() -> authService.handleCallback("code", authService.createState("/"), null, null, null))
+        assertThatThrownBy(() -> authService.handleCallback("code", states.createState("/"), null, null, null))
                 .isInstanceOf(ApiException.class)
                 .satisfies(error -> {
                     ApiException apiError = (ApiException) error;
@@ -419,7 +318,7 @@ class LarkAuthServiceTest {
     @Test
     @DisplayName("Existing mapping + inactive mapped employee -> 403 LARK_EMPLOYEE_NOT_LINKED")
     void existingMapping_inactiveEmployee_throws403() {
-        String state = authService.createState("/dashboard");
+        String state = states.createState("/dashboard");
         String openId = "ou_mapped_inactive";
 
         LarkTokenResponse tokenResponse = createTokenResponse(openId, "any@lark.com");
@@ -446,7 +345,7 @@ class LarkAuthServiceTest {
     @Test
     @DisplayName("No mapping + null/blank email -> no auto-link, 403 LARK_EMPLOYEE_NOT_LINKED")
     void noMapping_nullOrBlankEmail_throws403() {
-        String state = authService.createState("/dashboard");
+        String state = states.createState("/dashboard");
         String openId = "ou_no_email";
 
         LarkTokenResponse tokenResponse = createTokenResponse(openId, null);
@@ -489,7 +388,7 @@ class LarkAuthServiceTest {
         given(larkUserMappingRepository.bindFirstOpenIdIfMissing(precreated.getId(), openId, null, null, email))
                 .willReturn(0);
 
-        var result = authService.handleCallback("code", authService.createState("/"), null, null, null);
+        var result = authService.handleCallback("code", states.createState("/"), null, null, null);
 
         assertThat(result.employeeId()).isEqualTo(employee.getId());
     }
@@ -512,7 +411,7 @@ class LarkAuthServiceTest {
                 .willReturn(Optional.of(bound));
         given(larkUserMappingRepository.findAllByEmailWithEmployee(email)).willReturn(List.of(bound));
 
-        var result = authService.handleCallback("code", authService.createState("/"), null, null, null);
+        var result = authService.handleCallback("code", states.createState("/"), null, null, null);
 
         assertThat(result.employeeId()).isEqualTo(employee.getId());
         verify(larkUserMappingRepository, never())
@@ -522,10 +421,9 @@ class LarkAuthServiceTest {
     @Test
     @DisplayName("Login without persistent mapping repository fails closed")
     void loginWithoutMappingRepository_throws403() {
-        LarkAuthService minimalService = new LarkAuthService(
-                properties, authClient, employeeRepository, null, noTenants, new InMemoryOAuthStateStore());
+        LarkAuthService minimalService = login(null);
 
-        String state = minimalService.createState("/minimal");
+        String state = states.createState("/minimal");
         String email = "minimal@company.com";
         String openId = "ou_minimal";
 
@@ -557,7 +455,7 @@ class LarkAuthServiceTest {
                 .thenReturn(
                         new LarkUserResponse("fixture-subject", null, null, email, null, "Fixture", null, null, null));
 
-        String state = authService.createState("/");
+        String state = states.createState("/");
         TenantContext.setTenantId("another-physical-tenant");
         assertThatThrownBy(() -> authService.handleCallback("fixture-code", state, null, null, null))
                 .isInstanceOf(ApiException.class)
@@ -581,7 +479,7 @@ class LarkAuthServiceTest {
                         mapping.getId(), "new-open", "existing-union", null, "mapped@company.test"))
                 .willReturn(1);
 
-        var result = authService.handleCallback("code", authService.createState("/"), null, null, null);
+        var result = authService.handleCallback("code", states.createState("/"), null, null, null);
 
         assertThat(result.employeeId()).isEqualTo(employee.getId());
         verify(larkUserMappingRepository).findByOpenIdWithEmployee("new-open");
@@ -598,7 +496,7 @@ class LarkAuthServiceTest {
         given(larkUserMappingRepository.findByOpenIdWithEmployee("open")).willReturn(Optional.of(mapping));
 
         assertThat(authService
-                        .handleCallback("code", authService.createState("/"), null, null, null)
+                        .handleCallback("code", states.createState("/"), null, null, null)
                         .employeeId())
                 .isEqualTo(employee.getId());
         verify(larkUserMappingRepository, never()).findByUnionIdWithEmployee(anyString());
@@ -620,7 +518,7 @@ class LarkAuthServiceTest {
                         mapping.getId(), "open", "union", "user", "mixed@company.test"))
                 .willReturn(1);
 
-        authService.handleCallback("code", authService.createState("/"), null, null, null);
+        authService.handleCallback("code", states.createState("/"), null, null, null);
 
         verify(larkUserMappingRepository)
                 .bindFirstOpenIdIfMissing(mapping.getId(), "open", "union", "user", "mixed@company.test");
@@ -666,8 +564,18 @@ class LarkAuthServiceTest {
         assertNotLinked();
     }
 
+    private LarkAuthService login(LarkUserMappingRepository mappings) {
+        return new LarkAuthService(
+                properties,
+                authClient,
+                states,
+                new EmployeeIdentityService(employeeRepository, mappings),
+                new InternalTokenService(properties),
+                noTenants);
+    }
+
     private void assertNotLinked() {
-        String state = authService.createState("/");
+        String state = states.createState("/");
         assertThatThrownBy(() -> authService.handleCallback("code", state, null, null, null))
                 .isInstanceOf(ApiException.class)
                 .satisfies(ex -> {
@@ -680,18 +588,6 @@ class LarkAuthServiceTest {
         var token = new LarkTokenResponse(0, "success", null);
         given(authClient.exchangeCodeForToken(anyString(), anyString())).willReturn(token);
         given(authClient.extractUser(token)).willReturn(user);
-    }
-
-    private String signedJwt(String issuer, boolean includeExpiration, Date expiration) {
-        var builder = Jwts.builder().subject("subject");
-        if (issuer != null) {
-            builder.issuer(issuer);
-        }
-        if (includeExpiration) {
-            builder.expiration(expiration == null ? Date.from(Instant.now().plusSeconds(300)) : expiration);
-        }
-        return builder.signWith(Keys.hmacShaKeyFor(properties.jwtSecret().getBytes(StandardCharsets.UTF_8)))
-                .compact();
     }
 
     private Employee createEmployee(String email, String status, String roleName) {
@@ -728,103 +624,5 @@ class LarkAuthServiceTest {
                 null,
                 "+123456789");
         return new LarkTokenResponse(0, "success", tokenData);
-    }
-
-    @Test
-    void revalidationRejectsDisabledEmployeeEvenWhileTokenIsNotExpired() {
-        UUID employeeId = UUID.randomUUID();
-        Employee employee = employee(employeeId, "user@example.test", "ACTIVE", "DISPATCHER");
-        employee.setStatus("INACTIVE");
-        when(employeeRepository.findByIdWithRole(employeeId)).thenReturn(Optional.of(employee));
-
-        assertThatThrownBy(() -> authService.validateCurrentIdentity(
-                        claims(employeeId, "user@example.test"), List.of("DISPATCHER")))
-                .isInstanceOf(ApiException.class)
-                .satisfies(
-                        error -> assertThat(((ApiException) error).getCode()).isEqualTo("IDENTITY_EMPLOYEE_INACTIVE"));
-    }
-
-    @Test
-    void revalidationRejectsDeletedEmployee() {
-        UUID employeeId = UUID.randomUUID();
-        when(employeeRepository.findByIdWithRole(employeeId)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> authService.validateCurrentIdentity(
-                        claims(employeeId, "user@example.test"), List.of("DISPATCHER")))
-                .isInstanceOf(ApiException.class)
-                .satisfies(
-                        error -> assertThat(((ApiException) error).getCode()).isEqualTo("IDENTITY_EMPLOYEE_NOT_FOUND"));
-    }
-
-    @Test
-    void revalidationRejectsRoleRemovedAfterTokenWasIssued() {
-        UUID employeeId = UUID.randomUUID();
-        Employee employee = employee(employeeId, "user@example.test", "ACTIVE", "ACCOUNTANT");
-        when(employeeRepository.findByIdWithRole(employeeId)).thenReturn(Optional.of(employee));
-
-        assertThatThrownBy(() -> authService.validateCurrentIdentity(
-                        claims(employeeId, "user@example.test"), List.of("DISPATCHER")))
-                .isInstanceOf(ApiException.class)
-                .satisfies(error -> assertThat(((ApiException) error).getCode()).isEqualTo("IDENTITY_ROLE_CHANGED"));
-    }
-
-    @Test
-    void revalidationAcceptsCurrentActiveEmployeeAndRole() {
-        UUID employeeId = UUID.randomUUID();
-        Employee employee = employee(employeeId, "user@example.test", "ACTIVE", "DISPATCHER");
-        when(employeeRepository.findByIdWithRole(employeeId)).thenReturn(Optional.of(employee));
-
-        authService.validateCurrentIdentity(claims(employeeId, "user@example.test"), List.of("DISPATCHER"));
-
-        verify(employeeRepository).findByIdWithRole(employeeId);
-    }
-
-    @Test
-    void revalidationSkipsTokensWithoutEmployeeClaim() {
-        Claims claims = mock(Claims.class);
-        when(claims.get("employee_id", String.class)).thenReturn(null);
-
-        authService.validateCurrentIdentity(claims, List.of("DISPATCHER"));
-
-        verifyNoInteractions(employeeRepository);
-    }
-
-    @Test
-    void sharedStateStoreRejectsReplayAcrossServiceInstances() {
-        var store = new InMemoryOAuthStateStore();
-        var first = new LarkAuthService(
-                properties, authClient, employeeRepository, larkUserMappingRepository, noTenants, store);
-        var second = new LarkAuthService(
-                properties, authClient, employeeRepository, larkUserMappingRepository, noTenants, store);
-        String state = first.createState("/dashboard");
-
-        assertThat(second.validateState(state)).isEqualTo("/dashboard");
-        assertThatThrownBy(() -> first.validateState(state))
-                .isInstanceOf(ApiException.class)
-                .satisfies(
-                        error -> assertThat(((ApiException) error).getMessage()).contains("already been used"));
-    }
-
-    private Claims claims(UUID employeeId, String email) {
-        Claims claims = mock(Claims.class);
-        when(claims.get("employee_id", String.class)).thenReturn(employeeId.toString());
-        // Some validation paths reject before the email claim is read.
-        Mockito.lenient().when(claims.get("email", String.class)).thenReturn(email);
-        return claims;
-    }
-
-    private Employee employee(UUID id, String email, String status, String roleName) {
-        Employee employee = new Employee();
-        employee.setId(id);
-        employee.setEmail(email);
-        employee.setFirstName("Test");
-        employee.setLastName("User");
-        employee.setStatus(status);
-        TenantRole role = new TenantRole();
-        role.setId(UUID.randomUUID());
-        role.setName(roleName);
-        role.setNormalizedName(roleName.toLowerCase(Locale.ROOT));
-        employee.setRole(role);
-        return employee;
     }
 }

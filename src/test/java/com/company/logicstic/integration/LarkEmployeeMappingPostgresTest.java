@@ -19,6 +19,7 @@ import com.company.logicstic.integration.lark.auth.LarkAuthClient;
 import com.company.logicstic.integration.lark.auth.LarkAuthService;
 import com.company.logicstic.integration.lark.auth.LarkTokenResponse;
 import com.company.logicstic.integration.lark.auth.LarkUserResponse;
+import com.company.logicstic.integration.lark.auth.OAuthStateService;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LarkUserMappingRepository;
 import com.company.logicstic.tenancy.TenantContext;
@@ -91,6 +92,9 @@ class LarkEmployeeMappingPostgresTest {
     LarkAuthService login;
 
     @Autowired
+    OAuthStateService states;
+
+    @Autowired
     LarkUserMappingRepository mappings;
 
     @Autowired
@@ -145,7 +149,7 @@ class LarkEmployeeMappingPostgresTest {
     private ResultActions callback() throws Exception {
         return mvc().perform(post("/api/auth/lark/callback")
                 .contentType("application/json")
-                .content(json.writeValueAsString(Map.of("code", "fixture-code", "state", login.createState("/")))));
+                .content(json.writeValueAsString(Map.of("code", "fixture-code", "state", states.createState("/")))));
     }
 
     private void mapping(UUID employee, String open, String union, String email) {
@@ -291,8 +295,8 @@ class LarkEmployeeMappingPostgresTest {
         UUID employee = employee(email, "ACTIVE");
         mapping(employee, null, identity.equals("union_id") ? unionId : null, email);
         profile(openId, unionId, email, null);
-        String firstState = login.createState("/");
-        String secondState = login.createState("/");
+        String firstState = states.createState("/");
+        String secondState = states.createState("/");
         try (var pool = Executors.newFixedThreadPool(2)) {
             Function<String, Callable<UUID>> work = state -> () -> {
                 try {

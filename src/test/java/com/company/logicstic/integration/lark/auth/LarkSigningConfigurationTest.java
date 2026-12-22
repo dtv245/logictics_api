@@ -5,11 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
 
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.integration.lark.config.LarkProperties;
-import com.company.logicstic.repository.EmployeeRepository;
 import io.jsonwebtoken.JwtException;
 import java.time.Duration;
 import java.util.List;
@@ -65,20 +63,8 @@ class LarkSigningConfigurationTest {
 
     @Test
     void distinctConfiguredKeysCannotVerifyEachOthersTokens() {
-        var one = new LarkAuthService(
-                properties(true, "fixture-key-one-with-more-than-32-bytes"),
-                mock(LarkAuthClient.class),
-                mock(EmployeeRepository.class),
-                null,
-                null,
-                new InMemoryOAuthStateStore());
-        var two = new LarkAuthService(
-                properties(true, "fixture-key-two-with-more-than-32-bytes"),
-                mock(LarkAuthClient.class),
-                mock(EmployeeRepository.class),
-                null,
-                null,
-                new InMemoryOAuthStateStore());
+        var one = new InternalTokenService(properties(true, "fixture-key-one-with-more-than-32-bytes"));
+        var two = new InternalTokenService(properties(true, "fixture-key-two-with-more-than-32-bytes"));
         String token =
                 one.createInternalToken("subject", "fixture@example.test", "tenant", List.of("ADMIN"), "Fixture", null);
         assertEquals("subject", one.validateInternalToken(token).getSubject());
@@ -87,18 +73,13 @@ class LarkSigningConfigurationTest {
 
     @Test
     void disabledAuthenticationNeedsNoSigningKeyAndCannotIssueOrVerifyTokens() {
-        var service = new LarkAuthService(
-                properties(false, null),
-                mock(LarkAuthClient.class),
-                mock(EmployeeRepository.class),
-                null,
-                null,
-                new InMemoryOAuthStateStore());
+        var service = new InternalTokenService(properties(false, null));
         assertThrows(
                 ApiException.class,
                 () -> service.createInternalToken(
                         "subject", "fixture@example.test", "tenant", List.of("ADMIN"), "Fixture", null));
         assertThrows(ApiException.class, () -> service.validateInternalToken("token"));
-        assertThrows(ApiException.class, () -> service.getAuthorizeUrl("/"));
+        var states = new OAuthStateService(properties(false, null), new InMemoryOAuthStateStore());
+        assertThrows(ApiException.class, () -> states.createState("/"));
     }
 }

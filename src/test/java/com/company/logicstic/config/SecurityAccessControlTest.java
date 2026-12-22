@@ -9,7 +9,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.company.logicstic.integration.lark.auth.LarkAuthService;
+import com.company.logicstic.integration.lark.auth.EmployeeIdentityService;
+import com.company.logicstic.integration.lark.auth.InternalTokenService;
 import com.company.logicstic.integration.lark.auth.LarkAuthenticationFilter;
 import java.util.List;
 import java.util.Map;
@@ -364,7 +365,8 @@ class SecurityAccessControlTest {
     static class Fixtures {
         @Bean
         LarkAuthenticationFilter tokenFilter() {
-            return new LarkAuthenticationFilter(mock(LarkAuthService.class), false, null);
+            return new LarkAuthenticationFilter(
+                    mock(InternalTokenService.class), mock(EmployeeIdentityService.class), false, null);
         }
 
         @Bean
