@@ -8,19 +8,19 @@ import static org.mockito.Mockito.when;
 import com.company.logicstic.common.FinancialRoundingPolicy;
 import com.company.logicstic.common.MetricAvailability;
 import com.company.logicstic.entity.Expense;
-import com.company.logicstic.entity.Load;
 import com.company.logicstic.entity.LoadException;
 import com.company.logicstic.entity.MaintenanceRecord;
-import com.company.logicstic.entity.Trip;
 import com.company.logicstic.repository.ExpenseRepository;
 import com.company.logicstic.repository.LoadExceptionRepository;
 import com.company.logicstic.repository.LoadRepository;
+import com.company.logicstic.repository.LoadRepository.DeliveryTimes;
 import com.company.logicstic.repository.MaintenanceRecordRepository;
 import com.company.logicstic.repository.TripRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -48,10 +48,11 @@ class PhaseOneRegressionTest {
 
     @Test
     void lateDeliveryUnderOneMinuteIsStillLate() {
-        Load load = new Load();
-        load.setRequestedDeliveryDate(OffsetDateTime.parse("2026-10-01T12:00:00Z"));
-        load.setDeliveredAt(OffsetDateTime.parse("2026-10-01T12:00:30Z"));
-        when(loads.findAll()).thenReturn(List.of(load));
+        when(loads.findDeliveryTimes(null, null))
+                .thenReturn(List.of(new DeliveryTimes(
+                        null,
+                        OffsetDateTime.parse("2026-10-01T12:00:00Z"),
+                        OffsetDateTime.parse("2026-10-01T12:00:30Z"))));
         var delay = new DelayCalculator(loads, rounding).calculate(null, null);
         assertEquals(1, delay.totalLateLoads());
         assertEquals(new BigDecimal("100.00"), delay.lateDeliveryPercentage());
@@ -63,7 +64,7 @@ class PhaseOneRegressionTest {
 
     @Test
     void emptyOperationsPopulationDoesNotFabricateZeroPerformance() {
-        when(loads.findAll()).thenReturn(List.of());
+        when(loads.findDeliveryTimes(null, null)).thenReturn(List.of());
         assertNull(new OnTimeCalculator(loads, rounding).calculate(null, null).otdPercentage());
         assertNull(new TransitTimeCalculator(loads, rounding, ZoneOffset.UTC)
                 .calculate(null, null)
@@ -73,13 +74,12 @@ class PhaseOneRegressionTest {
 
     @Test
     void transitUsesInstantsAcrossOffsetsAndExcludesInvalidChronology() {
-        Load valid = new Load();
-        valid.setPickedUpAt(OffsetDateTime.parse("2026-10-01T00:00:00Z"));
-        valid.setDeliveredAt(OffsetDateTime.parse("2026-10-01T09:00:00+07:00"));
-        Load invalid = new Load();
-        invalid.setPickedUpAt(valid.getDeliveredAt());
-        invalid.setDeliveredAt(valid.getPickedUpAt());
-        when(loads.findAll()).thenReturn(List.of(valid, invalid));
+        var pickedUpAt = OffsetDateTime.parse("2026-10-01T00:00:00Z");
+        var deliveredAt = OffsetDateTime.parse("2026-10-01T09:00:00+07:00");
+        when(loads.findDeliveryTimes(null, null))
+                .thenReturn(List.of(
+                        new DeliveryTimes(pickedUpAt, null, deliveredAt),
+                        new DeliveryTimes(deliveredAt, null, pickedUpAt)));
         var report = new TransitTimeCalculator(loads, rounding, ZoneOffset.UTC).calculate(null, null);
         assertEquals(1, report.eligibleLoadCount());
         assertEquals(new BigDecimal("120.00"), report.averageTransitMinutes());
@@ -102,13 +102,9 @@ class PhaseOneRegressionTest {
     @Test
     void fuelMetricsIgnoreLegacyMilesAndRejectIncompleteExplicitDenominator() {
         when(expenses.findApprovedExpenses("FUEL", null, null)).thenReturn(List.of(fuel()));
-        Trip explicit = new Trip();
-        explicit.setDispatchedAt(OffsetDateTime.now());
-        explicit.setActualDistanceMiles(new BigDecimal("600"));
-        Trip legacy = new Trip();
-        legacy.setDispatchedAt(OffsetDateTime.now());
-        legacy.setTotalDistance(10000.0);
-        when(trips.findAll()).thenReturn(List.of(explicit, legacy));
+        BigDecimal notRecorded = null;
+        when(trips.findActualMilesDispatchedBetween(null, null))
+                .thenReturn(Arrays.asList(new BigDecimal("600"), notRecorded));
         var result = costs().calculateFuelMetrics(null, null, "USD");
         assertEquals(MetricAvailability.UNAVAILABLE, result.mpg().availability());
         assertNull(result.mpg().value());
@@ -141,10 +137,7 @@ class PhaseOneRegressionTest {
         record.setPartsCost(new BigDecimal("20"));
         record.setTotalCost(new BigDecimal("999"));
         when(maintenance.findByFilters(null, null, null)).thenReturn(List.of(record));
-        Trip trip = new Trip();
-        trip.setDispatchedAt(OffsetDateTime.now());
-        trip.setActualDistanceMiles(new BigDecimal("100"));
-        when(trips.findAll()).thenReturn(List.of(trip));
+        when(trips.findActualMilesDispatchedBetween(null, null)).thenReturn(List.of(new BigDecimal("100")));
         var result = costs().calculateKnownOperatingCpm(null, null, "USD");
         assertEquals(new BigDecimal("100.00"), result.expenseOperatingCost());
         assertEquals(new BigDecimal("30"), result.maintenanceCost());

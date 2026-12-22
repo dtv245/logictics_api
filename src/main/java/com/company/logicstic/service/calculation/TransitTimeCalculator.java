@@ -4,14 +4,13 @@ import static com.company.logicstic.common.FinancialRoundingPolicy.Boundary.REPO
 
 import com.company.logicstic.common.FinancialRoundingPolicy;
 import com.company.logicstic.dto.report.TransitTimeReport;
-import com.company.logicstic.entity.Load;
 import com.company.logicstic.repository.LoadRepository;
+import com.company.logicstic.repository.LoadRepository.DeliveryTimes;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,20 +32,15 @@ public class TransitTimeCalculator {
     }
 
     private TransitTimeReport calculate(OffsetDateTime from, OffsetDateTime to) {
-        List<Load> loads = loadRepository.findAll();
         long eligible = 0;
         long totalMillis = 0;
-        for (Load load : loads) {
-            OffsetDateTime pickedUpAt = load.getPickedUpAt();
-            OffsetDateTime deliveredAt = load.getDeliveredAt();
-            if (pickedUpAt == null || deliveredAt == null || deliveredAt.isBefore(pickedUpAt)) {
-                continue;
-            }
-            if ((from != null && deliveredAt.isBefore(from)) || (to != null && !deliveredAt.isBefore(to))) {
+        for (DeliveryTimes load : loadRepository.findDeliveryTimes(from, to)) {
+            OffsetDateTime pickedUpAt = load.pickedUpAt();
+            if (pickedUpAt == null || load.deliveredAt().isBefore(pickedUpAt)) {
                 continue;
             }
             eligible++;
-            totalMillis += Duration.between(pickedUpAt, deliveredAt).toMillis();
+            totalMillis += Duration.between(pickedUpAt, load.deliveredAt()).toMillis();
         }
         BigDecimal averageMinutes = eligible == 0
                 ? null

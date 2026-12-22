@@ -4,12 +4,11 @@ import static com.company.logicstic.common.FinancialRoundingPolicy.Boundary.REPO
 
 import com.company.logicstic.common.FinancialRoundingPolicy;
 import com.company.logicstic.dto.report.DeliveryDelayReport;
-import com.company.logicstic.entity.Load;
 import com.company.logicstic.repository.LoadRepository;
+import com.company.logicstic.repository.LoadRepository.DeliveryTimes;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.OffsetDateTime;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,18 +21,20 @@ public class DelayCalculator {
 
     @Transactional(readOnly = true)
     public DeliveryDelayReport calculate(OffsetDateTime from, OffsetDateTime to) {
-        List<Load> loads = loadRepository.findAll();
         int eligible = 0;
         int lateCount = 0;
         long totalMillis = 0;
         long maxMillis = 0;
-        for (Load load : loads) {
-            OffsetDateTime delivered = load.getDeliveredAt();
-            OffsetDateTime deadline = load.getRequestedDeliveryDate();
-            if (delivered == null || deadline == null || !OnTimeCalculator.within(delivered, from, to)) continue;
+        for (DeliveryTimes load : loadRepository.findDeliveryTimes(from, to)) {
+            OffsetDateTime deadline = load.requestedDeliveryDate();
+            if (deadline == null) {
+                continue;
+            }
             eligible++;
-            if (!delivered.isAfter(deadline)) continue;
-            long millis = Duration.between(deadline, delivered).toMillis();
+            if (!load.deliveredAt().isAfter(deadline)) {
+                continue;
+            }
+            long millis = Duration.between(deadline, load.deliveredAt()).toMillis();
             lateCount++;
             totalMillis += millis;
             maxMillis = Math.max(maxMillis, millis);

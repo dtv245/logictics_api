@@ -10,11 +10,10 @@ import com.company.logicstic.common.MetricAvailability;
 import com.company.logicstic.dto.report.FuelReport;
 import com.company.logicstic.dto.report.OtdReport;
 import com.company.logicstic.entity.Expense;
-import com.company.logicstic.entity.Load;
-import com.company.logicstic.entity.Trip;
 import com.company.logicstic.repository.ExpenseRepository;
 import com.company.logicstic.repository.LoadExceptionRepository;
 import com.company.logicstic.repository.LoadRepository;
+import com.company.logicstic.repository.LoadRepository.DeliveryTimes;
 import com.company.logicstic.repository.MaintenanceRecordRepository;
 import com.company.logicstic.repository.TripRepository;
 import java.math.BigDecimal;
@@ -75,15 +74,9 @@ class OperationsAndCostMetricsTest {
         OffsetDateTime deadline2 = OffsetDateTime.of(2026, 10, 1, 12, 0, 0, 0, ZoneOffset.UTC);
         OffsetDateTime actual2 = OffsetDateTime.of(2026, 10, 1, 14, 0, 0, 0, ZoneOffset.UTC); // 2 hours late (120 mins)
 
-        Load load1 = new Load();
-        load1.setRequestedDeliveryDate(deadline1);
-        load1.setDeliveredAt(actual1);
-
-        Load load2 = new Load();
-        load2.setRequestedDeliveryDate(deadline2);
-        load2.setDeliveredAt(actual2);
-
-        when(loadRepository.findAll()).thenReturn(List.of(load1, load2));
+        when(loadRepository.findDeliveryTimes(null, null))
+                .thenReturn(List.of(
+                        new DeliveryTimes(null, deadline1, actual1), new DeliveryTimes(null, deadline2, actual2)));
 
         OtdReport report = operationsMetricsService.calculateOtd(null, null);
 
@@ -107,11 +100,8 @@ class OperationsAndCostMetricsTest {
 
         when(expenseRepository.findApprovedExpenses(any(), isNull(), isNull())).thenReturn(List.of(fuelExpense));
 
-        Trip trip = new Trip();
-        trip.setDispatchedAt(OffsetDateTime.now());
-        trip.setTotalDistance(600.0);
-        trip.setActualDistanceMiles(new BigDecimal("600.000"));
-        when(tripRepository.findAll()).thenReturn(List.of(trip));
+        when(tripRepository.findActualMilesDispatchedBetween(null, null))
+                .thenReturn(List.of(new BigDecimal("600.000")));
 
         FuelReport report = operatingCostCalculator.calculateFuelMetrics(null, null, "USD");
 

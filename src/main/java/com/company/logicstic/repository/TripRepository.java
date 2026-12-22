@@ -2,6 +2,7 @@ package com.company.logicstic.repository;
 
 import com.company.logicstic.entity.Trip;
 import jakarta.persistence.LockModeType;
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -58,4 +59,17 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
               AND t.cancelledAt IS NULL
             """)
     long countDistinctTrucksDispatchedBetween(@Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
+
+    /**
+     * Actual miles of every trip dispatched from {@code from} until just before {@code to}, null where
+     * they were not recorded; a null end is open.
+     */
+    @Query("""
+            SELECT t.actualDistanceMiles FROM Trip t
+            WHERE t.dispatchedAt IS NOT NULL
+              AND (CAST(:from AS string) IS NULL OR t.dispatchedAt >= :from)
+              AND (CAST(:to AS string) IS NULL OR t.dispatchedAt < :to)
+            """)
+    List<BigDecimal> findActualMilesDispatchedBetween(
+            @Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
 }
