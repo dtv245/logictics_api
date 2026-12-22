@@ -2,9 +2,7 @@ package com.company.logicstic.controller.billing;
 
 import com.company.logicstic.dto.ApiResponse;
 import com.company.logicstic.dto.invoice.InvoiceLineView;
-import com.company.logicstic.exception.ResourceNotFoundException;
-import com.company.logicstic.repository.InvoiceLineRepository;
-import com.company.logicstic.repository.InvoiceRepository;
+import com.company.logicstic.service.billing.InvoiceService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.UUID;
@@ -21,14 +19,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class InvoiceLineController {
 
-    private final InvoiceLineRepository lines;
-    private final InvoiceRepository invoices;
+    private final InvoiceService invoices;
 
     @GetMapping("/{id}/lines")
     public ResponseEntity<ApiResponse<List<InvoiceLineView>>> list(@PathVariable UUID id, HttpServletRequest request) {
-        if (!invoices.existsById(id)) {
-            throw new ResourceNotFoundException("Invoice not found: " + id);
-        }
-        return ResponseEntity.ok(ApiResponse.success(lines.findByInvoiceId(id), request));
+        return ResponseEntity.ok(ApiResponse.success(invoices.lines(id), request));
     }
 }

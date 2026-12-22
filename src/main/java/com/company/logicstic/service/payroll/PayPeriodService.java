@@ -1,5 +1,6 @@
 package com.company.logicstic.service.payroll;
 
+import com.company.logicstic.dto.payroll.PayPeriodView;
 import com.company.logicstic.entity.PayPeriod;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.repository.PayPeriodRepository;
@@ -16,12 +17,12 @@ public class PayPeriodService {
     private final PayPeriodRepository periods;
 
     @Transactional(readOnly = true)
-    public Page<PayPeriod> list(Pageable pageable) {
-        return periods.findAll(pageable);
+    public Page<PayPeriodView> list(Pageable pageable) {
+        return periods.findAll(pageable).map(PayPeriodView::from);
     }
 
     @Transactional
-    public PayPeriod create(String code, LocalDate start, LocalDate end, LocalDate payment) {
+    public PayPeriodView create(String code, LocalDate start, LocalDate end, LocalDate payment) {
         if (code == null || code.isBlank() || code.length() > 50 || start == null || end == null || end.isBefore(start))
             throw new BadRequestException("INVALID_PAY_PERIOD", "Code and ordered start/end dates are required");
         if (periods.existsByPeriodCode(code))
@@ -32,6 +33,6 @@ public class PayPeriodService {
         period.setEndDate(end);
         period.setPaymentDate(payment);
         period.setStatus("OPEN");
-        return periods.save(period);
+        return PayPeriodView.from(periods.save(period));
     }
 }

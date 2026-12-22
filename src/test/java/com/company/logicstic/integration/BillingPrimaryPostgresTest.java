@@ -334,7 +334,7 @@ class BillingPrimaryPostgresTest {
                 UUID.randomUUID(),
                 trip,
                 f.load());
-        return driverPay.calculate(f.actor(), period.getId());
+        return driverPay.calculate(f.actor(), period.id());
     }
 
     void finalizeSettlement(Fixture f, UUID id) {
@@ -635,6 +635,27 @@ class BillingPrimaryPostgresTest {
                                 "foreign-" + UUID.randomUUID(), UUID.randomUUID(), request.taxDecision(), List.of()),
                         f.actor(),
                         "test"));
+    }
+
+    @Test
+    void linesAreReadThroughTheirInvoiceAndAnUnknownInvoiceIs404() throws Exception {
+        var f = fixture("USD", "100");
+        var invoice = generate(f);
+        var mvc = MockMvcBuilders.webAppContextSetup(web)
+                .apply(SecurityMockMvcConfigurers.springSecurity())
+                .build();
+        mvc.perform(MockMvcRequestBuilders.get("/api/invoices/{id}/lines", invoice.invoiceId())
+                        .with(employee(f.email(), "ACCOUNTANT")))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.data.length()")
+                        .value(invoice.lines().size()))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.data[0].invoiceId")
+                        .value(invoice.invoiceId().toString()))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.data[0].id")
+                        .value(invoice.lines().getFirst().lineId().toString()));
+        mvc.perform(MockMvcRequestBuilders.get("/api/invoices/{id}/lines", UUID.randomUUID())
+                        .with(employee(f.email(), "ACCOUNTANT")))
+                .andExpect(MockMvcResultMatchers.status().isNotFound());
     }
 
     @Test
