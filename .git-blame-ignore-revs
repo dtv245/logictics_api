@@ -2,8 +2,8 @@
 #   git config blame.ignoreRevsFile .git-blame-ignore-revs
 
 # style: expand wildcard imports
-8452943b640775539864e1f9ae8186eda9ede065
+d9ac5690efb028f66660a898a9d66234168fda77
 # style: format all Java files with Spotless
-d855d3582b934a9c2ea176d24e99ac46a37b7c30
+b3300f2fb5c7ae28b934341b73e5aa9cb2d5ba69
 # style: import types instead of writing their full names
-fd241fe7dae869bea939658650b321c7df76a10d
+852f90fe0c8b042bbd1773c3c9a6e848e55155e9
