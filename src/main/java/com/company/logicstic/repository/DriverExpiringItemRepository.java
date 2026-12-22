@@ -107,15 +107,23 @@ public class DriverExpiringItemRepository {
                 .addValue("fromDate", Date.valueOf(fromDate), Types.DATE)
                 .addValue("toDate", Date.valueOf(toDate), Types.DATE)
                 .addValue("timeZone", timeZone, Types.VARCHAR);
-        if (type != null) parameters.addValue("type", type, Types.VARCHAR);
-        if (driverId != null) parameters.addValue("driverId", driverId, Types.OTHER);
+        if (type != null) {
+            parameters.addValue("type", type, Types.VARCHAR);
+        }
+        if (driverId != null) {
+            parameters.addValue("driverId", driverId, Types.OTHER);
+        }
         return parameters;
     }
 
     private static String filter(String type, UUID driverId) {
         StringBuilder where = new StringBuilder(" WHERE TRUE");
-        if (driverId != null) where.append(" AND driver_id = :driverId");
-        if (type != null) where.append(" AND item_type = :type");
+        if (driverId != null) {
+            where.append(" AND driver_id = :driverId");
+        }
+        if (type != null) {
+            where.append(" AND item_type = :type");
+        }
         return where.toString();
     }
 

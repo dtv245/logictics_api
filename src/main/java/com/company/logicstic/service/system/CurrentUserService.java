@@ -29,8 +29,9 @@ public class CurrentUserService {
 
     public CurrentUserResponse requireMappedEmployee() {
         CurrentUserResponse identity = current();
-        if (identity.employeeId() == null)
+        if (identity.employeeId() == null) {
             throw new ForbiddenException("Authenticated user has no employee profile in this tenant");
+        }
         return identity;
     }
 

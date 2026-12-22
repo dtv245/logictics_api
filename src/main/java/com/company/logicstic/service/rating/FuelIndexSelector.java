@@ -12,10 +12,12 @@ import org.springframework.stereotype.Component;
 @Component
 public class FuelIndexSelector {
     public FuelIndexObservation select(IndexBasedFscPolicy policy, LocalDate date, List<FuelIndexObservation> rows) {
-        if (date == null)
+        if (date == null) {
             throw new BadRequestException("RATING_PRICING_DATE_REQUIRED", "Pickup business date required");
-        if (policy.maxIndexAgeDays() == null || policy.maxIndexAgeDays() < 0)
+        }
+        if (policy.maxIndexAgeDays() == null || policy.maxIndexAgeDays() < 0) {
             throw new BadRequestException("INVALID_RATE_POLICY", "Explicit nonnegative maximum index age required");
+        }
         String series = EiaFuelIndexProvider.seriesFor(policy.indexRegion());
         var candidates = (rows == null ? List.<FuelIndexObservation>of() : rows)
                 .stream()
@@ -44,11 +46,13 @@ public class FuelIndexSelector {
                 || latest.providerVersion() == null
                 || latest.providerVersion().isBlank()
                 || latest.contentHash() == null
-                || !latest.contentHash().matches("[0-9a-f]{64}"))
+                || !latest.contentHash().matches("[0-9a-f]{64}")) {
             throw new BadRequestException(
                     "FUEL_INDEX_UNAVAILABLE", "Index identity, provenance or unique observation is unavailable");
-        if (ChronoUnit.DAYS.between(latest.observationDate(), date) > policy.maxIndexAgeDays())
+        }
+        if (ChronoUnit.DAYS.between(latest.observationDate(), date) > policy.maxIndexAgeDays()) {
             throw new BadRequestException("FUEL_INDEX_STALE", "Eligible fuel index exceeds the configured maximum age");
+        }
         return latest;
     }
 }

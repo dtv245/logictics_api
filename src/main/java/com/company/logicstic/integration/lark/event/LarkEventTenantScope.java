@@ -26,13 +26,17 @@ public class LarkEventTenantScope {
     public <T> T within(Supplier<T> operation) {
         String tenant = properties.defaultTenantId();
         var previous = TenantContext.getTenantId();
-        if (previous.filter(bound -> !bound.equals(tenant)).isPresent()) throw LarkEventSecurity.unauthorized();
+        if (previous.filter(bound -> !bound.equals(tenant)).isPresent()) {
+            throw LarkEventSecurity.unauthorized();
+        }
         try {
             // Routing is server-owned, never taken from event.tenant_key or HTTP input.
             TenantContext.setTenantId(tenant);
             if (tenancyEnabled) {
                 var service = tenants.getIfAvailable();
-                if (service == null) throw LarkEventSecurity.unavailable();
+                if (service == null) {
+                    throw LarkEventSecurity.unavailable();
+                }
                 try {
                     service.ensureTenantDataSource(tenant);
                 } catch (RuntimeException unavailable) {
@@ -41,8 +45,11 @@ public class LarkEventTenantScope {
             }
             return operation.get();
         } finally {
-            if (previous.isPresent()) TenantContext.setTenantId(previous.get());
-            else TenantContext.clear();
+            if (previous.isPresent()) {
+                TenantContext.setTenantId(previous.get());
+            } else {
+                TenantContext.clear();
+            }
         }
     }
 }

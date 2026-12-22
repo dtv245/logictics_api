@@ -56,7 +56,9 @@ public final class SettlementActions {
 
     /** Actions the settlement accepts in {@code status}, in a stable order; empty when none. */
     public static List<String> allowedFor(String status) {
-        if (status == null) return List.of();
+        if (status == null) {
+            return List.of();
+        }
         return SOURCE_STATUSES.entrySet().stream()
                 .filter(entry -> entry.getValue().contains(status))
                 .map(Map.Entry::getKey)

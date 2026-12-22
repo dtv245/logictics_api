@@ -63,13 +63,17 @@ public record OptimizationScoringPolicy(
                 || curves.size() != Utility.values().length) {
             throw invalid("Complete explicit scoring policy is required");
         }
-        if (weights == null || weights.size() != Utility.values().length) throw invalidWeights();
+        if (weights == null || weights.size() != Utility.values().length) {
+            throw invalidWeights();
+        }
         var curveCopy = new EnumMap<Utility, List<Knot>>(Utility.class);
         var weightCopy = new EnumMap<Utility, BigDecimal>(Utility.class);
         BigDecimal sum = BigDecimal.ZERO;
         for (Utility utility : Utility.values()) {
             List<Knot> knots = curves.get(utility);
-            if (knots == null || knots.size() < 2) throw invalid("Each utility needs an explicit curve");
+            if (knots == null || knots.size() < 2) {
+                throw invalid("Each utility needs an explicit curve");
+            }
             BigDecimal previous = null;
             for (Knot knot : knots) {
                 if (knot == null
@@ -84,7 +88,9 @@ public record OptimizationScoringPolicy(
             }
             curveCopy.put(utility, List.copyOf(knots));
             BigDecimal weight = weights.get(utility);
-            if (weight == null || weight.signum() < 0) throw invalidWeights();
+            if (weight == null || weight.signum() < 0) {
+                throw invalidWeights();
+            }
             try {
                 weight = weight.setScale(6, RoundingMode.UNNECESSARY);
             } catch (ArithmeticException ex) {
@@ -93,7 +99,9 @@ public record OptimizationScoringPolicy(
             weightCopy.put(utility, weight);
             sum = sum.add(weight);
         }
-        if (sum.compareTo(BigDecimal.ONE) != 0) throw invalidWeights();
+        if (sum.compareTo(BigDecimal.ONE) != 0) {
+            throw invalidWeights();
+        }
         curves = Map.copyOf(curveCopy);
         weights = Map.copyOf(weightCopy);
         if (!new PolicyReference("OPT_UTILITY_V1", 1).equals(utilityPolicy)
@@ -136,18 +144,23 @@ public record OptimizationScoringPolicy(
 
     private static List<Knot> knots(String... pairs) {
         var result = new ArrayList<Knot>();
-        for (int i = 0; i < pairs.length; i += 2)
+        for (int i = 0; i < pairs.length; i += 2) {
             result.add(new Knot(new BigDecimal(pairs[i]), new BigDecimal(pairs[i + 1])));
+        }
         return List.copyOf(result);
     }
 
     private static boolean matchesApprovedCurves(Map<Utility, List<Knot>> actual) {
         var approved = approvedCurves();
         for (Utility utility : Utility.values()) {
-            if (actual.get(utility).size() != approved.get(utility).size()) return false;
+            if (actual.get(utility).size() != approved.get(utility).size()) {
+                return false;
+            }
             for (int i = 0; i < actual.get(utility).size(); i++) {
                 Knot a = actual.get(utility).get(i), b = approved.get(utility).get(i);
-                if (a.raw().compareTo(b.raw()) != 0 || a.utility().compareTo(b.utility()) != 0) return false;
+                if (a.raw().compareTo(b.raw()) != 0 || a.utility().compareTo(b.utility()) != 0) {
+                    return false;
+                }
             }
         }
         return true;

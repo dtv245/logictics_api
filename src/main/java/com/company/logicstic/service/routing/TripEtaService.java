@@ -104,7 +104,9 @@ public class TripEtaService {
         try {
             eta = estimate(snapshot, serviceMinutes);
         } catch (ApiException routingFailure) {
-            if (!routingFailure.getStatus().is5xxServerError()) throw routingFailure;
+            if (!routingFailure.getStatus().is5xxServerError()) {
+                throw routingFailure;
+            }
             return new LoadEtaView(
                     loadId,
                     snapshot.tripId(),
@@ -148,7 +150,9 @@ public class TripEtaService {
         List<StopEta> result = new ArrayList<>(all.size());
 
         int firstPending = 0;
-        while (firstPending < all.size() && !all.get(firstPending).pending()) firstPending++;
+        while (firstPending < all.size() && !all.get(firstPending).pending()) {
+            firstPending++;
+        }
         List<StopSnapshot> started = all.subList(0, firstPending);
         List<StopSnapshot> pending = all.subList(firstPending, all.size());
         if (pending.stream().anyMatch(stop -> !stop.pending())) {
@@ -165,7 +169,9 @@ public class TripEtaService {
         String provider = null;
         if (!pending.isEmpty() && closed(trip.status())) {
             limitations.add("TRIP_CLOSED");
-            for (StopSnapshot stop : pending) result.add(stopEta(stop, UNAVAILABLE, null, null, null));
+            for (StopSnapshot stop : pending) {
+                result.add(stopEta(stop, UNAVAILABLE, null, null, null));
+            }
         } else if (!pending.isEmpty()) {
             OffsetDateTime clockAt = computedAt;
             Coordinate start;
@@ -174,8 +180,12 @@ public class TripEtaService {
                 start = last.coordinate();
                 startSource = "LAST_STARTED_STOP";
                 OffsetDateTime observed = last.lastObserved();
-                if (observed != null && observed.isAfter(clockAt)) clockAt = observed;
-                if (!"DEPARTED".equalsIgnoreCase(last.status())) clockAt = clockAt.plusSeconds(serviceSeconds);
+                if (observed != null && observed.isAfter(clockAt)) {
+                    clockAt = observed;
+                }
+                if (!"DEPARTED".equalsIgnoreCase(last.status())) {
+                    clockAt = clockAt.plusSeconds(serviceSeconds);
+                }
             } else if (trip.truckLocation() != null) {
                 start = trip.truckLocation();
                 startSource = "TRUCK_LOCATION";
@@ -201,7 +211,9 @@ public class TripEtaService {
                 StopSnapshot stop = pending.get(i);
                 Leg leg = legs.get(i);
                 if (!reachable || leg == null) {
-                    if (reachable) limitations.add("ROUTE_UNREACHABLE");
+                    if (reachable) {
+                        limitations.add("ROUTE_UNREACHABLE");
+                    }
                     reachable = false;
                     result.add(stopEta(stop, UNAVAILABLE, null, null, null));
                     continue;
@@ -355,8 +367,12 @@ public class TripEtaService {
         }
 
         OffsetDateTime observedArrival() {
-            if (arrivedAt != null) return arrivedAt;
-            if (serviceStartedAt != null) return serviceStartedAt;
+            if (arrivedAt != null) {
+                return arrivedAt;
+            }
+            if (serviceStartedAt != null) {
+                return serviceStartedAt;
+            }
             return lastObserved();
         }
 
@@ -364,7 +380,9 @@ public class TripEtaService {
             OffsetDateTime latest = null;
             for (OffsetDateTime value :
                     new OffsetDateTime[] {arrivedAt, serviceStartedAt, serviceCompletedAt, departedAt}) {
-                if (value != null && (latest == null || value.isAfter(latest))) latest = value;
+                if (value != null && (latest == null || value.isAfter(latest))) {
+                    latest = value;
+                }
             }
             return latest;
         }

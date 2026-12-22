@@ -10,7 +10,11 @@ public enum RatingMethod {
 
     @JsonCreator
     public static RatingMethod from(String value) {
-        for (var method : values()) if (method.name().equals(value)) return method;
+        for (var method : values()) {
+            if (method.name().equals(value)) {
+                return method;
+            }
+        }
         throw new BadRequestException("UNSUPPORTED_RATE_METHOD", "Rating V1 supports only FLAT and PER_MILE linehaul");
     }
 }

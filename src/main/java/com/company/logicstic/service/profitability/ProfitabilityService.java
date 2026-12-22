@@ -74,9 +74,12 @@ public class ProfitabilityService {
         String currency = CurrencyGuard.normalize(load.getDeliveryCostCurrency());
         BigDecimal revenue = BigDecimal.ZERO;
         for (Invoice invoice : invoiceRepository.findAllByLoadId(loadId)) {
-            if (!InvoiceStatus.fromString(invoice.getStatus()).countsAsRevenue()) continue;
-            if (invoice.getSubtotalAmount() == null)
+            if (!InvoiceStatus.fromString(invoice.getStatus()).countsAsRevenue()) {
+                continue;
+            }
+            if (invoice.getSubtotalAmount() == null) {
                 throw new BadRequestException("INVOICE_SUBTOTAL_MISSING", "Eligible invoice requires a subtotal");
+            }
             CurrencyGuard.requireSameCurrency(currency, invoice.getSubtotalCurrency());
             reconciliation.reconcile(invoice);
             revenue = revenue.add(invoice.getSubtotalAmount().multiply(BigDecimal.valueOf(invoice.economicSign())));
@@ -87,15 +90,21 @@ public class ProfitabilityService {
         BigDecimal actual = BigDecimal.ZERO, estimate = BigDecimal.ZERO;
         boolean estimatePresent = false;
         for (ShipmentCost cost : costs) {
-            if (!eligibleCost(cost)) continue;
+            if (!eligibleCost(cost)) {
+                continue;
+            }
             boolean actualBasis = "ACTUAL".equalsIgnoreCase(cost.getCostBasis());
             boolean estimateBasis = "ESTIMATE".equalsIgnoreCase(cost.getCostBasis());
-            if (!actualBasis && !estimateBasis) continue;
+            if (!actualBasis && !estimateBasis) {
+                continue;
+            }
             CurrencyGuard.requireSameCurrency(currency, cost.getCurrency());
-            if (cost.getAmount() == null)
+            if (cost.getAmount() == null) {
                 throw new BadRequestException("SHIPMENT_COST_AMOUNT_MISSING", "Eligible cost requires an amount");
-            if (actualBasis) actual = actual.add(cost.getAmount());
-            else {
+            }
+            if (actualBasis) {
+                actual = actual.add(cost.getAmount());
+            } else {
                 estimate = estimate.add(cost.getAmount());
                 estimatePresent = true;
             }
@@ -144,7 +153,9 @@ public class ProfitabilityService {
 
     public LoadProfitabilityReport byLoad(UUID loadId, String reportCurrency) {
         LoadFinancialSummary s = getLoadFinancialSummary(loadId);
-        if (reportCurrency != null) CurrencyGuard.requireSameCurrency(s.currency(), reportCurrency);
+        if (reportCurrency != null) {
+            CurrencyGuard.requireSameCurrency(s.currency(), reportCurrency);
+        }
         return new LoadProfitabilityReport(
                 loadId,
                 s.currency(),
@@ -226,7 +237,9 @@ public class ProfitabilityService {
             LoadFinancialSummary summary = summarize(load);
             Truck truck = historicalTruck(load.getId());
             UUID id = truck == null ? null : truck.getId();
-            if (truck != null) numbers.put(id, truck.getNumber());
+            if (truck != null) {
+                numbers.put(id, truck.getNumber());
+            }
             groups.computeIfAbsent(new TruckKey(id, summary.currency()), ignored -> new ArrayList<>())
                     .add(summary);
         }
@@ -266,11 +279,15 @@ public class ProfitabilityService {
 
     private Truck historicalTruck(UUID loadId) {
         Map<UUID, Trip> trips = loadTrips(loadId);
-        if (trips.isEmpty()) return null;
+        if (trips.isEmpty()) {
+            return null;
+        }
         Truck truck = null;
         for (Trip trip : trips.values()) {
             if (trip.getTruck() == null
-                    || (truck != null && !truck.getId().equals(trip.getTruck().getId()))) return null;
+                    || (truck != null && !truck.getId().equals(trip.getTruck().getId()))) {
+                return null;
+            }
             truck = trip.getTruck();
         }
         return truck;
@@ -299,31 +316,47 @@ public class ProfitabilityService {
     private Map<UUID, Trip> loadTrips(UUID loadId) {
         Map<UUID, Trip> trips = new LinkedHashMap<>();
         for (TripStop stop : tripStopRepository.findByLoadId(loadId)) {
-            if (stop.getTrip() != null) trips.put(stop.getTrip().getId(), stop.getTrip());
+            if (stop.getTrip() != null) {
+                trips.put(stop.getTrip().getId(), stop.getTrip());
+            }
         }
         return trips;
     }
 
     private ProfitabilityMileageMetrics mileageMetrics(UUID loadId, BigDecimal revenue, BigDecimal cost) {
         Map<UUID, Trip> trips = loadTrips(loadId);
-        if (trips.isEmpty()) return unavailableMileage("LOAD_HAS_NO_TRIP_ATTRIBUTION");
+        if (trips.isEmpty()) {
+            return unavailableMileage("LOAD_HAS_NO_TRIP_ATTRIBUTION");
+        }
         BigDecimal total = BigDecimal.ZERO, loaded = BigDecimal.ZERO, empty = BigDecimal.ZERO;
         boolean totalComplete = true, loadedComplete = true, emptyComplete = true;
         String reason = "EXPLICIT_LOAD_MILEAGE_NOT_AVAILABLE";
         for (Trip trip : trips.values()) {
             Set<UUID> attributedLoads = new HashSet<>();
             for (TripStop stop : tripStopRepository.findByTripIdOrderByOrderAsc(trip.getId())) {
-                if (stop.getLoad() != null) attributedLoads.add(stop.getLoad().getId());
+                if (stop.getLoad() != null) {
+                    attributedLoads.add(stop.getLoad().getId());
+                }
             }
-            if (!attributedLoads.equals(Set.of(loadId)))
+            if (!attributedLoads.equals(Set.of(loadId))) {
                 return unavailableMileage("TRIP_MILEAGE_CANNOT_BE_ATTRIBUTED_ACROSS_MULTIPLE_LOADS");
+            }
             BigDecimal actual = trip.getActualDistanceMiles(), l = trip.getLoadedMiles(), e = trip.getEmptyMiles();
-            if (!nonNegative(actual)) totalComplete = false;
-            else total = total.add(actual);
-            if (!nonNegative(l) || actual == null || l.compareTo(actual) > 0) loadedComplete = false;
-            else loaded = loaded.add(l);
-            if (!nonNegative(e) || actual == null || e.compareTo(actual) > 0) emptyComplete = false;
-            else empty = empty.add(e);
+            if (!nonNegative(actual)) {
+                totalComplete = false;
+            } else {
+                total = total.add(actual);
+            }
+            if (!nonNegative(l) || actual == null || l.compareTo(actual) > 0) {
+                loadedComplete = false;
+            } else {
+                loaded = loaded.add(l);
+            }
+            if (!nonNegative(e) || actual == null || e.compareTo(actual) > 0) {
+                emptyComplete = false;
+            } else {
+                empty = empty.add(e);
+            }
             if (nonNegative(actual)
                     && nonNegative(l)
                     && nonNegative(e)
@@ -362,8 +395,12 @@ public class ProfitabilityService {
     }
 
     private MetricDto ratio(String code, BigDecimal numerator, BigDecimal denominator, String reason) {
-        if (denominator == null) return MetricDto.unavailable(code, "CURRENCY_PER_MILE", reason);
-        if (denominator.signum() == 0) return MetricDto.unavailable(code, "CURRENCY_PER_MILE", "ZERO_MILE_DENOMINATOR");
+        if (denominator == null) {
+            return MetricDto.unavailable(code, "CURRENCY_PER_MILE", reason);
+        }
+        if (denominator.signum() == 0) {
+            return MetricDto.unavailable(code, "CURRENCY_PER_MILE", "ZERO_MILE_DENOMINATOR");
+        }
         return MetricDto.available(
                 code,
                 rounding.divide(numerator, denominator, 4, FinancialRoundingPolicy.Boundary.REPORT),

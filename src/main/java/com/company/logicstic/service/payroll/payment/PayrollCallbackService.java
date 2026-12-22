@@ -41,9 +41,11 @@ public class PayrollCallbackService {
             PlatformTransactionManager manager,
             PayrollCallbackTenantScope tenantScope) {
         var map = new HashMap<String, PayrollProviderCallbackVerifier>();
-        for (var v : registered)
-            if (v.key() == null || map.putIfAbsent(v.key(), v) != null)
+        for (var v : registered) {
+            if (v.key() == null || map.putIfAbsent(v.key(), v) != null) {
                 throw new IllegalStateException("Duplicate/missing payroll callback verifier");
+            }
+        }
         this.verifiers = Map.copyOf(map);
         this.payments = payments;
         this.runs = runs;
@@ -56,10 +58,13 @@ public class PayrollCallbackService {
 
     public PayrollPaymentEventView receive(String provider, String originalBody, Map<String, String> headers) {
         var verifier = verifiers.get(provider);
-        if (verifier == null) throw new ForbiddenException("PAYMENT_CALLBACK_VERIFIER_NOT_CONFIGURED");
+        if (verifier == null) {
+            throw new ForbiddenException("PAYMENT_CALLBACK_VERIFIER_NOT_CONFIGURED");
+        }
         var verified = verifier.verify(originalBody, headers);
-        if (verified == null || verified.event() == null || verified.verificationProof() == null)
+        if (verified == null || verified.event() == null || verified.verificationProof() == null) {
             throw new ForbiddenException("Verified callback provenance required");
+        }
         var event = verified.event();
         if (event.eventId() == null
                 || event.eventId().isBlank()
@@ -73,9 +78,10 @@ public class PayrollCallbackService {
                 || event.occurredAt() == null
                 || event.providerReference() == null
                 || event.providerReference().isBlank()
-                || event.providerReference().length() > 200)
+                || event.providerReference().length() > 200) {
             throw new BadRequestException(
                     "PAYMENT_CALLBACK_INVALID", "Verified callback must carry explicit financial identity and outcome");
+        }
         CurrencyGuard.canonical(event.currency());
         return tenantScope.withTenant(
                 verified.tenantId(),
@@ -90,10 +96,11 @@ public class PayrollCallbackService {
                     if (prior.isPresent()) {
                         var old = prior.get();
                         if (!old.getPayment().getId().equals(payment.getId())
-                                || !json.readTree(old.getPayloadJson()).equals(json.readTree(payload)))
+                                || !json.readTree(old.getPayloadJson()).equals(json.readTree(payload))) {
                             throw new BadRequestException(
                                     "PAYMENT_CALLBACK_IDEMPOTENCY_CONFLICT",
                                     "Provider event ID already has different financial inputs");
+                        }
                         return view(old, payment);
                     }
                     var decision = outcomes.assess(payment, provider, event, false, null);
@@ -118,7 +125,9 @@ public class PayrollCallbackService {
                             "verifiedTenantId",
                             Objects.toString(verified.tenantId(), ""))));
                     events.saveAndFlush(receipt);
-                    if (decision.apply()) outcomes.apply(payment, run, event, null, null);
+                    if (decision.apply()) {
+                        outcomes.apply(payment, run, event, null, null);
+                    }
                     return view(receipt, payment);
                 }));
     }

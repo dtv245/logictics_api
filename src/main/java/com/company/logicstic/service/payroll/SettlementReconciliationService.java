@@ -14,7 +14,9 @@ public class SettlementReconciliationService {
         BigDecimal gross = BigDecimal.ZERO, deductions = BigDecimal.ZERO, reimbursements = BigDecimal.ZERO;
         for (var line : lines) {
             CurrencyGuard.requireSameCurrency(settlement.getCurrency(), line.getCurrency());
-            if (line.getAmount() == null || line.getAmount().signum() < 0) throw invalid();
+            if (line.getAmount() == null || line.getAmount().signum() < 0) {
+                throw invalid();
+            }
             switch (line.getLineClass()) {
                 case "EARNING" -> gross = gross.add(line.getAmount());
                 case "DEDUCTION" -> deductions = deductions.add(line.getAmount());
@@ -38,7 +40,9 @@ public class SettlementReconciliationService {
     }
 
     private void same(BigDecimal expected, BigDecimal actual) {
-        if (actual == null || expected.compareTo(actual) != 0) throw invalid();
+        if (actual == null || expected.compareTo(actual) != 0) {
+            throw invalid();
+        }
     }
 
     private BadRequestException invalid() {

@@ -52,10 +52,11 @@ public class TaxAssessmentService {
                 || a.taxAmount() == null
                 || a.taxAmount().signum() < 0
                 || a.assessedAt().getNano() % 1000 != 0
-                || (a.policyVersion() != null && !text(a.policyVersion())))
+                || (a.policyVersion() != null && !text(a.policyVersion()))) {
             throw new BadRequestException(
                     "INVALID_TAX_ASSESSMENT",
                     "Explicit nonnegative assessment with source, date and assessor required");
+        }
         String currency = CurrencyGuard.canonical(a.currency());
         try {
             a.taxAmount().setScale(scales.scale(currency), RoundingMode.UNNECESSARY);
@@ -85,24 +86,27 @@ public class TaxAssessmentService {
     @Transactional
     public TaxAssessment capture(TaxAssessmentRequest request, UUID actor) {
         var a = validate(request);
-        if (actor == null || !employees.existsById(actor))
+        if (actor == null || !employees.existsById(actor)) {
             throw new ForbiddenException("Tax capture requires a persisted tenant accounting actor");
+        }
         String hash = fingerprints.hash(a);
         assessments.lock(a.assessmentId());
         var previous = assessments.find(a.assessmentId());
         if (previous.isPresent()) {
-            if (!previous.get().inputHash().equals(hash))
+            if (!previous.get().inputHash().equals(hash)) {
                 throw new ApiException(
                         HttpStatus.CONFLICT,
                         "TAX_ASSESSMENT_CONFLICT",
                         "Assessment identity already has different immutable inputs");
+            }
             return previous.get();
         }
         var load = loads.findById(a.loadId())
                 .orElseThrow(() -> new ResourceNotFoundException("Assessment Load not found"));
         if (load.getCustomer() == null
-                || !a.customerId().equals(load.getCustomer().getId()))
+                || !a.customerId().equals(load.getCustomer().getId())) {
             throw new BadRequestException("INVALID_TAX_ASSESSMENT", "Assessment must match Load customer");
+        }
         var value = new TaxAssessment(a, actor, OffsetDateTime.now(clock).truncatedTo(ChronoUnit.MICROS), hash);
         assessments.insert(value);
         return assessments.find(a.assessmentId()).orElseThrow();
@@ -115,10 +119,11 @@ public class TaxAssessmentService {
 
     @Transactional(readOnly = true)
     public List<TaxAssessment> list(UUID loadId, UUID customerId) {
-        if (loadId == null && customerId == null)
+        if (loadId == null && customerId == null) {
             throw new BadRequestException(
                     "INVOICE_TAX_ASSESSMENT_FILTER_REQUIRED",
                     "Tax assessment lookup must be scoped by load or customer");
+        }
         return assessments.list(loadId, customerId);
     }
 }

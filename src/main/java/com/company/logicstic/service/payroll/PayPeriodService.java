@@ -23,10 +23,17 @@ public class PayPeriodService {
 
     @Transactional
     public PayPeriodView create(String code, LocalDate start, LocalDate end, LocalDate payment) {
-        if (code == null || code.isBlank() || code.length() > 50 || start == null || end == null || end.isBefore(start))
+        if (code == null
+                || code.isBlank()
+                || code.length() > 50
+                || start == null
+                || end == null
+                || end.isBefore(start)) {
             throw new BadRequestException("INVALID_PAY_PERIOD", "Code and ordered start/end dates are required");
-        if (periods.existsByPeriodCode(code))
+        }
+        if (periods.existsByPeriodCode(code)) {
             throw new BadRequestException("PAY_PERIOD_EXISTS", "Pay period code already exists");
+        }
         PayPeriod period = new PayPeriod();
         period.setPeriodCode(code);
         period.setStartDate(start);

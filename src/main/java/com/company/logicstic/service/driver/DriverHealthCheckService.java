@@ -87,7 +87,9 @@ public class DriverHealthCheckService {
     }
 
     private Document requireDocument(UUID id, UUID driverId) {
-        if (id == null) return null;
+        if (id == null) {
+            return null;
+        }
         Document document = documents
                 .findByIdAndEmployee_Id(id, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver health document not found: " + id));
@@ -106,9 +108,10 @@ public class DriverHealthCheckService {
     }
 
     private static void validateDates(LocalDate checkedDate, LocalDate expiryDate) {
-        if (checkedDate.isAfter(LocalDate.now()) || !expiryDate.isAfter(checkedDate))
+        if (checkedDate.isAfter(LocalDate.now()) || !expiryDate.isAfter(checkedDate)) {
             throw new BadRequestException(
                     "INVALID_HEALTH_CHECK_DATES", "Expiry date must be after a non-future check date");
+        }
     }
 
     private static String sortProperty(String field) {

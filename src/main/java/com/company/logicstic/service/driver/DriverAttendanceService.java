@@ -253,7 +253,9 @@ public class DriverAttendanceService {
         int effectiveBreak = Math.max(0, breakMinutes);
         int net = Math.max(0, gross - effectiveBreak);
         int standard = shift.getStandardShiftMinutes() == null ? standardShiftMinutes : shift.getStandardShiftMinutes();
-        if (standard <= 0) standard = standardShiftMinutes;
+        if (standard <= 0) {
+            standard = standardShiftMinutes;
+        }
         shift.setGrossMinutes(gross);
         shift.setBreakMinutes(effectiveBreak);
         shift.setNetWorkMinutes(net);
@@ -275,12 +277,16 @@ public class DriverAttendanceService {
     }
 
     private Truck resolveTruck(UUID truckId) {
-        if (truckId == null) return null;
+        if (truckId == null) {
+            return null;
+        }
         return trucks.findById(truckId).orElseThrow(() -> new ResourceNotFoundException("Truck not found: " + truckId));
     }
 
     private Trip resolveTrip(UUID tripId) {
-        if (tripId == null) return null;
+        if (tripId == null) {
+            return null;
+        }
         return trips.findById(tripId).orElseThrow(() -> new ResourceNotFoundException("Trip not found: " + tripId));
     }
 

@@ -15,8 +15,9 @@ public class PayrollReconciliationService {
     private final FinancialRoundingPolicy rounding;
 
     public void requireFinalizable(PayrollRun run, List<PayrollRunItem> items) {
-        if (items.isEmpty())
+        if (items.isEmpty()) {
             throw new BadRequestException("PAYROLL_ITEMS_REQUIRED", "A payroll run must contain financial items");
+        }
         for (var item : items) {
             CurrencyGuard.requireSameCurrency(run.getCurrency(), item.getCurrency());
             if (!"AVAILABLE".equals(item.getTaxAvailability())
@@ -34,10 +35,11 @@ public class PayrollReconciliationService {
                     || item.getReimbursementAmount().signum() < 0
                     || item.getIncomeTaxAmount().signum() < 0
                     || item.getInsuranceAmount().signum() < 0
-                    || item.getNetAmount().signum() < 0)
+                    || item.getNetAmount().signum() < 0) {
                 throw new BadRequestException(
                         "PAYROLL_VALIDATION_REQUIRED",
                         "Resolved statutory policy/calculation and nonnegative payable amounts required");
+            }
             var net = rounding.money(
                     item.getGrossAmount()
                             .subtract(item.getOtherDeductionAmount())
@@ -46,13 +48,15 @@ public class PayrollReconciliationService {
                             .subtract(item.getInsuranceAmount()),
                     item.getCurrency(),
                     FinancialRoundingPolicy.Boundary.ALLOCATION);
-            if (net.compareTo(item.getNetAmount()) != 0)
+            if (net.compareTo(item.getNetAmount()) != 0) {
                 throw new BadRequestException(
                         "PAYROLL_RECONCILIATION_FAILED",
                         "Gross - deductions - statutory charges + reimbursement differs from net");
-            if (!item.getPayrollPolicyVersion().equals(item.getPayrollPolicy().getPolicyVersion()))
+            }
+            if (!item.getPayrollPolicyVersion().equals(item.getPayrollPolicy().getPolicyVersion())) {
                 throw new BadRequestException(
                         "PAYROLL_POLICY_VERSION_MISMATCH", "Immutable policy identity/version mismatch");
+            }
         }
     }
 }

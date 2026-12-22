@@ -105,12 +105,15 @@ public class OptimizationApplicationService {
     private record DbInputs(Map<Scope, State> states, Map<Scope, Resolved> resolved) {}
 
     public Outcome create(CreateRequest body, UUID actor, String correlationId) {
-        if (actor == null || !employees.existsById(actor))
+        if (actor == null || !employees.existsById(actor)) {
             throw new ForbiddenException("Optimization actor must map to tenant employee");
+        }
         RunRequest request = normalize(body, tenants.require());
         String commandHash = fingerprints.hash(request);
         var previous = readTransaction().execute(s -> audit.request(request.idempotencyKey()));
-        if (previous.isPresent()) return replay(previous.get(), commandHash);
+        if (previous.isPresent()) {
+            return replay(previous.get(), commandHash);
+        }
         PublishedPolicy policy = policies.get(request.policyId());
         Instant createdAt = now(), until = createdAt.plusSeconds(72 * 3600);
         long started = System.nanoTime();
@@ -135,7 +138,9 @@ public class OptimizationApplicationService {
         Outcome outcome = writeTransaction().execute(s -> {
             audit.lockCommand("OPTIMIZATION_RUN", request.idempotencyKey());
             var existing = audit.request(request.idempotencyKey());
-            if (existing.isPresent()) return replay(existing.get(), commandHash);
+            if (existing.isPresent()) {
+                return replay(existing.get(), commandHash);
+            }
             Instant calculatedAt = now();
             DbInputs current = load(policy, request, scope, contexts, calculatedAt);
             List<Candidate> results = new ArrayList<>();
@@ -145,10 +150,13 @@ public class OptimizationApplicationService {
                 Explanation e = p.explanation();
                 State state = current.states().get(key);
                 var reasons = new ArrayList<>(e.rejectionCodes());
-                if (!e.databaseStateFingerprint().equals(fingerprints.hash(state)))
+                if (!e.databaseStateFingerprint().equals(fingerprints.hash(state))) {
                     reasons.add("OPTIMIZATION_CANDIDATE_STALE");
+                }
                 Resolved resolved = current.resolved().get(key);
-                if (resolved != null) reasons.addAll(resolved.rejectionCodes());
+                if (resolved != null) {
+                    reasons.addAll(resolved.rejectionCodes());
+                }
                 reasons.addAll(feasibility
                         .evaluate(
                                 contexts.get(key),
@@ -244,8 +252,9 @@ public class OptimizationApplicationService {
     }
     /** Acceptance uses the same source/HOS/domain path, not a second reduced feasibility implementation. */
     public Prepared revalidate(Run run, Candidate candidate) {
-        if (!Objects.equals(tenants.require(), run.requestSnapshot().tenantScope()))
+        if (!Objects.equals(tenants.require(), run.requestSnapshot().tenantScope())) {
             throw new ResourceNotFoundException("Optimization run not found in this tenant scope");
+        }
         PublishedPolicy policy = policies.get(run.policyId());
         Scope key = new Scope(candidate.loadId(), candidate.tripId(), candidate.driverId(), candidate.truckId());
         Target target = run.requestSnapshot().targets().stream()
@@ -254,8 +263,9 @@ public class OptimizationApplicationService {
                 .orElseThrow(() -> new ResourceNotFoundException("Candidate target not found"));
         List<RequestCandidate> scope = List.of(new RequestCandidate(key, target));
         Map<Scope, CandidateContext> contexts = contexts(scope, run.createdAt(), run.planningUntil());
-        if (!now().isBefore(run.planningUntil()))
+        if (!now().isBefore(run.planningUntil())) {
             throw new ConflictException("OPTIMIZATION_CANDIDATE_STALE", "Optimization planning interval has elapsed");
+        }
         List<SourceSelection> selected = run.requestSnapshot().sourceSelections().stream()
                 .filter(s -> s.scope().equals(key))
                 .toList();
@@ -282,8 +292,9 @@ public class OptimizationApplicationService {
                 scope,
                 contexts.values().iterator().next().planningStart(),
                 contexts.values().iterator().next().planningEnd());
-        if (states.size() != scope.size())
+        if (states.size() != scope.size()) {
             throw new ResourceNotFoundException("Candidate Load/Trip/Driver/Truck not found in this tenant");
+        }
         return new DbInputs(states, sources.resolve(policy, request.sourceSelections(), contexts, at));
     }
 
@@ -291,8 +302,11 @@ public class OptimizationApplicationService {
         var reasons = new ArrayList<String>();
         OptimizationInputProvider.DynamicEvidence dynamicEvidence = null;
         Input<Assessment> assessment = null;
-        if (resolved == null) reasons.add("OPTIMIZATION_INPUT_EVIDENCE_REQUIRED");
-        else reasons.addAll(resolved.rejectionCodes());
+        if (resolved == null) {
+            reasons.add("OPTIMIZATION_INPUT_EVIDENCE_REQUIRED");
+        } else {
+            reasons.addAll(resolved.rejectionCodes());
+        }
         if (state.facts().sameTenantAndTripLoadContext()
                 && state.facts().loadPreDispatch()
                 && state.facts().tripPreDispatch()
@@ -313,12 +327,13 @@ public class OptimizationApplicationService {
             } catch (ApiException ex) {
                 reasons.add(ex.getCode());
             }
-            if (dynamicEvidence != null)
+            if (dynamicEvidence != null) {
                 try {
                     assessment = hos.evaluate(context, dynamicEvidence.route());
                 } catch (ApiException ex) {
                     reasons.add(ex.getCode());
                 }
+            }
         }
         Bundle bundle = new Bundle(
                 dynamicEvidence == null ? null : dynamicEvidence.location(),
@@ -331,15 +346,19 @@ public class OptimizationApplicationService {
         reasons.addAll(feasibility
                 .evaluate(context, state.facts(), bundle, assessment, policy.eligibilitySourcePolicy(), evaluatedAt)
                 .rejectionCodes());
-        if (bundle.qualification() != null && bundle.qualification().value().hazmatRequired() != state.hazmatRequired())
+        if (bundle.qualification() != null
+                && bundle.qualification().value().hazmatRequired() != state.hazmatRequired()) {
             reasons.add("HAZMAT_EVIDENCE_CONTEXT_MISMATCH");
-        if (state.routing().appointmentStart() == null) reasons.add("ON_TIME_UTILITY_UNAVAILABLE");
-        else if (state.routing().appointmentStart().isBefore(context.planningStart())
-                || state.routing().appointmentStart().isAfter(context.planningEnd()))
+        }
+        if (state.routing().appointmentStart() == null) {
+            reasons.add("ON_TIME_UTILITY_UNAVAILABLE");
+        } else if (state.routing().appointmentStart().isBefore(context.planningStart())
+                || state.routing().appointmentStart().isAfter(context.planningEnd())) {
             reasons.add("PICKUP_OUTSIDE_PLANNING_HORIZON");
+        }
         Result forecast = null;
         Score score = null;
-        if (resolved != null && resolved.forecast() != null && state.revenue() != null)
+        if (resolved != null && resolved.forecast() != null && state.revenue() != null) {
             try {
                 var f = resolved.forecast();
                 var payload = f.payload().forecast();
@@ -359,8 +378,10 @@ public class OptimizationApplicationService {
             } catch (ApiException ex) {
                 reasons.add(ex.getCode());
             }
-        else reasons.add("FORECAST_COST_INCOMPLETE");
-        if (reasons.isEmpty())
+        } else {
+            reasons.add("FORECAST_COST_INCOMPLETE");
+        }
+        if (reasons.isEmpty()) {
             try {
                 Route r = bundle.route().value();
                 score = scores.score(
@@ -377,6 +398,7 @@ public class OptimizationApplicationService {
             } catch (ApiException ex) {
                 reasons.add(ex.getCode());
             }
+        }
         List<String> distinct = reasons.stream().distinct().toList();
         Explanation explanation = new Explanation(
                 context,
@@ -405,14 +427,17 @@ public class OptimizationApplicationService {
                 proof.remove("expiresAt");
             }
             node.properties().forEach(e -> removeRetrievalInstants(e.getValue()));
-        } else if (node.isArray()) node.forEach(OptimizationApplicationService::removeRetrievalInstants);
+        } else if (node.isArray()) {
+            node.forEach(OptimizationApplicationService::removeRetrievalInstants);
+        }
     }
 
     private Outcome replay(Run existing, String hash) {
-        if (!existing.normalizedInputHash().equals(hash))
+        if (!existing.normalizedInputHash().equals(hash)) {
             throw new ConflictException(
                     "OPTIMIZATION_IDEMPOTENCY_CONFLICT",
                     "Same run key cannot be reused for different normalized scope/policy");
+        }
         return new Outcome(existing, audit.candidates(existing.id()));
     }
 
@@ -437,19 +462,24 @@ public class OptimizationApplicationService {
                                 || t.ratingSnapshotId() == null
                                 || t.pickupStopId() == null)
                 || r.driverIds().stream().anyMatch(Objects::isNull)
-                || r.truckIds().stream().anyMatch(Objects::isNull)) throw invalid();
-        if ((long) r.targets().size() * r.driverIds().size() * r.truckIds().size() > MAX_CANDIDATES)
+                || r.truckIds().stream().anyMatch(Objects::isNull)) {
+            throw invalid();
+        }
+        if ((long) r.targets().size() * r.driverIds().size() * r.truckIds().size() > MAX_CANDIDATES) {
             throw new BadRequestException(
                     "OPTIMIZATION_SCOPE_TOO_LARGE",
                     "Explicit scope exceeds 200 candidate API work bound; no scope is truncated");
+        }
         if (new HashSet<>(r.driverIds()).size() != r.driverIds().size()
                 || new HashSet<>(r.truckIds()).size() != r.truckIds().size()
                 || r.targets().stream()
                                 .map(t -> t.loadId() + ":" + t.tripId())
                                 .distinct()
                                 .count()
-                        != r.targets().size()) throw invalid();
-        for (SourceSelection s : r.sourceSelections())
+                        != r.targets().size()) {
+            throw invalid();
+        }
+        for (SourceSelection s : r.sourceSelections()) {
             if (s == null
                     || s.scope() == null
                     || s.capacityInputId() == null
@@ -459,9 +489,14 @@ public class OptimizationApplicationService {
                     || !r.truckIds().contains(s.scope().truckId())
                     || r.targets().stream()
                             .noneMatch(t -> t.loadId().equals(s.scope().loadId())
-                                    && t.tripId().equals(s.scope().tripId()))) throw invalid();
+                                    && t.tripId().equals(s.scope().tripId()))) {
+                throw invalid();
+            }
+        }
         if (r.sourceSelections().stream().map(SourceSelection::scope).distinct().count()
-                != r.sourceSelections().size()) throw invalid();
+                != r.sourceSelections().size()) {
+            throw invalid();
+        }
         return new RunRequest(
                 r.idempotencyKey(),
                 r.policyId(),
@@ -478,10 +513,13 @@ public class OptimizationApplicationService {
 
     public static List<RequestCandidate> scope(RunRequest request) {
         var result = new ArrayList<RequestCandidate>();
-        for (Target t : request.targets())
-            for (UUID d : request.driverIds())
-                for (UUID v : request.truckIds())
+        for (Target t : request.targets()) {
+            for (UUID d : request.driverIds()) {
+                for (UUID v : request.truckIds()) {
                     result.add(new RequestCandidate(new Scope(t.loadId(), t.tripId(), d, v), t));
+                }
+            }
+        }
         return List.copyOf(result);
     }
 

@@ -155,7 +155,9 @@ public class DriverInsuranceService {
     }
 
     private void applyIdentifier(DriverInsurance insurance, String submitted, boolean social) {
-        if (!StringUtils.hasText(submitted)) return;
+        if (!StringUtils.hasText(submitted)) {
+            return;
+        }
         String normalized = submitted.trim();
         if (normalized.matches("\\*{4}[A-Za-z0-9]{4}")) {
             String current = social ? insurance.getSocialInsuranceNumber() : insurance.getHealthInsuranceCardNumber();

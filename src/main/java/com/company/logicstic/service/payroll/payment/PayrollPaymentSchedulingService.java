@@ -45,8 +45,9 @@ public class PayrollPaymentSchedulingService {
 
     @Transactional
     public PayrollPaymentView schedule(UUID itemId, SchedulePayrollPaymentRequest request, UUID actor) {
-        if (actor == null || !employees.existsById(actor))
+        if (actor == null || !employees.existsById(actor)) {
             throw new BadRequestException("PAYMENT_ACTOR_REQUIRED", "Persisted payroll actor required");
+        }
         validate(request);
         var runId = items.findPayrollRunId(itemId).orElseThrow(() -> new BadRequestException("Payroll item not found"));
         var run = runs.findByIdForUpdate(runId).orElseThrow();
@@ -56,43 +57,52 @@ public class PayrollPaymentSchedulingService {
             var p = prior.get();
             var original = json.readTree(p.getRequestSnapshotJson()).get("request");
             if (!p.getItem().getId().equals(itemId)
-                    || !original.equals(json.readTree(json.writeValueAsString(request))))
+                    || !original.equals(json.readTree(json.writeValueAsString(request)))) {
                 throw new BadRequestException(
                         "PAYMENT_IDEMPOTENCY_CONFLICT", "Payment key already has different inputs");
+            }
             return PayrollPaymentView.from(p);
         }
-        if (!Set.of("LOCKED", "PAYMENT_SCHEDULED").contains(run.getStatus()))
+        if (!Set.of("LOCKED", "PAYMENT_SCHEDULED").contains(run.getStatus())) {
             throw new BadRequestException("PAYMENT_PAYROLL_NOT_LOCKED", "Payment scheduling requires locked payroll");
+        }
         reconciliation.requireFinalizable(run, items.findByPayrollRunIdOrderById(run.getId()));
-        if (events.hasUnresolvedCase(itemId))
+        if (events.hasUnresolvedCase(itemId)) {
             throw new BadRequestException(
                     "PAYMENT_RECONCILIATION_REQUIRED", "Unresolved provider/bank evidence blocks new payment attempts");
-        if (payslips.findByItemId(itemId).isEmpty())
+        }
+        if (payslips.findByItemId(itemId).isEmpty()) {
             throw new BadRequestException(
                     "PAYMENT_PAYSLIP_REQUIRED", "Immutable payslip must be issued before payment");
-        if (item.getNetAmount().signum() == 0)
+        }
+        if (item.getNetAmount().signum() == 0) {
             throw new BadRequestException(
                     "PAYMENT_ZERO_NET_DISPOSITION_REQUIRED",
                     "Zero-net item requires an explicit no-payment completion policy; do not fabricate a transfer");
+        }
         var attempts = payments.findByItemIdOrderByAttemptNumberAsc(itemId);
         if (attempts.stream()
                 .anyMatch(p -> Set.of("SCHEDULED", "SUBMITTED", "PROCESSING", "RECONCILIATION_REQUIRED", "SUCCEEDED")
-                        .contains(p.getStatus())))
+                        .contains(p.getStatus()))) {
             throw new BadRequestException(
                     "PAYMENT_ATTEMPT_ACTIVE", "Existing payment outcome must be resolved before a new attempt");
-        if (!Set.of("CALCULATED", "SCHEDULED", "PAYMENT_FAILED").contains(item.getStatus()))
+        }
+        if (!Set.of("CALCULATED", "SCHEDULED", "PAYMENT_FAILED").contains(item.getStatus())) {
             throw new BadRequestException("PAYMENT_ITEM_NOT_ELIGIBLE", "Item has already been scheduled/paid");
+        }
         var destination = request.destinationReference();
         if ("STRIPE".equals(request.paymentMethod())) {
             var actual = item.getDriver().getStripeConnectedAccountId();
-            if (actual == null || actual.isBlank() || destination != null && !destination.equals(actual))
+            if (actual == null || actual.isBlank() || destination != null && !destination.equals(actual)) {
                 throw new BadRequestException(
                         "PAYMENT_DESTINATION_NOT_CONFIGURED", "Explicit employee connected-account source is required");
+            }
             destination = actual;
         }
-        if ("BANK_TRANSFER".equals(request.paymentMethod()) && (destination == null || destination.isBlank()))
+        if ("BANK_TRANSFER".equals(request.paymentMethod()) && (destination == null || destination.isBlank())) {
             throw new BadRequestException(
                     "PAYMENT_DESTINATION_NOT_CONFIGURED", "Explicit bank/provider account reference required");
+        }
         var payment = new PayrollPayment();
         payment.setId(UUID.randomUUID());
         payment.setItem(item);
@@ -128,9 +138,10 @@ public class PayrollPaymentSchedulingService {
                 .sorted()
                 .toList()) {
             var source = settlements.findByIdForUpdate(id).orElseThrow();
-            if (!Set.of("LOCKED", "PAYMENT_SCHEDULED").contains(source.getStatus()))
+            if (!Set.of("LOCKED", "PAYMENT_SCHEDULED").contains(source.getStatus())) {
                 throw new BadRequestException(
                         "PAYMENT_SETTLEMENT_NOT_ELIGIBLE", "Mapped settlement must remain locked/unpaid");
+            }
             source.setStatus("PAYMENT_SCHEDULED");
             settlements.saveAndFlush(source);
         }
@@ -168,12 +179,14 @@ public class PayrollPaymentSchedulingService {
                 || r.paymentMethod() == null
                 || !Set.of("MANUAL", "BANK_TRANSFER", "STRIPE").contains(r.paymentMethod())
                 || r.providerKey() != null && r.providerKey().length() > 100
-                || r.destinationReference() != null && r.destinationReference().length() > 200)
+                || r.destinationReference() != null && r.destinationReference().length() > 200) {
             throw new BadRequestException(
                     "PAYMENT_REQUEST_INVALID", "Explicit valid payment method/request key/destination required");
+        }
         if (!"MANUAL".equals(r.paymentMethod())
-                && (r.providerKey() == null || r.providerKey().isBlank()))
+                && (r.providerKey() == null || r.providerKey().isBlank())) {
             throw new BadRequestException(
                     "PAYMENT_PROVIDER_NOT_CONFIGURED", "Automatic payment requires an explicit provider key");
+        }
     }
 }

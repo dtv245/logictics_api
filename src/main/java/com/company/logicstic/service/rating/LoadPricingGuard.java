@@ -55,41 +55,50 @@ public class LoadPricingGuard {
 
     public Decision verify(CreateLoadRequest request, String correlationId) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated()) throw new ForbiddenException("Authenticated actor required");
+        if (auth == null || !auth.isAuthenticated()) {
+            throw new ForbiddenException("Authenticated actor required");
+        }
         String subject = auth.getName();
         UUID actor = employees.findByEmail(subject).map(e -> e.getId()).orElse(null);
         LoadPricingProvenance pricing = request.pricing();
         String currency = request.deliveryCostCurrency();
         if (pricing == null) {
-            if (requireProvenance)
+            if (requireProvenance) {
                 throw new BadRequestException(
                         "LOAD_PRICING_PROVENANCE_REQUIRED", "pricing.source QUOTE or MANUAL is required");
+            }
             return new Decision(UNVERIFIED, request.deliveryCostAmount(), currency, null, null, actor, subject);
         }
         if (QUOTE.equals(pricing.source())) {
-            if (isBlank(pricing.quoteResultHash()))
+            if (isBlank(pricing.quoteResultHash())) {
                 throw new BadRequestException(
                         "LOAD_PRICING_PROVENANCE_REQUIRED", "quoteResultHash is required for a quoted price");
+            }
             RatingQuote quote = quotes.quote(quoteRequest(request, pricing.pricingDate()), correlationId);
             if (!quote.resultHash().equals(pricing.quoteResultHash())
                     || request.deliveryCostAmount() == null
-                    || quote.subtotal().compareTo(request.deliveryCostAmount()) != 0)
+                    || quote.subtotal().compareTo(request.deliveryCostAmount()) != 0) {
                 throw new ApiException(
                         HttpStatus.CONFLICT,
                         "LOAD_QUOTE_CHANGED",
                         "The quote changed since it was shown; recalculate the price before saving");
+            }
             return new Decision(QUOTE, request.deliveryCostAmount(), currency, quote, null, actor, subject);
         }
         if (MANUAL.equals(pricing.source())) {
-            if (auth.getAuthorities().stream().noneMatch(a -> OVERRIDE_ROLES.contains(a.getAuthority())))
+            if (auth.getAuthorities().stream().noneMatch(a -> OVERRIDE_ROLES.contains(a.getAuthority()))) {
                 throw new ApiException(
                         HttpStatus.FORBIDDEN,
                         "LOAD_PRICE_OVERRIDE_FORBIDDEN",
                         "Manual price requires ADMIN or ACCOUNTANT");
-            if (isBlank(pricing.reason()))
+            }
+            if (isBlank(pricing.reason())) {
                 throw new BadRequestException(
                         "LOAD_PRICE_OVERRIDE_REASON_REQUIRED", "A reason is required for a manual price");
-            if (actor == null) throw new ForbiddenException("Manual price actor must map to a tenant employee");
+            }
+            if (actor == null) {
+                throw new ForbiddenException("Manual price actor must map to a tenant employee");
+            }
             return new Decision(
                     MANUAL,
                     request.deliveryCostAmount(),
@@ -104,7 +113,9 @@ public class LoadPricingGuard {
 
     /** Giá báo "trước khi sửa" cho audit; không chặn việc sửa tay khi chưa có bảng giá hay tuyến đường. */
     private RatingQuote bestEffortQuote(CreateLoadRequest request, String correlationId) {
-        if (request.pricing().pricingDate() == null) return null;
+        if (request.pricing().pricingDate() == null) {
+            return null;
+        }
         try {
             return quotes.quote(quoteRequest(request, request.pricing().pricingDate()), correlationId);
         } catch (ApiException ex) {
@@ -113,9 +124,10 @@ public class LoadPricingGuard {
     }
 
     static RatingQuoteRequest quoteRequest(CreateLoadRequest r, LocalDate pricingDate) {
-        if (pricingDate == null)
+        if (pricingDate == null) {
             throw new BadRequestException(
                     "LOAD_PRICING_DATE_REQUIRED", "pricing.pricingDate is required for a quoted price");
+        }
         String service = isBlank(r.type()) ? null : r.type().trim();
         return new RatingQuoteRequest(
                 r.customerId(),

@@ -59,16 +59,21 @@ public class EiaFuelIndexProvider implements FuelIndexProvider {
 
     public static String seriesFor(String region) {
         String area = AREAS.get(region == null ? "" : region);
-        if (area == null) throw new BadRequestException("INVALID_RATE_POLICY", "Unsupported EIA ULSD region");
+        if (area == null) {
+            throw new BadRequestException("INVALID_RATE_POLICY", "Unsupported EIA ULSD region");
+        }
         return "EMD_EPD2DXL0_PTE_" + area + "_DPG";
     }
 
     @Override
     public List<FuelIndexObservation> observations(String region, LocalDate pricingDate) {
         String series = seriesFor(region);
-        if (pricingDate == null)
+        if (pricingDate == null) {
             throw new BadRequestException("RATING_PRICING_DATE_REQUIRED", "Pickup business date is required");
-        if (apiKey == null || apiKey.isBlank()) throw unavailable();
+        }
+        if (apiKey == null || apiKey.isBlank()) {
+            throw unavailable();
+        }
         // Latest two points allow detecting a contradictory duplicate latest period.
         String query = "?api_key=" + URLEncoder.encode(apiKey, StandardCharsets.UTF_8)
                 + "&frequency=weekly&data%5B0%5D=value&facets%5Bseries%5D%5B%5D=" + series
@@ -80,19 +85,27 @@ public class EiaFuelIndexProvider implements FuelIndexProvider {
                             .GET()
                             .build(),
                     HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() != 200) throw unavailable();
+            if (response.statusCode() != 200) {
+                throw unavailable();
+            }
             var root = json.readTree(response.body());
             var rows = root.path("response").path("data");
             String version = root.path("apiVersion").asText("");
-            if (root.has("error") || root.has("warning") || !rows.isArray() || version.isBlank()) throw unavailable();
+            if (root.has("error") || root.has("warning") || !rows.isArray() || version.isBlank()) {
+                throw unavailable();
+            }
             Instant retrievedAt = Instant.now();
             List<FuelIndexObservation> result = new ArrayList<>();
             for (var row : rows) {
                 if (!series.equals(row.path("series").asText())
-                        || !"$/GAL".equals(row.path("units").asText())) throw unavailable();
+                        || !"$/GAL".equals(row.path("units").asText())) {
+                    throw unavailable();
+                }
                 LocalDate date = LocalDate.parse(row.path("period").asText());
                 BigDecimal value = new BigDecimal(row.path("value").asText());
-                if (value.signum() < 0 || date.isAfter(pricingDate)) throw unavailable();
+                if (value.signum() < 0 || date.isAfter(pricingDate)) {
+                    throw unavailable();
+                }
                 // Never retain response.request: EIA echoes the API key in that section.
                 String hash = HexFormat.of()
                         .formatHex(MessageDigest.getInstance("SHA-256").digest(json.writeValueAsBytes(row)));

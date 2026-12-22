@@ -121,7 +121,9 @@ public class LarkAuthenticationFilter extends OncePerRequestFilter {
 
     private static List<String> roles(Claims claims) {
         List<?> roles = claims.get("roles", List.class);
-        if (roles == null) return List.of();
+        if (roles == null) {
+            return List.of();
+        }
         if (roles.stream().anyMatch(role -> !(role instanceof String))) {
             throw new IllegalArgumentException("Identity roles are invalid");
         }

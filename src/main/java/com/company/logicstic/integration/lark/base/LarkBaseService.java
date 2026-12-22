@@ -16,8 +16,9 @@ public class LarkBaseService {
     private final LarkBaseClient client;
 
     private LarkBaseRecord result(LarkSyncView view) {
-        if (!"SYNCED".equals(view.state()))
+        if (!"SYNCED".equals(view.state())) {
             throw LarkSyncMapping.error(view.lastError() == null ? "LARK_BASE_SYNC_FAILED" : view.lastError());
+        }
         return LarkBaseRecord.of(view.recordId(), Map.of());
     }
 

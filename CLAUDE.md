@@ -44,3 +44,5 @@ Skills are installed globally in `~/.claude/skills/` (shared with `logictics-app
 | Index, status, clean, wiki CLI commands | `gitnexus-cli` |
 
 <!-- gitnexus:end -->
+
+Layer order, formatting and method length: [docs/06-engineering/02-conventions.md](docs/06-engineering/02-conventions.md). CI rejects code that breaks them.

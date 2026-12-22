@@ -14,15 +14,18 @@ public final class ReportPeriodValidation {
 
     public static void monthly(int year, int month) {
         List<ApiError> errors = new ArrayList<>();
-        if (year < 1 || year > 9999)
+        if (year < 1 || year > 9999) {
             errors.add(new ApiError(
                     "year", "INVALID_VALUE", "Year must be between 1 and 9999", Map.of("min", 1, "max", 9999)));
-        if (month < 1 || month > 12)
+        }
+        if (month < 1 || month > 12) {
             errors.add(new ApiError(
                     "month", "INVALID_VALUE", "Month must be between 1 and 12", Map.of("min", 1, "max", 12)));
-        if (!errors.isEmpty())
+        }
+        if (!errors.isEmpty()) {
             throw new ApiException(
                     HttpStatus.BAD_REQUEST, "INVALID_REPORT_PERIOD", "Report period is invalid", errors, Map.of());
+        }
     }
 
     public static void validateDateRange(LocalDate from, LocalDate to) {

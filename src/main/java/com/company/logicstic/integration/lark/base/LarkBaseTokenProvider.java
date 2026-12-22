@@ -95,9 +95,11 @@ public class LarkBaseTokenProvider {
             log.info("Lark tenant_access_token refreshed successfully, expires in {}s", expireSeconds);
         } catch (RestClientException ex) {
             var failure = failures.transport(ex, LarkFailurePolicy.Credential.APP);
-            if (failure.getStatus().is5xxServerError())
+            if (failure.getStatus().is5xxServerError()) {
                 log.error("Lark tenant authentication transport failed", ErrorLog.sanitized(ex));
-            else log.info("Lark request rejected code={}", failure.getCode());
+            } else {
+                log.info("Lark request rejected code={}", failure.getCode());
+            }
             throw failure;
         }
     }

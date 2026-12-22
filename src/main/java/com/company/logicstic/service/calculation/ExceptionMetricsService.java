@@ -33,8 +33,9 @@ public class ExceptionMetricsService {
         for (LoadException exception : exceptions) {
             String type = exception.getType() == null ? "UNKNOWN" : exception.getType();
             byType.merge(type, 1L, Long::sum);
-            if (exception.getResolvedAt() == null) unresolved++;
-            else {
+            if (exception.getResolvedAt() == null) {
+                unresolved++;
+            } else {
                 resolved++;
                 if (exception.getOccurredAt() != null
                         && !exception.getResolvedAt().isBefore(exception.getOccurredAt())) {

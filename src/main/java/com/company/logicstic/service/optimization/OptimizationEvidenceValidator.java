@@ -20,7 +20,9 @@ public class OptimizationEvidenceValidator {
     public List<String> validate(
             Input<?> input, Kind kind, CandidateContext context, Policy policy, Instant evaluatedAt) {
         var errors = new ArrayList<String>();
-        if (input == null || input.value() == null || input.provenance() == null) return List.of(missing(kind));
+        if (input == null || input.value() == null || input.provenance() == null) {
+            return List.of(missing(kind));
+        }
         Provenance proof = input.provenance();
         if (policy == null
                 || evaluatedAt == null
@@ -35,8 +37,9 @@ public class OptimizationEvidenceValidator {
         }
         if (proof.observedAt() == null
                 || evaluatedAt == null
-                || proof.observedAt().isAfter(evaluatedAt)) errors.add(stale(kind));
-        else {
+                || proof.observedAt().isAfter(evaluatedAt)) {
+            errors.add(stale(kind));
+        } else {
             Long policyCap = switch (kind) {
                 case VEHICLE_LOCATION, HOS -> 300L;
                 case DRIVER_AVAILABILITY ->
@@ -46,11 +49,13 @@ public class OptimizationEvidenceValidator {
                 case ROUTE -> 900L;
                 default -> null;
             };
-            if (proof.expiresAt() == null && proof.maxAgeSeconds() == null)
+            if (proof.expiresAt() == null && proof.maxAgeSeconds() == null) {
                 errors.add("OPTIMIZATION_INPUT_VALIDITY_REQUIRED");
+            }
             if (proof.expiresAt() != null
-                    && (!proof.expiresAt().isAfter(proof.observedAt()) || !evaluatedAt.isBefore(proof.expiresAt())))
+                    && (!proof.expiresAt().isAfter(proof.observedAt()) || !evaluatedAt.isBefore(proof.expiresAt()))) {
                 errors.add(stale(kind));
+            }
             if (proof.maxAgeSeconds() != null
                     && (proof.maxAgeSeconds() <= 0
                             || Duration.between(proof.observedAt(), evaluatedAt)

@@ -12,8 +12,9 @@ public class PayrollWorkflow {
             case "LOCKED" -> "APPROVED".equals(from);
             default -> false;
         };
-        if (!allowed)
+        if (!allowed) {
             throw new BadRequestException(
                     "PAYROLL_TRANSITION_INVALID", "Payroll review/approval/lock must follow validated workflow");
+        }
     }
 }

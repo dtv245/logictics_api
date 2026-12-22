@@ -25,6 +25,8 @@ public record RatingPreviewRequest(
         UUID fscMileageEvidenceId,
         @NotNull List<@NotNull UUID> accessorialIds) {
     public RatingPreviewRequest {
-        if (accessorialIds != null) accessorialIds = Collections.unmodifiableList(new ArrayList<>(accessorialIds));
+        if (accessorialIds != null) {
+            accessorialIds = Collections.unmodifiableList(new ArrayList<>(accessorialIds));
+        }
     }
 }

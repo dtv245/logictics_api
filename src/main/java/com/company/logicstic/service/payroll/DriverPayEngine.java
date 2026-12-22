@@ -75,8 +75,12 @@ public class DriverPayEngine {
                 .orElseThrow(() -> new BadRequestException("Driver not found"));
         Optional<DriverSettlement> prior =
                 settlementRepository.findByDriverIdAndPayPeriodIdAndSettlementType(driverId, payPeriodId, "ORIGINAL");
-        if (prior.isPresent()) return view(prior.get()); // idempotent retry for original settlement creation
-        if (!"OPEN".equalsIgnoreCase(period.getStatus())) throw new BadRequestException("Pay period is not open");
+        if (prior.isPresent()) {
+            return view(prior.get()); // idempotent retry for original settlement creation
+        }
+        if (!"OPEN".equalsIgnoreCase(period.getStatus())) {
+            throw new BadRequestException("Pay period is not open");
+        }
         List<SettlementLine> previouslySettled = lineRepository.findOriginalLinesByDriver(driverId);
         DriverPay pay = lineCalculator.calculate(driverId, period);
         preventSourceReuse(pay.lines, previouslySettled);
@@ -101,16 +105,22 @@ public class DriverPayEngine {
 
     @Transactional
     public DriverSettlementView transition(UUID id, String target, UUID actor) {
-        if (actor == null || !employeeRepository.existsById(actor))
+        if (actor == null || !employeeRepository.existsById(actor)) {
             throw new BadRequestException("SETTLEMENT_ACTOR_REQUIRED", "Persisted approval/lock actor required");
-        if (Set.of("APPROVED", "LOCKED").contains(target)) revenueGuard.lockSources(id);
+        }
+        if (Set.of("APPROVED", "LOCKED").contains(target)) {
+            revenueGuard.lockSources(id);
+        }
         DriverSettlement s = settlementRepository
                 .findByIdForUpdate(id)
                 .orElseThrow(() -> new BadRequestException("Settlement not found"));
         String state = s.getStatus();
-        if (target.equals(state)) return view(s); // retry-safe command response
-        if (Set.of("APPROVED", "LOCKED").contains(target))
+        if (target.equals(state)) {
+            return view(s); // retry-safe command response
+        }
+        if (Set.of("APPROVED", "LOCKED").contains(target)) {
             revenueGuard.requireFresh(s, lineRepository.findBySettlementIdOrderById(id));
+        }
         settlementReconciliation.reconcile(s, lineRepository.findBySettlementIdOrderById(id));
         if ("CALCULATED".equals(target) && "VALIDATION_REQUIRED".equals(state)) {
             s.setStatus(target);
@@ -128,9 +138,10 @@ public class DriverPayEngine {
             s.setLockedBy(actor);
             costProjector.project(s);
             s.setStatus(target);
-        } else
+        } else {
             throw new BadRequestException(
                     "INVALID_SETTLEMENT_TRANSITION", "Cannot transition settlement from " + state + " to " + target);
+        }
         return view(settlementRepository.save(s));
     }
 
@@ -140,15 +151,17 @@ public class DriverPayEngine {
                 || !employeeRepository.existsById(actor)
                 || reason == null
                 || reason.isBlank()
-                || reason.length() > 1000)
+                || reason.length() > 1000) {
             throw new BadRequestException(
                     "SETTLEMENT_VALIDATION_INPUT_REQUIRED", "Persisted actor and validation reason required");
+        }
         var s = settlementRepository
                 .findByIdForUpdate(id)
                 .orElseThrow(() -> new BadRequestException("Settlement not found"));
-        if (!SettlementActions.OPEN_STATUSES.contains(s.getStatus()))
+        if (!SettlementActions.OPEN_STATUSES.contains(s.getStatus())) {
             throw new BadRequestException(
                     "INVALID_SETTLEMENT_TRANSITION", "Finalized settlements cannot be reopened for validation");
+        }
         s.setStatus("VALIDATION_REQUIRED");
         s.setValidationReason(reason);
         s.setReviewedAt(null);
@@ -183,8 +196,9 @@ public class DriverPayEngine {
             return view(prior.get());
         }
         List<SettlementLine> lines = new ArrayList<>();
-        for (SettlementAdjustmentRequest.Line item : request.lines())
+        for (SettlementAdjustmentRequest.Line item : request.lines()) {
             lines.add(adjustmentLine(item, parent.getCurrency()));
+        }
         return createChild(parent, "ADJUSTMENT", request.reason(), lines, request);
     }
 
@@ -197,11 +211,13 @@ public class DriverPayEngine {
                 || request.reason().isBlank()
                 || request.reason().length() > 300
                 || request.lines() == null
-                || request.lines().isEmpty())
+                || request.lines().isEmpty()) {
             throw new BadRequestException(
                     "ADJUSTMENT_INPUT_REQUIRED", "Idempotency key, reason and explicit lines required");
-        if (request.lines().stream().anyMatch(Objects::isNull))
+        }
+        if (request.lines().stream().anyMatch(Objects::isNull)) {
             throw new BadRequestException("ADJUSTMENT_LINE_INVALID", "Adjustment lines must not contain null entries");
+        }
     }
 
     private static void requireValid(SettlementAdjustmentRequest.Line item) {
@@ -214,18 +230,20 @@ public class DriverPayEngine {
                 || item.lineType().length() > 50
                 || item.description() == null
                 || item.description().isBlank()
-                || item.description().length() > 300)
+                || item.description().length() > 300) {
             throw new BadRequestException(
                     "ADJUSTMENT_LINE_INVALID", "Explicit valid line class/type/description/positive amount required");
+        }
     }
 
     private void requireSameRequest(DriverSettlement adjustment, SettlementAdjustmentRequest request) {
         if (!objectMapper
                 .readTree(adjustment.getCalculationSnapshot().getInputJson())
                 .get("request")
-                .equals(objectMapper.readTree(json(request))))
+                .equals(objectMapper.readTree(json(request)))) {
             throw new BadRequestException(
                     "ADJUSTMENT_IDEMPOTENCY_CONFLICT", "Idempotency key already has different financial inputs");
+        }
     }
 
     private SettlementLine adjustmentLine(SettlementAdjustmentRequest.Line item, String currency) {
@@ -260,23 +278,30 @@ public class DriverPayEngine {
     /** The named load, which must be on the trip; without one, the trip's load if it carries just one. */
     private static Load loadOnTrip(Trip trip, Load load) {
         List<Load> carried = DriverPayLineCalculator.loadsOf(trip);
-        if (load == null) return carried.size() == 1 ? carried.getFirst() : null;
-        if (carried.stream().noneMatch(other -> load.getId().equals(other.getId())))
+        if (load == null) {
+            return carried.size() == 1 ? carried.getFirst() : null;
+        }
+        if (carried.stream().noneMatch(other -> load.getId().equals(other.getId()))) {
             throw new BadRequestException("Adjustment load is not attributed to the supplied trip");
+        }
         return load;
     }
 
     @Transactional
     public DriverSettlementView reverse(UUID parentId, String reason) {
         DriverSettlement parent = finalizedParent(parentId);
-        if (reason == null || reason.isBlank() || reason.length() > 300)
+        if (reason == null || reason.isBlank() || reason.length() > 300) {
             throw new BadRequestException("REVERSAL_REASON_REQUIRED", "Explicit reversal reason required");
+        }
         var prior = settlementRepository.findByParentSettlementIdAndSettlementType(parentId, "REVERSAL");
-        if (prior.isPresent()) return view(prior.get());
+        if (prior.isPresent()) {
+            return view(prior.get());
+        }
         settlementReconciliation.reconcile(parent, lineRepository.findBySettlementIdOrderById(parentId));
         List<SettlementLine> lines = new ArrayList<>();
-        for (SettlementLine original : lineRepository.findBySettlementIdOrderById(parentId))
+        for (SettlementLine original : lineRepository.findBySettlementIdOrderById(parentId)) {
             lines.add(reversalLine(parent, original, reason));
+        }
         return createChild(parent, "REVERSAL", reason, lines, null);
     }
 
@@ -305,9 +330,10 @@ public class DriverPayEngine {
         DriverSettlement parent = settlementRepository
                 .findByIdForUpdate(parentId)
                 .orElseThrow(() -> new BadRequestException("Parent settlement not found"));
-        if (!SettlementActions.FINALIZED_STATUSES.contains(parent.getStatus()))
+        if (!SettlementActions.FINALIZED_STATUSES.contains(parent.getStatus())) {
             throw new BadRequestException(
                     "SETTLEMENT_NOT_FINALIZED", "Corrections require a finalized parent; never unlock history");
+        }
         return parent;
     }
 
@@ -442,7 +468,7 @@ public class DriverPayEngine {
     }
 
     private static void preventSourceReuse(List<SettlementLine> lines, List<SettlementLine> previous) {
-        for (var line : lines)
+        for (var line : lines) {
             for (var old : previous) {
                 if ("DAILY".equals(line.getLineType())
                         && "DAILY".equals(old.getLineType())
@@ -450,10 +476,11 @@ public class DriverPayEngine {
                         && !line.getBusinessDate()
                                 .isBefore(old.getSettlement().getPayPeriod().getStartDate())
                         && !line.getBusinessDate()
-                                .isAfter(old.getSettlement().getPayPeriod().getEndDate()))
+                                .isAfter(old.getSettlement().getPayPeriod().getEndDate())) {
                     throw new BadRequestException(
                             "SETTLEMENT_LEGACY_SOURCE_DATE_UNAVAILABLE",
                             "Overlapping historical daily pay has no snapshotted business date");
+                }
                 boolean same = "LOAD".equals(line.getLineType())
                         && "LOAD".equals(old.getLineType())
                         && line.getLoad() != null
@@ -467,11 +494,13 @@ public class DriverPayEngine {
                         && line.getSourceId() != null
                         && line.getSourceId().equals(old.getSourceId())
                         && line.getLineType().equals(old.getLineType());
-                if (same)
+                if (same) {
                     throw new BadRequestException(
                             "SETTLEMENT_SOURCE_ALREADY_USED",
                             "Original driver pay source is already reserved by another settlement; use adjustment/reversal");
+                }
             }
+        }
     }
 
     private OffsetDateTime now() {

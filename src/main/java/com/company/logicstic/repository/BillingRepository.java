@@ -41,7 +41,9 @@ public class BillingRepository {
 
     public void lockLoad(UUID load) {
         if (jdbc.query("select id from loads where id=? for update", (rs, n) -> rs.getObject(1, UUID.class), load)
-                .isEmpty()) throw new ResourceNotFoundException("Billing Load not found");
+                .isEmpty()) {
+            throw new ResourceNotFoundException("Billing Load not found");
+        }
     }
 
     public boolean primaryExists(UUID load, UUID customer, String currency) {
@@ -52,8 +54,9 @@ public class BillingRepository {
     }
 
     public BigDecimal credited(UUID line, String column) {
-        if (!Set.of("amount_amount", "tax_amount", "credited_quantity").contains(column))
+        if (!Set.of("amount_amount", "tax_amount", "credited_quantity").contains(column)) {
             throw new IllegalArgumentException("Unsupported internal credit sum column");
+        }
         return jdbc.queryForObject(
                 "select coalesce(sum(" + column + "),0) from invoice_line_items where credited_line_id=?",
                 BigDecimal.class,
@@ -68,11 +71,12 @@ public class BillingRepository {
     }
 
     public void creditEvidence(UUID rebill, List<UUID> ids) {
-        for (UUID id : ids)
+        for (UUID id : ids) {
             jdbc.update(
                     "insert into invoice_rebill_credit_evidence(rebill_invoice_id,credit_invoice_id) values (?,?)",
                     rebill,
                     id);
+        }
     }
 
     public void claimCharges(BillingInvoice outcome) {
@@ -95,7 +99,9 @@ public class BillingRepository {
                                 claim.getFirst(),
                                 outcome.parentInvoiceId(),
                                 line.sourceId(),
-                                outcome.billingChainId()))) continue;
+                                outcome.billingChainId()))) {
+                    continue;
+                }
                 throw new ApiException(
                         HttpStatus.CONFLICT,
                         "INVOICE_CHARGE_ALREADY_BILLED",
@@ -114,7 +120,9 @@ public class BillingRepository {
                         + (lock ? " for update of i" : ""),
                 (rs, n) -> json.readValue(rs.getString(1), BillingInvoice.class),
                 id);
-        if (rows.isEmpty()) throw new ResourceNotFoundException("Rated billing invoice not found");
+        if (rows.isEmpty()) {
+            throw new ResourceNotFoundException("Rated billing invoice not found");
+        }
         var value = rows.getFirst();
         String status = jdbc.queryForObject("select status from invoices where id=?", String.class, id);
         return new BillingInvoice(
@@ -172,7 +180,7 @@ public class BillingRepository {
 
     private void lines(BillingInvoice i) {
         int order = 0;
-        for (var line : i.lines())
+        for (var line : i.lines()) {
             jdbc.update(
                     """
             insert into invoice_line_items(id,invoice_id,description,type,quantity,"order",tax_rate_percent,tax_amount,amount_amount,amount_currency,
@@ -189,6 +197,7 @@ public class BillingRepository {
                     line.sourceId(),
                     line.creditedLineId(),
                     line.creditedQuantity());
+        }
     }
 
     public void command(String operation, String key, String hash, Object input, BillingInvoice outcome) {

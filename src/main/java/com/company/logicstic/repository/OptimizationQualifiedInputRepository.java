@@ -41,7 +41,9 @@ public class OptimizationQualifiedInputRepository {
     }
 
     public List<Captured> findAll(Collection<UUID> ids) {
-        if (ids.isEmpty()) return List.of();
+        if (ids.isEmpty()) {
+            return List.of();
+        }
         String placeholders = String.join(",", Collections.nCopies(ids.size(), "?"));
         return jdbc.query(
                 "select * from optimization_qualified_inputs where id in (" + placeholders + ") order by id",
@@ -83,7 +85,9 @@ public class OptimizationQualifiedInputRepository {
     }
 
     public Set<UUID> superseded(Collection<UUID> ids) {
-        if (ids.isEmpty()) return Set.of();
+        if (ids.isEmpty()) {
+            return Set.of();
+        }
         String placeholders = String.join(",", Collections.nCopies(ids.size(), "?"));
         return new HashSet<>(jdbc.query(
                 "select supersedes_input_id from optimization_qualified_inputs where supersedes_input_id in ("
@@ -108,7 +112,9 @@ public class OptimizationQualifiedInputRepository {
             Instant approvedAt) {}
 
     public List<Ledger> ledger(List<UUID> ids, boolean lock) {
-        if (ids.isEmpty()) return List.of();
+        if (ids.isEmpty()) {
+            return List.of();
+        }
         String placeholders = String.join(",", Collections.nCopies(ids.size(), "?"));
         return jdbc.query(
                 "select * from shipment_costs where id in (" + placeholders + ") order by id"
@@ -162,8 +168,8 @@ public class OptimizationQualifiedInputRepository {
                 input.capturedBy(),
                 at(input.capturedAt()),
                 input.normalizedInputHash());
-        if (input.kind() == Kind.FORECAST_COST)
-            for (Cost cost : input.payload().forecast().costs())
+        if (input.kind() == Kind.FORECAST_COST) {
+            for (Cost cost : input.payload().forecast().costs()) {
                 jdbc.update(
                         """
                 insert into optimization_qualified_forecast_costs(qualified_input_id,cost_id,ledger_version,category,amount,currency)
@@ -175,6 +181,8 @@ public class OptimizationQualifiedInputRepository {
                         cost.category().name(),
                         cost.amount(),
                         cost.currency());
+            }
+        }
     }
 
     private static Instant instant(OffsetDateTime value) {

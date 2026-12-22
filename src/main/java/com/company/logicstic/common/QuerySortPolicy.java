@@ -41,21 +41,26 @@ public final class QuerySortPolicy {
 
     private static Map<String, String> fields(String... names) {
         Map<String, String> map = new LinkedHashMap<>();
-        for (String name : names) map.put(name, name);
+        for (String name : names) {
+            map.put(name, name);
+        }
         return Map.copyOf(map);
     }
 
     public static Sort sort(String resource, String publicField, boolean descending) {
         var fields = FIELDS.get(resource);
-        if (fields == null) throw new IllegalStateException("Sort policy is missing for resource");
+        if (fields == null) {
+            throw new IllegalStateException("Sort policy is missing for resource");
+        }
         String property = publicField == null ? null : fields.get(publicField);
-        if (property == null)
+        if (property == null) {
             throw new ApiException(
                     HttpStatus.BAD_REQUEST,
                     "INVALID_SORT_FIELD",
                     "Sort field is not supported",
                     List.of(new ApiError("orderBy", "INVALID_SORT_FIELD", "Choose a supported sort field")),
                     Map.of());
+        }
         return Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, property);
     }
 }

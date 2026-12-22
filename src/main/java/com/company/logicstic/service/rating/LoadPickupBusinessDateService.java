@@ -35,14 +35,17 @@ public class LoadPickupBusinessDateService {
     @Transactional
     public void capture(Load load, LocalDate value, PickupBusinessDateProvenance p) {
         if (value == null) {
-            if (p != null)
+            if (p != null) {
                 throw new BadRequestException(
                         "LOAD_PICKUP_DATE_REQUIRED", "Date provenance requires an explicit LocalDate");
+            }
             return; // Omission retains history; appointment edits never change the business date.
         }
         UUID actor = actor();
         validateProvenance(p);
-        if (value.equals(load.getRequestedPickupBusinessDate())) return;
+        if (value.equals(load.getRequestedPickupBusinessDate())) {
+            return;
+        }
         UUID change = UUID.randomUUID();
         jdbc.update(
                 """
@@ -65,16 +68,18 @@ public class LoadPickupBusinessDateService {
 
     @Transactional
     public LoadView remediate(UUID id, SetPickupBusinessDateRequest r) {
-        if (r == null || r.requestedPickupBusinessDate() == null)
+        if (r == null || r.requestedPickupBusinessDate() == null) {
             throw new BadRequestException("LOAD_PICKUP_DATE_REQUIRED", "Explicit business LocalDate required");
+        }
         actor();
         validateProvenance(r.provenance());
         Load load = loads.findByIdForUpdate(id).orElseThrow(() -> new ResourceNotFoundException("Load not found"));
-        if (!Objects.equals(r.expectedChangeId(), load.getPickupBusinessDateChangeId()))
+        if (!Objects.equals(r.expectedChangeId(), load.getPickupBusinessDateChangeId())) {
             throw new ApiException(
                     HttpStatus.CONFLICT,
                     "LOAD_PICKUP_DATE_CONFLICT",
                     "Pickup business date changed; reload its audited version");
+        }
         capture(load, r.requestedPickupBusinessDate(), r.provenance());
         return LoadView.from(loads.saveAndFlush(load));
     }
@@ -87,9 +92,10 @@ public class LoadPickupBusinessDateService {
                 || p.reason() == null
                 || p.reason().isBlank()
                 || p.source() == null
-                || p.source().isBlank())
+                || p.source().isBlank()) {
             throw new BadRequestException(
                     "LOAD_PICKUP_DATE_PROVENANCE_REQUIRED", "Explicit reason code, reason and source are required");
+        }
     }
 
     private UUID actor() {
@@ -97,8 +103,9 @@ public class LoadPickupBusinessDateService {
         Set<String> roles = Set.of("ROLE_ADMIN", "ROLE_ACCOUNTANT", "ROLE_DISPATCHER");
         if (auth == null
                 || !auth.isAuthenticated()
-                || auth.getAuthorities().stream().noneMatch(a -> roles.contains(a.getAuthority())))
+                || auth.getAuthorities().stream().noneMatch(a -> roles.contains(a.getAuthority()))) {
             throw new ForbiddenException("Authorized authenticated pickup-date actor required");
+        }
         return currentUser.requireEmployeeId();
     }
 }

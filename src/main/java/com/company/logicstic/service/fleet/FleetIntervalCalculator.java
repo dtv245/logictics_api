@@ -24,8 +24,14 @@ public class FleetIntervalCalculator {
 
     public Period period(Instant from, Instant to, LocalDate first, LocalDate exclusiveLast, String zone) {
         if (first != null || exclusiveLast != null) {
-            if (from != null || to != null || first == null || exclusiveLast == null || zone == null || zone.isBlank())
+            if (from != null
+                    || to != null
+                    || first == null
+                    || exclusiveLast == null
+                    || zone == null
+                    || zone.isBlank()) {
                 throw invalid();
+            }
             try {
                 ZoneId id = ZoneId.of(zone);
                 from = first.atStartOfDay(id).toInstant();
@@ -40,23 +46,36 @@ public class FleetIntervalCalculator {
                 throw invalid();
             }
         }
-        if (from == null || to == null || !from.isBefore(to) || from.getNano() % 1000 != 0 || to.getNano() % 1000 != 0)
+        if (from == null
+                || to == null
+                || !from.isBefore(to)
+                || from.getNano() % 1000 != 0
+                || to.getNano() % 1000 != 0) {
             throw invalid();
+        }
         return new Period(from, to, zone);
     }
 
     public MetricDto utilization(List<Durations> scope) {
         BigDecimal productive = BigDecimal.ZERO, capacity = BigDecimal.ZERO;
         List<String> reasons = new ArrayList<>();
-        if (scope.isEmpty()) reasons.add("NO_AVAILABILITY_HISTORY");
+        if (scope.isEmpty()) {
+            reasons.add("NO_AVAILABILITY_HISTORY");
+        }
         for (var d : scope) {
             productive = productive.add(d.productiveSeconds());
             capacity = capacity.add(d.capacitySeconds());
-            if (d.eventCount() == 0) reasons.add("NO_AVAILABILITY_HISTORY");
-            if (d.conflictSeconds().signum() > 0) reasons.add("SOURCE_CAPACITY_CONFLICT");
-            if (d.gapSeconds().signum() > 0) reasons.add("FLEET_HISTORY_UNAVAILABLE");
+            if (d.eventCount() == 0) {
+                reasons.add("NO_AVAILABILITY_HISTORY");
+            }
+            if (d.conflictSeconds().signum() > 0) {
+                reasons.add("SOURCE_CAPACITY_CONFLICT");
+            }
+            if (d.gapSeconds().signum() > 0) {
+                reasons.add("FLEET_HISTORY_UNAVAILABLE");
+            }
         }
-        if (!reasons.isEmpty())
+        if (!reasons.isEmpty()) {
             return new MetricDto(
                     "FLEET_UTILIZATION_PERCENT",
                     null,
@@ -66,6 +85,7 @@ public class FleetIntervalCalculator {
                     MetricAvailability.UNAVAILABLE,
                     CODE,
                     String.join(";", new TreeSet<>(reasons)));
+        }
         return ratio("FLEET_UTILIZATION_PERCENT", productive, capacity, "SECOND");
     }
 
@@ -74,8 +94,9 @@ public class FleetIntervalCalculator {
                 || denominator == null
                 || numerator.signum() < 0
                 || denominator.signum() <= 0
-                || numerator.compareTo(denominator) > 0)
+                || numerator.compareTo(denominator) > 0) {
             return MetricDto.unavailable(code, "PERCENT", "VALID_POSITIVE_DENOMINATOR_REQUIRED");
+        }
         BigDecimal authoritative =
                 numerator.divide(denominator, MathContext.DECIMAL128).setScale(8, RoundingMode.HALF_EVEN);
         BigDecimal percent = authoritative

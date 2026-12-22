@@ -4,7 +4,10 @@
     "https://checkstyle.org/dtds/configuration_1_3.dtd">
 <module name="Checker">
     <property name="charset" value="UTF-8"/>
+    <!-- "warning" is only reported. The rules with severity "error" break the build (./mvnw checkstyle:check). -->
     <property name="severity" value="warning"/>
+    <!-- suppressions.xml matches the message text, so it must not depend on the machine. -->
+    <property name="localeLanguage" value="en"/>
     <property name="fileExtensions" value="java"/>
 
     <module name="NewlineAtEndOfFile"/>
@@ -13,12 +16,21 @@
     </module>
 
     <module name="TreeWalker">
-        <module name="AvoidStarImport"/>
+        <module name="AvoidStarImport">
+            <property name="severity" value="error"/>
+        </module>
         <module name="UnusedImports">
+            <property name="severity" value="error"/>
             <property name="processJavadoc" value="true"/>
         </module>
+        <module name="NeedBraces">
+            <property name="severity" value="error"/>
+        </module>
+        <module name="MethodLength">
+            <property name="severity" value="error"/>
+            <property name="max" value="80"/>
+        </module>
         <module name="RedundantImport"/>
-        <module name="NeedBraces"/>
         <module name="EmptyBlock"/>
         <module name="EqualsHashCode"/>
         <module name="SimplifyBooleanExpression"/>

@@ -36,13 +36,16 @@ public class RatingInputLoader {
                 || request.contextSource() == null
                 || request.contextSource().isBlank()
                 || request.contextSource().length() > 2000
-                || request.accessorialIds() == null)
+                || request.accessorialIds() == null) {
             throw new BadRequestException(
                     "RATING_VALIDATION_REQUIRED", "Explicit dimension provenance and accessorial selection required");
-        for (String d : new String[] {request.lane(), request.equipment(), request.service(), request.tier()})
-            if (d != null && d.isBlank())
+        }
+        for (String d : new String[] {request.lane(), request.equipment(), request.service(), request.tier()}) {
+            if (d != null && d.isBlank()) {
                 throw new BadRequestException(
                         "RATING_VALIDATION_REQUIRED", "Configured context dimensions cannot be blank");
+            }
+        }
         var load = loads.findById(id).orElseThrow(() -> new ResourceNotFoundException("Load not found"));
         var pricingDate = dates.pricingDate(id);
         var context = new RateMatchContext(
@@ -57,25 +60,28 @@ public class RatingInputLoader {
                 pricingDate.pricingDate());
         var rule = rules.resolve(context);
         ResolvedRatingMileage linehaul = null, fuel = null;
-        if (rule.method() == RatingMethod.PER_MILE)
+        if (rule.method() == RatingMethod.PER_MILE) {
             linehaul = mileage.resolve(
                     id,
                     RatingMileageComponent.LINEHAUL,
                     rule.linehaulMileageBasis(),
                     request.linehaulMileageEvidenceId(),
                     rule);
-        else if (request.linehaulMileageEvidenceId() != null)
+        } else if (request.linehaulMileageEvidenceId() != null) {
             throw new BadRequestException("RATING_VALIDATION_REQUIRED", "FLAT linehaul does not consume mileage");
-        if (rule.fsc() != null)
+        }
+        if (rule.fsc() != null) {
             fuel = mileage.resolve(
                     id, RatingMileageComponent.FSC, rule.fsc().mileageBasis(), request.fscMileageEvidenceId(), rule);
-        else if (request.fscMileageEvidenceId() != null)
+        } else if (request.fscMileageEvidenceId() != null) {
             throw new BadRequestException("RATING_VALIDATION_REQUIRED", "Rule has no FSC policy");
+        }
         List<RatingAccessorialInput> accessorials = new ArrayList<>();
         var seen = new HashSet<UUID>();
         for (UUID chargeId : request.accessorialIds()) {
-            if (chargeId == null || !seen.add(chargeId))
+            if (chargeId == null || !seen.add(chargeId)) {
                 throw new BadRequestException("RATING_VALIDATION_REQUIRED", "Duplicate/null accessorial selection");
+            }
             var c = charges.findById(chargeId)
                     .orElseThrow(() ->
                             new BadRequestException("RATING_VALIDATION_REQUIRED", "Selected accessorial not found"));
@@ -84,17 +90,20 @@ public class RatingInputLoader {
                     || !"APPROVED".equals(c.getStatus())
                     || c.getApprovedBy() == null
                     || c.getApprovedAt() == null
-                    || c.getVersion() == null)
+                    || c.getVersion() == null) {
                 throw new BadRequestException(
                         "RATING_VALIDATION_REQUIRED",
                         "Accessorial must belong to Load and have audited approval, not be already invoiced");
-            if (rule.fsc() != null && "FUEL_SURCHARGE".equals(c.getType()))
+            }
+            if (rule.fsc() != null && "FUEL_SURCHARGE".equals(c.getType())) {
                 throw new BadRequestException(
                         "RATING_VALIDATION_REQUIRED",
                         "Manual fuel charge and computed FSC require explicit reconciliation; cannot double bill");
+            }
             CurrencyGuard.requireSameCurrency(rule.currency(), c.getCurrency());
-            if (c.getCustomerAmount() == null || c.getCustomerAmount().signum() < 0)
+            if (c.getCustomerAmount() == null || c.getCustomerAmount().signum() < 0) {
                 throw new BadRequestException("RATING_VALIDATION_REQUIRED", "Invalid approved customer amount");
+            }
             accessorials.add(new RatingAccessorialInput(
                     c.getId(),
                     id,

@@ -35,9 +35,10 @@ public class ProfitabilityCalculator {
                 .filter(c -> "APPROVED".equalsIgnoreCase(c.getStatus()) || "POSTED".equalsIgnoreCase(c.getStatus()))
                 .map(c -> {
                     CurrencyGuard.requireSameCurrency(currency, c.getCurrency());
-                    if (c.getAmount() == null)
+                    if (c.getAmount() == null) {
                         throw new BadRequestException(
                                 "SHIPMENT_COST_AMOUNT_MISSING", "Eligible cost requires an amount");
+                    }
                     var result = policy.classify(new CostClassificationPolicy.Input(
                             c.getCategory(), c.getSourceType(), c.getCostBasis(), c.getAllocationMethod()));
                     return new CostDetail(
@@ -59,9 +60,10 @@ public class ProfitabilityCalculator {
     public CostClassificationSummary aggregate(String currency, List<CostClassificationSummary> summaries) {
         for (var summary : summaries) {
             CurrencyGuard.requireSameCurrency(currency, summary.currency());
-            if (!policy.name().equals(summary.policyName()) || !policy.version().equals(summary.policyVersion()))
+            if (!policy.name().equals(summary.policyName()) || !policy.version().equals(summary.policyVersion())) {
                 throw new BadRequestException(
                         "CLASSIFICATION_POLICY_MISMATCH", "Cannot aggregate different classification policies");
+            }
         }
         return summarize(
                 summaries.stream().map(CostClassificationSummary::revenue).reduce(BigDecimal.ZERO, BigDecimal::add),
@@ -75,8 +77,12 @@ public class ProfitabilityCalculator {
 
     private CostClassificationSummary summarize(
             BigDecimal revenue, String currency, List<CostDetail> costs, List<CostDetail> unallocatedTripCosts) {
-        for (var cost : costs) CurrencyGuard.requireSameCurrency(currency, cost.currency());
-        for (var cost : unallocatedTripCosts) CurrencyGuard.requireSameCurrency(currency, cost.currency());
+        for (var cost : costs) {
+            CurrencyGuard.requireSameCurrency(currency, cost.currency());
+        }
+        for (var cost : unallocatedTripCosts) {
+            CurrencyGuard.requireSameCurrency(currency, cost.currency());
+        }
         BigDecimal variable = sum(costs, CostBehavior.VARIABLE), fixed = sum(costs, CostBehavior.FIXED_ALLOCATABLE);
         boolean complete = unallocatedTripCosts.isEmpty()
                 && costs.stream().noneMatch(c -> c.behavior() == CostBehavior.UNCLASSIFIED);
@@ -118,8 +124,12 @@ public class ProfitabilityCalculator {
 
     private MetricDto percent(
             String code, BigDecimal numerator, BigDecimal revenue, boolean complete, String basis, String missing) {
-        if (!complete) return MetricDto.unavailable(code, "RATIO", missing);
-        if (revenue.signum() == 0) return MetricDto.unavailable(code, "RATIO", "ZERO_REVENUE_DENOMINATOR");
+        if (!complete) {
+            return MetricDto.unavailable(code, "RATIO", missing);
+        }
+        if (revenue.signum() == 0) {
+            return MetricDto.unavailable(code, "RATIO", "ZERO_REVENUE_DENOMINATOR");
+        }
         return MetricDto.available(
                 code,
                 rounding.divide(numerator, revenue, 6, FinancialRoundingPolicy.Boundary.REPORT),

@@ -72,13 +72,15 @@ public class PayrollCalculationService {
                 .orElseThrow(() -> new BadRequestException("Payroll period not found"));
         var prior = runs.findByRequestKey(request.idempotencyKey());
         if (prior.isPresent()) {
-            if (!json.readTree(prior.get().getCalculationInputJson()).equals(json.readTree(serialize(request))))
+            if (!json.readTree(prior.get().getCalculationInputJson()).equals(json.readTree(serialize(request)))) {
                 throw new BadRequestException(
                         "PAYROLL_IDEMPOTENCY_CONFLICT", "Request key already has different calculation inputs");
+            }
             return view(prior.get());
         }
-        if (!"OPEN".equals(period.getStatus()))
+        if (!"OPEN".equals(period.getStatus())) {
             throw new BadRequestException("PAYROLL_PERIOD_NOT_OPEN", "Payroll calculation requires an open period");
+        }
         var run = new PayrollRun();
         run.setId(UUID.randomUUID());
         run.setRunNumber("PR-" + run.getId());
@@ -96,13 +98,15 @@ public class PayrollCalculationService {
     @Transactional
     public PayrollRunView recalculate(UUID id) {
         var run = runs.findByIdForUpdate(id).orElseThrow(() -> new BadRequestException("Payroll run not found"));
-        if (!Set.of("VALIDATION_REQUIRED", "CALCULATED").contains(run.getStatus()))
+        if (!Set.of("VALIDATION_REQUIRED", "CALCULATED").contains(run.getStatus())) {
             throw new BadRequestException(
                     "PAYROLL_RECALCULATION_NOT_ALLOWED", "Recalculation requires an unreviewed/unlocked run");
-        if (run.getCalculationInputJson() == null)
+        }
+        if (run.getCalculationInputJson() == null) {
             throw new BadRequestException(
                     "PAYROLL_LEGACY_SNAPSHOT_UNAVAILABLE",
                     "Historical payroll has no explicit calculation inputs; do not infer or backfill");
+        }
         var request = json.readValue(run.getCalculationInputJson(), CalculatePayrollRequest.class);
         populate(run, request);
         return view(run);
@@ -120,10 +124,11 @@ public class PayrollCalculationService {
                     .findByIdForUpdate(id)
                     .orElseThrow(() -> new BadRequestException("Payroll settlement not found"));
             if (!"LOCKED".equals(source.getStatus())
-                    || !source.getPayPeriod().getId().equals(run.getPayPeriod().getId()))
+                    || !source.getPayPeriod().getId().equals(run.getPayPeriod().getId())) {
                 throw new BadRequestException(
                         "PAYROLL_SETTLEMENT_NOT_ELIGIBLE",
                         "Only LOCKED settlements in this payroll period are eligible");
+            }
             CurrencyGuard.requireSameCurrency(run.getCurrency(), source.getCurrency());
             settlementReconciliation.reconcile(source, lines.findBySettlementIdOrderById(source.getId()));
             selected.add(source);
@@ -135,14 +140,16 @@ public class PayrollCalculationService {
                 || request.taxInputs() != null
                         && !driverIds.containsAll(request.taxInputs().keySet())
                 || request.supplements() != null
-                        && request.supplements().stream().anyMatch(s -> !driverIds.contains(s.driverId())))
+                        && request.supplements().stream().anyMatch(s -> !driverIds.contains(s.driverId()))) {
             throw new BadRequestException(
                     "PAYROLL_INPUT_DRIVER_NOT_SELECTED",
                     "Overrides, tax inputs and supplements must belong to selected drivers");
+        }
         var grouped = new TreeMap<UUID, List<DriverSettlement>>();
-        for (var source : selected)
+        for (var source : selected) {
             grouped.computeIfAbsent(source.getDriver().getId(), id -> new ArrayList<>())
                     .add(source);
+        }
         var existing = items.findByPayrollRunIdOrderById(run.getId());
         var completed = new ArrayList<PayrollRunItem>();
         for (var entry : grouped.entrySet()) {
@@ -151,11 +158,13 @@ public class PayrollCalculationService {
                     .findFirst()
                     .orElse(null);
             if (item == null) {
-                for (var source : entry.getValue())
-                    if (items.existsBySettlementsId(source.getId()))
+                for (var source : entry.getValue()) {
+                    if (items.existsBySettlementsId(source.getId())) {
                         throw new BadRequestException(
                                 "PAYROLL_SETTLEMENT_ALREADY_RESERVED",
                                 "Settlement is already mapped to another payroll item");
+                    }
+                }
                 item = new PayrollRunItem();
                 item.setId(UUID.randomUUID());
                 item.setPayrollRun(run);
@@ -182,7 +191,9 @@ public class PayrollCalculationService {
                                 .sorted()
                                 .reduce((a, b) -> a + "," + b)
                                 .orElse("PAYROLL_VALIDATION_REQUIRED"));
-        if (available) reconciliation.requireFinalizable(run, completed);
+        if (available) {
+            reconciliation.requireFinalizable(run, completed);
+        }
         var result = new LinkedHashMap<String, Object>();
         result.put("engine", "PayrollCalculationService");
         result.put("engineVersion", "1");
@@ -261,21 +272,28 @@ public class PayrollCalculationService {
                         resolution.jurisdiction(), resolution.workerClassification(), request.effectiveDate());
             } catch (BadRequestException e) {
                 if (!Set.of("PAYROLL_POLICY_NOT_CONFIGURED", "PAYROLL_POLICY_AMBIGUOUS")
-                        .contains(e.getCode())) throw e;
+                        .contains(e.getCode())) {
+                    throw e;
+                }
                 reason = e.getCode();
             }
         }
         if (reason == null
                 && (context.grossAmount().signum() < 0
                         || context.otherDeductionAmount().signum() < 0
-                        || context.reimbursementAmount().signum() < 0)) reason = "PAYROLL_RECOVERY_POLICY_REQUIRED";
-        if (policy != null) CurrencyGuard.requireSameCurrency(currency, policy.currency());
+                        || context.reimbursementAmount().signum() < 0)) {
+            reason = "PAYROLL_RECOVERY_POLICY_REQUIRED";
+        }
+        if (policy != null) {
+            CurrencyGuard.requireSameCurrency(currency, policy.currency());
+        }
         var tax = reason == null
                 ? taxes.calculate(context, policy)
                 : PayrollTaxResult.unavailable(reason, currency, policy == null ? null : policy.calculatorKey());
-        if (tax == null || !("AVAILABLE".equals(tax.availability()) || "UNAVAILABLE".equals(tax.availability())))
+        if (tax == null || !("AVAILABLE".equals(tax.availability()) || "UNAVAILABLE".equals(tax.availability()))) {
             tax = PayrollTaxResult.unavailable(
                     "PAYROLL_TAX_RESULT_INVALID", currency, policy == null ? null : policy.calculatorKey());
+        }
         item.setCurrency(currency);
         item.setGrossAmount(context.grossAmount());
         item.setOtherDeductionAmount(context.otherDeductionAmount());
@@ -313,7 +331,9 @@ public class PayrollCalculationService {
                         tax.outputs());
                 item.setIncomeTaxAmount(null);
                 item.setInsuranceAmount(null);
-            } else item.setNetAmount(net);
+            } else {
+                item.setNetAmount(net);
+            }
         }
         item.setTaxAvailability(tax.availability());
         item.setValidationReason(
@@ -362,15 +382,18 @@ public class PayrollCalculationService {
     }
 
     private void persistSupplements(PayrollRunItem item, CalculatePayrollRequest request) {
-        if (request.supplements() == null) return;
-        for (var input : request.supplements())
+        if (request.supplements() == null) {
+            return;
+        }
+        for (var input : request.supplements()) {
             if (input.driverId().equals(item.getDriver().getId())) {
                 var existing = supplements.findById(input.sourceId());
                 if (existing.isPresent()) {
-                    if (!existing.get().getItem().getId().equals(item.getId()))
+                    if (!existing.get().getItem().getId().equals(item.getId())) {
                         throw new BadRequestException(
                                 "PAYROLL_SUPPLEMENT_ALREADY_RESERVED",
                                 "Supplement already belongs to another payroll item");
+                    }
                     continue;
                 }
                 var row = new PayrollSupplement();
@@ -381,6 +404,7 @@ public class PayrollCalculationService {
                 row.setAmount(money(input.amount(), item.getCurrency()));
                 supplements.saveAndFlush(row);
             }
+        }
     }
 
     private void validate(CalculatePayrollRequest request) {
@@ -394,13 +418,14 @@ public class PayrollCalculationService {
                 || request.settlementIds().isEmpty()
                 || request.settlementIds().stream().anyMatch(Objects::isNull)
                 || new HashSet<>(request.settlementIds()).size()
-                        != request.settlementIds().size())
+                        != request.settlementIds().size()) {
             throw new BadRequestException(
                     "PAYROLL_INPUT_INVALID",
                     "Explicit request key, period, effective date and unique settlements required");
+        }
         var currency = CurrencyGuard.canonical(request.currency());
         var supplementIds = new HashSet<UUID>();
-        if (request.supplements() != null)
+        if (request.supplements() != null) {
             for (var s : request.supplements()) {
                 if (s == null
                         || s.sourceId() == null
@@ -413,19 +438,22 @@ public class PayrollCalculationService {
                         || s.description().length() > 300
                         || s.lineClass() == null
                         || !Set.of("DEDUCTION", "REIMBURSEMENT").contains(s.lineClass())
-                        || money(s.amount(), currency).compareTo(s.amount()) != 0)
+                        || money(s.amount(), currency).compareTo(s.amount()) != 0) {
                     throw new BadRequestException(
                             "PAYROLL_SUPPLEMENT_INVALID",
                             "Unique explicit nonnegative monetary deduction/reimbursement inputs required");
+                }
             }
+        }
         if (request.taxInputs() != null
                 && request.taxInputs().entrySet().stream()
                         .anyMatch(e -> e.getKey() == null
                                 || e.getValue() == null
                                 || e.getValue().entrySet().stream()
-                                        .anyMatch(v -> v.getKey() == null || v.getValue() == null)))
+                                        .anyMatch(v -> v.getKey() == null || v.getValue() == null))) {
             throw new BadRequestException(
                     "PAYROLL_TAX_INPUT_INVALID", "Explicit tax input keys/values must be present");
+        }
     }
 
     public PayrollRunView view(PayrollRun run) {

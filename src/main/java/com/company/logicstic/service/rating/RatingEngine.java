@@ -27,17 +27,22 @@ public class RatingEngine {
         var rule = input.rule();
         String currency = rule.currency();
         if (!RatingV1Rounding.CODE.equals(rule.roundingPolicyCode())
-                || rule.roundingPolicyVersion() != RatingV1Rounding.VERSION)
+                || rule.roundingPolicyVersion() != RatingV1Rounding.VERSION) {
             throw new BadRequestException("INVALID_RATE_POLICY", "Unsupported rounding policy version");
+        }
         BigDecimal raw;
-        if (rule.method() == RatingMethod.FLAT) raw = rule.baseRate();
-        else if (rule.method() == RatingMethod.PER_MILE && input.linehaulMileage() != null)
+        if (rule.method() == RatingMethod.FLAT) {
+            raw = rule.baseRate();
+        } else if (rule.method() == RatingMethod.PER_MILE && input.linehaulMileage() != null) {
             raw = rule.baseRate().multiply(input.linehaulMileage().eligibleMiles(), RatingV1Rounding.INTERMEDIATE);
-        else
+        } else {
             throw new BadRequestException(
                     "RATING_VALIDATION_REQUIRED", "Supported method and explicit mileage required");
+        }
         BigDecimal bounded = rule.minimumCharge() == null ? raw : raw.max(rule.minimumCharge());
-        if (rule.maximumCharge() != null) bounded = bounded.min(rule.maximumCharge());
+        if (rule.maximumCharge() != null) {
+            bounded = bounded.min(rule.maximumCharge());
+        }
         List<RatingLine> lines = new ArrayList<>();
         lines.add(new RatingLine(
                 "LINEHAUL", rule.ruleId(), "Linehaul", raw, rounding.money(bounded, currency), currency));

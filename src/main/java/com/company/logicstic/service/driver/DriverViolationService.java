@@ -124,7 +124,9 @@ public class DriverViolationService {
     }
 
     private Trip resolveAssignedTrip(UUID driverId, UUID tripId, OffsetDateTime at) {
-        if (tripId == null) return null;
+        if (tripId == null) {
+            return null;
+        }
         return assignments.findActiveAssignmentsForDriver(driverId, at).stream()
                 .filter(assignment -> assignment.getTrip().getId().equals(tripId))
                 .map(assignment -> assignment.getTrip())
@@ -135,7 +137,9 @@ public class DriverViolationService {
     }
 
     private Document requireDocument(UUID driverId, UUID documentId) {
-        if (documentId == null) return null;
+        if (documentId == null) {
+            return null;
+        }
         Document document = documents
                 .findByIdAndEmployee_Id(documentId, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver document not found: " + documentId));

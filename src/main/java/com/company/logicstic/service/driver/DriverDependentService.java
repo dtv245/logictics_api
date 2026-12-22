@@ -127,7 +127,9 @@ public class DriverDependentService {
     }
 
     private void applyIdentifier(DriverDependent dependent, String submitted, boolean nationalId) {
-        if (!StringUtils.hasText(submitted)) return;
+        if (!StringUtils.hasText(submitted)) {
+            return;
+        }
         String expected = nationalId ? "[0-9]{9}|[0-9]{12}" : "[0-9]{10}|[0-9]{13}";
         String normalized = submitted.trim();
         if (normalized.matches("\\*{4}[0-9]{4}")) {

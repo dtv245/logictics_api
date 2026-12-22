@@ -97,8 +97,12 @@ public class LarkSyncStore {
              WHERE""" + WHERE + " AND (lease_owner IS NULL OR lease_expires_at < now())", p.toArray());
                 return updated == 0 ? Optional.<Link>empty() : find(k, false);
             });
-            if (acquired != null && acquired.isPresent()) return acquired;
-            if (System.nanoTime() >= deadline) return Optional.empty();
+            if (acquired != null && acquired.isPresent()) {
+                return acquired;
+            }
+            if (System.nanoTime() >= deadline) {
+                return Optional.empty();
+            }
             try {
                 Thread.sleep(25);
             } catch (InterruptedException interrupted) {
@@ -168,7 +172,7 @@ public class LarkSyncStore {
     }
 
     public void audit(Key k, Map<String, Object> previous) {
-        if (!previous.isEmpty())
+        if (!previous.isEmpty()) {
             jdbc.update(
                     "INSERT INTO lark_base_sync_audit(id,tenant_id,domain,entity_id,previous_fields) VALUES (?,?,?,?,?)",
                     UUID.randomUUID(),
@@ -176,6 +180,7 @@ public class LarkSyncStore {
                     k.domain(),
                     k.id(),
                     LarkSyncMapping.json(previous));
+        }
     }
 
     public List<LarkSyncView> missing(String tenant, String app, String table, int limit, int offset) {

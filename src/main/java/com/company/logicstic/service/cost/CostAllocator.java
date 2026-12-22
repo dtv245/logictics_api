@@ -77,7 +77,9 @@ public class CostAllocator {
                     && existing.getTruck().getId().equals(inputs.truck().getId())
                     && existing.getCalculationSnapshot() != null
                     && sameSnapshotInput(existing, inputs, truckMaintenanceCpm);
-            if (unchanged && existing.getCalculationSnapshot() != null) return shipmentCostEngine.toView(existing);
+            if (unchanged && existing.getCalculationSnapshot() != null) {
+                return shipmentCostEngine.toView(existing);
+            }
             if (ShipmentCostStatus.APPROVED.name().equalsIgnoreCase(existing.getStatus())
                     || ShipmentCostStatus.POSTED.name().equalsIgnoreCase(existing.getStatus())
                     || ShipmentCostStatus.VOIDED.name().equalsIgnoreCase(existing.getStatus())) {
@@ -161,9 +163,13 @@ public class CostAllocator {
     private MileageInputs resolveExplicitActualMiles(UUID loadId) {
         Map<UUID, Trip> trips = new LinkedHashMap<>();
         for (TripStop stop : tripStopRepository.findByLoadId(loadId)) {
-            if (stop.getTrip() != null) trips.put(stop.getTrip().getId(), stop.getTrip());
+            if (stop.getTrip() != null) {
+                trips.put(stop.getTrip().getId(), stop.getTrip());
+            }
         }
-        if (trips.isEmpty()) throw new BadRequestException("No explicit trip mileage is attributable to this load");
+        if (trips.isEmpty()) {
+            throw new BadRequestException("No explicit trip mileage is attributable to this load");
+        }
 
         BigDecimal miles = BigDecimal.ZERO;
         Truck truck = null;
@@ -174,9 +180,10 @@ public class CostAllocator {
                     .map(load -> load.getId())
                     .distinct()
                     .count();
-            if (distinctLoads != 1)
+            if (distinctLoads != 1) {
                 throw new BadRequestException(
                         "Trip mileage cannot be allocated across multiple loads without an allocation policy");
+            }
             if (trip.getTruck() == null
                     || (truck != null && !truck.getId().equals(trip.getTruck().getId()))) {
                 throw new BadRequestException("One historically attributed truck is required for a truck-specific CPM");

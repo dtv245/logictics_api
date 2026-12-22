@@ -139,7 +139,9 @@ public class DriverAttendanceMapper {
     }
 
     public static String fullName(Employee employee) {
-        if (employee == null) return null;
+        if (employee == null) {
+            return null;
+        }
         String first =
                 employee.getFirstName() == null ? "" : employee.getFirstName().trim();
         String last =
@@ -148,13 +150,17 @@ public class DriverAttendanceMapper {
     }
 
     public static int minutesBetween(OffsetDateTime start, OffsetDateTime end) {
-        if (start == null || end == null) return 0;
+        if (start == null || end == null) {
+            return 0;
+        }
         long seconds = Duration.between(start, end).getSeconds();
         return (int) Math.max(0, seconds / 60);
     }
 
     public static int liveMinutesBetween(OffsetDateTime start, OffsetDateTime now) {
-        if (start == null || now == null) return 0;
+        if (start == null || now == null) {
+            return 0;
+        }
         long seconds = Duration.between(start, now).getSeconds();
         return (int) Math.max(0, seconds / 60);
     }

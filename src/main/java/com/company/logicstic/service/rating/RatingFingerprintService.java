@@ -39,7 +39,9 @@ public class RatingFingerprintService {
     }
 
     private String canonical(JsonNode n) {
-        if (n.isNumber()) return n.decimalValue().stripTrailingZeros().toPlainString();
+        if (n.isNumber()) {
+            return n.decimalValue().stripTrailingZeros().toPlainString();
+        }
         if (n.isArray()) {
             List<String> values = new ArrayList<>();
             n.forEach(v -> values.add(canonical(v)));
@@ -67,7 +69,9 @@ public class RatingFingerprintService {
         n.remove("resultHash");
         // A retrieval instant is audit, not a changed commercial quote. Value/version/hash remain material.
         var index = n.path("fuelSurcharge").path("index");
-        if (index instanceof ObjectNode o) o.remove("retrievedAt");
+        if (index instanceof ObjectNode o) {
+            o.remove("retrievedAt");
+        }
         return hash(n);
     }
 
@@ -94,9 +98,10 @@ public class RatingFingerprintService {
         var r = request.rating();
         if (r == null
                 || r.accessorialIds() == null
-                || r.accessorialIds().stream().anyMatch(Objects::isNull))
+                || r.accessorialIds().stream().anyMatch(Objects::isNull)) {
             throw new BadRequestException(
                     "RATING_VALIDATION_REQUIRED", "Explicit rating request/accessorial selection required");
+        }
         var normalized = new RatingPreviewRequest(
                 r.contractId(),
                 r.contractVersion(),

@@ -11,7 +11,9 @@ public class CurrencyScaleProvider {
         String canonical = CurrencyGuard.canonical(code);
         try {
             int scale = Currency.getInstance(canonical).getDefaultFractionDigits();
-            if (scale < 0) throw new IllegalArgumentException();
+            if (scale < 0) {
+                throw new IllegalArgumentException();
+            }
             return scale;
         } catch (IllegalArgumentException ex) {
             throw new BadRequestException("RATING_CURRENCY_UNSUPPORTED", "Currency has no supported minor-unit scale");

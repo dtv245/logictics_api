@@ -73,8 +73,11 @@ public class LarkBaseClient {
                     body == null ? null : body.code(), LarkFailurePolicy.Credential.BASE, response.getHeaders());
         } catch (RestClientException ex) {
             var failure = failures.transport(ex, LarkFailurePolicy.Credential.BASE);
-            if (failure.getStatus().is5xxServerError()) log.error("Lark Base transport failed", ErrorLog.sanitized(ex));
-            else log.info("Lark request rejected code={}", failure.getCode());
+            if (failure.getStatus().is5xxServerError()) {
+                log.error("Lark Base transport failed", ErrorLog.sanitized(ex));
+            } else {
+                log.info("Lark request rejected code={}", failure.getCode());
+            }
             throw failure;
         }
     }

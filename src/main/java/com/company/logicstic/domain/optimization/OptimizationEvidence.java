@@ -202,7 +202,9 @@ public final class OptimizationEvidence {
     }
 
     private static void nonnegative(BigDecimal value, String code) {
-        if (value == null || value.signum() < 0) throw fail(code, "Nonnegative qualified value required");
+        if (value == null || value.signum() < 0) {
+            throw fail(code, "Nonnegative qualified value required");
+        }
     }
 
     private static BadRequestException fail(String code, String message) {

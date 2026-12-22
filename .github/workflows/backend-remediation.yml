@@ -16,6 +16,8 @@ jobs:
           cache: maven
       - name: Report and artifact verifier regressions
         run: python3 -m unittest discover -s scripts/tests -v
+      - name: Format and code rules (./mvnw spotless:apply fixes the format)
+        run: ./mvnw -B -ntp spotless:check checkstyle:check
       - name: Full isolated PostgreSQL 16 and Flyway regression (no environment skips)
         run: python3 scripts/run_isolated_remediation.py
       - name: Static analysis baseline reports

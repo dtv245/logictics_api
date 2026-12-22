@@ -79,7 +79,9 @@ public class DriverProfileService {
 
     private void applySensitiveIdentifier(DriverProfile profile, String submitted, boolean nationalId) {
         String field = nationalId ? "nationalIdNumber" : "personalTaxCode";
-        if (!StringUtils.hasText(submitted)) return; // Omission keeps the stored identifier.
+        if (!StringUtils.hasText(submitted)) {
+            return; // Omission keeps the stored identifier.
+        }
         String normalized = submitted.trim();
         if (normalized.matches("\\*{4}[0-9]{4}")) {
             String current = nationalId ? profile.getNationalIdNumber() : profile.getPersonalTaxCode();
@@ -102,7 +104,9 @@ public class DriverProfileService {
                 : currentId == null
                         ? profiles.existsByPersonalTaxCodeHmac(hmac)
                         : profiles.existsByPersonalTaxCodeHmacAndIdNot(hmac, currentId);
-        if (exists) throw ConflictException.forUniqueField(field, "This driver identifier is already in use");
+        if (exists) {
+            throw ConflictException.forUniqueField(field, "This driver identifier is already in use");
+        }
         if (nationalId) {
             profile.setNationalIdNumber(normalized);
             profile.setNationalIdNumberHmac(hmac);

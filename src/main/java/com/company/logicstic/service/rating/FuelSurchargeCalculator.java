@@ -25,24 +25,31 @@ public class FuelSurchargeCalculator {
             ResolvedRatingMileage mileage,
             String currency,
             List<FuelIndexObservation> observations) {
-        if (policy == null) throw new BadRequestException("INVALID_RATE_POLICY", "An explicit FSC policy is required");
-        if (policy.contractMpg() == null) throw new BadRequestException("RATE_MPG_REQUIRED", "Contract MPG required");
-        if (policy.baseFuelPrice() == null)
+        if (policy == null) {
+            throw new BadRequestException("INVALID_RATE_POLICY", "An explicit FSC policy is required");
+        }
+        if (policy.contractMpg() == null) {
+            throw new BadRequestException("RATE_MPG_REQUIRED", "Contract MPG required");
+        }
+        if (policy.baseFuelPrice() == null) {
             throw new BadRequestException("RATE_BASE_FUEL_PRICE_REQUIRED", "Base fuel price required");
+        }
         if (policy.contractMpg().signum() <= 0
                 || policy.baseFuelPrice().signum() < 0
                 || !"EIA".equals(policy.indexProvider())
                 || !"USD".equals(policy.priceCurrency())
-                || !"GALLON".equals(policy.priceUnit()))
+                || !"GALLON".equals(policy.priceUnit())) {
             throw new BadRequestException("INVALID_RATE_POLICY", "Invalid MPG, base fuel price, provider or unit");
+        }
         CurrencyGuard.requireSameCurrency("USD", currency);
         if (mileage == null
                 || mileage.componentType() != RatingMileageComponent.FSC
                 || policy.mileageBasis() == null
                 || !policy.mileageBasis().name().equals(mileage.mileageBasis())
                 || mileage.eligibleMiles() == null
-                || mileage.eligibleMiles().signum() < 0)
+                || mileage.eligibleMiles().signum() < 0) {
             throw new BadRequestException("RATING_VALIDATION_REQUIRED", "Explicit matching FSC mileage required");
+        }
         var index = indexes.select(policy, pricingDate, observations);
         BigDecimal difference = index.value()
                 .subtract(policy.baseFuelPrice(), RatingV1Rounding.INTERMEDIATE)

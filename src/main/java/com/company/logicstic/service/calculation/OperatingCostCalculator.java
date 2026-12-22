@@ -79,8 +79,12 @@ public class OperatingCostCalculator {
                     BigDecimal convertedGallons =
                             rounding.divide(exp.getQuantity(), new BigDecimal("3.785411784"), 6, REPORT);
                     totalGallons = totalGallons.add(convertedGallons);
-                } else quantityComplete = false;
-            } else quantityComplete = false;
+                } else {
+                    quantityComplete = false;
+                }
+            } else {
+                quantityComplete = false;
+            }
         }
 
         BigDecimal avgCostPerGallon = null;

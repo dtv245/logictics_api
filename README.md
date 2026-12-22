@@ -94,6 +94,9 @@ Khi mới bật, bot chỉ gửi thông báo tạo trong 24 giờ gần nhất. 
 
 # Chỉ test script Python (không cần database)
 python3 -m unittest discover -s scripts/tests -v
+
+# Tự sửa định dạng, rồi kiểm tra quy tắc code như CI
+./mvnw -B -ntp spotless:apply checkstyle:check
 ```
 
 Một số test PostgreSQL chỉ chạy khi có biến `TASK_DB_URL` trỏ tới database
@@ -153,6 +156,8 @@ chuỗi kết nối database hay dữ liệu định danh tài xế.
 Workflow `.github/workflows/backend-remediation.yml` chạy:
 
 1. Unit test Python cho các script kiểm chứng.
-2. Regression PostgreSQL 16 cô lập, không bỏ qua test.
-3. Báo cáo Checkstyle/PMD/SpotBugs ở chế độ baseline (chưa chặn merge, nhưng
-   được lưu và làm sạch thông tin nhạy cảm trước khi upload).
+2. Định dạng (Spotless) và quy tắc code (Checkstyle); sai là hỏng build. Danh
+   sách quy tắc: `docs/06-engineering/02-conventions.md`.
+3. Regression PostgreSQL 16 cô lập, không bỏ qua test.
+4. Báo cáo đầy đủ của Checkstyle/PMD/SpotBugs (chỉ để xem, không chặn merge,
+   được làm sạch thông tin nhạy cảm trước khi upload).

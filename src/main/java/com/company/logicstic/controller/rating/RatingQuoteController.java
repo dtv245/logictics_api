@@ -25,7 +25,9 @@ public class RatingQuoteController {
     public ResponseEntity<ApiResponse<RatingQuote>> quote(
             @Valid @RequestBody RatingQuoteRequest body, HttpServletRequest request) {
         String correlation = (String) request.getAttribute("correlationId");
-        if (correlation == null) correlation = UUID.randomUUID().toString();
+        if (correlation == null) {
+            correlation = UUID.randomUUID().toString();
+        }
         return ResponseEntity.ok(ApiResponse.success(quotes.quote(body, correlation), request));
     }
 }

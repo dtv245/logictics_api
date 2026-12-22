@@ -52,8 +52,9 @@ public class RatingSnapshotRepository {
     public void freezeInputs(UUID load, List<UUID> charges) {
         jdbc.query("select id from loads where id=? for update", rs -> {}, load);
         for (UUID id :
-                charges.stream().sorted(Comparator.comparing(UUID::toString)).toList())
+                charges.stream().sorted(Comparator.comparing(UUID::toString)).toList()) {
             jdbc.query("select id from accessorial_charges where id=? for update", rs -> {}, id);
+        }
         // Shared lock permits concurrent acceptances, but prevents a new rule publication until commit.
         jdbc.execute("lock table customer_rate_rule_versions in share mode");
     }

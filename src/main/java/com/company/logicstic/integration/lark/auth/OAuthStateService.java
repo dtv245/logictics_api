@@ -89,7 +89,9 @@ public class OAuthStateService {
 
     /** A return page outside this application would turn the login into an open redirect. */
     private static String requireLocalPath(String returnTo) {
-        if (!StringUtils.hasText(returnTo)) return "/";
+        if (!StringUtils.hasText(returnTo)) {
+            return "/";
+        }
         String candidate = returnTo.trim();
         try {
             if (!candidate.startsWith("/") || candidate.startsWith("//") || candidate.contains("\\")) {

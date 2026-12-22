@@ -60,7 +60,9 @@ public class LoadController {
     public ResponseEntity<ApiResponse<LoadView>> create(
             @Valid @RequestBody CreateLoadRequest body, HttpServletRequest request) {
         String correlation = (String) request.getAttribute("correlationId");
-        if (correlation == null) correlation = UUID.randomUUID().toString();
+        if (correlation == null) {
+            correlation = UUID.randomUUID().toString();
+        }
         // Kiểm giá (có gọi tuyến đường) xong rồi mới mở transaction tạo Load + ghi audit giá.
         var decision = pricingGuard.verify(body, correlation);
         LoadView data = creation.create(body, decision);

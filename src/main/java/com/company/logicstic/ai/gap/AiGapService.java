@@ -180,7 +180,9 @@ public class AiGapService {
     }
 
     private static String normalizeFilter(String value) {
-        if (value == null || value.isBlank()) return null;
+        if (value == null || value.isBlank()) {
+            return null;
+        }
         return value.trim().toUpperCase(Locale.ROOT);
     }
 

@@ -421,11 +421,17 @@ public class AiDispatchService {
             Set<Integer> used = new HashSet<>();
             for (JsonNode item : rankings) {
                 int candidateNumber = item.path("rank").asInt(-1);
-                if (candidateNumber < 1 || candidateNumber > candidates.size() || !used.add(candidateNumber)) continue;
+                if (candidateNumber < 1 || candidateNumber > candidates.size() || !used.add(candidateNumber)) {
+                    continue;
+                }
                 String confidence = item.path("confidence").asString("MEDIUM").toUpperCase(Locale.ROOT);
-                if (!Set.of("HIGH", "MEDIUM", "LOW").contains(confidence)) confidence = "MEDIUM";
+                if (!Set.of("HIGH", "MEDIUM", "LOW").contains(confidence)) {
+                    confidence = "MEDIUM";
+                }
                 String reasoning = item.path("reasoning").asString("").trim();
-                if (reasoning.length() > 1000) reasoning = reasoning.substring(0, 1000);
+                if (reasoning.length() > 1000) {
+                    reasoning = reasoning.substring(0, 1000);
+                }
                 result.add(new RankedCandidate(
                         candidates.get(candidateNumber - 1),
                         candidateNumber,
@@ -434,14 +440,17 @@ public class AiDispatchService {
                                 ? candidates.get(candidateNumber - 1).reasoning()
                                 : reasoning));
             }
-            if (result.isEmpty()) throw new IllegalArgumentException("Groq returned no valid candidate ranks");
+            if (result.isEmpty()) {
+                throw new IllegalArgumentException("Groq returned no valid candidate ranks");
+            }
             for (int i = 0; i < candidates.size(); i++) {
-                if (used.add(i + 1))
+                if (used.add(i + 1)) {
                     result.add(new RankedCandidate(
                             candidates.get(i),
                             i + 1,
                             "DETERMINISTIC",
                             candidates.get(i).reasoning()));
+                }
             }
             return List.copyOf(result);
         } catch (JacksonException ex) {
@@ -450,7 +459,9 @@ public class AiDispatchService {
     }
 
     private static String stripJsonFence(String text) {
-        if (text == null) return "";
+        if (text == null) {
+            return "";
+        }
         String trimmed = text.trim();
         if (trimmed.startsWith("```")) {
             trimmed = trimmed.replaceFirst("^```(?:json)?\\s*", "");
@@ -787,7 +798,9 @@ public class AiDispatchService {
      */
     @Transactional(readOnly = true)
     public List<AiDispatchDtos.LoadStatusView> getLoadsOverview(List<UUID> loadIds, String tenantId) {
-        if (loadIds == null || loadIds.isEmpty()) return List.of();
+        if (loadIds == null || loadIds.isEmpty()) {
+            return List.of();
+        }
         if (loadIds.size() > 100) {
             throw new ApiException(
                     HttpStatus.BAD_REQUEST,
@@ -795,10 +808,14 @@ public class AiDispatchService {
                     "Tối đa 100 loadIds cho mỗi lần truy vấn overview.");
         }
         List<UUID> ids = loadIds.stream().filter(Objects::nonNull).distinct().toList();
-        if (ids.isEmpty()) return List.of();
+        if (ids.isEmpty()) {
+            return List.of();
+        }
 
         Map<UUID, Load> loads = new HashMap<>();
-        for (Load load : loadRepository.findAllWithAssignedTruckByIdIn(ids)) loads.put(load.getId(), load);
+        for (Load load : loadRepository.findAllWithAssignedTruckByIdIn(ids)) {
+            loads.put(load.getId(), load);
+        }
 
         Map<UUID, List<AiLoadGap>> gapsByLoad = new HashMap<>();
         for (AiLoadGap gap : gapRepository.findByTenantIdAndLoad_IdIn(tenantId, ids)) {
@@ -817,18 +834,23 @@ public class AiDispatchService {
         }
         Set<UUID> pendingTruckIds = new HashSet<>();
         pendingByLoad.values().forEach(d -> {
-            if (d.getTruckId() != null) pendingTruckIds.add(d.getTruckId());
+            if (d.getTruckId() != null) {
+                pendingTruckIds.add(d.getTruckId());
+            }
         });
         Map<UUID, String> truckNumbers = new HashMap<>();
         if (!pendingTruckIds.isEmpty()) {
-            for (Truck truck : truckRepository.findAllById(pendingTruckIds))
+            for (Truck truck : truckRepository.findAllById(pendingTruckIds)) {
                 truckNumbers.put(truck.getId(), truck.getNumber());
+            }
         }
 
         List<AiDispatchDtos.LoadStatusView> result = new ArrayList<>();
         for (UUID id : loadIds) {
             Load load = id == null ? null : loads.get(id);
-            if (load == null) continue;
+            if (load == null) {
+                continue;
+            }
             AiDispatchDecision pending = pendingByLoad.get(id);
             result.add(toLoadStatus(
                     load,
@@ -942,11 +964,19 @@ public class AiDispatchService {
 
     /** One mapping from a run's ranking source (stored as the run's prompt version) to its result code. */
     static String resultCodeFor(String rankingSource) {
-        if (rankingSource == null) return null;
+        if (rankingSource == null) {
+            return null;
+        }
         String source = rankingSource.toLowerCase(Locale.ROOT);
-        if ("evidence_unavailable".equals(source)) return "EVIDENCE_UNAVAILABLE";
-        if (source.startsWith("groq_")) return "GROQ_RERANKED";
-        if ("deterministic_evidence_v1".equals(source)) return "LLM_UNAVAILABLE";
+        if ("evidence_unavailable".equals(source)) {
+            return "EVIDENCE_UNAVAILABLE";
+        }
+        if (source.startsWith("groq_")) {
+            return "GROQ_RERANKED";
+        }
+        if ("deterministic_evidence_v1".equals(source)) {
+            return "LLM_UNAVAILABLE";
+        }
         return null;
     }
 

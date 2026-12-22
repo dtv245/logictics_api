@@ -46,12 +46,15 @@ public class PayslipPdfRenderer {
         rows.add("Jurisdiction: " + payroll.get("jurisdiction").toString());
         rows.add("Policy: " + payroll.get("policyId").asText() + " / "
                 + payroll.get("policyVersion").asText());
-        for (var field : List.of("grossAmount", "otherDeductionAmount", "reimbursementAmount", "netAmount"))
+        for (var field : List.of("grossAmount", "otherDeductionAmount", "reimbursementAmount", "netAmount")) {
             rows.add(field + ": " + amount(payroll.get(field), currency));
+        }
         rows.add("Income tax: " + amount(snapshot.get("incomeTaxAmount"), currency));
         rows.add("Insurance: " + amount(snapshot.get("insuranceAmount"), currency));
         rows.add("Settlement inputs:");
-        for (var id : payroll.get("settlementIds")) rows.add("  " + id.asText());
+        for (var id : payroll.get("settlementIds")) {
+            rows.add("  " + id.asText());
+        }
         try (var document = new PDDocument();
                 var input = fontResource.getInputStream();
                 var output = new ByteArrayOutputStream()) {

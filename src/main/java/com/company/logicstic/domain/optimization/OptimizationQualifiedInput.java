@@ -61,9 +61,10 @@ public final class OptimizationQualifiedInput {
             Instant capturedAt,
             String normalizedInputHash) {
         public <T> Input<T> bind(T value, CandidateContext context) {
-            if (!scope.matches(context))
+            if (!scope.matches(context)) {
                 throw new BadRequestException(
                         "OPTIMIZATION_INPUT_EVIDENCE_INVALID", "Qualified input must belong to this exact candidate");
+            }
             return new Input<>(
                     value,
                     new Provenance(

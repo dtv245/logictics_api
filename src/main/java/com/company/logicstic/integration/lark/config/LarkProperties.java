@@ -72,9 +72,10 @@ public record LarkProperties(
                         || jwtSecret.isBlank()
                         || jwtSecret.getBytes(StandardCharsets.UTF_8).length < 32
                         || jwtSecret.startsWith("logistics-lark-default-secret-key-")
-                        || jwtSecret.startsWith("your-secure-jwt-secret-")))
+                        || jwtSecret.startsWith("your-secure-jwt-secret-"))) {
             throw new IllegalArgumentException(
                     "LARK_JWT_SECRET must be explicitly configured with at least 32 UTF-8 bytes; shared defaults are forbidden");
+        }
         if (jwtTtl == null) {
             jwtTtl = Duration.ofHours(8);
         }

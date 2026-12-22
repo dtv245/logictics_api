@@ -87,7 +87,9 @@ public record AiProperties(
     public boolean isGapEnabledFor(String tenantId) {
         if (tenants != null && tenantId != null && tenants.containsKey(tenantId)) {
             Boolean val = tenants.get(tenantId).gapEnabled();
-            if (val != null) return val;
+            if (val != null) {
+                return val;
+            }
         }
         return gapEnabled;
     }
@@ -95,7 +97,9 @@ public record AiProperties(
     public boolean isDispatchEnabledFor(String tenantId) {
         if (tenants != null && tenantId != null && tenants.containsKey(tenantId)) {
             Boolean val = tenants.get(tenantId).dispatchEnabled();
-            if (val != null) return val;
+            if (val != null) {
+                return val;
+            }
         }
         return dispatchEnabled;
     }
@@ -103,7 +107,9 @@ public record AiProperties(
     public boolean isDryRunFor(String tenantId) {
         if (tenants != null && tenantId != null && tenants.containsKey(tenantId)) {
             Boolean val = tenants.get(tenantId).dryRun();
-            if (val != null) return val;
+            if (val != null) {
+                return val;
+            }
         }
         return dryRun;
     }

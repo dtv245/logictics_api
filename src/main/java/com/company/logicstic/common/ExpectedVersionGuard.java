@@ -12,14 +12,16 @@ public final class ExpectedVersionGuard {
     private ExpectedVersionGuard() {}
 
     public static void require(Long expected, Long current) {
-        if (expected == null || expected < 0)
+        if (expected == null || expected < 0) {
             throw new BadRequestException("EXPECTED_VERSION_REQUIRED", "A nonnegative expectedVersion is required");
-        if (!Objects.equals(expected, current))
+        }
+        if (!Objects.equals(expected, current)) {
             throw new ApiException(
                     HttpStatus.CONFLICT,
                     "VERSION_CONFLICT",
                     "The record changed since it was read. Reload it before updating.",
                     List.of(),
                     Map.of("conflictType", "VERSION", "legacyCode", "CONCURRENT_MODIFICATION_CONFLICT"));
+        }
     }
 }

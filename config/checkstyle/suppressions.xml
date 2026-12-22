@@ -2,8 +2,38 @@
 <!DOCTYPE suppressions PUBLIC
     "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN"
     "https://checkstyle.org/dtds/suppressions_1_2.dtd">
-<!-- Baseline suppressions for legacy code. Suppressions must name the file and
-     the carried-over rule; new code is checked without a blanket exclusion.
-     Intentionally empty in the baseline phase: reports are generated but do not
-     fail the build yet, so existing debt stays visible instead of hidden. -->
-<suppressions/>
+<!-- Every line names one file, one rule and one method; no blanket exclusions. -->
+<suppressions>
+    <!-- Methods that were already over 80 lines when the limit was added.
+         Take a line out once its method is short enough; do not add new ones. -->
+    <suppress checks="MethodLength" files="AiDispatchService\.java" message="Method runDispatch "/>
+    <suppress checks="MethodLength" files="AiDispatchService\.java" message="Method persistRun "/>
+    <suppress checks="MethodLength" files="AiDispatchService\.java" message="Method approveDecision "/>
+    <suppress checks="MethodLength" files="DispatchEvidenceService\.java" message="Method prepare "/>
+    <suppress checks="MethodLength" files="DispatchEvidenceService\.java" message="Method evaluate "/>
+    <suppress checks="MethodLength" files="AiGapService\.java" message="Method evaluateLoad "/>
+    <suppress checks="MethodLength" files="DatabaseFailures\.java" message="Method classify "/>
+    <suppress checks="MethodLength" files="LarkSyncService\.java" message="Method sync "/>
+    <suppress checks="MethodLength" files="OptimizationCandidateRepository\.java" message="Method states "/>
+    <suppress checks="MethodLength" files="BillingService\.java" message="Method credit "/>
+    <suppress checks="MethodLength" files="ApprovedExpenseProjector\.java" message="Method projectApprovedExpense "/>
+    <suppress checks="MethodLength" files="DriverRankingService\.java" message="Method getRanking "/>
+    <suppress checks="MethodLength" files="ShipmentCostEngine\.java" message="Method createCost "/>
+    <suppress checks="MethodLength" files="FleetHistoryService\.java" message="Method capture "/>
+    <suppress checks="MethodLength" files="OptimizationAcceptanceService\.java" message="Method accept "/>
+    <suppress checks="MethodLength" files="OptimizationApplicationService\.java" message="Method create "/>
+    <suppress checks="MethodLength" files="OptimizationApplicationService\.java" message="Method calculate "/>
+    <suppress checks="MethodLength" files="OptimizationForecastResolver\.java" message="Method resolve "/>
+    <suppress checks="MethodLength" files="OptimizationHardFeasibilityService\.java" message="Method evaluate "/>
+    <suppress checks="MethodLength" files="PayrollCalculationService\.java" message="Method populate "/>
+    <suppress checks="MethodLength" files="PayrollCalculationService\.java" message="Method calculateItem "/>
+    <suppress checks="MethodLength" files="PayrollGrossCalculator\.java" message="Method calculate "/>
+    <suppress checks="MethodLength" files="PercentagePayCalculator\.java" message="Method calculateBillingChain "/>
+    <suppress checks="MethodLength" files="SettlementRevenueService\.java" message="Method recalculate "/>
+    <suppress checks="MethodLength" files="SettlementRevenueService\.java" message="Method adjust "/>
+    <suppress checks="MethodLength" files="PayrollManualBankReconciliationService\.java" message="Method reconcile "/>
+    <suppress checks="MethodLength" files="PayrollPaymentSchedulingService\.java" message="Method schedule "/>
+    <suppress checks="MethodLength" files="ProfitabilityService\.java" message="Method summarize "/>
+    <suppress checks="MethodLength" files="RatingInputLoader\.java" message="Method load "/>
+    <suppress checks="MethodLength" files="TripEtaService\.java" message="Method estimate "/>
+</suppressions>

@@ -25,11 +25,13 @@ public final class RatePolicyValidator {
         dates(r.effectiveFrom(), r.effectiveTo());
         require((r.contractId() == null) == (r.contractVersion() == null), "Contract identity requires its version");
         require(r.contractVersion() == null || r.contractVersion() > 0, "Contract version must be positive");
-        for (String d : new String[] {r.lane(), r.equipment(), r.service(), r.tier()})
+        for (String d : new String[] {r.lane(), r.equipment(), r.service(), r.tier()}) {
             require(d == null || !d.isBlank(), "Configured dimensions cannot be blank");
+        }
         require(r.lane() == null || r.lane().length() <= 200, "Lane exceeds storage length");
-        for (String d : new String[] {r.equipment(), r.service(), r.tier()})
+        for (String d : new String[] {r.equipment(), r.service(), r.tier()}) {
             require(d == null || d.length() <= 80, "Dimension exceeds storage length");
+        }
         require(r.baseRate() != null, "Base rate is required");
         nonnegative(r.baseRate());
         nonnegative(r.minimumCharge());
@@ -45,10 +47,15 @@ public final class RatePolicyValidator {
                         : r.linehaulMileageBasis() == null,
                 "PER_MILE needs an explicit basis; FLAT is non-mileage");
         var f = r.fsc();
-        if (f == null) return; // No configured FSC, not a default zero-valued fuel policy.
-        if (f.contractMpg() == null) throw new BadRequestException("RATE_MPG_REQUIRED", "Contract MPG is required");
-        if (f.baseFuelPrice() == null)
+        if (f == null) {
+            return; // No configured FSC, not a default zero-valued fuel policy.
+        }
+        if (f.contractMpg() == null) {
+            throw new BadRequestException("RATE_MPG_REQUIRED", "Contract MPG is required");
+        }
+        if (f.baseFuelPrice() == null) {
             throw new BadRequestException("RATE_BASE_FUEL_PRICE_REQUIRED", "Base fuel price is required");
+        }
         require(
                 f.contractMpg().signum() > 0 && f.baseFuelPrice().signum() >= 0,
                 "Invalid contract MPG/base fuel price");
@@ -89,6 +96,8 @@ public final class RatePolicyValidator {
     }
 
     private static void require(boolean condition, String message) {
-        if (!condition) throw new BadRequestException("INVALID_RATE_POLICY", message);
+        if (!condition) {
+            throw new BadRequestException("INVALID_RATE_POLICY", message);
+        }
     }
 }

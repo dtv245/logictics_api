@@ -101,8 +101,9 @@ public class FleetHistoryService {
                 || r.sources() == null
                 || r.sources().isEmpty()
                 || r.sources().stream().anyMatch(s -> !sourceValid(s))
-                || new HashSet<>(r.sources()).size() != r.sources().size())
+                || new HashSet<>(r.sources()).size() != r.sources().size()) {
             throw invalid("Explicit policy maps, qualified sources and approval required");
+        }
         var normalized = new Publish(
                 r.code(),
                 r.version(),
@@ -127,7 +128,9 @@ public class FleetHistoryService {
                     p.activityStates(),
                     p.sources(),
                     p.approvalReference());
-            if (!fingerprints.hash(normalized).equals(fingerprints.hash(old))) throw conflict("FLEET_POLICY_IMMUTABLE");
+            if (!fingerprints.hash(normalized).equals(fingerprints.hash(old))) {
+                throw conflict("FLEET_POLICY_IMMUTABLE");
+            }
             return p;
         }
         var p = new Policy(
@@ -172,7 +175,9 @@ public class FleetHistoryService {
                 || !micro(r.validUntil())
                 || blank(r.sourceEventId())
                 || blank(r.reasonCode())
-                || blank(r.reason())) throw invalid("Explicit bounded interval/source/status/reason required");
+                || blank(r.reason())) {
+            throw invalid("Explicit bounded interval/source/status/reason required");
+        }
         var p = policy(r.policyId());
         qualified(p, r.source());
         truck(r.truckId());
@@ -180,13 +185,17 @@ public class FleetHistoryService {
         history.lock(identity(r.source(), r.sourceEventId()));
         var prior = history.event(r.source(), r.sourceEventId());
         if (prior.isPresent()) {
-            if (!hash.equals(prior.get().normalizedInputHash())) throw conflict("FLEET_EVENT_IDEMPOTENCY_CONFLICT");
+            if (!hash.equals(prior.get().normalizedInputHash())) {
+                throw conflict("FLEET_EVENT_IDEMPOTENCY_CONFLICT");
+            }
             return prior.get();
         }
-        if (!history.executionContext(r.tripId(), r.loadId()))
+        if (!history.executionContext(r.tripId(), r.loadId())) {
             throw new ResourceNotFoundException("Fleet execution context not found in tenant");
-        if (r.kind() == Kind.ACTIVITY && r.occurredAt().isAfter(now()))
+        }
+        if (r.kind() == Kind.ACTIVITY && r.occurredAt().isAfter(now())) {
             throw invalid("Actual activity cannot begin after capture time");
+        }
         String classification = switch (r.kind()) {
             case MEMBERSHIP ->
                 !p.membershipStates().containsKey(r.status())
@@ -202,8 +211,9 @@ public class FleetHistoryService {
                         .name();
         };
         if (classification.equals("PRODUCTIVE")
-                && ((r.tripId() == null && r.loadId() == null) || blank(r.executionReference())))
+                && ((r.tripId() == null && r.loadId() == null) || blank(r.executionReference()))) {
             throw invalid("Productive activity requires actual execution identity/reference");
+        }
         if (r.supersedesEventId() != null) {
             history.lock("EVENT_CORRECTION:" + r.supersedesEventId());
             var parent = history.event(r.supersedesEventId())
@@ -211,7 +221,9 @@ public class FleetHistoryService {
             if (!parent.policyId().equals(p.id())
                     || !parent.truckId().equals(r.truckId())
                     || parent.kind() != r.kind()
-                    || history.supersededEvent(parent.id())) throw conflict("FLEET_CORRECTION_CONFLICT");
+                    || history.supersededEvent(parent.id())) {
+                throw conflict("FLEET_CORRECTION_CONFLICT");
+            }
         }
         var e = new Event(
                 UUID.randomUUID(),
@@ -251,8 +263,9 @@ public class FleetHistoryService {
                 || r.loadedMiles().add(r.emptyMiles()).compareTo(r.actualMiles()) > 0
                 || blank(r.sourceEventId())
                 || blank(r.reasonCode())
-                || blank(r.reason()))
+                || blank(r.reason())) {
             throw invalid("Explicit actual completion mileage and proven truck/source audit required");
+        }
         var p = policy(r.policyId());
         qualified(p, r.source());
         truck(r.truckId());
@@ -260,7 +273,9 @@ public class FleetHistoryService {
         history.lock(identity(r.source(), r.sourceEventId()));
         var prior = history.mileage(r.source(), r.sourceEventId());
         if (prior.isPresent()) {
-            if (!hash.equals(prior.get().normalizedInputHash())) throw conflict("FLEET_EVENT_IDEMPOTENCY_CONFLICT");
+            if (!hash.equals(prior.get().normalizedInputHash())) {
+                throw conflict("FLEET_EVENT_IDEMPOTENCY_CONFLICT");
+            }
             return prior.get();
         }
         history.lock("TRIP_ATTRIBUTION:" + r.tripId());
@@ -271,15 +286,20 @@ public class FleetHistoryService {
                 || r.completedAt().isAfter(now())
                 || !decimal(actual.loaded(), r.loadedMiles())
                 || !decimal(actual.empty(), r.emptyMiles())
-                || !decimal(actual.actual(), r.actualMiles())) throw conflict("FLEET_MILEAGE_SOURCE_STALE");
-        if (r.supersedesId() == null && history.originalMileageExists(r.tripId()))
+                || !decimal(actual.actual(), r.actualMiles())) {
+            throw conflict("FLEET_MILEAGE_SOURCE_STALE");
+        }
+        if (r.supersedesId() == null && history.originalMileageExists(r.tripId())) {
             throw conflict("FLEET_MILEAGE_ALREADY_ATTRIBUTED");
+        }
         if (r.supersedesId() != null) {
             var parent = history.mileage(r.supersedesId())
                     .orElseThrow(() -> new ResourceNotFoundException("Mileage correction parent not found"));
             if (!parent.policyId().equals(p.id())
                     || !parent.tripId().equals(r.tripId())
-                    || history.supersededMileage(parent.id())) throw conflict("FLEET_CORRECTION_CONFLICT");
+                    || history.supersededMileage(parent.id())) {
+                throw conflict("FLEET_CORRECTION_CONFLICT");
+            }
         }
         var m = new Mileage(
                 UUID.randomUUID(),
@@ -318,18 +338,23 @@ public class FleetHistoryService {
                 || truckIds.isEmpty()
                 || truckIds.size() > 200
                 || truckIds.stream().anyMatch(Objects::isNull)
-                || new HashSet<>(truckIds).size() != truckIds.size())
+                || new HashSet<>(truckIds).size() != truckIds.size()) {
             throw invalid("Explicit distinct truck scope required (maximum 200); no implicit current fleet");
+        }
         var scope = truckIds.stream().sorted().toList();
-        if (!history.trucksExist(scope)) throw new ResourceNotFoundException("Fleet truck scope not found in tenant");
+        if (!history.trucksExist(scope)) {
+            throw new ResourceNotFoundException("Fleet truck scope not found in tenant");
+        }
         var period = calculator.period(from, to, first, exclusiveLast, zone);
         Instant calculated = now();
         if (first != null && exclusiveLast != null && zone != null && !zone.isBlank()) {
             LocalDate todayInZone = LocalDate.ofInstant(calculated, ZoneId.of(zone));
-            if (exclusiveLast.isAfter(todayInZone.plusDays(1)))
+            if (exclusiveLast.isAfter(todayInZone.plusDays(1))) {
                 throw invalid("Historical fleet report cannot claim future actual utilization");
-        } else if (period.to().isAfter(calculated))
+            }
+        } else if (period.to().isAfter(calculated)) {
             throw invalid("Historical fleet report cannot claim future actual utilization");
+        }
         var coverage = history.durations(p.id(), scope, period);
         var utilization = calculator.utilization(coverage);
         var miles = history.mileageTotals(p.id(), scope, period);
@@ -383,12 +408,15 @@ public class FleetHistoryService {
     }
 
     private void actor(UUID id) {
-        if (id == null || !employees.existsById(id))
+        if (id == null || !employees.existsById(id)) {
             throw new ForbiddenException("Fleet actor must map to authenticated tenant employee");
+        }
     }
 
     private void truck(UUID id) {
-        if (!history.trucksExist(List.of(id))) throw new ResourceNotFoundException("Fleet truck not found in tenant");
+        if (!history.trucksExist(List.of(id))) {
+            throw new ResourceNotFoundException("Fleet truck not found in tenant");
+        }
     }
 
     private static boolean mapping(Map<?, ?> m) {
@@ -403,8 +431,9 @@ public class FleetHistoryService {
     }
 
     private static void qualified(Policy p, Source s) {
-        if (!sourceValid(s) || !p.sources().contains(s))
+        if (!sourceValid(s) || !p.sources().contains(s)) {
             throw invalid("Source identity/version must be explicitly registered in policy");
+        }
     }
 
     private static String identity(Source s, String id) {

@@ -110,15 +110,18 @@ public class DriverCertificationService {
     }
 
     private Document requireDocument(UUID id, UUID driverId) {
-        if (id == null) return null;
+        if (id == null) {
+            return null;
+        }
         Document document = documents
                 .findByIdAndEmployee_Id(id, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver certification document not found: " + id));
         String type =
                 document.getType() == null ? "" : document.getType().trim().toUpperCase(Locale.ROOT);
-        if (!"CERTIFICATION".equals(type))
+        if (!"CERTIFICATION".equals(type)) {
             throw new BadRequestException(
                     "INVALID_DRIVER_DOCUMENT_TYPE", "Linked document must be a certification document");
+        }
         return document;
     }
 
@@ -129,8 +132,9 @@ public class DriverCertificationService {
     }
 
     private static void validateDates(LocalDate issuedDate, LocalDate expiryDate) {
-        if (issuedDate.isAfter(LocalDate.now()) || (expiryDate != null && !expiryDate.isAfter(issuedDate)))
+        if (issuedDate.isAfter(LocalDate.now()) || (expiryDate != null && !expiryDate.isAfter(issuedDate))) {
             throw new BadRequestException("INVALID_CERTIFICATION_DATES", "Expiry date must be after the issue date");
+        }
     }
 
     private static String sortProperty(String field) {
