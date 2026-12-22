@@ -250,6 +250,8 @@ def run(phase, dry):
             print(f"đang ở {location[name][1]}, bỏ qua: {name}")
 
     before = {(package, name) for name, (_, package) in location.items()}
+    # Files merged after the move may still expect a class in its old package.
+    before |= {(old, name) for name, (old, _) in listed.items() if name in location}
     after = {name: moving.get(name, package) for name, (_, package) in location.items()}
     edited = 0
     for name, (path, package) in location.items():
