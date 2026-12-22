@@ -18,11 +18,13 @@ public class RateRuleResolver {
     private final RatePolicyRepository policies;
 
     public RateRule resolve(RateMatchContext context) {
-        if (context == null || context.pricingDate() == null)
+        if (context == null || context.pricingDate() == null) {
             throw new BadRequestException(
                     "RATING_PRICING_DATE_REQUIRED", "Load requested pickup business LocalDate is required");
-        if (context.customerId() == null)
+        }
+        if (context.customerId() == null) {
             throw new BadRequestException("RATING_VALIDATION_REQUIRED", "Load customer is required");
+        }
         String currency = CurrencyGuard.canonical(context.currency());
         validateContract(context, currency);
         var candidates = policies.effectiveRules(context.pricingDate()).stream()
@@ -41,32 +43,38 @@ public class RateRuleResolver {
                 .map(RateRule::priority)
                 .orElseThrow(() -> new BadRequestException("RATE_RULE_NOT_FOUND", "No effective matching rate rule"));
         var winners = candidates.stream().filter(r -> r.priority() == priority).toList();
-        if (winners.size() != 1)
+        if (winners.size() != 1) {
             throw new BadRequestException(
                     "RATE_RULE_AMBIGUOUS", "Multiple rules match at the winning explicit priority " + priority);
+        }
         var winner = winners.getFirst();
         // Currency is a financial validation, never a hidden lower-priority fallback.
         CurrencyGuard.requireSameCurrency(currency, winner.currency());
-        if (winner.contractId() != null && !Objects.equals(winner.contractVersion(), context.contractVersion()))
+        if (winner.contractId() != null && !Objects.equals(winner.contractVersion(), context.contractVersion())) {
             throw new BadRequestException("RATING_VALIDATION_REQUIRED", "Winning rule pins another contract version");
+        }
         return winner;
     }
 
     private void validateContract(RateMatchContext c, String currency) {
         if ((c.contractId() == null) != (c.contractVersion() == null)
-                || (c.contractVersion() != null && c.contractVersion() <= 0))
+                || (c.contractVersion() != null && c.contractVersion() <= 0)) {
             throw new BadRequestException(
                     "RATING_VALIDATION_REQUIRED", "Contract identity and positive version must be explicit together");
-        if (c.contractId() == null) return;
+        }
+        if (c.contractId() == null) {
+            return;
+        }
         var contract = policies.contract(c.contractId(), c.contractVersion())
                 .orElseThrow(
                         () -> new BadRequestException("RATING_VALIDATION_REQUIRED", "Contract version is unavailable"));
         CurrencyGuard.requireSameCurrency(currency, contract.currency());
         if (!contract.customerId().equals(c.customerId())
                 || c.pricingDate().isBefore(contract.effectiveFrom())
-                || (contract.effectiveTo() != null && c.pricingDate().isAfter(contract.effectiveTo())))
+                || (contract.effectiveTo() != null && c.pricingDate().isAfter(contract.effectiveTo()))) {
             throw new BadRequestException(
                     "RATING_VALIDATION_REQUIRED", "Contract is not valid for Load customer/pricingDate");
+        }
     }
 
     private boolean matches(Object dimension, Object actual) {

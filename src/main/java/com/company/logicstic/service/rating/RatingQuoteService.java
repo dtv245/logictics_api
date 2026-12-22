@@ -46,12 +46,15 @@ public class RatingQuoteService {
     private final RatingFingerprintService fingerprints;
 
     public RatingQuote quote(RatingQuoteRequest request, String correlationId) {
-        if (!customers.existsById(request.customerId()))
+        if (!customers.existsById(request.customerId())) {
             throw new BadRequestException("RATING_VALIDATION_REQUIRED", "Customer not found in tenant");
-        for (String d : new String[] {request.lane(), request.equipment(), request.service(), request.tier()})
-            if (d != null && d.isBlank())
+        }
+        for (String d : new String[] {request.lane(), request.equipment(), request.service(), request.tier()}) {
+            if (d != null && d.isBlank()) {
                 throw new BadRequestException(
                         "RATING_VALIDATION_REQUIRED", "Configured context dimensions cannot be blank");
+            }
+        }
         String currency = CurrencyGuard.canonical(request.currency());
         var context = new RateMatchContext(
                 request.customerId(),

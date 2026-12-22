@@ -57,18 +57,20 @@ public class OptimizationAcceptanceService {
             @NotBlank @Pattern(regexp = "[0-9a-f]{64}") String expectedInputFingerprint) {}
 
     public Accepted accept(UUID runId, UUID candidateId, AcceptRequest request, UUID actor) {
-        if (actor == null || !employees.existsById(actor))
+        if (actor == null || !employees.existsById(actor)) {
             throw new ForbiddenException("Acceptance actor must map to tenant employee");
+        }
         if (request == null
                 || request.idempotencyKey() == null
                 || request.idempotencyKey().isBlank()
                 || request.idempotencyKey().length() > 200
                 || !request.idempotencyKey().equals(request.idempotencyKey().trim())
                 || request.expectedInputFingerprint() == null
-                || !request.expectedInputFingerprint().matches("[0-9a-f]{64}"))
+                || !request.expectedInputFingerprint().matches("[0-9a-f]{64}")) {
             throw new BadRequestException(
                     "INVALID_OPTIMIZATION_ACCEPTANCE",
                     "Explicit command key and selected candidate fingerprint required");
+        }
         String hash = fingerprints.hash(Map.of(
                 "runId",
                 runId,
@@ -78,23 +80,30 @@ public class OptimizationAcceptanceService {
                 request.expectedInputFingerprint()));
         // Retry/alias journal is checked before any live external call. Each key keeps its own immutable hash/outcome.
         Accepted replay = transaction().execute(s -> replay(runId, candidateId, request, hash, actor));
-        if (replay != null) return replay;
+        if (replay != null) {
+            return replay;
+        }
         Outcome outcome = optimization.get(runId);
         Run run = outcome.run();
-        if (!Objects.equals(tenants.require(), run.requestSnapshot().tenantScope()))
+        if (!Objects.equals(tenants.require(), run.requestSnapshot().tenantScope())) {
             throw new ResourceNotFoundException("Optimization run not found in this tenant scope");
+        }
         Candidate candidate = outcome.candidates().stream()
                 .filter(c -> c.id().equals(candidateId))
                 .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("Optimization candidate not found"));
-        if (!candidate.feasible())
+        if (!candidate.feasible()) {
             throw new ConflictException("OPTIMIZATION_INFEASIBLE", "Only a feasible audited candidate can be accepted");
+        }
         if (!candidate.inputFingerprint().equals(request.expectedInputFingerprint())
-                || run.requestSnapshot().sourceSelections() == null) throw stale();
+                || run.requestSnapshot().sourceSelections() == null) {
+            throw stale();
+        }
         OptimizationApplicationService.Prepared current =
                 optimization.revalidate(run, candidate); // Routing/full-HOS outside the write transaction.
-        if (!current.explanation().feasible() || !current.materialFingerprint().equals(candidate.inputFingerprint()))
+        if (!current.explanation().feasible() || !current.materialFingerprint().equals(candidate.inputFingerprint())) {
             throw stale();
+        }
         Scope scope = new Scope(candidate.loadId(), candidate.tripId(), candidate.driverId(), candidate.truckId());
         Target target = run.requestSnapshot().targets().stream()
                 .filter(t -> t.loadId().equals(scope.loadId()) && t.tripId().equals(scope.tripId()))
@@ -107,20 +116,29 @@ public class OptimizationAcceptanceService {
         var policy = policies.get(run.policyId());
         Accepted accepted = transaction().execute(s -> {
             Accepted prior = replay(runId, candidateId, request, hash, actor);
-            if (prior != null) return prior;
+            if (prior != null) {
+                return prior;
+            }
             acceptances.lockResources(scope, run, target, selection);
             // Serialize different run/command keys claiming the same Load/Driver/Truck.
             prior = replay(runId, candidateId, request, hash, actor);
-            if (prior != null) return prior;
-            if (acceptances.load(scope.loadId()).isPresent()) throw stale();
+            if (prior != null) {
+                return prior;
+            }
+            if (acceptances.load(scope.loadId()).isPresent()) {
+                throw stale();
+            }
             Instant at = now();
-            if (!at.isBefore(run.planningUntil())) throw stale();
+            if (!at.isBefore(run.planningUntil())) {
+                throw stale();
+            }
             var states =
                     database.states(List.of(new RequestCandidate(scope, target)), run.createdAt(), run.planningUntil());
             var state = states.get(scope);
             if (state == null
-                    || !fingerprints.hash(state).equals(current.explanation().databaseStateFingerprint()))
+                    || !fingerprints.hash(state).equals(current.explanation().databaseStateFingerprint())) {
                 throw stale();
+            }
             var resolved = sources.resolve(
                             policy,
                             List.of(selection),
@@ -137,7 +155,9 @@ public class OptimizationAcceptanceService {
                                     current.explanation().hos(),
                                     policy.eligibilitySourcePolicy(),
                                     at)
-                            .feasible()) throw stale();
+                            .feasible()) {
+                throw stale();
+            }
             UUID assignment = acceptances.assign(scope, run, actor, at);
             Accepted result = new Accepted(
                     UUID.randomUUID(),
@@ -170,19 +190,23 @@ public class OptimizationAcceptanceService {
         audit.lockCommand("OPTIMIZATION_ACCEPT", request.idempotencyKey());
         var command = acceptances.command(request.idempotencyKey());
         if (command.isPresent()) {
-            if (!command.get().normalizedInputHash().equals(hash))
+            if (!command.get().normalizedInputHash().equals(hash)) {
                 throw new ConflictException(
                         "OPTIMIZATION_IDEMPOTENCY_CONFLICT",
                         "Same acceptance key cannot be reused for different input");
+            }
             return command.get().outcome();
         }
         var existing = acceptances.run(runId);
         if (existing.isPresent()) {
-            if (!existing.get().candidateId().equals(candidateId))
+            if (!existing.get().candidateId().equals(candidateId)) {
                 throw new ConflictException(
                         "OPTIMIZATION_ALREADY_ACCEPTED",
                         "Run already accepted a different candidate; no implicit replacement");
-            if (!existing.get().originalInputFingerprint().equals(request.expectedInputFingerprint())) throw stale();
+            }
+            if (!existing.get().originalInputFingerprint().equals(request.expectedInputFingerprint())) {
+                throw stale();
+            }
             acceptances.recordCommand(request.idempotencyKey(), hash, existing.get(), actor, now());
             return existing.get();
         }

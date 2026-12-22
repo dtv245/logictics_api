@@ -31,7 +31,9 @@ public final class DriverIdentifierFingerprint {
     }
 
     private static void requireText(String value, String message) {
-        if (value == null || value.isBlank()) throw new IllegalArgumentException(message);
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(message);
+        }
     }
 
     private static String sha256Hex(String input) {

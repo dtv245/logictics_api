@@ -35,7 +35,9 @@ public class TenantMigrationBootstrapConfiguration {
     public InitializingBean validateTenantMigrationLocations(Environment environment, TenancyProperties properties) {
         return () -> {
             String legacyOverride = environment.getProperty("TENANT_MIGRATION_LOCATIONS");
-            if (legacyOverride == null || legacyOverride.isBlank()) return;
+            if (legacyOverride == null || legacyOverride.isBlank()) {
+                return;
+            }
 
             List<String> legacyLocations = Arrays.stream(legacyOverride.split(","))
                     .map(String::trim)
@@ -56,9 +58,10 @@ public class TenantMigrationBootstrapConfiguration {
     public ApplicationRunner migrateActiveTenants(TenantMigrationService migrations) {
         return args -> {
             var report = migrations.migrateAllActiveTenants();
-            if (!report.success())
+            if (!report.success()) {
                 throw new IllegalStateException("Tenant migration batch stopped; migrated=" + report.migratedTenants()
                         + ", pending=" + report.pendingTenants() + ", failed=" + report.failedTenant());
+            }
         };
     }
 }

@@ -38,11 +38,13 @@ public class PayslipService {
 
     @Transactional
     public List<PayslipView> issue(UUID runId, UUID actor) {
-        if (actor == null || !employees.existsById(actor))
+        if (actor == null || !employees.existsById(actor)) {
             throw new BadRequestException("PAYSLIP_ACTOR_REQUIRED", "Persisted payroll actor required");
+        }
         var run = runs.findByIdForUpdate(runId).orElseThrow(() -> new BadRequestException("Payroll run not found"));
-        if (!Set.of("LOCKED", "PAYMENT_SCHEDULED", "COMPLETED").contains(run.getStatus()))
+        if (!Set.of("LOCKED", "PAYMENT_SCHEDULED", "COMPLETED").contains(run.getStatus())) {
             throw new BadRequestException("PAYSLIP_PAYROLL_NOT_LOCKED", "Payslips require locked payroll");
+        }
         var sourceItems = items.findByPayrollRunIdOrderById(runId);
         reconciliation.requireFinalizable(run, sourceItems);
         var result = new ArrayList<PayslipView>();
@@ -103,16 +105,18 @@ public class PayslipService {
     @Transactional(readOnly = true)
     public byte[] pdf(UUID id, UUID employee, boolean payrollRole) {
         var slip = authorized(id, employee, payrollRole);
-        if (slip.getPdfContent() == null)
+        if (slip.getPdfContent() == null) {
             throw new BadRequestException(
                     "PAYSLIP_PDF_UNAVAILABLE", "Historical payslip has no persisted PDF artifact");
+        }
         return slip.getPdfContent().clone();
     }
 
     private Payslip authorized(UUID id, UUID employee, boolean payrollRole) {
         var slip = payslips.findById(id).orElseThrow(() -> new ResourceNotFoundException("Payslip not found"));
-        if (!payrollRole && !slip.getDriver().getId().equals(employee))
+        if (!payrollRole && !slip.getDriver().getId().equals(employee)) {
             throw new ResourceNotFoundException("Payslip not found");
+        }
         return slip;
     }
 

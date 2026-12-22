@@ -29,8 +29,9 @@ public record LarkEventProcessingProperties(
         initialRetryDelay = positive(initialRetryDelay, Duration.ofSeconds(5));
         maxRetryDelay = positive(maxRetryDelay, Duration.ofMinutes(10));
         deadRetention = positive(deadRetention, Duration.ofDays(7));
-        if (maxRetryDelay.compareTo(initialRetryDelay) < 0)
+        if (maxRetryDelay.compareTo(initialRetryDelay) < 0) {
             throw new IllegalArgumentException("Lark event retry maximum must cover the initial delay");
+        }
         maxAttempts = maxAttempts == 0 ? 10 : maxAttempts;
         batchSize = batchSize == 0 ? 16 : batchSize;
         cleanupBatchSize = cleanupBatchSize == 0 ? 100 : cleanupBatchSize;
@@ -39,8 +40,9 @@ public record LarkEventProcessingProperties(
                 || batchSize < 1
                 || batchSize > 100
                 || cleanupBatchSize < 1
-                || cleanupBatchSize > 1000)
+                || cleanupBatchSize > 1000) {
             throw new IllegalArgumentException("Lark event processing limits are invalid");
+        }
     }
 
     public static LarkEventProcessingProperties defaults() {
@@ -49,8 +51,9 @@ public record LarkEventProcessingProperties(
 
     private static Duration positive(Duration value, Duration fallback) {
         Duration actual = value == null ? fallback : value;
-        if (actual.isNegative() || actual.isZero() || actual.toMillis() < 1)
+        if (actual.isNegative() || actual.isZero() || actual.toMillis() < 1) {
             throw new IllegalArgumentException("Lark event durations must be positive");
+        }
         return actual;
     }
 }

@@ -44,8 +44,9 @@ public class LarkSyncService {
         this.gateway = gateway;
         this.loads = loads;
         this.employees = employees;
-        if (leaseSeconds < 30)
+        if (leaseSeconds < 30) {
             throw new IllegalArgumentException("app.lark.base.sync-lease-seconds must be at least 30");
+        }
         this.leaseSeconds = leaseSeconds;
     }
 
@@ -63,7 +64,9 @@ public class LarkSyncService {
     }
 
     public List<LarkSyncView> missing(String domain, int limit, int offset) {
-        if (limit < 1 || limit > 100 || offset < 0) throw error("LARK_SYNC_PAGE_INVALID");
+        if (limit < 1 || limit > 100 || offset < 0) {
+            throw error("LARK_SYNC_PAGE_INVALID");
+        }
         var k = key(domain, new UUID(0, 0));
         return store.missing(k.tenant(), k.app(), k.table(), limit, offset);
     }
@@ -72,13 +75,21 @@ public class LarkSyncService {
         return store.transaction.execute(s -> {
             if ("load".equals(domain)) {
                 var entity = loads.findById(id).orElse(null);
-                if (entity == null) return null;
+                if (entity == null) {
+                    return null;
+                }
                 return mapping.project(domain, entity, true, false);
             }
             var employee = employees.findById(id).orElse(null);
-            if (employee == null) return null;
-            if (employee.getEmployeeType() != EmployeeType.DRIVER) throw error("LARK_SYNC_NOT_A_DRIVER");
-            if (!linked && !"ACTIVE".equalsIgnoreCase(employee.getStatus())) throw error("LARK_SYNC_DRIVER_NOT_ACTIVE");
+            if (employee == null) {
+                return null;
+            }
+            if (employee.getEmployeeType() != EmployeeType.DRIVER) {
+                throw error("LARK_SYNC_NOT_A_DRIVER");
+            }
+            if (!linked && !"ACTIVE".equalsIgnoreCase(employee.getStatus())) {
+                throw error("LARK_SYNC_DRIVER_NOT_ACTIVE");
+            }
             return mapping.project(domain, employee, true, false);
         });
     }
@@ -90,7 +101,9 @@ public class LarkSyncService {
         Map<String, Object> desired =
                 projection(domain, id, existing.map(l -> l.recordId() != null).orElse(false));
         if (desired == null) {
-            if (existing.isEmpty() || existing.get().recordId() == null) throw error("LARK_SYNC_SOURCE_NOT_FOUND");
+            if (existing.isEmpty() || existing.get().recordId() == null) {
+                throw error("LARK_SYNC_SOURCE_NOT_FOUND");
+            }
             // Current entities have no soft-delete flag. Retain the previous projection and tombstone an absent source.
             desired = new TreeMap<>(read(existing.get().pending()));
             var lifecycle = mapping.domain(domain).fields().stream()
@@ -116,46 +129,62 @@ public class LarkSyncService {
             throw error("LARK_SYNC_IN_PROGRESS");
         }
         try {
-            if (recreateMissing) store.resetMissing(k, leaseOwner, payload, mapping.fingerprint(domain));
+            if (recreateMissing) {
+                store.resetMissing(k, leaseOwner, payload, mapping.fingerprint(domain));
+            }
             var link = store.find(k, false).orElseThrow();
-            if ("MISSING".equals(link.state()) || ("CONFLICT".equals(link.state()) && link.recordId() == null))
+            if ("MISSING".equals(link.state()) || ("CONFLICT".equals(link.state()) && link.recordId() == null)) {
                 return store.view(k, false);
+            }
             try {
-                if (!mapping.fingerprint(domain).equals(link.mappingHash())) throw error("LARK_BASE_MAPPING_CHANGED");
+                if (!mapping.fingerprint(domain).equals(link.mappingHash())) {
+                    throw error("LARK_BASE_MAPPING_CHANGED");
+                }
                 String wantedHash = hash(mapping.normalize(domain, payload));
                 if (link.recordId() == null) {
                     var pending = read(link.pending());
-                    if (!hash(mapping.normalize(domain, pending)).equals(wantedHash))
+                    if (!hash(mapping.normalize(domain, pending)).equals(wantedHash)) {
                         throw error("LARK_BASE_CREATE_INTENT_CHANGED");
+                    }
                     var recovered = gateway.retry(() -> gateway.find(domain, id));
-                    if (recovered.size() > 1) throw error("LARK_BASE_DUPLICATE_ID");
+                    if (recovered.size() > 1) {
+                        throw error("LARK_BASE_DUPLICATE_ID");
+                    }
                     LarkBaseRecord remote;
                     if (recovered.isEmpty()) {
                         var createFields = new TreeMap<String, Object>();
                         pending.forEach((n, v) -> {
-                            if (v != null && !(v instanceof String text && text.isBlank())) createFields.put(n, v);
+                            if (v != null && !(v instanceof String text && text.isBlank())) {
+                                createFields.put(n, v);
+                            }
                         });
                         remote = gateway.retry(() -> gateway.create(domain, createFields, link.token()));
                     } else {
                         remote = recovered.getFirst();
                         if (mapping.unknown(domain, remote.fields())
-                                || !wantedHash.equals(hash(mapping.normalize(domain, remote.fields()))))
+                                || !wantedHash.equals(hash(mapping.normalize(domain, remote.fields())))) {
                             throw error("LARK_BASE_CREATE_RECOVERY_CONFLICT");
+                        }
                     }
                     storeSuccess(k, leaseOwner, remote.recordId(), wantedHash, payload);
                     return store.view(k, false);
                 }
                 var remote = gateway.retry(() -> gateway.get(domain, link.recordId()));
-                if (mapping.unknown(domain, remote.fields())) throw error("LARK_BASE_UNOWNED_FIELDS");
+                if (mapping.unknown(domain, remote.fields())) {
+                    throw error("LARK_BASE_UNOWNED_FIELDS");
+                }
                 String actualHash = hash(mapping.normalize(domain, remote.fields()));
-                if (wantedHash.equals(actualHash) && wantedHash.equals(link.hash()) && "SYNCED".equals(link.state()))
+                if (wantedHash.equals(actualHash) && wantedHash.equals(link.hash()) && "SYNCED".equals(link.state())) {
                     return store.view(k, true);
+                }
                 var previous = mapping.normalize(domain, remote.fields());
                 if (!wantedHash.equals(actualHash)) {
                     var overwritten = new TreeMap<String, Object>();
                     previous.forEach((n, v) -> {
                         if (!Objects.equals(
-                                v, mapping.normalize(domain, payload).get(n))) overwritten.put(n, v);
+                                v, mapping.normalize(domain, payload).get(n))) {
+                            overwritten.put(n, v);
+                        }
                     });
                     store.audit(k, overwritten); // Tenant database audit, never application logs.
                     gateway.retry(() -> gateway.update(domain, link.recordId(), payload));
@@ -202,10 +231,13 @@ public class LarkSyncService {
         mapping.validate(domain);
         var k = key(domain, id);
         var before = store.find(k, false);
-        if (before.isPresent() && before.get().recordId() != null)
+        if (before.isPresent() && before.get().recordId() != null) {
             return new Backfill(id, recordId, dryRun, false, "ALREADY_LINKED");
+        }
         var payload = projection(domain, id, false);
-        if (payload == null) throw error("LARK_SYNC_SOURCE_NOT_FOUND");
+        if (payload == null) {
+            throw error("LARK_SYNC_SOURCE_NOT_FOUND");
+        }
         var candidate = gateway.retry(() -> gateway.get(domain, recordId));
         Object remoteId = candidate.fields().get(mapping.identityField(domain));
         boolean eligible = (remoteId == null
@@ -216,7 +248,9 @@ public class LarkSyncService {
             store.prepare(k, payload, mapping.fingerprint(domain), "PENDING");
             store.transaction.executeWithoutResult(s -> {
                 var current = store.find(k, true).orElseThrow();
-                if (current.recordId() != null) throw error("LARK_BASE_ALREADY_LINKED");
+                if (current.recordId() != null) {
+                    throw error("LARK_BASE_ALREADY_LINKED");
+                }
                 store.success(k, recordId, "", json(payload), mapping.fingerprint(domain));
                 store.failure(k, "PENDING", "LARK_BASE_BACKFILL_PENDING_SYNC");
             });

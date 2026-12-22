@@ -120,17 +120,19 @@ public class EmploymentContractService {
         boolean duplicate = currentId == null
                 ? contracts.existsByContractNumberIgnoreCase(number)
                 : contracts.existsByContractNumberIgnoreCaseAndIdNot(number, currentId);
-        if (duplicate)
+        if (duplicate) {
             throw ConflictException.forUniqueField("contractNumber", "This contract number is already in use");
+        }
 
         if (signedDate.isAfter(effectiveDate)) {
             throw new BadRequestException(
                     "INVALID_CONTRACT_DATES", "A contract cannot take effect before it is signed");
         }
         if ("INDEFINITE".equals(contractType)) {
-            if (expiryDate != null)
+            if (expiryDate != null) {
                 throw new BadRequestException(
                         "INVALID_CONTRACT_DATES", "An indefinite contract cannot have an expiry date");
+            }
         } else if (expiryDate == null || expiryDate.isBefore(effectiveDate)) {
             throw new BadRequestException(
                     "INVALID_CONTRACT_DATES", "A fixed-term contract expiry must be on or after its effective date");
@@ -156,7 +158,9 @@ public class EmploymentContractService {
     }
 
     private Document requireDocument(UUID documentId, UUID driverId) {
-        if (documentId == null) return null;
+        if (documentId == null) {
+            return null;
+        }
         Document document = documents
                 .findByIdAndEmployee_Id(documentId, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver contract document not found: " + documentId));

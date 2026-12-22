@@ -43,8 +43,9 @@ public class OptimizationPolicyService {
 
     @Transactional
     public PublishedPolicy publish(PublishRequest request, UUID actor) {
-        if (actor == null || !employees.existsById(actor))
+        if (actor == null || !employees.existsById(actor)) {
             throw new ForbiddenException("Optimization policy actor must map to a tenant employee");
+        }
         if (request == null
                 || request.code() == null
                 || request.code().isBlank()

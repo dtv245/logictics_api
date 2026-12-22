@@ -54,13 +54,17 @@ public class LarkSyncGateway {
             var response = http.exchange(url, method, new HttpEntity<>(body, headers), String.class);
             var json = JSON.readTree(response.getBody());
             int code = json.path("code").asInt(-1);
-            if (code == 1254043)
+            if (code == 1254043) {
                 throw new ApiException(HttpStatus.NOT_FOUND, "LARK_BASE_RECORD_MISSING", "LARK_BASE_RECORD_MISSING");
-            if (code != 0) throw failures.body(code, LarkFailurePolicy.Credential.BASE, response.getHeaders());
+            }
+            if (code != 0) {
+                throw failures.body(code, LarkFailurePolicy.Credential.BASE, response.getHeaders());
+            }
             return LarkSyncMapping.read(json.path("data").toString());
         } catch (RestClientResponseException e) {
-            if (e.getStatusCode().value() == 404)
+            if (e.getStatusCode().value() == 404) {
                 throw new ApiException(HttpStatus.NOT_FOUND, "LARK_BASE_RECORD_MISSING", "LARK_BASE_RECORD_MISSING");
+            }
             throw failures.transport(e, LarkFailurePolicy.Credential.BASE);
         } catch (RestClientException e) {
             throw failures.transport(e, LarkFailurePolicy.Credential.BASE);
@@ -74,7 +78,9 @@ public class LarkSyncGateway {
         if (!(value instanceof Map<?, ?> m)
                 || !(m.get("record_id") instanceof String id)
                 || id.isBlank()
-                || !(m.get("fields") instanceof Map<?, ?>)) throw failures.invalidResponse();
+                || !(m.get("fields") instanceof Map<?, ?>)) {
+            throw failures.invalidResponse();
+        }
         return LarkBaseRecord.of(id, (Map<String, Object>) m.get("fields"));
     }
 
@@ -113,16 +119,23 @@ public class LarkSyncGateway {
                         "value",
                         List.of(id.toString()))));
         var data = request(domain, "/search?page_size=2", HttpMethod.POST, Map.of("filter", filter));
-        if (Boolean.TRUE.equals(data.get("has_more"))) throw LarkSyncMapping.error("LARK_BASE_DUPLICATE_ID");
+        if (Boolean.TRUE.equals(data.get("has_more"))) {
+            throw LarkSyncMapping.error("LARK_BASE_DUPLICATE_ID");
+        }
         Object items = data.get("items");
-        if (items == null) return List.of();
-        if (!(items instanceof List<?> list)) throw failures.invalidResponse();
+        if (items == null) {
+            return List.of();
+        }
+        if (!(items instanceof List<?> list)) {
+            throw failures.invalidResponse();
+        }
         return list.stream().map(this::record).toList();
     }
 
     private String path(String id) {
-        if (id == null || !id.matches("[A-Za-z0-9_-]{1,100}"))
+        if (id == null || !id.matches("[A-Za-z0-9_-]{1,100}")) {
             throw LarkSyncMapping.error("LARK_BASE_RECORD_ID_INVALID");
+        }
         return id;
     }
 
@@ -133,11 +146,15 @@ public class LarkSyncGateway {
             } catch (ApiException failure) {
                 if (attempt >= 2
                         || !(failure.getStatus().is5xxServerError()
-                                || failure.getStatus().value() == 429)) throw failure;
+                                || failure.getStatus().value() == 429)) {
+                    throw failure;
+                }
                 long delay = 100L * (1L << attempt);
                 Object wait = failure.getParams().get("retryAfterSeconds");
                 if (wait instanceof Number n) {
-                    if (n.longValue() > 30) throw failure; // Let the operator retry later; never violate Retry-After.
+                    if (n.longValue() > 30) {
+                        throw failure; // Let the operator retry later; never violate Retry-After.
+                    }
                     delay = Math.max(delay, n.longValue() * 1000);
                 }
                 try {

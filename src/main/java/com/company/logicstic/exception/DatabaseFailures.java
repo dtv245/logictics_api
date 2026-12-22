@@ -89,18 +89,28 @@ public final class DatabaseFailures {
         queue.add(exception);
         while (!queue.isEmpty() && seen.size() < 64) {
             Throwable cause = queue.removeFirst();
-            if (!seen.add(cause)) continue;
-            if (cause instanceof ConstraintViolationException hibernate && hibernate.getConstraintName() != null)
-                constraint = hibernate.getConstraintName();
-            if (cause instanceof SQLException sql) {
-                if (sql.getSQLState() != null) state = sql.getSQLState();
-                if (sql.getNextException() != null) queue.add(sql.getNextException());
+            if (!seen.add(cause)) {
+                continue;
             }
-            if (cause instanceof PSQLException pg && pg.getServerErrorMessage() != null)
+            if (cause instanceof ConstraintViolationException hibernate && hibernate.getConstraintName() != null) {
+                constraint = hibernate.getConstraintName();
+            }
+            if (cause instanceof SQLException sql) {
+                if (sql.getSQLState() != null) {
+                    state = sql.getSQLState();
+                }
+                if (sql.getNextException() != null) {
+                    queue.add(sql.getNextException());
+                }
+            }
+            if (cause instanceof PSQLException pg && pg.getServerErrorMessage() != null) {
                 constraint = pg.getServerErrorMessage().getConstraint();
-            if (cause.getCause() != null) queue.add(cause.getCause());
+            }
+            if (cause.getCause() != null) {
+                queue.add(cause.getCause());
+            }
         }
-        if ("40001".equals(state) || "40P01".equals(state))
+        if ("40001".equals(state) || "40P01".equals(state)) {
             return new Failure(
                     503,
                     "TRANSACTION_RETRY_REQUIRED",
@@ -109,7 +119,8 @@ public final class DatabaseFailures {
                     Map.of("retryable", true),
                     state,
                     constraint);
-        if (state != null && state.startsWith("08"))
+        }
+        if (state != null && state.startsWith("08")) {
             return new Failure(
                     503,
                     "DATABASE_UNAVAILABLE",
@@ -118,10 +129,12 @@ public final class DatabaseFailures {
                     Map.of(),
                     state,
                     constraint);
-        if (!"23505".equals(state) && !"23503".equals(state))
+        }
+        if (!"23505".equals(state) && !"23503".equals(state)) {
             return new Failure(
                     500, "INTERNAL_ERROR", "An unexpected error occurred", List.of(), Map.of(), state, constraint);
-        if ("DELETE".equals(request.getMethod()) && "23503".equals(state))
+        }
+        if ("DELETE".equals(request.getMethod()) && "23503".equals(state)) {
             return new Failure(
                     409,
                     "RESOURCE_IN_USE",
@@ -130,7 +143,8 @@ public final class DatabaseFailures {
                     Map.of(),
                     state,
                     constraint);
-        if ("23505".equals(state) && "uq_shipment_costs_source".equals(constraint))
+        }
+        if ("23505".equals(state) && "uq_shipment_costs_source".equals(constraint)) {
             return new Failure(
                     409,
                     "SHIPMENT_COST_SOURCE_CONFLICT",
@@ -139,25 +153,30 @@ public final class DatabaseFailures {
                     Map.of(),
                     state,
                     constraint);
+        }
         List<ApiError> errors = List.of();
         String code = "23505".equals(state) ? "DUPLICATE_VALUE" : "DATA_INTEGRITY_VIOLATION";
         var mapping = constraint == null ? null : FIELDS.get(constraint);
-        if ("23505".equals(state) && mapping == null)
+        if ("23505".equals(state) && mapping == null) {
             log.warn(
                     "unmapped_unique_constraint constraint={} path={} requestId={}",
                     constraint,
                     request.getRequestURI(),
                     RequestIds.getOrCreate(request));
+        }
         // A FK failure while deleting its referenced parent is not an error in a child form field.
         if (mapping != null && !"DELETE".equals(request.getMethod()) && matchesResource(request, mapping)) {
-            if (mapping.field() != null)
+            if (mapping.field() != null) {
                 errors = List.of(new ApiError(
                         mapping.field(),
                         "23505".equals(state) ? "UNIQUE" : "REFERENCE_CONFLICT",
                         "23505".equals(state)
                                 ? "This value is already in use"
                                 : "Referenced record is unavailable or still in use"));
-            if (mapping.domainCode() != null) code = mapping.domainCode();
+            }
+            if (mapping.domainCode() != null) {
+                code = mapping.domainCode();
+            }
         }
         return new Failure(
                 409, code, "Cannot complete request due to a data conflict", errors, Map.of(), state, constraint);
@@ -166,11 +185,18 @@ public final class DatabaseFailures {
     private static boolean matchesResource(HttpServletRequest request, FieldMapping mapping) {
         String path = request.getRequestURI();
         String context = request.getContextPath();
-        if (context != null && !context.isEmpty() && path.startsWith(context + "/"))
+        if (context != null && !context.isEmpty() && path.startsWith(context + "/")) {
             path = path.substring(context.length());
+        }
         String[] actual = path.split("/", -1), expected = ("/api/" + mapping.resource()).split("/", -1);
-        if (actual.length < expected.length) return false;
-        for (int i = 0; i < expected.length; i++) if (!expected[i].equals(actual[i])) return false;
+        if (actual.length < expected.length) {
+            return false;
+        }
+        for (int i = 0; i < expected.length; i++) {
+            if (!expected[i].equals(actual[i])) {
+                return false;
+            }
+        }
         return !mapping.collectionOnly()
                 || actual.length == expected.length
                 || (actual.length == expected.length + 1 && actual[actual.length - 1].isEmpty());
@@ -178,8 +204,11 @@ public final class DatabaseFailures {
 
     public static boolean hasSqlCause(Throwable exception) {
         Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<>());
-        for (Throwable cause = exception; cause != null && seen.add(cause); cause = cause.getCause())
-            if (cause instanceof SQLException) return true;
+        for (Throwable cause = exception; cause != null && seen.add(cause); cause = cause.getCause()) {
+            if (cause instanceof SQLException) {
+                return true;
+            }
+        }
         return false;
     }
 }

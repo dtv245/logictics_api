@@ -34,23 +34,30 @@ public class SettlementRevenueGuard {
                 "select distinct load_id from settlement_lines where settlement_id=? and line_type='REVENUE_PERCENT' and load_id is not null order by load_id",
                 UUID.class,
                 settlementId);
-        for (UUID load : loads) jdbc.queryForList("select id from loads where id=? for update", UUID.class, load);
+        for (UUID load : loads) {
+            jdbc.queryForList("select id from loads where id=? for update", UUID.class, load);
+        }
     }
 
     public List<PercentagePayCalculator.Result> frozen(DriverSettlement settlement) {
         var input = json.readTree(settlement.getCalculationSnapshot().getInputJson());
         var rows = input.get("percentageCalculations");
-        if (rows == null || !rows.isArray()) return List.of();
+        if (rows == null || !rows.isArray()) {
+            return List.of();
+        }
         List<PercentagePayCalculator.Result> result = new ArrayList<>();
-        for (var row : rows) result.add(json.treeToValue(row, PercentagePayCalculator.Result.class));
+        for (var row : rows) {
+            result.add(json.treeToValue(row, PercentagePayCalculator.Result.class));
+        }
         return result;
     }
 
     public DriverPayPolicy policy(PercentagePayCalculator.Result old, SettlementLine line) {
-        if (line.getBusinessDate() == null)
+        if (line.getBusinessDate() == null) {
             throw new BadRequestException(
                     "SETTLEMENT_REVENUE_SOURCE_REQUIRED",
                     "Canonical earning business date missing; no invoice/current-date fallback");
+        }
         var p = policies.findById(old.policyId())
                 .orElseThrow(() -> new BadRequestException(
                         "SETTLEMENT_REVENUE_SOURCE_REQUIRED", "Historical policy version missing"));
@@ -59,10 +66,11 @@ public class SettlementRevenueGuard {
                 || p.getRevenuePercentage() == null
                 || p.getRevenuePercentage().compareTo(old.ratio()) != 0
                 || line.getBusinessDate().isBefore(p.getEffectiveFrom())
-                || p.getEffectiveTo() != null && line.getBusinessDate().isAfter(p.getEffectiveTo()))
+                || p.getEffectiveTo() != null && line.getBusinessDate().isAfter(p.getEffectiveTo())) {
             throw new BadRequestException(
                     "SETTLEMENT_REVENUE_SOURCE_REQUIRED",
                     "Frozen earning-date policy identity no longer proves original inputs");
+        }
         return p;
     }
 
@@ -72,9 +80,10 @@ public class SettlementRevenueGuard {
                         && old.invoiceId().equals(l.getSourceId())
                         && l.getLoad() != null)
                 .toList();
-        if (matching.size() != 1)
+        if (matching.size() != 1) {
             throw new BadRequestException(
                     "SETTLEMENT_REVENUE_SOURCE_REQUIRED", "Exactly one attributed revenue line required");
+        }
         return matching.getFirst();
     }
 
@@ -84,9 +93,13 @@ public class SettlementRevenueGuard {
     }
 
     public void requireFresh(DriverSettlement settlement, List<SettlementLine> lines) {
-        if (!"ORIGINAL".equals(settlement.getSettlementType())) return;
+        if (!"ORIGINAL".equals(settlement.getSettlementType())) {
+            return;
+        }
         var frozen = frozen(settlement);
-        if (frozen.isEmpty() && lines.stream().anyMatch(l -> "REVENUE_PERCENT".equals(l.getLineType()))) throw stale();
+        if (frozen.isEmpty() && lines.stream().anyMatch(l -> "REVENUE_PERCENT".equals(l.getLineType()))) {
+            throw stale();
+        }
         for (var old : frozen) {
             PercentagePayCalculator.Result current;
             try {
@@ -94,26 +107,33 @@ public class SettlementRevenueGuard {
             } catch (ApiException e) {
                 throw stale();
             }
-            if (!sameEconomicInputs(old, current)) throw stale();
+            if (!sameEconomicInputs(old, current)) {
+                throw stale();
+            }
         }
     }
 
     public boolean sameEconomicInputs(PercentagePayCalculator.Result old, PercentagePayCalculator.Result current) {
         if (!old.invoiceId().equals(current.invoiceId())
                 || old.eligibleRevenue().compareTo(current.eligibleRevenue()) != 0
-                || old.amount().compareTo(current.amount()) != 0) return false;
+                || old.amount().compareTo(current.amount()) != 0) {
+            return false;
+        }
         // Pre-V27 snapshots have a proven single invoice but no document array; no historical relabeling.
-        if (old.documents() == null) return "INVOICE_SUBTOTAL".equals(old.revenueBasis());
+        if (old.documents() == null) {
+            return "INVOICE_SUBTOTAL".equals(old.revenueBasis());
+        }
         return economicSources(old).equals(economicSources(current));
     }
 
     private Map<UUID, String> economicSources(PercentagePayCalculator.Result r) {
         Map<UUID, String> values = new TreeMap<>();
-        for (var d : r.documents())
+        for (var d : r.documents()) {
             values.put(
                     d.invoiceId(),
                     d.purpose() + ":" + d.economicSign() + ":"
                             + d.eligibleSubtotal().stripTrailingZeros().toPlainString());
+        }
         return values;
     }
 

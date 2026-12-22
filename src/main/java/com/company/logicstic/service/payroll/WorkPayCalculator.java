@@ -31,14 +31,16 @@ public class WorkPayCalculator {
             String roundingPolicyVersion) {}
 
     public Result perLoad(UUID loadId, DriverPayPolicy policy) {
-        if (loadId == null)
+        if (loadId == null) {
             throw new BadRequestException("LOAD_PAY_VALIDATION_REQUIRED", "Explicit eligible load required");
+        }
         return calculate(policy, "PER_LOAD", "LOAD", loadId, BigDecimal.ONE, "LOAD", policy.getPerLoadRate());
     }
 
     public Result hourly(TimeEntry entry, DriverPayPolicy policy) {
-        if (entry.getId() == null || entry.getTotalHours() == null)
+        if (entry.getId() == null || entry.getTotalHours() == null) {
             throw new BadRequestException("HOURS_VALIDATION_REQUIRED", "Persisted time entry and total_hours required");
+        }
         return calculate(
                 policy, "HOURLY", "TIME_ENTRY", entry.getId(), entry.getTotalHours(), "HOUR", policy.getHourlyRate());
     }
@@ -64,10 +66,11 @@ public class WorkPayCalculator {
                 || quantity == null
                 || quantity.signum() < 0
                 || rate == null
-                || rate.signum() < 0)
+                || rate.signum() < 0) {
             throw new BadRequestException(
                     "WORK_PAY_VALIDATION_REQUIRED",
                     "Explicit valid source, matching method, quantity and rate required");
+        }
         String currency = CurrencyGuard.canonical(policy.getCurrency());
         BigDecimal raw = quantity.multiply(rate);
         return new Result(

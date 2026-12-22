@@ -93,11 +93,13 @@ public class SettlementRevenueService {
                 || code.length() > 80
                 || reason == null
                 || reason.isBlank()
-                || reason.length() > 300)
+                || reason.length() > 300) {
             throw new BadRequestException(
                     "SETTLEMENT_REVENUE_INPUT_REQUIRED", "Explicit key/reasonCode/reason required");
-        if (actor == null || !employees.existsById(actor))
+        }
+        if (actor == null || !employees.existsById(actor)) {
             throw new ForbiddenException("Persisted tenant Accounting actor required");
+        }
     }
 
     private <T> T replay(String operation, String key, String hash, Class<T> type) {
@@ -107,12 +109,15 @@ public class SettlementRevenueService {
                 "select input_hash,outcome::text from settlement_revenue_commands where operation=? and request_key=?",
                 operation,
                 key);
-        if (prior.isEmpty()) return null;
-        if (!hash.equals(prior.getFirst().get("input_hash")))
+        if (prior.isEmpty()) {
+            return null;
+        }
+        if (!hash.equals(prior.getFirst().get("input_hash"))) {
             throw new ApiException(
                     HttpStatus.CONFLICT,
                     "SETTLEMENT_REVENUE_IDEMPOTENCY_CONFLICT",
                     "Key has different normalized financial input");
+        }
         return json.readValue((String) prior.getFirst().get("outcome"), type);
     }
 
@@ -162,32 +167,38 @@ public class SettlementRevenueService {
     @Transactional
     public DriverSettlementView recalculate(UUID id, Recalculate r, UUID actor) {
         long started = System.nanoTime();
-        if (r == null || r.expectedSnapshotId() == null)
+        if (r == null || r.expectedSnapshotId() == null) {
             throw new BadRequestException("SETTLEMENT_REVENUE_INPUT_REQUIRED", "Explicit expected snapshot required");
+        }
         validate(r.idempotencyKey(), r.reasonCode(), r.reason(), actor);
         var input = Map.of("settlementId", id, "request", r);
         String hash = fingerprints.hash(input);
         var prior = replay("REVENUE_RECALCULATE", r.idempotencyKey(), hash, DriverSettlementView.class);
-        if (prior != null) return prior;
+        if (prior != null) {
+            return prior;
+        }
         guard.lockSources(id);
         var s = settlements
                 .findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Settlement not found"));
         if (!"ORIGINAL".equals(s.getSettlementType())
                 || !Set.of("CALCULATED", "VALIDATION_REQUIRED", "IN_REVIEW", "APPROVED")
-                        .contains(s.getStatus()))
+                        .contains(s.getStatus())) {
             throw new ApiException(
                     HttpStatus.CONFLICT,
                     "SETTLEMENT_HISTORY_IMMUTABLE",
                     "Only nonfinal original settlement may explicitly recalculate revenue");
-        if (!r.expectedSnapshotId().equals(s.getCalculationSnapshot().getId()))
+        }
+        if (!r.expectedSnapshotId().equals(s.getCalculationSnapshot().getId())) {
             throw new ApiException(
                     HttpStatus.CONFLICT, "SETTLEMENT_REVENUE_BASIS_STALE", "Expected calculation snapshot changed");
+        }
         var sourceLines = lines.findBySettlementIdOrderById(id);
         var frozen = guard.frozen(s);
-        if (frozen.isEmpty())
+        if (frozen.isEmpty()) {
             throw new BadRequestException(
                     "SETTLEMENT_REVENUE_SOURCE_REQUIRED", "No evidenced percentage calculation to recalculate");
+        }
         List<PercentagePayCalculator.Result> current = new ArrayList<>();
         BigDecimal percentage = BigDecimal.ZERO;
         for (var old : frozen) {
@@ -278,20 +289,24 @@ public class SettlementRevenueService {
     @Transactional
     public Impact adjust(UUID id, Adjustment r, UUID actor) {
         long started = System.nanoTime();
-        if (r == null || r.affectedDocumentId() == null)
+        if (r == null || r.affectedDocumentId() == null) {
             throw new BadRequestException("SETTLEMENT_REVENUE_INPUT_REQUIRED", "Explicit affected document required");
+        }
         validate(r.idempotencyKey(), r.reasonCode(), r.reason(), actor);
         var input = Map.of("settlementId", id, "request", r);
         String hash = fingerprints.hash(input);
         var prior = replay("REVENUE_ADJUSTMENT", r.idempotencyKey(), hash, Impact.class);
-        if (prior != null) return prior;
+        if (prior != null) {
+            return prior;
+        }
         guard.lockSources(id);
         var s = settlements
                 .findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Settlement not found"));
         if (!"ORIGINAL".equals(s.getSettlementType())
-                || !Set.of("LOCKED", "PAYMENT_SCHEDULED", "PAID").contains(s.getStatus()))
+                || !Set.of("LOCKED", "PAYMENT_SCHEDULED", "PAID").contains(s.getStatus())) {
             throw new BadRequestException("SETTLEMENT_NOT_FINALIZED", "Revenue adjustment requires finalized original");
+        }
         var existing = jdbc.queryForList(
                 "select command_id from settlement_billing_adjustments where original_settlement_id=? and affected_document_id=?",
                 id,
@@ -317,9 +332,10 @@ public class SettlementRevenueService {
         var d = invoices.findById(r.affectedDocumentId())
                 .orElseThrow(() -> new ResourceNotFoundException("Billing document not found"));
         if (d.getInvoicePurpose() == null
-                || !InvoiceStatus.fromString(d.getStatus()).countsAsRevenue())
+                || !InvoiceStatus.fromString(d.getStatus()).countsAsRevenue()) {
             throw new BadRequestException(
                     "SETTLEMENT_REVENUE_SOURCE_REQUIRED", "Explicit eligible issued document required");
+        }
         CurrencyGuard.requireSameCurrency(s.getCurrency(), d.getSubtotalCurrency());
         var sourceLines = lines.findBySettlementIdOrderById(id);
         var matching = guard.frozen(s).stream()
@@ -328,10 +344,11 @@ public class SettlementRevenueService {
                         .getId()
                         .equals(d.getLoad().getId()))
                 .toList();
-        if (matching.size() != 1)
+        if (matching.size() != 1) {
             throw new BadRequestException(
                     "SETTLEMENT_REVENUE_SOURCE_REQUIRED",
                     "Document must match exactly one frozen attributed revenue calculation");
+        }
         var old = matching.getFirst();
         var originalLine = guard.line(old, sourceLines);
         guard.policy(old, originalLine);
@@ -339,10 +356,11 @@ public class SettlementRevenueService {
                 .orElseThrow(() -> new ResourceNotFoundException("Original revenue document missing"));
         if (!Objects.equals(originalInvoice.getBillingChainId(), d.getBillingChainId())
                 || !Objects.equals(
-                        originalInvoice.getCustomer().getId(), d.getCustomer().getId()))
+                        originalInvoice.getCustomer().getId(), d.getCustomer().getId())) {
             throw new BadRequestException(
                     "SETTLEMENT_REVENUE_SOURCE_REQUIRED",
                     "Affected document must belong to original explicit billing chain/customer");
+        }
         boolean included = old.documents() != null
                 ? old.documents().stream().anyMatch(x -> x.invoiceId().equals(d.getId()))
                 : old.invoiceId().equals(d.getId());
@@ -360,12 +378,14 @@ public class SettlementRevenueService {
                 id,
                 originalLine.getId());
         BigDecimal previous = old.eligibleRevenue().add(priorEconomic), result = previous.add(delta);
-        if (result.signum() < 0)
+        if (result.signum() < 0) {
             throw new BadRequestException(
                     "SETTLEMENT_REVENUE_SOURCE_REQUIRED", "Correction cannot produce negative eligible revenue");
-        if (!rounding.version().equals(old.roundingPolicyVersion()))
+        }
+        if (!rounding.version().equals(old.roundingPolicyVersion())) {
             throw new BadRequestException(
                     "SETTLEMENT_REVENUE_SOURCE_REQUIRED", "Frozen pay rounding policy implementation required");
+        }
         BigDecimal pay = rounding.money(
                         result.multiply(old.ratio()), s.getCurrency(), FinancialRoundingPolicy.Boundary.ALLOCATION)
                 .subtract(old.amount())
@@ -429,8 +449,9 @@ public class SettlementRevenueService {
             (select settlement_id from settlement_lines where line_type='REVENUE_PERCENT' and load_id=?)
             union select ?::uuid order by load_id
             """, UUID.class, loadId, loadId);
-        for (UUID source : sourceLoads)
+        for (UUID source : sourceLoads) {
             jdbc.queryForList("select id from loads where id=? for update", UUID.class, source);
+        }
     }
 
     public void issued(UUID documentId, UUID loadId, UUID actor) {
@@ -440,7 +461,7 @@ public class SettlementRevenueService {
             where s.settlement_type='ORIGINAL' and s.status in ('LOCKED','PAYMENT_SCHEDULED','PAID')
             and l.line_type='REVENUE_PERCENT' and l.load_id=? and original.billing_chain_id=affected.billing_chain_id order by s.id
             """, UUID.class, documentId, loadId);
-        for (UUID parent : parents)
+        for (UUID parent : parents) {
             adjust(
                     parent,
                     new Adjustment(
@@ -449,5 +470,6 @@ public class SettlementRevenueService {
                             "BILLING_DOCUMENT_ISSUED",
                             "Issued billing document " + documentId),
                     actor);
+        }
     }
 }

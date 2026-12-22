@@ -25,7 +25,9 @@ public class PayrollRunCompletionService {
     /** Marks a run complete exactly once after every item reaches its own terminal outcome. */
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean completeIfReady(PayrollRun run, UUID actor, String source) {
-        if ("COMPLETED".equals(run.getStatus())) return false;
+        if ("COMPLETED".equals(run.getStatus())) {
+            return false;
+        }
         var runItems = items.findByPayrollRunIdOrderById(run.getId());
         if (runItems.isEmpty()
                 || runItems.stream().anyMatch(item -> !TERMINAL_ITEM_STATES.contains(item.getStatus()))) {

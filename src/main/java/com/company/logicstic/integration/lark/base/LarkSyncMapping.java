@@ -58,7 +58,9 @@ public class LarkSyncMapping {
 
     public Domain domain(String name) {
         var domain = catalog.domains().get(name);
-        if (domain == null) throw error("LARK_SYNC_DOMAIN_INVALID");
+        if (domain == null) {
+            throw error("LARK_SYNC_DOMAIN_INVALID");
+        }
         return domain;
     }
 
@@ -67,7 +69,9 @@ public class LarkSyncMapping {
     }
 
     public static boolean placeholder(String value) {
-        if (value == null || value.isBlank()) return true;
+        if (value == null || value.isBlank()) {
+            return true;
+        }
         String lower = value.toLowerCase(Locale.ROOT);
         return lower.contains("xxxx")
                 || lower.contains("your-")
@@ -79,7 +83,9 @@ public class LarkSyncMapping {
 
     public String configured(String key) {
         String value = setting(key);
-        if (placeholder(value)) throw error("LARK_BASE_CONFIG_REQUIRED:" + key);
+        if (placeholder(value)) {
+            throw error("LARK_BASE_CONFIG_REQUIRED:" + key);
+        }
         return value;
     }
 
@@ -89,22 +95,31 @@ public class LarkSyncMapping {
 
     public void validate(String domain) {
         if (!"sandbox".equals(setting("LARK_BASE_ENVIRONMENT"))
-                || !"true".equalsIgnoreCase(setting("LARK_BASE_ENABLED"))) throw error("LARK_BASE_SANDBOX_REQUIRED");
-        for (String key : List.of("LARK_APP_ID", "LARK_APP_SECRET", "LARK_BASE_APP_TOKEN")) configured(key);
+                || !"true".equalsIgnoreCase(setting("LARK_BASE_ENABLED"))) {
+            throw error("LARK_BASE_SANDBOX_REQUIRED");
+        }
+        for (String key : List.of("LARK_APP_ID", "LARK_APP_SECRET", "LARK_BASE_APP_TOKEN")) {
+            configured(key);
+        }
         table(domain);
         var names = new HashSet<String>();
         for (var f : domain(domain).fields()) {
             String name = configured(f.fieldEnv());
-            if (!names.add(name)) throw error("LARK_BASE_DUPLICATE_FIELD");
-            if (!"TMS".equals(f.owner())) throw error("LARK_BASE_OWNER_UNSUPPORTED");
+            if (!names.add(name)) {
+                throw error("LARK_BASE_DUPLICATE_FIELD");
+            }
+            if (!"TMS".equals(f.owner())) {
+                throw error("LARK_BASE_OWNER_UNSUPPORTED");
+            }
         }
         String zone = setting("LARK_BASE_DELIVERY_TIME_ZONE");
-        if (!zone.isEmpty())
+        if (!zone.isEmpty()) {
             try {
                 ZoneId.of(zone);
             } catch (DateTimeException bad) {
                 throw error("LARK_BASE_TIME_ZONE_INVALID");
             }
+        }
     }
 
     public String name(Field field) {
@@ -121,7 +136,9 @@ public class LarkSyncMapping {
     public String fingerprint(String domain) {
         var settings = new TreeMap<String, Object>();
         settings.put("catalog", domain(domain));
-        for (var f : domain(domain).fields()) settings.put(f.key(), name(f));
+        for (var f : domain(domain).fields()) {
+            settings.put(f.key(), name(f));
+        }
         settings.put("zone", setting("LARK_BASE_DELIVERY_TIME_ZONE"));
         return hash(settings);
     }
@@ -130,17 +147,21 @@ public class LarkSyncMapping {
         Map<String, Object> result = new TreeMap<>();
         for (var f : domain(domain).fields()) {
             Object value;
-            if (f.source().equals("@lifecycle")) value = deleted ? "DELETED" : "PRESENT";
-            else if (f.source().equals("@deliveryZone")) value = setting("LARK_BASE_DELIVERY_TIME_ZONE");
-            else if (f.source().equals("@self")) value = entity;
-            else
+            if (f.source().equals("@lifecycle")) {
+                value = deleted ? "DELETED" : "PRESENT";
+            } else if (f.source().equals("@deliveryZone")) {
+                value = setting("LARK_BASE_DELIVERY_TIME_ZONE");
+            } else if (f.source().equals("@self")) {
+                value = entity;
+            } else {
                 try {
                     value = PropertyAccessorFactory.forBeanPropertyAccess(entity)
                             .getPropertyValue(f.source());
                 } catch (NullValueInNestedPathException missing) {
                     value = null;
                 }
-            if (value != null)
+            }
+            if (value != null) {
                 value = switch (f.converter()) {
                     case "TEXT" -> value.toString();
                     case "FULL_NAME" -> {
@@ -152,9 +173,16 @@ public class LarkSyncMapping {
                     case "UTC_MILLIS" -> ((OffsetDateTime) value).toInstant().toEpochMilli();
                     default -> throw error("LARK_BASE_CONVERTER_INVALID");
                 };
-            if (value instanceof String text && text.isBlank()) value = null;
-            if (value == null && f.required()) throw error("LARK_BASE_REQUIRED_FIELD:" + f.key());
-            if (value != null || update) result.put(name(f), value == null && f.type() == 1 ? "" : value);
+            }
+            if (value instanceof String text && text.isBlank()) {
+                value = null;
+            }
+            if (value == null && f.required()) {
+                throw error("LARK_BASE_REQUIRED_FIELD:" + f.key());
+            }
+            if (value != null || update) {
+                result.put(name(f), value == null && f.type() == 1 ? "" : value);
+            }
         }
         return result;
     }
@@ -171,15 +199,21 @@ public class LarkSyncMapping {
                                 : Objects.toString(x, ""))
                         .collect(Collectors.joining());
             }
-            if (v instanceof Number n) v = new BigDecimal(n.toString()).stripTrailingZeros();
-            if (v != null && !(v instanceof String && ((String) v).isBlank())) result.put(name, v);
+            if (v instanceof Number n) {
+                v = new BigDecimal(n.toString()).stripTrailingZeros();
+            }
+            if (v != null && !(v instanceof String && ((String) v).isBlank())) {
+                result.put(name, v);
+            }
         }
         return result;
     }
 
     public boolean unknown(String domain, Map<String, Object> values) {
         Set<String> known = new HashSet<>();
-        for (var f : domain(domain).fields()) known.add(name(f));
+        for (var f : domain(domain).fields()) {
+            known.add(name(f));
+        }
         return values.entrySet().stream()
                 .anyMatch(e -> !known.contains(e.getKey())
                         && e.getValue() != null

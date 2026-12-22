@@ -45,11 +45,14 @@ public class PayrollConfigurationService {
                 .findByIdForUpdate(employeeId)
                 .orElseThrow(() -> new BadRequestException("Payroll employee not found"));
         dates(request.effectiveFrom(), request.effectiveTo());
-        if (request.workerClassification() == null) throw new BadRequestException("Worker classification required");
+        if (request.workerClassification() == null) {
+            throw new BadRequestException("Worker classification required");
+        }
         var prior = profiles.findTopByEmployeeIdOrderByProfileVersionDesc(employeeId);
-        if (prior.isPresent() && !request.effectiveFrom().isAfter(prior.get().getEffectiveFrom()))
+        if (prior.isPresent() && !request.effectiveFrom().isAfter(prior.get().getEffectiveFrom())) {
             throw new BadRequestException(
                     "PAYROLL_PROFILE_VERSION_DATE", "Profile version must have a later effective date");
+        }
         var p = new EmployeePayrollProfile();
         p.setId(UUID.randomUUID());
         p.setEmployee(employee);
@@ -83,12 +86,15 @@ public class PayrollConfigurationService {
                 || request.calculatorKey().length() > 100
                 || request.authoritativeSource() == null
                 || request.authoritativeSource().isBlank()
-                || request.authoritativeSource().length() > 1000)
+                || request.authoritativeSource().length() > 1000) {
             throw new BadRequestException(
                     "PAYROLL_POLICY_INVALID",
                     "Explicit policy identity, classification, calculator key and authoritative source required");
+        }
         try {
-            if (!json.readTree(request.configurationJson()).isObject()) throw new IllegalArgumentException();
+            if (!json.readTree(request.configurationJson()).isObject()) {
+                throw new IllegalArgumentException();
+            }
         } catch (Exception e) {
             throw new BadRequestException(
                     "PAYROLL_POLICY_CONFIG_INVALID", "Configuration must be an explicit JSON object");
@@ -102,10 +108,11 @@ public class PayrollConfigurationService {
             var old = prior.get();
             if (!old.getJurisdiction().getId().equals(jurisdiction.getId())
                     || old.getWorkerClassification() != request.workerClassification()
-                    || !request.effectiveFrom().isAfter(old.getEffectiveFrom()))
+                    || !request.effectiveFrom().isAfter(old.getEffectiveFrom())) {
                 throw new BadRequestException(
                         "PAYROLL_POLICY_VERSION_SCOPE",
                         "New version preserves jurisdiction/classification and starts later");
+            }
         }
         var p = new PayrollPolicyVersion();
         p.setId(UUID.randomUUID());
@@ -125,8 +132,9 @@ public class PayrollConfigurationService {
     }
 
     public PayrollJurisdictionEntity jurisdiction(PayrollJurisdiction value) {
-        if (value == null)
+        if (value == null) {
             throw new BadRequestException("PAYROLL_JURISDICTION_NOT_CONFIGURED", "Jurisdiction required");
+        }
         settings.lockSettings().orElseThrow(); // serialize creation of the same optional-code jurisdiction
         return jurisdictions
                 .findByCountryCodeAndSubdivisionCodeAndLocalityCode(
@@ -142,7 +150,8 @@ public class PayrollConfigurationService {
     }
 
     private void dates(LocalDate from, LocalDate to) {
-        if (from == null || to != null && to.isBefore(from))
+        if (from == null || to != null && to.isBefore(from)) {
             throw new BadRequestException("PAYROLL_POLICY_DATE_INVALID", "Ordered effective dates required");
+        }
     }
 }

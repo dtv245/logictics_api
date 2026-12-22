@@ -8,7 +8,9 @@ public final class Texts {
 
     /** Hides a personal number except for its last four characters; {@code null} when there is no number. */
     public static String mask(String value) {
-        if (value == null || value.isBlank()) return null;
+        if (value == null || value.isBlank()) {
+            return null;
+        }
         return value.length() <= 4 ? HIDDEN : HIDDEN + value.substring(value.length() - 4);
     }
 

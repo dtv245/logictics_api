@@ -127,11 +127,15 @@ public class DispatchEvidenceService {
                 load.getDestinationLocationLongitude())) {
             missing.add("Load " + load.getNumber() + " thiếu tọa độ lấy hàng hoặc giao hàng.");
         }
-        if (load.getRequestedPickupDate() == null)
+        if (load.getRequestedPickupDate() == null) {
             missing.add("Load " + load.getNumber() + " chưa có thời điểm lấy hàng để tính ETA.");
-        if (load.getRequestedDeliveryDate() == null)
+        }
+        if (load.getRequestedDeliveryDate() == null) {
             missing.add("Load " + load.getNumber() + " chưa có deadline giao hàng để đối chiếu ETA.");
-        if (routingBaseUrl.isBlank()) missing.add("Chưa cấu hình AI_DISPATCH_ROUTING_BASE_URL cho dịch vụ định tuyến.");
+        }
+        if (routingBaseUrl.isBlank()) {
+            missing.add("Chưa cấu hình AI_DISPATCH_ROUTING_BASE_URL cho dịch vụ định tuyến.");
+        }
         if (hosMaxAge == null || hosMaxAge.isZero() || hosMaxAge.isNegative()) {
             missing.add("Chưa cấu hình AI_DISPATCH_HOS_MAX_AGE để xác định HOS còn mới.");
         }
@@ -145,8 +149,9 @@ public class DispatchEvidenceService {
                     trucks.stream().map(Truck::getId).toList(), load.getId()));
             trucks = trucks.stream().filter(t -> !busy.contains(t.getId())).toList();
         }
-        if (trucks.isEmpty())
+        if (trucks.isEmpty()) {
             missing.add("Không có xe trạng thái AVAILABLE có tài xế chính phù hợp trong cơ sở dữ liệu.");
+        }
 
         if (!hasCoordinates(
                         load.getOriginLocationLatitude(),
@@ -190,8 +195,9 @@ public class DispatchEvidenceService {
                 candidateMissing.add("Xe " + truck.getNumber() + " chưa có tọa độ vị trí hiện tại.");
             }
             DriverHosStatus hos = hosByDriver.get(driver.getId());
-            if (hos == null) candidateMissing.add("Tài xế " + driverName(driver) + " chưa có bản ghi HOS.");
-            else if (hos.getLastUpdatedAt() == null || hos.getLastUpdatedAt().isBefore(now.minus(hosMaxAge))) {
+            if (hos == null) {
+                candidateMissing.add("Tài xế " + driverName(driver) + " chưa có bản ghi HOS.");
+            } else if (hos.getLastUpdatedAt() == null || hos.getLastUpdatedAt().isBefore(now.minus(hosMaxAge))) {
                 candidateMissing.add("Bản ghi HOS của tài xế " + driverName(driver) + " đã quá hạn (cập nhật lần cuối: "
                         + hos.getLastUpdatedAt() + ").");
             } else if (Boolean.TRUE.equals(hos.getIsInViolation())) {
@@ -318,12 +324,16 @@ public class DispatchEvidenceService {
         }
         eligible = rank(eligible);
         int limit = requestedLimit == null || requestedLimit < 1 ? 5 : Math.min(requestedLimit, 20);
-        if (eligible.size() > limit) eligible = new ArrayList<>(eligible.subList(0, limit));
-        if (eligible.isEmpty() && missing.isEmpty())
+        if (eligible.size() > limit) {
+            eligible = new ArrayList<>(eligible.subList(0, limit));
+        }
+        if (eligible.isEmpty() && missing.isEmpty()) {
             missing.add("Không có tài xế/xe nào đáp ứng đồng thời các điều kiện HOS, ETA và chi phí.");
-        if (!eligible.isEmpty())
+        }
+        if (!eligible.isEmpty()) {
             missing.add(
                     "Chưa có cấu hình nhiên liệu/tiêu hao xe; điểm xếp hạng hiện chỉ dùng lương tài xế, ETA và quãng chạy rỗng.");
+        }
         return new Assessment(eligible, List.copyOf(new LinkedHashSet<>(missing)));
     }
 
@@ -349,7 +359,9 @@ public class DispatchEvidenceService {
                     failure = e;
                 }
             }
-            if (failure != null) throw failure;
+            if (failure != null) {
+                throw failure;
+            }
             return route;
         }
     }
@@ -389,8 +401,9 @@ public class DispatchEvidenceService {
         if (route == null
                 || route.isMissingNode()
                 || !route.path("distance").isNumber()
-                || !route.path("duration").isNumber())
+                || !route.path("duration").isNumber()) {
             throw new IllegalStateException("dịch vụ không trả về distance/duration hợp lệ");
+        }
         return new Route(route.path("distance").asDouble() / 1609.344, Duration.ofSeconds((long)
                 Math.ceil(route.path("duration").asDouble())));
     }
@@ -399,13 +412,16 @@ public class DispatchEvidenceService {
         if ("PER_MILE".equalsIgnoreCase(policy.getPayMethod()) && isPlannedMileageBasis(policy.getMileageBasis())) {
             return policy.getPerMileRate().multiply(BigDecimal.valueOf(miles)).setScale(2, RoundingMode.HALF_UP);
         }
-        if ("PER_LOAD".equalsIgnoreCase(policy.getPayMethod()) && policy.getPerLoadRate() != null)
+        if ("PER_LOAD".equalsIgnoreCase(policy.getPayMethod()) && policy.getPerLoadRate() != null) {
             return policy.getPerLoadRate().setScale(2, RoundingMode.HALF_UP);
+        }
         return null;
     }
 
     private static boolean hasSupportedPayBasis(DriverPayPolicy policy) {
-        if ("PER_LOAD".equalsIgnoreCase(policy.getPayMethod())) return policy.getPerLoadRate() != null;
+        if ("PER_LOAD".equalsIgnoreCase(policy.getPayMethod())) {
+            return policy.getPerLoadRate() != null;
+        }
         return "PER_MILE".equalsIgnoreCase(policy.getPayMethod())
                 && policy.getPerMileRate() != null
                 && isPlannedMileageBasis(policy.getMileageBasis());
@@ -420,7 +436,9 @@ public class DispatchEvidenceService {
     }
 
     private static List<Candidate> rank(List<Candidate> candidates) {
-        if (candidates.isEmpty()) return candidates;
+        if (candidates.isEmpty()) {
+            return candidates;
+        }
         double minDistance = candidates.stream()
                 .mapToDouble(Candidate::totalRouteMiles)
                 .min()
@@ -498,12 +516,18 @@ public class DispatchEvidenceService {
     }
 
     private static double ratio(double best, double value) {
-        if (best <= 0) return value <= 0 ? 1 : 0;
+        if (best <= 0) {
+            return value <= 0 ? 1 : 0;
+        }
         return value <= 0 ? 0 : best / value;
     }
 
     private static boolean hasCoordinates(Double... values) {
-        for (Double value : values) if (value == null || !Double.isFinite(value)) return false;
+        for (Double value : values) {
+            if (value == null || !Double.isFinite(value)) {
+                return false;
+            }
+        }
         return true;
     }
 
@@ -522,12 +546,16 @@ public class DispatchEvidenceService {
         if (e.getCause() != null) {
             message = (message == null ? "" : message + " -> ") + e.getCause().getMessage();
         }
-        if (message == null || message.isBlank()) return "lỗi không xác định";
+        if (message == null || message.isBlank()) {
+            return "lỗi không xác định";
+        }
         return message.replaceAll("https?://\\S+", "dịch vụ định tuyến");
     }
 
     private static Duration parseDuration(String value) {
-        if (value == null || value.isBlank()) return null;
+        if (value == null || value.isBlank()) {
+            return null;
+        }
         try {
             return Duration.parse(value.trim());
         } catch (RuntimeException ignored) {

@@ -80,7 +80,9 @@ public class DriverPayLineCalculator {
         DriverPay pay =
                 new DriverPay(driverId, period, headerPolicy(driverId, period, assignments, timeEntries), sourceCounts);
         assignments.forEach(assignment -> addTrip(pay, assignment));
-        if ("FLAT_RATE".equals(pay.headerPolicy.getPayMethod())) addFlatRate(pay);
+        if ("FLAT_RATE".equals(pay.headerPolicy.getPayMethod())) {
+            addFlatRate(pay);
+        }
         timeEntries.forEach(entry -> addTimeEntry(pay, entry));
         expenses.forEach(expense -> addExpense(pay, expense));
         return pay;
@@ -93,11 +95,15 @@ public class DriverPayLineCalculator {
         Optional<DriverPayPolicy> policy = policyResolver.find(driverId, from);
         for (int i = 0; policy.isEmpty() && i < assignments.size(); i++) {
             LocalDate day = finishedOn(assignments.get(i));
-            if (day == null || day.isBefore(from) || day.isAfter(period.getEndDate())) continue;
+            if (day == null || day.isBefore(from) || day.isAfter(period.getEndDate())) {
+                continue;
+            }
             policy = policyResolver.find(driverId, day);
         }
         for (int i = 0; policy.isEmpty() && i < entries.size(); i++) {
-            if (entries.get(i).getDate() == null) continue;
+            if (entries.get(i).getDate() == null) {
+                continue;
+            }
             policy = policyResolver.find(driverId, utcDate(entries.get(i).getDate()));
         }
         return policy.orElseGet(() -> policyResolver.resolve(driverId, from));
@@ -148,11 +154,14 @@ public class DriverPayLineCalculator {
     }
 
     private void addLoadPay(DriverPay pay, DriverPayPolicy policy, FinishedTrip work) {
-        if (work.loads().isEmpty())
+        if (work.loads().isEmpty()) {
             throw new BadRequestException("Trip has no load attribution for per-load pay: "
                     + work.trip().getId());
+        }
         for (Load load : work.loads()) {
-            if (!pay.firstTime("LOAD", load.getId())) continue;
+            if (!pay.firstTime("LOAD", load.getId())) {
+                continue;
+            }
             var calculation = workCalculator.perLoad(load.getId(), policy);
             pay.work.add(calculation);
             pay.add(
@@ -174,11 +183,14 @@ public class DriverPayLineCalculator {
     }
 
     private void addRevenueShare(DriverPay pay, DriverPayPolicy policy, FinishedTrip work) {
-        if (work.loads().isEmpty())
+        if (work.loads().isEmpty()) {
             throw new BadRequestException(
                     "REVENUE_PAY_VALIDATION_REQUIRED", "Trip has no attributable eligible load revenue");
+        }
         for (Load load : work.loads()) {
-            if (!pay.firstTime("REVENUE", load.getId())) continue;
+            if (!pay.firstTime("REVENUE", load.getId())) {
+                continue;
+            }
             var calculation =
                     percentageCalculator.calculateBillingChain(invoiceRepository.findAllByLoadId(load.getId()), policy);
             pay.percentage.add(calculation);
@@ -202,12 +214,15 @@ public class DriverPayLineCalculator {
 
     private void addAccessorials(DriverPay pay, Trip trip, List<Load> loads) {
         List<AccessorialCharge> charges = new ArrayList<>(accessorialRepository.findByTripId(trip.getId()));
-        for (Load load : loads)
+        for (Load load : loads) {
             charges.addAll(accessorialRepository.findByLoadId(load.getId()).stream()
                     .filter(charge -> charge.getTrip() == null)
                     .toList());
+        }
         for (AccessorialCharge charge : charges) {
-            if (!pay.firstTime("ACCESSORIAL", charge.getId())) continue;
+            if (!pay.firstTime("ACCESSORIAL", charge.getId())) {
+                continue;
+            }
             accessorialCalculator
                     .calculate(charge, pay.driverId, pay.period.getStartDate(), pay.period.getEndDate(), pay.currency)
                     .ifPresent(calculation -> addAccessorial(pay, charge, calculation));
@@ -241,9 +256,10 @@ public class DriverPayLineCalculator {
 
     private void addFlatRate(DriverPay pay) {
         LocalDate from = pay.period.getStartDate();
-        if (pay.headerPolicy.getEffectiveFrom().isAfter(from))
+        if (pay.headerPolicy.getEffectiveFrom().isAfter(from)) {
             throw new BadRequestException(
                     "FLAT_PAY_VALIDATION_REQUIRED", "Flat period policy must be effective at period start");
+        }
         var calculation = workCalculator.flat(pay.period.getId(), pay.headerPolicy);
         pay.work.add(calculation);
         pay.add(
@@ -265,7 +281,9 @@ public class DriverPayLineCalculator {
 
     private void addTimeEntry(DriverPay pay, TimeEntry entry) {
         LocalDate day = entry.getDate() == null ? null : utcDate(entry.getDate());
-        if (!pay.covers(day)) return;
+        if (!pay.covers(day)) {
+            return;
+        }
         DriverPayPolicy policy = policyOn(pay, day);
         if ("HOURLY".equals(policy.getPayMethod())) {
             var calculation = workCalculator.hourly(entry, policy);
@@ -310,12 +328,15 @@ public class DriverPayLineCalculator {
         String kind = Objects.toString(expense.getType(), "").toUpperCase(Locale.ROOT);
         String category = Objects.toString(expense.getCategory(), "").toUpperCase(Locale.ROOT);
         boolean isReimbursement = "REIMBURSEMENT".equals(kind) || "REIMBURSEMENT".equals(category);
-        if (!isReimbursement && !DEDUCTION_KINDS.contains(kind) && !DEDUCTION_KINDS.contains(category)) return;
+        if (!isReimbursement && !DEDUCTION_KINDS.contains(kind) && !DEDUCTION_KINDS.contains(category)) {
+            return;
+        }
         CurrencyGuard.requireSameCurrency(pay.currency, expense.getAmountCurrency());
         BigDecimal amount = expense.getAmountAmount();
-        if (amount == null || amount.signum() < 0)
+        if (amount == null || amount.signum() < 0) {
             throw new BadRequestException(
                     "EXPENSE_PAY_VALIDATION_REQUIRED", "Explicit non-negative expense amount required");
+        }
         String type = isReimbursement ? "REIMBURSEMENT" : "DEDUCTION";
         SettlementLine line = lineFactory.line(
                 type,
@@ -338,18 +359,22 @@ public class DriverPayLineCalculator {
     private static LocalDate finishedOn(TripDriverAssignment assignment) {
         OffsetDateTime end = assignment.getEffectiveTo(),
                 completed = assignment.getTrip().getCompletedAt();
-        if (end == null || (completed != null && completed.isBefore(end))) end = completed;
+        if (end == null || (completed != null && completed.isBefore(end))) {
+            end = completed;
+        }
         if (end == null) {
             if (assignment.getActualMiles() != null
-                    && assignment.getActualMiles().signum() > 0)
+                    && assignment.getActualMiles().signum() > 0) {
                 throw new BadRequestException(
                         "ASSIGNMENT_WORK_DATE_VALIDATION_REQUIRED",
                         "Actual assignment miles require a closing/completion event");
+            }
             return null;
         }
-        if (assignment.getEffectiveFrom() == null || end.isBefore(assignment.getEffectiveFrom()))
+        if (assignment.getEffectiveFrom() == null || end.isBefore(assignment.getEffectiveFrom())) {
             throw new BadRequestException(
                     "ASSIGNMENT_WORK_DATE_VALIDATION_REQUIRED", "Assignment closing event precedes its start");
+        }
         return utcDate(end);
     }
 

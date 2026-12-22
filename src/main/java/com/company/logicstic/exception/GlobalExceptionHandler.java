@@ -175,9 +175,15 @@ public class GlobalExceptionHandler {
             ConstraintViolationException exception, HttpServletRequest request) {
         // A constraint on a service/controller return value indicates a server defect.
         if (exception.getConstraintViolations().stream().anyMatch(v -> {
-            for (var node : v.getPropertyPath()) if (node.getKind() == ElementKind.RETURN_VALUE) return true;
+            for (var node : v.getPropertyPath()) {
+                if (node.getKind() == ElementKind.RETURN_VALUE) {
+                    return true;
+                }
+            }
             return false;
-        })) return internal(exception, request);
+        })) {
+            return internal(exception, request);
+        }
         var errors = exception.getConstraintViolations().stream()
                 .map(v -> new ApiError(
                         v.getPropertyPath().toString(),
@@ -194,7 +200,9 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({HandlerMethodValidationException.class, MethodValidationException.class})
     public ResponseEntity<ApiProblemResponse> handleMethodValidation(Exception exception, HttpServletRequest request) {
         var result = (MethodValidationResult) exception;
-        if (result.isForReturnValue()) return internal(exception, request);
+        if (result.isForReturnValue()) {
+            return internal(exception, request);
+        }
         List<ApiError> errors = new ArrayList<>();
         for (var parameter : result.getParameterValidationResults()) {
             var methodParameter = parameter.getMethodParameter();
@@ -229,8 +237,9 @@ public class GlobalExceptionHandler {
                         params));
             }
         }
-        for (var error : result.getCrossParameterValidationResults())
+        for (var error : result.getCrossParameterValidationResults()) {
             errors.add(new ApiError(null, "INVALID_VALUE", error.getDefaultMessage()));
+        }
         return validation(errors, exception, request);
     }
 
@@ -238,7 +247,9 @@ public class GlobalExceptionHandler {
         Map<String, Object> result = new LinkedHashMap<>();
         for (String key : List.of("min", "max", "value", "integer", "fraction")) {
             Object value = attributes.get(key);
-            if (value instanceof Number || value instanceof String || value instanceof Boolean) result.put(key, value);
+            if (value instanceof Number || value instanceof String || value instanceof Boolean) {
+                result.put(key, value);
+            }
         }
         return result;
     }
@@ -276,7 +287,9 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(TypeMismatchException.class)
     public ResponseEntity<ApiProblemResponse> handleTypeMismatch(
             TypeMismatchException exception, HttpServletRequest request) {
-        if (exception instanceof ConversionNotSupportedException) return internal(exception, request);
+        if (exception instanceof ConversionNotSupportedException) {
+            return internal(exception, request);
+        }
         String field = exception instanceof MethodArgumentTypeMismatchException argument
                 ? argument.getName()
                 : exception.getPropertyName();
@@ -301,18 +314,25 @@ public class GlobalExceptionHandler {
         Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<>());
         String field = null;
         for (Throwable cause = exception.getCause(); cause != null && seen.add(cause); cause = cause.getCause()) {
-            if (cause instanceof ApiException domain) return handleApiException(domain, request);
+            if (cause instanceof ApiException domain) {
+                return handleApiException(domain, request);
+            }
             if (cause instanceof MismatchedInputException mismatch
                     && !mismatch.getPath().isEmpty()) {
                 StringBuilder path = new StringBuilder();
                 for (var reference : mismatch.getPath()) {
                     if (reference.getPropertyName() != null) {
-                        if (!path.isEmpty()) path.append('.');
+                        if (!path.isEmpty()) {
+                            path.append('.');
+                        }
                         path.append(reference.getPropertyName());
-                    } else if (reference.getIndex() >= 0)
+                    } else if (reference.getIndex() >= 0) {
                         path.append('[').append(reference.getIndex()).append(']');
+                    }
                 }
-                if (!path.isEmpty()) field = path.toString();
+                if (!path.isEmpty()) {
+                    field = path.toString();
+                }
             }
         }
         String detail = field == null ? "Request body is missing or malformed" : "Body field has an invalid type";
@@ -406,12 +426,13 @@ public class GlobalExceptionHandler {
             Exception exception, HttpServletRequest request) {
         // Logged once by ErrorLog.write in failure(): ERROR with a sanitized trace for 5xx, INFO for 4xx,
         // never the raw message, which can carry SQL or rejected input.
-        if (exception instanceof DataAccessException || DatabaseFailures.hasSqlCause(exception))
+        if (exception instanceof DataAccessException || DatabaseFailures.hasSqlCause(exception)) {
             return handleDatabaseFailure(exception, request);
+        }
         // ErrorResponse carries the actual HTTP status and protocol headers for built-in Spring faults.
         if (exception instanceof ErrorResponse error) {
             int status = error.getStatusCode().value();
-            if (status >= 500)
+            if (status >= 500) {
                 return failure(
                         status,
                         status == 503 ? "SERVICE_UNAVAILABLE" : status == 504 ? "REQUEST_TIMEOUT" : "INTERNAL_ERROR",
@@ -421,6 +442,7 @@ public class GlobalExceptionHandler {
                         error.getHeaders(),
                         exception,
                         request);
+            }
             String code = switch (status) {
                 case 400 -> "MALFORMED_REQUEST";
                 case 404 -> "RESOURCE_NOT_FOUND";

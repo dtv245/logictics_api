@@ -65,7 +65,9 @@ public class DriverBankAccountService {
         account.setEmployee(driver);
         apply(account, request.bankName(), request.accountNumber(), request.accountHolderName());
         account.setActive(true);
-        if (Boolean.TRUE.equals(request.primary())) clearExistingPrimary(driverId, null);
+        if (Boolean.TRUE.equals(request.primary())) {
+            clearExistingPrimary(driverId, null);
+        }
         account.setPrimary(Boolean.TRUE.equals(request.primary()));
         return mapper.toView(save(account));
     }

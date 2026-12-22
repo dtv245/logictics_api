@@ -68,9 +68,10 @@ public class ApprovedExpenseProjector {
             if ("APPROVED".equalsIgnoreCase(projected.getStatus())
                     || "POSTED".equalsIgnoreCase(projected.getStatus())
                     || "VOIDED".equalsIgnoreCase(projected.getStatus())) {
-                if (!matches)
+                if (!matches) {
                     throw new BadRequestException(
                             "FINALIZED_SHIPMENT_COST_IMMUTABLE", "Finalized cost differs from its source expense");
+                }
                 return projected;
             }
             projected.setLoad(expense.getLoad());
@@ -123,15 +124,31 @@ public class ApprovedExpenseProjector {
      * on a category the V1 profitability policy can classify; OTHER intentionally cannot.
      */
     private String mapCategory(String category) {
-        if (category == null) return "OTHER";
+        if (category == null) {
+            return "OTHER";
+        }
         String value = category.trim().toUpperCase();
-        if (value.contains("FUEL")) return "FUEL";
-        if (value.contains("TOLL") || value.contains("PARKING") || value.contains("SCALE")) return "TOLL";
-        if (value.contains("MAINT") || value.contains("REPAIR") || value.contains("TIRE")) return "MAINTENANCE";
-        if (value.contains("DRIVER") || value.contains("PAYROLL") || value.contains("HOTEL")) return "DRIVER";
-        if (value.contains("ACCESS") || value.contains("LUMPER")) return "ACCESSORIAL";
-        if (value.contains("INSUR")) return "INSURANCE";
-        if (value.contains("PERMIT")) return "PERMIT";
+        if (value.contains("FUEL")) {
+            return "FUEL";
+        }
+        if (value.contains("TOLL") || value.contains("PARKING") || value.contains("SCALE")) {
+            return "TOLL";
+        }
+        if (value.contains("MAINT") || value.contains("REPAIR") || value.contains("TIRE")) {
+            return "MAINTENANCE";
+        }
+        if (value.contains("DRIVER") || value.contains("PAYROLL") || value.contains("HOTEL")) {
+            return "DRIVER";
+        }
+        if (value.contains("ACCESS") || value.contains("LUMPER")) {
+            return "ACCESSORIAL";
+        }
+        if (value.contains("INSUR")) {
+            return "INSURANCE";
+        }
+        if (value.contains("PERMIT")) {
+            return "PERMIT";
+        }
         return "OTHER";
     }
 

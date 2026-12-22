@@ -102,7 +102,9 @@ public class DriverAttendanceReadService {
         List<Employee> drivers = driverId == null ? allDriversByName() : List.of(requireDriver(driverId));
         int currentPage = PaginationValidator.validatePage(page);
         int effectivePageSize = PaginationValidator.validatePageSize(pageSize);
-        if (drivers.isEmpty()) return page(List.of(), currentPage, effectivePageSize);
+        if (drivers.isEmpty()) {
+            return page(List.of(), currentPage, effectivePageSize);
+        }
 
         List<UUID> driverIds = drivers.stream().map(Employee::getId).toList();
         Map<UUID, List<DriverAttendanceShift>> shiftsByDriver = shifts
@@ -118,7 +120,9 @@ public class DriverAttendanceReadService {
         List<DriverAttendanceOverviewRowView> rows = new ArrayList<>();
         for (Employee driver : drivers) {
             List<DriverAttendanceShift> driverShifts = shiftsByDriver.getOrDefault(driver.getId(), List.of());
-            if (statusFilter != null && driverShifts.isEmpty()) continue;
+            if (statusFilter != null && driverShifts.isEmpty()) {
+                continue;
+            }
             rows.add(overviewRow(driver, driverShifts, activeByDriver.get(driver.getId())));
         }
         return page(rows, currentPage, effectivePageSize);
@@ -177,7 +181,9 @@ public class DriverAttendanceReadService {
     }
 
     private List<AttendanceShiftView> shiftViews(List<DriverAttendanceShift> shiftList, OffsetDateTime now) {
-        if (shiftList.isEmpty()) return List.of();
+        if (shiftList.isEmpty()) {
+            return List.of();
+        }
         List<UUID> shiftIds =
                 shiftList.stream().map(DriverAttendanceShift::getId).toList();
         Map<UUID, List<DriverAttendanceBreak>> breaksByShift =
@@ -243,7 +249,9 @@ public class DriverAttendanceReadService {
     }
 
     private static AttendanceShiftStatus parseOptionalShiftStatus(String value) {
-        if (!StringUtils.hasText(value)) return null;
+        if (!StringUtils.hasText(value)) {
+            return null;
+        }
         try {
             return AttendanceShiftStatus.valueOf(value.trim().toUpperCase(Locale.ROOT));
         } catch (RuntimeException invalid) {

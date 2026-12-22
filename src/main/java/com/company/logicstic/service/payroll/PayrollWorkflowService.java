@@ -28,16 +28,19 @@ public class PayrollWorkflowService {
 
     @Transactional
     public PayrollRunView transition(UUID id, String target, UUID actor) {
-        if (actor == null || !employees.existsById(actor))
+        if (actor == null || !employees.existsById(actor)) {
             throw new BadRequestException("PAYROLL_ACTOR_REQUIRED", "Persisted authenticated payroll actor required");
+        }
         var run = runs.findByIdForUpdate(id).orElseThrow(() -> new BadRequestException("Payroll run not found"));
-        if (!Set.of("IN_REVIEW", "APPROVED", "LOCKED").contains(target))
+        if (!Set.of("IN_REVIEW", "APPROVED", "LOCKED").contains(target)) {
             throw new BadRequestException("PAYROLL_TRANSITION_INVALID", "Review/approval/lock target required");
+        }
         if (!target.equals(run.getStatus())) {
             workflow.requireTransition(run.getStatus(), target);
-            if (run.getValidationReason() != null || run.getCalculationSnapshotJson() == null)
+            if (run.getValidationReason() != null || run.getCalculationSnapshotJson() == null) {
                 throw new BadRequestException(
                         "PAYROLL_VALIDATION_REQUIRED", "Payroll validation must be resolved before finalization");
+            }
             reconciliation.requireFinalizable(run, items.findByPayrollRunIdOrderById(id));
             var now = OffsetDateTime.now(clock).truncatedTo(ChronoUnit.MICROS);
             run.setStatus(target);
@@ -57,7 +60,9 @@ public class PayrollWorkflowService {
             }
             runs.saveAndFlush(run);
         }
-        if ("LOCKED".equals(target)) payslips.issue(id, actor);
+        if ("LOCKED".equals(target)) {
+            payslips.issue(id, actor);
+        }
         return calculation.view(run);
     }
 }

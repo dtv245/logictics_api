@@ -15,23 +15,27 @@ public class ConfiguredPayrollTaxCalculator implements PayrollTaxCalculator {
 
     public ConfiguredPayrollTaxCalculator(List<PayrollTaxAdapter> available) {
         Map<String, PayrollTaxAdapter> map = new HashMap<>();
-        for (var a : available)
-            if (a.key() == null || map.putIfAbsent(a.key(), a) != null)
+        for (var a : available) {
+            if (a.key() == null || map.putIfAbsent(a.key(), a) != null) {
                 throw new IllegalStateException("Duplicate/missing payroll calculator key");
+            }
+        }
         adapters = Map.copyOf(map);
     }
 
     public PayrollTaxResult calculate(PayrollTaxContext context, PayrollPolicy policy) {
         var adapter = adapters.get(policy.calculatorKey());
-        if (adapter == null)
+        if (adapter == null) {
             return PayrollTaxResult.unavailable(
                     "PAYROLL_TAX_CALCULATOR_NOT_CONFIGURED", context.currency(), policy.calculatorKey());
+        }
         var result = adapter.calculate(context, policy);
-        if (result == null || !"AVAILABLE".equals(result.availability()))
+        if (result == null || !"AVAILABLE".equals(result.availability())) {
             return result == null
                     ? PayrollTaxResult.unavailable(
                             "PAYROLL_TAX_RESULT_UNAVAILABLE", context.currency(), policy.calculatorKey())
                     : result;
+        }
         CurrencyGuard.requireSameCurrency(context.currency(), result.currency());
         if (result.incomeTaxAmount() == null
                 || result.insuranceAmount() == null
@@ -41,9 +45,10 @@ public class ConfiguredPayrollTaxCalculator implements PayrollTaxCalculator {
                 || result.calculatorVersion() == null
                 || result.calculatorVersion().isBlank()
                 || result.inputs() == null
-                || result.outputs() == null)
+                || result.outputs() == null) {
             return PayrollTaxResult.unavailable(
                     "PAYROLL_TAX_RESULT_INVALID", context.currency(), policy.calculatorKey());
+        }
         return result;
     }
 }

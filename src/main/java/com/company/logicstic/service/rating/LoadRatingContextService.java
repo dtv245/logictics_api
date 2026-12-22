@@ -17,9 +17,10 @@ public class LoadRatingContextService {
 
     public RatingPricingDate pricingDate(UUID loadId) {
         var load = loads.findById(loadId).orElseThrow(() -> new ResourceNotFoundException("Load not found"));
-        if (load.getRequestedPickupBusinessDate() == null)
+        if (load.getRequestedPickupBusinessDate() == null) {
             throw new BadRequestException(
                     "RATING_PRICING_DATE_REQUIRED", "Explicit Load requested pickup business LocalDate required");
+        }
         return new RatingPricingDate(
                 load.getRequestedPickupBusinessDate(),
                 "LOAD_REQUESTED_PICKUP_DATE",

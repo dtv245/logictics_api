@@ -35,18 +35,21 @@ public class PayrollGrossCalculator {
             CurrencyGuard.requireSameCurrency(currency, settlement.getCurrency());
             BigDecimal sourceNet = BigDecimal.ZERO;
             for (var line : linesForSettlement.apply(settlement.getId())) {
-                if (!seen.add(line.getId()))
+                if (!seen.add(line.getId())) {
                     throw new BadRequestException("PAYROLL_SOURCE_DUPLICATE", "Settlement line selected twice");
+                }
                 CurrencyGuard.requireSameCurrency(currency, line.getCurrency());
-                if (line.getAmount() == null || line.getAmount().signum() < 0)
+                if (line.getAmount() == null || line.getAmount().signum() < 0) {
                     throw new BadRequestException("PAYROLL_SOURCE_INVALID", "Settlement line amount invalid");
+                }
                 var root = line;
                 var sign = BigDecimal.ONE;
                 Set<UUID> chain = new HashSet<>();
                 while ("REVERSAL".equals(root.getSettlement().getSettlementType())) {
-                    if (!chain.add(root.getId()) || chain.size() > 100 || root.getSourceId() == null)
+                    if (!chain.add(root.getId()) || chain.size() > 100 || root.getSourceId() == null) {
                         throw new BadRequestException(
                                 "PAYROLL_REVERSAL_LINEAGE_INVALID", "Reversal source lineage cannot be proved");
+                    }
                     var reversed = originalLine.apply(root.getSourceId());
                     if (reversed == null
                             || root.getSettlement().getParentSettlement() == null
@@ -58,10 +61,11 @@ public class PayrollGrossCalculator {
                             || !root.getSettlement()
                                     .getDriver()
                                     .getId()
-                                    .equals(reversed.getSettlement().getDriver().getId()))
+                                    .equals(reversed.getSettlement().getDriver().getId())) {
                         throw new BadRequestException(
                                 "PAYROLL_REVERSAL_LINEAGE_INVALID",
                                 "Reversal source must match its parent's driver/line amount");
+                    }
                     CurrencyGuard.requireSameCurrency(currency, reversed.getCurrency());
                     root = reversed;
                     sign = sign.negate();
@@ -94,10 +98,11 @@ public class PayrollGrossCalculator {
                         root.getSourceType(),
                         root.getSourceId()));
             }
-            if (settlement.getSettlementNet() == null || sourceNet.compareTo(settlement.getSettlementNet()) != 0)
+            if (settlement.getSettlementNet() == null || sourceNet.compareTo(settlement.getSettlementNet()) != 0) {
                 throw new BadRequestException(
                         "PAYROLL_SETTLEMENT_RECONCILIATION_FAILED",
                         "Economic source lines do not reconcile to settlement net");
+            }
         }
         return new Totals(
                 gross,

@@ -45,7 +45,9 @@ public class LarkBaseLoadEventListener {
         // AI-owned columns are configured as field ids (app.lark.base.ai-owned-field-ids).
         Set<String> changedFieldIds = new HashSet<>();
         for (var f : event.afterValues()) {
-            if (f.fieldId() != null) changedFieldIds.add(f.fieldId());
+            if (f.fieldId() != null) {
+                changedFieldIds.add(f.fieldId());
+            }
         }
 
         Set<String> aiFields = Set.copyOf(baseProperties.aiOwnedFieldIds());

@@ -39,13 +39,18 @@ public class CustomerBalanceCalculator {
         int count = 0;
 
         for (Invoice invoice : invoiceRepository.findByCustomerId(customerId)) {
-            if (!InvoiceStatus.fromString(invoice.getStatus()).countsAsRevenue()) continue;
+            if (!InvoiceStatus.fromString(invoice.getStatus()).countsAsRevenue()) {
+                continue;
+            }
             CurrencyGuard.requireSameCurrency(currency, invoice.getTotalCurrency());
             count++;
-            if (invoice.getTotalAmount() != null)
+            if (invoice.getTotalAmount() != null) {
                 invoiced = invoiced.add(invoice.getTotalAmount().multiply(BigDecimal.valueOf(invoice.economicSign())));
+            }
             List<Payment> payments = paymentRepository.findByInvoiceId(invoice.getId());
-            if (payments == null) continue;
+            if (payments == null) {
+                continue;
+            }
             for (Payment payment : payments) {
                 if (isSettled(payment.getStatus()) && payment.getAmountAmount() != null) {
                     CurrencyGuard.requireSameCurrency(currency, payment.getAmountCurrency());

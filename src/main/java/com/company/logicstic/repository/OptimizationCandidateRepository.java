@@ -42,7 +42,9 @@ public class OptimizationCandidateRepository {
             String otherTruckTripsJson) {}
 
     public Map<Scope, State> states(List<RequestCandidate> candidates, Instant start, Instant end) {
-        if (candidates.isEmpty()) return Map.of();
+        if (candidates.isEmpty()) {
+            return Map.of();
+        }
         List<State> rows = jdbc.query(
                 """
                 with scope as (select value from jsonb_array_elements(?::jsonb)),
@@ -97,7 +99,9 @@ public class OptimizationCandidateRepository {
                                     "truck_status")
                             .entrySet()) {
                         String value = rs.getString(entry.getValue());
-                        if (value != null) statuses.put(entry.getKey(), value);
+                        if (value != null) {
+                            statuses.put(entry.getKey(), value);
+                        }
                     }
                     Location origin = new Location(
                             rs.getBigDecimal("origin_location_latitude"),

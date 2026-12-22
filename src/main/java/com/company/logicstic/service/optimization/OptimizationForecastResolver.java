@@ -41,15 +41,21 @@ public class OptimizationForecastResolver {
                 || !context.loadId().equals(revenue.loadId())
                 || blank(revenue.currency())
                 || revenue.acceptedSubtotalBeforeTax() == null
-                || revenue.acceptedSubtotalBeforeTax().signum() <= 0)
+                || revenue.acceptedSubtotalBeforeTax().signum() <= 0) {
             throw fail("MARGIN_UTILITY_UNAVAILABLE", "Qualified accepted pre-tax revenue required");
+        }
         if (inputs == null
                 || conditionalApplicability == null
                 || conditionalApplicability.get(Category.ACCESSORIAL) == null
-                || conditionalApplicability.get(Category.PERMIT) == null) throw incomplete();
+                || conditionalApplicability.get(Category.PERMIT) == null) {
+            throw incomplete();
+        }
         var required = new HashSet<>(Set.of(Category.FUEL, Category.DRIVER, Category.TOLL));
-        for (Category category : List.of(Category.ACCESSORIAL, Category.PERMIT))
-            if (conditionalApplicability.get(category)) required.add(category);
+        for (Category category : List.of(Category.ACCESSORIAL, Category.PERMIT)) {
+            if (conditionalApplicability.get(category)) {
+                required.add(category);
+            }
+        }
         var seenCategories = new HashSet<Category>();
         var seenIds = new HashSet<UUID>();
         var used = new ArrayList<Input<Cost>>();
@@ -57,7 +63,9 @@ public class OptimizationForecastResolver {
         for (Input<Cost> input : inputs) {
             if (!validator
                     .validate(input, Kind.FORECAST_COST, context, policy, evaluatedAt)
-                    .isEmpty()) throw incomplete();
+                    .isEmpty()) {
+                throw incomplete();
+            }
             Cost cost = input.value();
             if (cost.costId() == null
                     || !seenIds.add(cost.costId())
@@ -72,7 +80,9 @@ public class OptimizationForecastResolver {
                     || cost.approvedAt() == null
                     || cost.approvedAt().isAfter(evaluatedAt)
                     || blank(cost.forecastPolicyCode())
-                    || cost.forecastPolicyVersion() <= 0) throw incomplete();
+                    || cost.forecastPolicyVersion() <= 0) {
+                throw incomplete();
+            }
             if (!revenue.currency().equals(cost.currency())
                     || !revenue.currency().equals(input.provenance().unit())) {
                 throw fail(
@@ -86,13 +96,17 @@ public class OptimizationForecastResolver {
                         || blank(zero.reason())
                         || zero.confirmedBy() == null
                         || zero.confirmedAt() == null
-                        || zero.confirmedAt().isAfter(evaluatedAt)) throw incomplete();
+                        || zero.confirmedAt().isAfter(evaluatedAt)) {
+                    throw incomplete();
+                }
             }
             seenCategories.add(cost.category());
             used.add(input);
             sum = sum.add(cost.amount());
         }
-        if (!seenCategories.containsAll(required)) throw incomplete();
+        if (!seenCategories.containsAll(required)) {
+            throw incomplete();
+        }
         used.sort(Comparator.comparing(c -> c.value().costId()));
         return new Result(
                 revenue.ratingSnapshotId(),

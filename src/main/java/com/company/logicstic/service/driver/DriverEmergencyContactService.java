@@ -55,7 +55,9 @@ public class DriverEmergencyContactService {
         contact.setEmployee(driver);
         apply(contact, request.fullName(), request.relationship(), request.phoneNumber(), request.address());
         contact.setActive(true);
-        if (Boolean.TRUE.equals(request.primary())) clearExistingPrimary(driverId, null);
+        if (Boolean.TRUE.equals(request.primary())) {
+            clearExistingPrimary(driverId, null);
+        }
         contact.setPrimaryContact(Boolean.TRUE.equals(request.primary()));
         return mapper.toView(save(contact));
     }
@@ -71,7 +73,9 @@ public class DriverEmergencyContactService {
         }
         contact.setPrimaryContact(Boolean.TRUE.equals(request.primary()));
         contact.setActive(Boolean.TRUE.equals(request.active()));
-        if (!contact.isActive()) contact.setPrimaryContact(false);
+        if (!contact.isActive()) {
+            contact.setPrimaryContact(false);
+        }
         contact.setEmployee(driver);
         return mapper.toView(save(contact));
     }

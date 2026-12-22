@@ -86,12 +86,16 @@ public class TrustedOptimizationHttpAdapter implements OptimizationInputProvider
                 || route.origin() == null
                 || route.destination() == null
                 || route.pickupStopId() == null
-                || route.appointmentStart() == null) throw invalid("OPTIMIZATION_ROUTING_CONTEXT_REQUIRED");
+                || route.appointmentStart() == null) {
+            throw invalid("OPTIMIZATION_ROUTING_CONTEXT_REQUIRED");
+        }
         DynamicResponse response =
                 post(dynamicEndpoint, dynamicToken, new DynamicRequest(tenant, context, route), DynamicResponse.class);
         if (!tenant.equals(response.tenantScope())
                 || !context.equals(response.context())
-                || response.evidence() == null) throw invalid("OPTIMIZATION_INPUT_EVIDENCE_INVALID");
+                || response.evidence() == null) {
+            throw invalid("OPTIMIZATION_INPUT_EVIDENCE_INVALID");
+        }
         DynamicEvidence e = response.evidence();
         bound(e.location(), context);
         bound(e.driverAvailability(), context);
@@ -100,7 +104,9 @@ public class TrustedOptimizationHttpAdapter implements OptimizationInputProvider
         Route r = e.route().value();
         if (!Objects.equals(route.appointmentStart(), r.appointmentStart())
                 || r.deadhead() == null
-                || r.loadAttributedLoadedMiles() == null) throw invalid("OPTIMIZATION_ROUTE_EVIDENCE_INVALID");
+                || r.loadAttributedLoadedMiles() == null) {
+            throw invalid("OPTIMIZATION_ROUTE_EVIDENCE_INVALID");
+        }
         // Canonical conversion at the adapter boundary retains the original values/units for explainability.
         Route normalized = new Route(
                 distance(r.deadhead()),
@@ -124,22 +130,27 @@ public class TrustedOptimizationHttpAdapter implements OptimizationInputProvider
                 || route == null
                 || route.value() == null
                 || route.provenance() == null
-                || !context.equals(route.provenance().context())) throw invalid("HOS_EVIDENCE_CONTEXT_MISMATCH");
-        HosResponse response = post(hosEndpoint, hosToken, new HosRequest(tenant, context, route), HosResponse.class);
-        if (!tenant.equals(response.tenantScope()) || !context.equals(response.context()))
+                || !context.equals(route.provenance().context())) {
             throw invalid("HOS_EVIDENCE_CONTEXT_MISMATCH");
+        }
+        HosResponse response = post(hosEndpoint, hosToken, new HosRequest(tenant, context, route), HosResponse.class);
+        if (!tenant.equals(response.tenantScope()) || !context.equals(response.context())) {
+            throw invalid("HOS_EVIDENCE_CONTEXT_MISMATCH");
+        }
         bound(response.assessment(), context);
         Assessment h = response.assessment().value();
         if (!Objects.equals(route.value().simulatedRoutePlanReference(), h.simulatedRoutePlanReference())
-                || !Objects.equals(route.value().simulatedRoutePlanVersion(), h.simulatedRoutePlanVersion()))
+                || !Objects.equals(route.value().simulatedRoutePlanVersion(), h.simulatedRoutePlanVersion())) {
             throw invalid("HOS_EVIDENCE_CONTEXT_MISMATCH");
+        }
         return response.assessment();
     }
 
     private Distance distance(Distance input) {
         Distance normalized = Distance.of(input.originalValue(), input.originalUnit());
-        if (input.normalizedMiles() != null && input.normalizedMiles().compareTo(normalized.normalizedMiles()) != 0)
+        if (input.normalizedMiles() != null && input.normalizedMiles().compareTo(normalized.normalizedMiles()) != 0) {
             throw invalid("OPTIMIZATION_ROUTE_EVIDENCE_INVALID");
+        }
         return normalized;
     }
 
@@ -149,8 +160,9 @@ public class TrustedOptimizationHttpAdapter implements OptimizationInputProvider
                 || input.provenance() == null
                 || !context.equals(input.provenance().context())
                 || input.provenance().source() == null
-                || input.provenance().source().classification() != SourceClass.TRUSTED_ADAPTER)
+                || input.provenance().source().classification() != SourceClass.TRUSTED_ADAPTER) {
             throw invalid("OPTIMIZATION_INPUT_EVIDENCE_INVALID");
+        }
     }
 
     private <T> T post(String endpoint, String token, Object request, Class<T> responseType) {
@@ -160,7 +172,9 @@ public class TrustedOptimizationHttpAdapter implements OptimizationInputProvider
                 || token == null
                 || token.isBlank()
                 || token.indexOf('\r') >= 0
-                || token.indexOf('\n') >= 0) throw unavailable();
+                || token.indexOf('\n') >= 0) {
+            throw unavailable();
+        }
         try {
             URI uri = URI.create(endpoint);
             boolean https = "https".equalsIgnoreCase(uri.getScheme());
@@ -171,7 +185,9 @@ public class TrustedOptimizationHttpAdapter implements OptimizationInputProvider
                     || uri.getHost() == null
                     || uri.getUserInfo() != null
                     || uri.getFragment() != null
-                    || uri.getRawQuery() != null) throw unavailable();
+                    || uri.getRawQuery() != null) {
+                throw unavailable();
+            }
             var response = http.send(
                     HttpRequest.newBuilder(uri)
                             .timeout(Duration.ofSeconds(10))
@@ -183,9 +199,13 @@ public class TrustedOptimizationHttpAdapter implements OptimizationInputProvider
                     HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 200
                     || response.body() == null
-                    || response.body().length() > 1_000_000) throw unavailable();
+                    || response.body().length() > 1_000_000) {
+                throw unavailable();
+            }
             T result = json.readValue(response.body(), responseType);
-            if (result == null) throw unavailable();
+            if (result == null) {
+                throw unavailable();
+            }
             return result;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

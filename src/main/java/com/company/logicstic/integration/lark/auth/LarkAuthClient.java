@@ -112,9 +112,11 @@ public class LarkAuthClient {
             log.info("Lark app_access_token refreshed successfully, expires in {}s", expireSeconds);
         } catch (RestClientException ex) {
             var failure = failures.transport(ex, LarkFailurePolicy.Credential.APP);
-            if (failure.getStatus().is5xxServerError())
+            if (failure.getStatus().is5xxServerError()) {
                 log.error("Lark app authentication transport failed", ErrorLog.sanitized(ex));
-            else log.info("Lark request rejected code={}", failure.getCode());
+            } else {
+                log.info("Lark request rejected code={}", failure.getCode());
+            }
             throw failure;
         }
     }
@@ -167,9 +169,11 @@ public class LarkAuthClient {
             return tokenResponse;
         } catch (RestClientException ex) {
             var failure = failures.transport(ex, LarkFailurePolicy.Credential.CODE_EXCHANGE);
-            if (failure.getStatus().is5xxServerError())
+            if (failure.getStatus().is5xxServerError()) {
                 log.error("Lark authorization transport failed", ErrorLog.sanitized(ex));
-            else log.info("Lark request rejected code={}", failure.getCode());
+            } else {
+                log.info("Lark request rejected code={}", failure.getCode());
+            }
             throw failure;
         }
     }
@@ -231,9 +235,11 @@ public class LarkAuthClient {
                     body == null ? null : body.code(), LarkFailurePolicy.Credential.USER_TOKEN, response.getHeaders());
         } catch (RestClientException ex) {
             var failure = failures.transport(ex, LarkFailurePolicy.Credential.USER_TOKEN);
-            if (failure.getStatus().is5xxServerError())
+            if (failure.getStatus().is5xxServerError()) {
                 log.error("Lark user information transport failed", ErrorLog.sanitized(ex));
-            else log.info("Lark request rejected code={}", failure.getCode());
+            } else {
+                log.info("Lark request rejected code={}", failure.getCode());
+            }
             throw failure;
         }
     }

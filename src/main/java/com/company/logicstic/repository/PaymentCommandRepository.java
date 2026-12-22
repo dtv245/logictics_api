@@ -21,12 +21,15 @@ public class PaymentCommandRepository {
     public UUID invoiceId(UUID paymentId) {
         var rows = jdbc.query(
                 "select invoice_id from payments where id=?", (rs, n) -> rs.getObject(1, UUID.class), paymentId);
-        if (rows.isEmpty()) throw new ResourceNotFoundException("Payment not found: " + paymentId);
-        if (rows.getFirst() == null)
+        if (rows.isEmpty()) {
+            throw new ResourceNotFoundException("Payment not found: " + paymentId);
+        }
+        if (rows.getFirst() == null) {
             throw new ApiException(
                     HttpStatus.CONFLICT,
                     "PAYMENT_INVOICE_UNRESOLVED",
                     "Legacy payment has no invoice consistency boundary");
+        }
         return rows.getFirst();
     }
 

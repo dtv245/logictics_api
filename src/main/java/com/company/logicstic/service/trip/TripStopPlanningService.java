@@ -172,7 +172,9 @@ public class TripStopPlanningService {
         Set<UUID> duplicates = new LinkedHashSet<>();
         Set<UUID> seen = new HashSet<>();
         for (UUID id : requested) {
-            if (!seen.add(id)) duplicates.add(id);
+            if (!seen.add(id)) {
+                duplicates.add(id);
+            }
         }
         Set<UUID> unknown = new LinkedHashSet<>(requested);
         unknown.removeAll(byId.keySet());

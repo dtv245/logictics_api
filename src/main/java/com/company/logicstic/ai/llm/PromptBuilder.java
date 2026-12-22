@@ -40,7 +40,9 @@ public class PromptBuilder {
     }
 
     public String redactPii(String text) {
-        if (text == null) return null;
+        if (text == null) {
+            return null;
+        }
         String result = PHONE_PATTERN.matcher(text).replaceAll("[PHONE_REDACTED]");
         result = EMAIL_PATTERN.matcher(result).replaceAll("[EMAIL_REDACTED]");
         result = SSN_PATTERN.matcher(result).replaceAll("[ID_REDACTED]");

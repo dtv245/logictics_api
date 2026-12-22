@@ -32,7 +32,9 @@ public class RatingController {
     public ResponseEntity<ApiResponse<RatingPreview>> preview(
             @PathVariable UUID id, @Valid @RequestBody RatingPreviewRequest body, HttpServletRequest request) {
         String correlation = (String) request.getAttribute("correlationId");
-        if (correlation == null) correlation = UUID.randomUUID().toString();
+        if (correlation == null) {
+            correlation = UUID.randomUUID().toString();
+        }
         return ResponseEntity.ok(ApiResponse.success(ratings.preview(id, body, correlation), request));
     }
 
@@ -41,7 +43,9 @@ public class RatingController {
             @PathVariable UUID id, @Valid @RequestBody RatingAcceptRequest body, HttpServletRequest request) {
         UUID actor = currentUser.requireEmployeeId();
         String correlation = (String) request.getAttribute("correlationId");
-        if (correlation == null) correlation = UUID.randomUUID().toString();
+        if (correlation == null) {
+            correlation = UUID.randomUUID().toString();
+        }
         return ResponseEntity.ok(ApiResponse.success(snapshots.accept(id, body, actor, correlation), request));
     }
 

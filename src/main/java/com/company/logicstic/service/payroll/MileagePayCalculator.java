@@ -46,12 +46,14 @@ public class MileagePayCalculator {
                 throw new BadRequestException(
                         "MILEAGE_BASIS_UNAVAILABLE", "Selected driver mileage basis has no supported source");
         }
-        if (miles == null || miles.signum() < 0)
+        if (miles == null || miles.signum() < 0) {
             throw new BadRequestException(
                     "MILEAGE_VALIDATION_REQUIRED", "Selected assignment mileage is missing or invalid");
+        }
         BigDecimal rate = policy.getPerMileRate();
-        if (rate == null || rate.signum() < 0)
+        if (rate == null || rate.signum() < 0) {
             throw new BadRequestException("MILEAGE_RATE_REQUIRED", "Explicit non-negative per-mile rate required");
+        }
         String currency = CurrencyGuard.canonical(policy.getCurrency());
         BigDecimal raw = miles.multiply(rate);
         return new Result(

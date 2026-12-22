@@ -26,7 +26,9 @@ public class LarkEventMaintenance implements AutoCloseable {
     @EventListener(ApplicationReadyEvent.class)
     public synchronized void start() {
         if (scheduler != null
-                || (!StringUtils.hasText(lark.verificationToken()) && !StringUtils.hasText(lark.encryptKey()))) return;
+                || (!StringUtils.hasText(lark.verificationToken()) && !StringUtils.hasText(lark.encryptKey()))) {
+            return;
+        }
         scheduler = Executors.newScheduledThreadPool(2, runnable -> {
             var thread = new Thread(runnable, "lark-event-maintenance");
             thread.setDaemon(true);
@@ -54,6 +56,8 @@ public class LarkEventMaintenance implements AutoCloseable {
     @PreDestroy
     @Override
     public synchronized void close() {
-        if (scheduler != null) scheduler.shutdownNow();
+        if (scheduler != null) {
+            scheduler.shutdownNow();
+        }
     }
 }

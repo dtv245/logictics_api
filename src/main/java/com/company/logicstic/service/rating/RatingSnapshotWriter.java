@@ -30,12 +30,17 @@ public class RatingSnapshotWriter {
             UUID load, RatingAcceptRequest request, String commandHash, RatingPreview preview, UUID actor) {
         snapshots.lockRequest(request.idempotencyKey());
         var existing = snapshots.request(request.idempotencyKey());
-        if (existing.isPresent()) return replay(existing.get(), commandHash);
-        if (actor == null || !employees.existsById(actor))
+        if (existing.isPresent()) {
+            return replay(existing.get(), commandHash);
+        }
+        if (actor == null || !employees.existsById(actor)) {
             throw new BadRequestException("RATING_ACTOR_REQUIRED", "Authenticated persisted actor required");
+        }
         snapshots.freezeInputs(load, request.rating().accessorialIds());
         var current = inputs.load(load, request.rating());
-        if (!fingerprints.inputs(current).equals(preview.inputHash())) throw stale();
+        if (!fingerprints.inputs(current).equals(preview.inputHash())) {
+            throw stale();
+        }
         if (request.supersedesSnapshotId() != null) {
             var prior = snapshots
                     .find(request.supersedesSnapshotId())
@@ -46,9 +51,10 @@ public class RatingSnapshotWriter {
                             .matchContext()
                             .customerId()
                             .equals(current.matchContext().customerId())
-                    || !prior.calculation().currency().equals(preview.currency()))
+                    || !prior.calculation().currency().equals(preview.currency())) {
                 throw new BadRequestException(
                         "RATING_VALIDATION_REQUIRED", "Correction must retain Load/customer/currency identity");
+            }
         }
         var s = new AcceptedRatingSnapshot(
                 UUID.randomUUID(),
@@ -67,11 +73,12 @@ public class RatingSnapshotWriter {
     }
 
     public static AcceptedRatingSnapshot replay(AcceptedRatingSnapshot existing, String hash) {
-        if (!existing.commandHash().equals(hash))
+        if (!existing.commandHash().equals(hash)) {
             throw new ApiException(
                     HttpStatus.CONFLICT,
                     "RATING_IDEMPOTENCY_CONFLICT",
                     "Key was used with a different normalized rating command");
+        }
         return existing;
     }
 

@@ -37,9 +37,10 @@ public class OptimizationQualifiedInputController {
     @PostMapping("/forecasts")
     public ResponseEntity<ApiResponse<Captured>> forecast(
             @Valid @RequestBody CaptureRequest body, HttpServletRequest request) {
-        if (body == null || body.kind() != Kind.FORECAST_COST)
+        if (body == null || body.kind() != Kind.FORECAST_COST) {
             throw new BadRequestException(
                     "FORECAST_COST_INCOMPLETE", "Accounting endpoint captures approved forecasts only");
+        }
         return capture(body, request);
     }
 

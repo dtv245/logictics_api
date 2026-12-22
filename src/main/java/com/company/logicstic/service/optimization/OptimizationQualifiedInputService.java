@@ -121,24 +121,27 @@ public class OptimizationQualifiedInputService {
 
     @Transactional
     public Captured capture(CaptureRequest request, UUID actor) {
-        if (actor == null || !employees.existsById(actor))
+        if (actor == null || !employees.existsById(actor)) {
             throw new ForbiddenException("Qualified source actor must map to tenant employee");
+        }
         basic(request);
         CaptureRequest normalized = normalize(request);
         String hash = fingerprints.hash(normalized);
         audit.lockCommand("OPTIMIZATION_QUALIFIED_INPUT", request.id().toString());
         var existing = inputs.find(request.id());
         if (existing.isPresent()) {
-            if (!hash.equals(existing.get().normalizedInputHash()))
+            if (!hash.equals(existing.get().normalizedInputHash())) {
                 throw new ConflictException(
                         "OPTIMIZATION_INPUT_IDEMPOTENCY_CONFLICT",
                         "Same evidence identity cannot be reused for different input");
+            }
             return existing.get();
         }
         Instant now = Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
         var policy = policies.get(request.policyId()).eligibilitySourcePolicy();
-        if (!inputs.contextExists(request.scope()))
+        if (!inputs.contextExists(request.scope())) {
             throw new ResourceNotFoundException("Qualified candidate context not found in this tenant");
+        }
         CandidateContext context = context(request.scope(), now);
         Provenance proof = new Provenance(
                 request.source(),
@@ -150,7 +153,9 @@ public class OptimizationQualifiedInputService {
                 request.expiresAt(),
                 request.maxAgeSeconds());
         List<String> errors = validator.validate(new Input<>(request, proof), request.kind(), context, policy, now);
-        if (!errors.isEmpty()) throw invalid(errors.getFirst(), "Complete fresh registered source evidence required");
+        if (!errors.isEmpty()) {
+            throw invalid(errors.getFirst(), "Complete fresh registered source evidence required");
+        }
         Payload payload = payload(normalized, actor, now);
         int version = 1;
         if (request.supersedesInputId() != null) {
@@ -158,12 +163,14 @@ public class OptimizationQualifiedInputService {
                     "OPTIMIZATION_SOURCE_CORRECTION",
                     request.supersedesInputId().toString());
             Captured prior = get(request.supersedesInputId());
-            if (inputs.superseded(prior.id()))
+            if (inputs.superseded(prior.id())) {
                 throw new ConflictException(
                         "OPTIMIZATION_INPUT_ALREADY_SUPERSEDED", "Source correction must append to current evidence");
-            if (!prior.scope().equals(request.scope()) || prior.kind() != request.kind())
+            }
+            if (!prior.scope().equals(request.scope()) || prior.kind() != request.kind()) {
                 throw invalid(
                         "OPTIMIZATION_INPUT_EVIDENCE_INVALID", "Correction cannot change candidate or input kind");
+            }
             version = prior.evidenceVersion() + 1;
         }
         Captured result = new Captured(
@@ -201,17 +208,21 @@ public class OptimizationQualifiedInputService {
         Captured input = get(id);
         if (!input.policyId().equals(policyId)
                 || input.kind() != kind
-                || !input.scope().matches(context))
+                || !input.scope().matches(context)) {
             throw invalid(
                     "OPTIMIZATION_INPUT_EVIDENCE_INVALID",
                     "Evidence must belong to selected policy, kind and exact candidate");
-        if (inputs.superseded(id))
+        }
+        if (inputs.superseded(id)) {
             throw new ConflictException(
                     "OPTIMIZATION_CANDIDATE_STALE", "Qualified source evidence was explicitly superseded");
+        }
         var policy = policies.get(policyId).eligibilitySourcePolicy();
         List<String> errors =
                 validator.validate(input.bind(input.payload(), context), kind, context, policy, evaluatedAt);
-        if (!errors.isEmpty()) throw invalid(errors.getFirst(), "Qualified source evidence is missing or stale");
+        if (!errors.isEmpty()) {
+            throw invalid(errors.getFirst(), "Qualified source evidence is missing or stale");
+        }
         if (kind == Kind.FORECAST_COST) {
             List<Cost> costs = input.payload().forecast().costs();
             Map<UUID, Ledger> live = ledgerById(costs.stream().map(Cost::costId).toList(), false);
@@ -224,10 +235,11 @@ public class OptimizationQualifiedInputService {
                         || !row.currency().equals(cost.currency())
                         || row.amount().compareTo(cost.amount()) != 0
                         || !row.approvedBy().equals(cost.approvedBy())
-                        || !row.approvedAt().equals(cost.approvedAt()))
+                        || !row.approvedAt().equals(cost.approvedAt())) {
                     throw new ConflictException(
                             "OPTIMIZATION_CANDIDATE_STALE",
                             "Approved candidate forecast ledger changed since source capture");
+                }
             }
         }
         return input;
@@ -241,9 +253,10 @@ public class OptimizationQualifiedInputService {
                         || r.qualification() != null
                         || r.forecast() != null
                         || r.capacity().cargo() == null
-                        || r.capacity().truck() == null)
+                        || r.capacity().truck() == null) {
                     throw invalid(
                             "CAPACITY_EVIDENCE_UNAVAILABLE", "Explicit cargo/truck values and original units required");
+                }
                 yield new Payload(
                         new Capacity(
                                 Weight.of(
@@ -272,10 +285,11 @@ public class OptimizationQualifiedInputService {
                         || q.hazmatRequired() == null
                         || q.effectiveFrom() == null
                         || q.effectiveUntil() == null
-                        || !q.effectiveUntil().isAfter(q.effectiveFrom()))
+                        || !q.effectiveUntil().isAfter(q.effectiveFrom())) {
                     throw invalid(
                             "OPTIMIZATION_INPUT_EVIDENCE_INVALID",
                             "All qualification assertions and explicit effective interval required");
+                }
                 yield new Payload(
                         null,
                         new Qualification(
@@ -308,10 +322,16 @@ public class OptimizationQualifiedInputService {
                 || f.permitApplicable() == null
                 || f.costs() == null
                 || f.costs().isEmpty()
-                || !r.unit().matches("[A-Z]{3}")) throw incomplete();
+                || !r.unit().matches("[A-Z]{3}")) {
+            throw incomplete();
+        }
         Set<Category> required = new HashSet<>(Set.of(Category.FUEL, Category.DRIVER, Category.TOLL));
-        if (f.accessorialApplicable()) required.add(Category.ACCESSORIAL);
-        if (f.permitApplicable()) required.add(Category.PERMIT);
+        if (f.accessorialApplicable()) {
+            required.add(Category.ACCESSORIAL);
+        }
+        if (f.permitApplicable()) {
+            required.add(Category.PERMIT);
+        }
         Map<UUID, Ledger> rows =
                 ledgerById(f.costs().stream().map(CostRequest::costId).toList(), true);
         var costs = new ArrayList<Cost>();
@@ -321,22 +341,31 @@ public class OptimizationQualifiedInputService {
             if (row == null
                     || !eligible(row, r.scope(), now)
                     || blank(request.forecastPolicyCode())
-                    || request.forecastPolicyVersion() <= 0) throw incomplete();
+                    || request.forecastPolicyVersion() <= 0) {
+                throw incomplete();
+            }
             Category category;
             try {
                 category = Category.valueOf(row.category());
             } catch (IllegalArgumentException e) {
                 throw incomplete();
             }
-            if (!required.contains(category)) throw incomplete();
-            if (!r.unit().equals(row.currency()))
+            if (!required.contains(category)) {
+                throw incomplete();
+            }
+            if (!r.unit().equals(row.currency())) {
                 throw invalid(
                         "OPTIMIZATION_CURRENCY_MISMATCH", "Qualified forecast costs must use exact candidate currency");
+            }
             ZeroCostEvidence zero = null;
             if (row.amount().signum() == 0) {
-                if (blank(request.zeroCostReason())) throw incomplete();
+                if (blank(request.zeroCostReason())) {
+                    throw incomplete();
+                }
                 zero = new ZeroCostEvidence("ZERO_COST_CONFIRMED", request.zeroCostReason(), actor, now);
-            } else if (!blank(request.zeroCostReason())) throw incomplete();
+            } else if (!blank(request.zeroCostReason())) {
+                throw incomplete();
+            }
             costs.add(new Cost(
                     row.id(),
                     row.version(),
@@ -352,12 +381,16 @@ public class OptimizationQualifiedInputService {
                     zero));
             categories.add(category);
         }
-        if (!categories.containsAll(required)) throw incomplete();
+        if (!categories.containsAll(required)) {
+            throw incomplete();
+        }
         return new Forecast(f.accessorialApplicable(), f.permitApplicable(), costs);
     }
 
     private Map<UUID, Ledger> ledgerById(List<UUID> ids, boolean lock) {
-        if (ids.stream().anyMatch(Objects::isNull) || new HashSet<>(ids).size() != ids.size()) throw incomplete();
+        if (ids.stream().anyMatch(Objects::isNull) || new HashSet<>(ids).size() != ids.size()) {
+            throw incomplete();
+        }
         var result = new HashMap<UUID, Ledger>();
         inputs.ledger(ids, lock).forEach(row -> result.put(row.id(), row));
         return result;
@@ -380,8 +413,9 @@ public class OptimizationQualifiedInputService {
     private static CaptureRequest normalize(CaptureRequest r) {
         ForecastRequest f = r.forecast();
         if (f != null) {
-            if (f.costs() == null || f.costs().stream().anyMatch(c -> c == null || c.costId() == null))
+            if (f.costs() == null || f.costs().stream().anyMatch(c -> c == null || c.costId() == null)) {
                 throw incomplete();
+            }
             f = new ForecastRequest(
                     f.accessorialApplicable(),
                     f.permitApplicable(),
@@ -425,10 +459,11 @@ public class OptimizationQualifiedInputService {
                 || blank(r.approvalReference())
                 || blank(r.reason())
                 || r.reasonCode() == null
-                || !r.reasonCode().matches("[A-Z][A-Z0-9_]{0,79}"))
+                || !r.reasonCode().matches("[A-Z][A-Z0-9_]{0,79}")) {
             throw invalid(
                     "OPTIMIZATION_INPUT_EVIDENCE_INVALID",
                     "Explicit candidate/source/approval/correction audit required");
+        }
     }
 
     private static CandidateContext context(Scope s, Instant at) {

@@ -82,10 +82,11 @@ public class ShipmentCostEngine {
         cost.setLoad(load);
         cost.setTrip(trip);
         cost.setTruck(truck);
-        if (req.driverId() != null)
+        if (req.driverId() != null) {
             cost.setDriver(employeeRepository
                     .findById(req.driverId())
                     .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + req.driverId())));
+        }
         cost.setCategory(requireEnum(ShipmentCostCategory.class, req.category(), "category"));
         cost.setCostBasis(requireEnum(CostBasis.class, req.costBasis(), "costBasis"));
         String initialStatus = req.status() == null || req.status().isBlank()

@@ -25,15 +25,24 @@ public class SettlementCostProjector {
 
     void project(DriverSettlement settlement) {
         for (SettlementLine line : lineRepository.findBySettlementIdOrderById(settlement.getId())) {
-            if (line.getLoad() == null && line.getTrip() == null) continue;
+            if (line.getLoad() == null && line.getTrip() == null) {
+                continue;
+            }
             String source = costSource(settlement, line);
-            if (source == null) continue;
+            if (source == null) {
+                continue;
+            }
             BigDecimal amount =
                     "DEDUCTION".equals(line.getLineClass()) ? line.getAmount().negate() : line.getAmount();
-            if (amount.signum() == 0) continue;
+            if (amount.signum() == 0) {
+                continue;
+            }
             var prior = shipmentCostRepository.findBySourceTypeAndSourceId(source, line.getId());
-            if (prior.isPresent()) requireSameCost(prior.get(), settlement, line, amount);
-            else shipmentCostRepository.save(cost(settlement, line, source, amount));
+            if (prior.isPresent()) {
+                requireSameCost(prior.get(), settlement, line, amount);
+            } else {
+                shipmentCostRepository.save(cost(settlement, line, source, amount));
+            }
         }
     }
 
@@ -61,10 +70,11 @@ public class SettlementCostProjector {
                 || cost.getDriver() == null
                 || !cost.getDriver().getId().equals(settlement.getDriver().getId())
                 || !"ACTUAL".equals(cost.getCostBasis())
-                || !Set.of("APPROVED", "POSTED").contains(cost.getStatus()))
+                || !Set.of("APPROVED", "POSTED").contains(cost.getStatus())) {
             throw new BadRequestException(
                     "SETTLEMENT_COST_SOURCE_CONFLICT",
                     "Existing projected cost differs from finalized settlement line");
+        }
     }
 
     private static UUID id(Load load) {

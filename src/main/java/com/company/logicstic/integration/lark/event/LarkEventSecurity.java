@@ -37,17 +37,25 @@ public class LarkEventSecurity {
 
     @PostConstruct
     void warnIfDisabled() {
-        if (!configured()) log.warn("Lark event receiver disabled: no event verification credential configured");
+        if (!configured()) {
+            log.warn("Lark event receiver disabled: no event verification credential configured");
+        }
     }
 
     public JsonNode authenticate(String rawBody, HttpHeaders headers) {
-        if (!configured()) throw unavailable();
+        if (!configured()) {
+            throw unavailable();
+        }
         // The signed input is the original UTF-8 request, never the decrypted JSON.
-        if (StringUtils.hasText(properties.encryptKey())) verifySignature(rawBody, headers);
+        if (StringUtils.hasText(properties.encryptKey())) {
+            verifySignature(rawBody, headers);
+        }
         JsonNode payload = readObject(rawBody);
         if (StringUtils.hasText(properties.encryptKey())) {
             String encrypted = text(payload, "encrypt");
-            if (encrypted == null) throw unauthorized();
+            if (encrypted == null) {
+                throw unauthorized();
+            }
             try {
                 payload = readObject(decrypt(encrypted));
             } catch (ApiException invalidCiphertext) {
@@ -59,8 +67,9 @@ public class LarkEventSecurity {
         if (StringUtils.hasText(properties.verificationToken())) {
             JsonNode tokenOwner = "url_verification".equals(text(payload, "type")) ? payload : payload.path("header");
             String supplied = text(tokenOwner, "token");
-            if (supplied == null || !MessageDigest.isEqual(sha256(properties.verificationToken()), sha256(supplied)))
+            if (supplied == null || !MessageDigest.isEqual(sha256(properties.verificationToken()), sha256(supplied))) {
                 throw unauthorized();
+            }
         }
         return payload;
     }
@@ -72,17 +81,25 @@ public class LarkEventSecurity {
         if (!StringUtils.hasText(timestamp)
                 || !StringUtils.hasText(nonce)
                 || signature == null
-                || !signature.matches("[0-9a-f]{64}")) throw unauthorized();
+                || !signature.matches("[0-9a-f]{64}")) {
+            throw unauthorized();
+        }
         byte[] expected = sha256(timestamp + nonce + properties.encryptKey() + rawBody);
-        if (!MessageDigest.isEqual(expected, HexFormat.of().parseHex(signature))) throw unauthorized();
+        if (!MessageDigest.isEqual(expected, HexFormat.of().parseHex(signature))) {
+            throw unauthorized();
+        }
         try {
             // Request timestamp is Unix seconds, not header.create_time. Eight hours
             // covers Lark's documented ~7.1-hour retry window even if headers are reused.
-            if (!timestamp.matches("[0-9]{1,12}")) throw unauthorized();
+            if (!timestamp.matches("[0-9]{1,12}")) {
+                throw unauthorized();
+            }
             Instant requestedAt = Instant.ofEpochSecond(Long.parseLong(timestamp));
             Instant now = clock.instant();
             if (requestedAt.isBefore(now.minus(processing.signatureMaxAge()))
-                    || requestedAt.isAfter(now.plus(processing.futureClockSkew()))) throw unauthorized();
+                    || requestedAt.isAfter(now.plus(processing.futureClockSkew()))) {
+                throw unauthorized();
+            }
         } catch (DateTimeException | NumberFormatException invalidTime) {
             throw unauthorized();
         }
@@ -91,7 +108,9 @@ public class LarkEventSecurity {
     String decrypt(String encrypted) {
         try {
             byte[] bytes = Base64.getDecoder().decode(encrypted);
-            if (bytes.length < 32 || (bytes.length - 16) % 16 != 0) throw unauthorized();
+            if (bytes.length < 32 || (bytes.length - 16) % 16 != 0) {
+                throw unauthorized();
+            }
             Cipher cipher = Cipher.getInstance("AES/CBC/PKCS5Padding");
             cipher.init(
                     Cipher.DECRYPT_MODE,
@@ -107,7 +126,9 @@ public class LarkEventSecurity {
     private JsonNode readObject(String value) {
         try {
             JsonNode node = json.readTree(value);
-            if (node == null || !node.isObject()) throw malformed();
+            if (node == null || !node.isObject()) {
+                throw malformed();
+            }
             return node;
         } catch (JacksonException invalid) {
             throw malformed();

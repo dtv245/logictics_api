@@ -67,7 +67,9 @@ public class LoadEventDebouncer {
     }
 
     public void onEvent(UUID loadId, String tenantId, String source, Set<String> fields) {
-        if (loadId == null) return;
+        if (loadId == null) {
+            return;
+        }
         // compute() is atomic per key, so merging the pending fields, cancelling the previous timer and
         // scheduling the next one need no per-load lock object (which would never be released).
         activeTasks.compute(loadId, (id, existingTask) -> {
@@ -85,7 +87,9 @@ public class LoadEventDebouncer {
     }
 
     public void flush(UUID loadId) {
-        if (loadId == null) return;
+        if (loadId == null) {
+            return;
+        }
         DebounceTask task = activeTasks.remove(loadId);
         if (task != null) {
             task.future().cancel(false);
@@ -147,8 +151,11 @@ public class LoadEventDebouncer {
             }
             publisher.publishEvent(event);
         } finally {
-            if (previous.isPresent()) TenantContext.setTenantId(previous.get());
-            else TenantContext.clear();
+            if (previous.isPresent()) {
+                TenantContext.setTenantId(previous.get());
+            } else {
+                TenantContext.clear();
+            }
         }
     }
 

@@ -45,9 +45,15 @@ public class DriverExpiryStatusCalculator {
     }
 
     static ExpiryStatus status(LocalDate expiryDate, LocalDate today, int warningDays) {
-        if (expiryDate == null) return null;
-        if (expiryDate.isBefore(today)) return ExpiryStatus.EXPIRED;
-        if (!expiryDate.isAfter(today.plusDays(warningDays))) return ExpiryStatus.EXPIRING_SOON;
+        if (expiryDate == null) {
+            return null;
+        }
+        if (expiryDate.isBefore(today)) {
+            return ExpiryStatus.EXPIRED;
+        }
+        if (!expiryDate.isAfter(today.plusDays(warningDays))) {
+            return ExpiryStatus.EXPIRING_SOON;
+        }
         return ExpiryStatus.VALID;
     }
 

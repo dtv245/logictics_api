@@ -35,9 +35,12 @@ public class OptimizationScoringEngine {
     public record RankedCandidate(UUID candidateId, Score score, int rank) {}
 
     public Score score(Inputs input, OptimizationScoringPolicy policy) {
-        if (policy == null) throw fail("INVALID_OPTIMIZATION_POLICY", "Explicit published policy is required");
-        if (input == null || !input.feasible())
+        if (policy == null) {
+            throw fail("INVALID_OPTIMIZATION_POLICY", "Explicit published policy is required");
+        }
+        if (input == null || !input.feasible()) {
             throw fail("OPTIMIZATION_INFEASIBLE", "Hard feasibility must pass before scoring");
+        }
         if (input.candidateLoadedMiles() == null
                 || input.candidateLoadedMiles().signum() <= 0
                 || input.deadheadMiles() == null
@@ -96,12 +99,14 @@ public class OptimizationScoringEngine {
     }
 
     public BigDecimal normalize(Utility utility, BigDecimal raw, OptimizationScoringPolicy policy) {
-        if (utility == null || raw == null || policy == null)
+        if (utility == null || raw == null || policy == null) {
             throw fail("INVALID_OPTIMIZATION_POLICY", "Explicit raw utility and policy required");
+        }
         var knots = policy.curves().get(utility);
         BigDecimal value = knots.getFirst().utility();
-        if (raw.compareTo(knots.getLast().raw()) >= 0) value = knots.getLast().utility();
-        else if (raw.compareTo(knots.getFirst().raw()) > 0) {
+        if (raw.compareTo(knots.getLast().raw()) >= 0) {
+            value = knots.getLast().utility();
+        } else if (raw.compareTo(knots.getFirst().raw()) > 0) {
             for (int i = 1; i < knots.size(); i++) {
                 var low = knots.get(i - 1);
                 var high = knots.get(i);
@@ -119,7 +124,9 @@ public class OptimizationScoringEngine {
     }
 
     public List<RankedCandidate> denseRanks(List<CandidateScore> candidates) {
-        if (candidates == null) throw fail("INVALID_OPTIMIZATION_CANDIDATE", "Candidate list required");
+        if (candidates == null) {
+            throw fail("INVALID_OPTIMIZATION_CANDIDATE", "Candidate list required");
+        }
         var identities = new HashSet<UUID>();
         for (CandidateScore candidate : candidates) {
             if (candidate == null
@@ -138,7 +145,9 @@ public class OptimizationScoringEngine {
         BigDecimal previous = null;
         int rank = 0;
         for (CandidateScore candidate : sorted) {
-            if (previous == null || candidate.score().finalScore().compareTo(previous) != 0) rank++;
+            if (previous == null || candidate.score().finalScore().compareTo(previous) != 0) {
+                rank++;
+            }
             ranks.add(new RankedCandidate(candidate.candidateId(), candidate.score(), rank));
             previous = candidate.score().finalScore();
         }

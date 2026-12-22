@@ -53,21 +53,37 @@ public class OptimizationHardFeasibilityService {
                 || !context.planningEnd().equals(context.planningStart().plus(Duration.ofHours(72)))) {
             return new Result(false, List.of("INVALID_OPTIMIZATION_CONTEXT"));
         }
-        if (facts == null) reasons.add("OPTIMIZATION_CONTEXT_UNAVAILABLE");
-        else {
+        if (facts == null) {
+            reasons.add("OPTIMIZATION_CONTEXT_UNAVAILABLE");
+        } else {
             for (EntityKind kind : EntityKind.values()) {
                 String status = facts.statuses().get(kind);
-                if (status == null || !policy.statusAllowlists().get(kind).contains(status))
+                if (status == null || !policy.statusAllowlists().get(kind).contains(status)) {
                     reasons.add("OPTIMIZATION_STATUS_NOT_ALLOWED");
+                }
             }
-            if (!facts.sameTenantAndTripLoadContext()) reasons.add("OPTIMIZATION_CONTEXT_MISMATCH");
-            if (!facts.loadPreDispatch() || !facts.tripPreDispatch()) reasons.add("OPTIMIZATION_STATUS_NOT_ALLOWED");
-            if (facts.requestedPickupBusinessDate() == null) reasons.add("RATING_PRICING_DATE_REQUIRED");
-            if (facts.acceptedRatingSnapshotId() == null) reasons.add("OPTIMIZATION_ACCEPTED_RATING_REQUIRED");
-            if (!facts.routingLocationsAvailable()) reasons.add("OPTIMIZATION_ROUTING_CONTEXT_REQUIRED");
-            if (facts.conflictingActiveAssignment()) reasons.add("OPTIMIZATION_ASSIGNMENT_CONFLICT");
+            if (!facts.sameTenantAndTripLoadContext()) {
+                reasons.add("OPTIMIZATION_CONTEXT_MISMATCH");
+            }
+            if (!facts.loadPreDispatch() || !facts.tripPreDispatch()) {
+                reasons.add("OPTIMIZATION_STATUS_NOT_ALLOWED");
+            }
+            if (facts.requestedPickupBusinessDate() == null) {
+                reasons.add("RATING_PRICING_DATE_REQUIRED");
+            }
+            if (facts.acceptedRatingSnapshotId() == null) {
+                reasons.add("OPTIMIZATION_ACCEPTED_RATING_REQUIRED");
+            }
+            if (!facts.routingLocationsAvailable()) {
+                reasons.add("OPTIMIZATION_ROUTING_CONTEXT_REQUIRED");
+            }
+            if (facts.conflictingActiveAssignment()) {
+                reasons.add("OPTIMIZATION_ASSIGNMENT_CONFLICT");
+            }
         }
-        if (bundle == null) return new Result(false, append(reasons, "OPTIMIZATION_INPUT_EVIDENCE_REQUIRED"));
+        if (bundle == null) {
+            return new Result(false, append(reasons, "OPTIMIZATION_INPUT_EVIDENCE_REQUIRED"));
+        }
         check(bundle.location(), Kind.VEHICLE_LOCATION, context, policy, evaluatedAt, reasons);
         check(bundle.driverAvailability(), Kind.DRIVER_AVAILABILITY, context, policy, evaluatedAt, reasons);
         check(bundle.truckAvailability(), Kind.TRUCK_AVAILABILITY, context, policy, evaluatedAt, reasons);
@@ -85,17 +101,19 @@ public class OptimizationHardFeasibilityService {
                     || l.latitude() == null
                     || l.longitude() == null
                     || l.latitude().abs().compareTo(BigDecimal.valueOf(90)) > 0
-                    || l.longitude().abs().compareTo(BigDecimal.valueOf(180)) > 0)
+                    || l.longitude().abs().compareTo(BigDecimal.valueOf(180)) > 0) {
                 reasons.add("VEHICLE_LOCATION_INVALID");
+            }
         }
         availability(bundle.driverAvailability(), context, "DRIVER_UNAVAILABLE", reasons);
         availability(bundle.truckAvailability(), context, "TRUCK_UNAVAILABLE", reasons);
         if (value(bundle.capacity()) != null) {
             Capacity c = bundle.capacity().value();
-            if (!unit(bundle.capacity(), "POUND") || !validator.valid(c.cargo()) || !validator.valid(c.truck()))
+            if (!unit(bundle.capacity(), "POUND") || !validator.valid(c.cargo()) || !validator.valid(c.truck())) {
                 reasons.add("CAPACITY_EVIDENCE_UNAVAILABLE");
-            else if (c.cargo().normalizedPounds().compareTo(c.truck().normalizedPounds()) > 0)
+            } else if (c.cargo().normalizedPounds().compareTo(c.truck().normalizedPounds()) > 0) {
                 reasons.add("CAPACITY_INFEASIBLE");
+            }
         }
         if (value(bundle.qualification()) != null) {
             Qualification q = bundle.qualification().value();
@@ -103,13 +121,24 @@ public class OptimizationHardFeasibilityService {
                     || q.effectiveFrom() == null
                     || q.effectiveUntil() == null
                     || q.effectiveFrom().isAfter(context.planningStart())
-                    || q.effectiveUntil().isBefore(context.planningEnd()))
+                    || q.effectiveUntil().isBefore(context.planningEnd())) {
                 reasons.add("QUALIFICATION_EVIDENCE_UNAVAILABLE");
-            if (!q.qualifiedDriver() || !q.validLicense()) reasons.add("DRIVER_QUALIFICATION_INFEASIBLE");
-            if (!q.equipmentMatches()) reasons.add("EQUIPMENT_INFEASIBLE");
-            if (q.hazmatRequired() && (!q.hazmatDriver() || !q.hazmatTruck())) reasons.add("HAZMAT_INFEASIBLE");
-            if (!q.operational()) reasons.add("TRUCK_UNAVAILABLE");
-            if (!q.maintenanceClear()) reasons.add("MAINTENANCE_BLOCK");
+            }
+            if (!q.qualifiedDriver() || !q.validLicense()) {
+                reasons.add("DRIVER_QUALIFICATION_INFEASIBLE");
+            }
+            if (!q.equipmentMatches()) {
+                reasons.add("EQUIPMENT_INFEASIBLE");
+            }
+            if (q.hazmatRequired() && (!q.hazmatDriver() || !q.hazmatTruck())) {
+                reasons.add("HAZMAT_INFEASIBLE");
+            }
+            if (!q.operational()) {
+                reasons.add("TRUCK_UNAVAILABLE");
+            }
+            if (!q.maintenanceClear()) {
+                reasons.add("MAINTENANCE_BLOCK");
+            }
         }
         if (value(bundle.route()) != null) {
             Route r = bundle.route().value();
@@ -117,10 +146,15 @@ public class OptimizationHardFeasibilityService {
                     || !validator.valid(r.deadhead())
                     || !validator.valid(r.loadAttributedLoadedMiles())
                     || blank(r.simulatedRoutePlanReference())
-                    || blank(r.simulatedRoutePlanVersion())) reasons.add("OPTIMIZATION_ROUTE_EVIDENCE_INVALID");
-            if (!r.pickupReachable()) reasons.add("PICKUP_UNREACHABLE");
-            if (r.appointmentStart() == null || r.predictedArrivalAtPickup() == null)
+                    || blank(r.simulatedRoutePlanVersion())) {
+                reasons.add("OPTIMIZATION_ROUTE_EVIDENCE_INVALID");
+            }
+            if (!r.pickupReachable()) {
+                reasons.add("PICKUP_UNREACHABLE");
+            }
+            if (r.appointmentStart() == null || r.predictedArrivalAtPickup() == null) {
                 reasons.add("ON_TIME_UTILITY_UNAVAILABLE");
+            }
         }
         if (value(hos) != null) {
             Assessment h = hos.value();
@@ -132,15 +166,20 @@ public class OptimizationHardFeasibilityService {
                     || blank(h.simulatedRoutePlanReference())
                     || blank(h.simulatedRoutePlanVersion())
                     || !Objects.equals(r.simulatedRoutePlanReference(), h.simulatedRoutePlanReference())
-                    || !Objects.equals(r.simulatedRoutePlanVersion(), h.simulatedRoutePlanVersion()))
+                    || !Objects.equals(r.simulatedRoutePlanVersion(), h.simulatedRoutePlanVersion())) {
                 reasons.add("HOS_EVIDENCE_CONTEXT_MISMATCH");
+            }
             if (!h.driveFeasible()
                     || !h.dutyFeasible()
                     || !h.breakFeasible()
                     || !h.cycleFeasible()
                     || !h.serviceFeasible()
-                    || !h.nextAvailableFeasible()) reasons.add("HOS_INFEASIBLE");
-            if (h.minimumHosHeadroomRatio() == null) reasons.add("HOS_UTILITY_EVIDENCE_REQUIRED");
+                    || !h.nextAvailableFeasible()) {
+                reasons.add("HOS_INFEASIBLE");
+            }
+            if (h.minimumHosHeadroomRatio() == null) {
+                reasons.add("HOS_UTILITY_EVIDENCE_REQUIRED");
+            }
         }
         List<String> distinct = reasons.stream().distinct().toList();
         return new Result(distinct.isEmpty(), distinct);
@@ -160,7 +199,9 @@ public class OptimizationHardFeasibilityService {
                         || a.coversFrom() == null
                         || a.coversUntil() == null
                         || a.coversFrom().isAfter(context.planningStart())
-                        || a.coversUntil().isBefore(context.planningEnd()))) reasons.add(code);
+                        || a.coversUntil().isBefore(context.planningEnd()))) {
+            reasons.add(code);
+        }
     }
 
     private static <T> T value(Input<T> input) {

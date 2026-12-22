@@ -70,7 +70,9 @@ public class DriverExpiryService {
     }
 
     private static String normalizeType(String type) {
-        if (type == null || type.isBlank()) return null;
+        if (type == null || type.isBlank()) {
+            return null;
+        }
         String normalized = type.trim().toUpperCase(Locale.ROOT);
         if (!TYPES.contains(normalized)) {
             throw new BadRequestException("INVALID_EXPIRY_TYPE", "Choose a supported driver expiry type");

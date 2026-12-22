@@ -55,12 +55,16 @@ public class OptimizationQualifiedInputBatchResolver {
         }
         var captured = new HashMap<UUID, Captured>();
         repository.findAll(ids).forEach(i -> captured.put(i.id(), i));
-        if (captured.size() != ids.size())
+        if (captured.size() != ids.size()) {
             throw new ResourceNotFoundException("Selected qualified evidence not found in this tenant");
+        }
         Set<UUID> superseded = repository.superseded(ids);
         var costIds = new HashSet<UUID>();
-        for (Captured i : captured.values())
-            if (i.kind() == Kind.FORECAST_COST) i.payload().forecast().costs().forEach(c -> costIds.add(c.costId()));
+        for (Captured i : captured.values()) {
+            if (i.kind() == Kind.FORECAST_COST) {
+                i.payload().forecast().costs().forEach(c -> costIds.add(c.costId()));
+            }
+        }
         var ledger = new HashMap<UUID, Ledger>();
         repository.ledger(costIds.stream().sorted().toList(), false).forEach(r -> ledger.put(r.id(), r));
         var result = new HashMap<Scope, Resolved>();
@@ -85,7 +89,7 @@ public class OptimizationQualifiedInputBatchResolver {
                     at,
                     superseded,
                     errors);
-            if (forecast != null)
+            if (forecast != null) {
                 for (Cost c : forecast.payload().forecast().costs()) {
                     Ledger r = ledger.get(c.costId());
                     Scope scope = selection.scope();
@@ -103,8 +107,11 @@ public class OptimizationQualifiedInputBatchResolver {
                             || !Objects.equals(r.approvedBy(), c.approvedBy())
                             || !Objects.equals(r.approvedAt(), c.approvedAt())
                             || r.approvedAt() == null
-                            || r.approvedAt().isAfter(at)) errors.add("OPTIMIZATION_CANDIDATE_STALE");
+                            || r.approvedAt().isAfter(at)) {
+                        errors.add("OPTIMIZATION_CANDIDATE_STALE");
+                    }
                 }
+            }
             result.put(
                     selection.scope(),
                     new Resolved(
@@ -134,7 +141,9 @@ public class OptimizationQualifiedInputBatchResolver {
             errors.add("OPTIMIZATION_INPUT_EVIDENCE_INVALID");
             return null;
         }
-        if (superseded.contains(input.id())) errors.add("OPTIMIZATION_CANDIDATE_STALE");
+        if (superseded.contains(input.id())) {
+            errors.add("OPTIMIZATION_CANDIDATE_STALE");
+        }
         errors.addAll(validator.validate(
                 input.bind(input.payload(), context), kind, context, policy.eligibilitySourcePolicy(), at));
         return input;

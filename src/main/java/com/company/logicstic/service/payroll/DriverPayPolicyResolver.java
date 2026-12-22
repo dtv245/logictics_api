@@ -30,10 +30,13 @@ public class DriverPayPolicyResolver {
      * instead would leave their transaction marked for rollback.
      */
     public Optional<DriverPayPolicy> find(UUID driverId, LocalDate workDate) {
-        if (driverId == null || workDate == null)
+        if (driverId == null || workDate == null) {
             throw new BadRequestException("POLICY_INPUT_REQUIRED", "Driver and work date are required");
+        }
         var specific = effective(policies.findDriverPoliciesAt(driverId, workDate), workDate);
-        if (!specific.isEmpty()) return Optional.of(only(specific));
+        if (!specific.isEmpty()) {
+            return Optional.of(only(specific));
+        }
         var defaults = effective(policies.findDefaultPoliciesAt(workDate), workDate);
         return defaults.isEmpty() ? Optional.empty() : Optional.of(only(defaults));
     }
@@ -42,17 +45,20 @@ public class DriverPayPolicyResolver {
         Map<String, DriverPayPolicy> latestByCode = new LinkedHashMap<>();
         // Repositories order newest effective date/version first. An expired newer version
         // must not resurrect its still-open historical predecessor.
-        for (var policy : started) latestByCode.putIfAbsent(policy.getPolicyCode(), policy);
+        for (var policy : started) {
+            latestByCode.putIfAbsent(policy.getPolicyCode(), policy);
+        }
         return latestByCode.values().stream()
                 .filter(p -> p.getEffectiveTo() == null || !p.getEffectiveTo().isBefore(date))
                 .toList();
     }
 
     private DriverPayPolicy only(List<DriverPayPolicy> candidates) {
-        if (candidates.size() != 1)
+        if (candidates.size() != 1) {
             throw new BadRequestException(
                     "DRIVER_PAY_POLICY_AMBIGUOUS",
                     "Multiple effective policy families require an explicit policy selection");
+        }
         return candidates.getFirst();
     }
 }

@@ -21,21 +21,30 @@ public class PayrollCallbackTenantScope {
     }
 
     public <T> T withTenant(String verifiedTenantId, Supplier<T> operation) {
-        if (!tenancyEnabled) return operation.get();
-        if (verifiedTenantId == null || verifiedTenantId.isBlank())
+        if (!tenancyEnabled) {
+            return operation.get();
+        }
+        if (verifiedTenantId == null || verifiedTenantId.isBlank()) {
             throw new ForbiddenException("PAYMENT_CALLBACK_VERIFIED_TENANT_REQUIRED");
+        }
         var previous = TenantContext.getTenantId();
-        if (previous.isPresent() && !previous.get().equals(verifiedTenantId))
+        if (previous.isPresent() && !previous.get().equals(verifiedTenantId)) {
             throw new ForbiddenException("PAYMENT_CALLBACK_TENANT_MISMATCH");
+        }
         try {
             TenantContext.setTenantId(verifiedTenantId);
             var service = tenants.getIfAvailable();
-            if (service == null) throw new ForbiddenException("PAYMENT_CALLBACK_TENANT_ROUTING_UNAVAILABLE");
+            if (service == null) {
+                throw new ForbiddenException("PAYMENT_CALLBACK_TENANT_ROUTING_UNAVAILABLE");
+            }
             service.ensureTenantDataSource(verifiedTenantId);
             return operation.get();
         } finally {
-            if (previous.isPresent()) TenantContext.setTenantId(previous.get());
-            else TenantContext.clear();
+            if (previous.isPresent()) {
+                TenantContext.setTenantId(previous.get());
+            } else {
+                TenantContext.clear();
+            }
         }
     }
 }

@@ -44,8 +44,12 @@ public class ExpenseReportService {
             String category = expense.getCategory() == null
                     ? "OTHER"
                     : expense.getCategory().trim().toUpperCase(Locale.ROOT);
-            if (excludeDriverCompensation && (category.contains("DRIVER") || category.contains("PAYROLL"))) continue;
-            if (expense.getAmountAmount() == null) continue;
+            if (excludeDriverCompensation && (category.contains("DRIVER") || category.contains("PAYROLL"))) {
+                continue;
+            }
+            if (expense.getAmountAmount() == null) {
+                continue;
+            }
             CurrencyGuard.requireSameCurrency(currency, expense.getAmountCurrency());
             total = total.add(expense.getAmountAmount());
             byCategory.merge(category, expense.getAmountAmount(), BigDecimal::add);

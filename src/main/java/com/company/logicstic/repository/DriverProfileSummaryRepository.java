@@ -56,7 +56,9 @@ public class DriverProfileSummaryRepository {
         var parameters = new MapSqlParameterSource(
                 Map.of("driverId", driverId, "today", Date.valueOf(today), "timeZone", timeZone));
         return jdbc.query(SUMMARY_SQL, parameters, rs -> {
-            if (!rs.next()) return Optional.empty();
+            if (!rs.next()) {
+                return Optional.empty();
+            }
             return Optional.of(new DriverProfileSummaryRow(
                     rs.getLong("personal_profiles"),
                     rs.getLong("licenses"),

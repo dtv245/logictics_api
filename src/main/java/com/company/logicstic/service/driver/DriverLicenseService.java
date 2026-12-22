@@ -178,7 +178,9 @@ public class DriverLicenseService {
     }
 
     private Document requireDocument(UUID documentId, UUID driverId, Set<String> allowedTypes) {
-        if (documentId == null) return null;
+        if (documentId == null) {
+            return null;
+        }
         Document document = documents
                 .findByIdAndEmployee_Id(documentId, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver document not found: " + documentId));
@@ -196,7 +198,9 @@ public class DriverLicenseService {
                 ? licenses.existsByEmployee_IdAndLicenseNumberHmacAndIssuingCountry(driverId, hmac, country)
                 : licenses.existsByEmployee_IdAndLicenseNumberHmacAndIssuingCountryAndIdNot(
                         driverId, hmac, country, currentId);
-        if (duplicate) throw duplicateLicense();
+        if (duplicate) {
+            throw duplicateLicense();
+        }
     }
 
     private DriverLicense save(DriverLicense license) {

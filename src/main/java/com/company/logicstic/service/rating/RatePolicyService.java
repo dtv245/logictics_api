@@ -39,11 +39,14 @@ public class RatePolicyService {
     public RatingContract newContractVersion(UUID id, int expectedVersion, RatingContractRequest request, UUID actor) {
         RatePolicyValidator.contract(request);
         actor(actor);
-        if (!policies.lockContract(id)) throw new ResourceNotFoundException("Rating contract not found");
+        if (!policies.lockContract(id)) {
+            throw new ResourceNotFoundException("Rating contract not found");
+        }
         requireLatest(expectedVersion, policies.latestContractVersion(id));
-        if (!getContract(id, expectedVersion).customerId().equals(request.customerId()))
+        if (!getContract(id, expectedVersion).customerId().equals(request.customerId())) {
             throw new BadRequestException(
                     "INVALID_RATE_POLICY", "Contract customer identity cannot change; create another contract");
+        }
         policies.appendContract(contract(id, expectedVersion + 1, request, actor, OffsetDateTime.now(clock)));
         return getContract(id, expectedVersion + 1);
     }
@@ -61,7 +64,9 @@ public class RatePolicyService {
     @Transactional
     public RateRule newRuleVersion(UUID id, int expectedVersion, RateRuleRequest request, UUID actor) {
         validateRuleContext(request, actor);
-        if (!policies.lockRule(id)) throw new ResourceNotFoundException("Rate rule not found");
+        if (!policies.lockRule(id)) {
+            throw new ResourceNotFoundException("Rate rule not found");
+        }
         requireLatest(expectedVersion, policies.latestRuleVersion(id));
         policies.appendRule(rule(id, expectedVersion + 1, request, actor, OffsetDateTime.now(clock)));
         return getRule(id, expectedVersion + 1);
@@ -122,32 +127,41 @@ public class RatePolicyService {
     private void validateRuleContext(RateRuleRequest r, UUID actor) {
         RatePolicyValidator.rule(r);
         actor(actor);
-        if (r.customerId() != null) customer(r.customerId());
-        if (r.contractId() == null) return;
+        if (r.customerId() != null) {
+            customer(r.customerId());
+        }
+        if (r.contractId() == null) {
+            return;
+        }
         var c = getContract(r.contractId(), r.contractVersion());
         CurrencyGuard.requireSameCurrency(c.currency(), r.currency());
         if ((r.customerId() != null && !r.customerId().equals(c.customerId()))
                 || r.effectiveFrom().isBefore(c.effectiveFrom())
                 || (c.effectiveTo() != null
-                        && (r.effectiveTo() == null || r.effectiveTo().isAfter(c.effectiveTo()))))
+                        && (r.effectiveTo() == null || r.effectiveTo().isAfter(c.effectiveTo())))) {
             throw new BadRequestException(
                     "INVALID_RATE_POLICY", "Rule scope/period disagrees with its contract version");
+        }
     }
 
     private void actor(UUID actor) {
-        if (actor == null || !policies.actorExists(actor))
+        if (actor == null || !policies.actorExists(actor)) {
             throw new BadRequestException("RATING_ACTOR_REQUIRED", "Persisted authenticated employee actor required");
+        }
     }
 
     private void customer(UUID customer) {
-        if (!policies.customerExists(customer)) throw new ResourceNotFoundException("Customer not found");
+        if (!policies.customerExists(customer)) {
+            throw new ResourceNotFoundException("Customer not found");
+        }
     }
 
     private void requireLatest(int expected, int latest) {
-        if (expected <= 0 || expected != latest)
+        if (expected <= 0 || expected != latest) {
             throw new ApiException(
                     HttpStatus.CONFLICT,
                     "RATE_POLICY_VERSION_STALE",
                     "Append from the current version; history cannot be rewritten");
+        }
     }
 }

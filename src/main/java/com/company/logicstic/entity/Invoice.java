@@ -110,13 +110,16 @@ public class Invoice extends BaseAuditableEntity {
 
     /** Legacy invoices keep their verified positive-revenue behavior, without historical backfill. */
     public int economicSign() {
-        if (invoicePurpose == null) return 1;
+        if (invoicePurpose == null) {
+            return 1;
+        }
         int expected = "CREDIT".equals(invoicePurpose) ? -1 : 1;
         if (!Set.of("PRIMARY", "SUPPLEMENTAL", "CREDIT", "REBILL").contains(invoicePurpose)
                 || economicSign == null
-                || economicSign != expected)
+                || economicSign != expected) {
             throw new BadRequestException(
                     "INVOICE_ECONOMIC_SIGN_INVALID", "Document requires explicit consistent purpose/economic sign");
+        }
         return economicSign;
     }
 

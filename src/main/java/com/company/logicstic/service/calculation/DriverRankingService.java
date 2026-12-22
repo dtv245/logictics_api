@@ -75,7 +75,9 @@ public class DriverRankingService {
             UUID driverId = driver.getId();
             String name = (driver.getFirstName() != null ? driver.getFirstName() : "") + " "
                     + (driver.getLastName() != null ? driver.getLastName() : "").trim();
-            if (name.isBlank()) name = "Driver " + driverId.toString().substring(0, 8);
+            if (name.isBlank()) {
+                name = "Driver " + driverId.toString().substring(0, 8);
+            }
 
             List<TripDriverAssignment> driverAssignments = assignmentsByDriver.getOrDefault(driverId, List.of());
 
@@ -83,12 +85,18 @@ public class DriverRankingService {
             BigDecimal totalMiles = BigDecimal.ZERO;
             for (TripDriverAssignment da : driverAssignments) {
                 Trip trip = da.getTrip();
-                if (trip == null) continue;
+                if (trip == null) {
+                    continue;
+                }
                 OffsetDateTime tripTime =
                         trip.getCompletedAt() != null ? trip.getCompletedAt() : trip.getDispatchedAt();
                 if (tripTime != null) {
-                    if (start != null && tripTime.isBefore(start)) continue;
-                    if (endExclusive != null && !tripTime.isBefore(endExclusive)) continue;
+                    if (start != null && tripTime.isBefore(start)) {
+                        continue;
+                    }
+                    if (endExclusive != null && !tripTime.isBefore(endExclusive)) {
+                        continue;
+                    }
                 }
                 if (trip.getActualDistanceMiles() != null) {
                     totalMiles = totalMiles.add(trip.getActualDistanceMiles());
@@ -121,8 +129,12 @@ public class DriverRankingService {
 
                 OffsetDateTime delivered = load.getDeliveredAt();
                 if (delivered != null) {
-                    if (start != null && delivered.isBefore(start)) continue;
-                    if (endExclusive != null && !delivered.isBefore(endExclusive)) continue;
+                    if (start != null && delivered.isBefore(start)) {
+                        continue;
+                    }
+                    if (endExclusive != null && !delivered.isBefore(endExclusive)) {
+                        continue;
+                    }
 
                     completedLoads++;
                     OffsetDateTime deadline = load.getRequestedDeliveryDate();
@@ -176,12 +188,16 @@ public class DriverRankingService {
                 .mapToDouble(i -> i.totalMiles().doubleValue())
                 .max()
                 .orElse(15000.0);
-        if (maxMiles <= 0) maxMiles = 15000.0;
+        if (maxMiles <= 0) {
+            maxMiles = 15000.0;
+        }
         double maxRevenue = rawItems.stream()
                 .mapToDouble(i -> i.revenue().doubleValue())
                 .max()
                 .orElse(50000.0);
-        if (maxRevenue <= 0) maxRevenue = 50000.0;
+        if (maxRevenue <= 0) {
+            maxRevenue = 50000.0;
+        }
 
         final double finalMaxMiles = maxMiles;
         final double finalMaxRevenue = maxRevenue;
@@ -229,7 +245,9 @@ public class DriverRankingService {
         List<DriverRankingItem> finalDrivers = new ArrayList<>();
         int rank = 1;
         for (DriverRankingItem item : scoredItems) {
-            if (finalDrivers.size() >= maxLimit) break;
+            if (finalDrivers.size() >= maxLimit) {
+                break;
+            }
             finalDrivers.add(new DriverRankingItem(
                     item.driverId(),
                     item.driverName(),

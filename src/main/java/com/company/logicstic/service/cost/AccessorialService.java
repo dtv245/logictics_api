@@ -102,13 +102,16 @@ public class AccessorialService {
         charge.setRate(req.rate());
         charge.setFreeQuantity(req.freeQuantity() != null ? req.freeQuantity() : BigDecimal.ZERO);
         charge.setCurrency(CurrencyGuard.canonical(req.currency()));
-        if (req.customerAmount() == null) throw new BadRequestException("Customer amount is required");
+        if (req.customerAmount() == null) {
+            throw new BadRequestException("Customer amount is required");
+        }
         charge.setCustomerAmount(amount(req.customerAmount(), charge.getCurrency()));
         charge.setCompanyCostAmount(amount(req.companyCostAmount(), charge.getCurrency()));
         charge.setDriverPayAmount(amount(req.driverPayAmount(), charge.getCurrency()));
         for (BigDecimal input : new BigDecimal[] {req.quantity(), req.rate(), req.freeQuantity()}) {
-            if (input != null && input.signum() < 0)
+            if (input != null && input.signum() < 0) {
                 throw new BadRequestException("Quantity, rate and free quantity cannot be negative");
+            }
         }
         charge.setOccurredAt(req.occurredAt() != null ? req.occurredAt() : OffsetDateTime.now());
         charge.setNote(req.note());
@@ -185,8 +188,9 @@ public class AccessorialService {
     }
 
     private BigDecimal amount(BigDecimal value, String currency) {
-        if (value != null && value.signum() < 0)
+        if (value != null && value.signum() < 0) {
             throw new BadRequestException("Accessorial amounts must be non-negative");
+        }
         return rounding.money(
                 value == null ? BigDecimal.ZERO : value, currency, FinancialRoundingPolicy.Boundary.INVOICE);
     }

@@ -52,17 +52,23 @@ public class LarkEventDispatcher {
         }
         // Submission is only a latency optimization. A full/stopped pool never loses
         // a committed event; the maintenance poller will submit it after recovery.
-        if (created) submit(eventId);
+        if (created) {
+            submit(eventId);
+        }
     }
 
     public void retryDueEvents() {
         List<String> due = tenantScope.within(deduplicator::dueEvents);
-        for (String eventId : due) submit(eventId);
+        for (String eventId : due) {
+            submit(eventId);
+        }
     }
 
     public void renewLeases() {
         tenantScope.within(() -> {
-            for (var delivery : active.values()) deduplicator.renew(delivery);
+            for (var delivery : active.values()) {
+                deduplicator.renew(delivery);
+            }
             return null;
         });
     }
@@ -72,7 +78,9 @@ public class LarkEventDispatcher {
     }
 
     private void submit(String eventId) {
-        if (!scheduled.add(eventId)) return;
+        if (!scheduled.add(eventId)) {
+            return;
+        }
         try {
             executor.execute(() -> process(eventId));
         } catch (RejectedExecutionException rejected) {
@@ -84,7 +92,9 @@ public class LarkEventDispatcher {
         try {
             tenantScope.within(() -> {
                 var claimed = deduplicator.claimDelivery(eventId);
-                if (claimed.isEmpty()) return null;
+                if (claimed.isEmpty()) {
+                    return null;
+                }
                 var delivery = claimed.get();
                 active.put(eventId, delivery);
                 try {
@@ -115,7 +125,9 @@ public class LarkEventDispatcher {
     }
 
     static String safeLog(String value) {
-        if (value == null) return "";
+        if (value == null) {
+            return "";
+        }
         return value.replaceAll("[\\p{Cntrl}\\u2028\\u2029]", "_").substring(0, Math.min(value.length(), 255));
     }
 }

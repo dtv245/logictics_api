@@ -50,7 +50,9 @@ public class LarkBaseRecordChangedHandler implements LarkEventHandler {
                 JsonNode change = actions.get(index);
                 String action = LarkEventSecurity.text(change, "action");
                 String recordId = LarkEventSecurity.text(change, "record_id");
-                if (action == null || !ACTIONS.contains(action) || !StringUtils.hasText(recordId)) continue;
+                if (action == null || !ACTIONS.contains(action) || !StringUtils.hasText(recordId)) {
+                    continue;
+                }
                 publisher.publishEvent(new LarkBaseRecordChangedEvent(
                         this,
                         eventId,
@@ -74,12 +76,15 @@ public class LarkBaseRecordChangedHandler implements LarkEventHandler {
 
     private static List<LarkBaseRecordChangedEvent.FieldValue> fields(JsonNode node) {
         var values = new ArrayList<LarkBaseRecordChangedEvent.FieldValue>();
-        if (!node.isArray()) return values;
+        if (!node.isArray()) {
+            return values;
+        }
         for (JsonNode field : node) {
             String fieldId = LarkEventSecurity.text(field, "field_id");
             String value = LarkEventSecurity.text(field, "field_value");
-            if (StringUtils.hasText(fieldId) && value != null)
+            if (StringUtils.hasText(fieldId) && value != null) {
                 values.add(new LarkBaseRecordChangedEvent.FieldValue(fieldId, value));
+            }
         }
         return values;
     }

@@ -24,10 +24,11 @@ public class OptimizationTenantScope {
                 || !scope.equals(scope.trim())
                 || scope.length() > 200
                 || scope.indexOf('\r') >= 0
-                || scope.indexOf('\n') >= 0)
+                || scope.indexOf('\n') >= 0) {
             throw new BadRequestException(
                     "OPTIMIZATION_TENANT_SCOPE_REQUIRED",
                     "Explicit bound tenant identity is required for qualified provider evidence");
+        }
         return scope;
     }
 }

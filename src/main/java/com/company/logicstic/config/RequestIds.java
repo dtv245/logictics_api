@@ -14,7 +14,9 @@ public final class RequestIds {
 
     public static String getOrCreate(HttpServletRequest request) {
         if (request.getAttribute(ATTRIBUTE) instanceof String id
-                && VALID.matcher(id).matches()) return id;
+                && VALID.matcher(id).matches()) {
+            return id;
+        }
         String supplied = request.getHeader(HEADER);
         String id = supplied != null && VALID.matcher(supplied).matches()
                 ? supplied

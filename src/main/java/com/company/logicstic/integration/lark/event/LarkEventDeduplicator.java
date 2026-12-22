@@ -82,7 +82,9 @@ public class LarkEventDeduplicator {
                 eventId,
                 Timestamp.from(now),
                 Timestamp.from(now));
-        if (claimed == 0) return Optional.empty();
+        if (claimed == 0) {
+            return Optional.empty();
+        }
         return jdbc
                 .query(
                         """
@@ -130,7 +132,9 @@ public class LarkEventDeduplicator {
         boolean dead = delivery.attempt() >= processing.maxAttempts();
         long multiplier = 1L << Math.min(20, Math.max(0, delivery.attempt() - 1));
         Duration delay = processing.initialRetryDelay().multipliedBy(multiplier);
-        if (delay.compareTo(processing.maxRetryDelay()) > 0) delay = processing.maxRetryDelay();
+        if (delay.compareTo(processing.maxRetryDelay()) > 0) {
+            delay = processing.maxRetryDelay();
+        }
         jdbc.update(
                 """
         UPDATE lark_event_receipts SET status=?,locked_until=NULL,next_attempt_at=?,completed_at=?

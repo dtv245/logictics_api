@@ -27,7 +27,9 @@ public class LarkEventController {
         var payload = security.authenticate(rawBody, headers);
         if ("url_verification".equals(LarkEventSecurity.text(payload, "type"))) {
             String challenge = LarkEventSecurity.text(payload, "challenge");
-            if (!StringUtils.hasText(challenge)) throw LarkEventSecurity.malformed();
+            if (!StringUtils.hasText(challenge)) {
+                throw LarkEventSecurity.malformed();
+            }
             return Map.of("challenge", challenge);
         }
         var header = payload.path("header");
@@ -38,7 +40,9 @@ public class LarkEventController {
                 || eventId.length() > 255
                 || !StringUtils.hasText(eventType)
                 || eventType.length() > 255
-                || !payload.path("event").isObject()) throw LarkEventSecurity.malformed();
+                || !payload.path("event").isObject()) {
+            throw LarkEventSecurity.malformed();
+        }
         dispatcher.accept(eventId, eventType, payload.path("event"));
         return Map.of("msg", "ok");
     }

@@ -65,8 +65,9 @@ public class SecurityConfig {
                 .map(String::trim)
                 .filter(value -> !value.isEmpty())
                 .toList();
-        if (allowed.stream().anyMatch(value -> value.contains("*")))
+        if (allowed.stream().anyMatch(value -> value.contains("*"))) {
             throw new IllegalArgumentException("CORS origins must be an explicit allowlist");
+        }
         configuration.setAllowedOrigins(allowed);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of(

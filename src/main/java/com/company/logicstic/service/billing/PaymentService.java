@@ -79,9 +79,10 @@ public class PaymentService {
             Payment payment = prior.get();
             state(payment.getStatus());
             String expected = payment.getInputHashVersion() == null ? legacyHash(request) : hash;
-            if (!Objects.equals(expected, payment.getInputHash()))
+            if (!Objects.equals(expected, payment.getInputHash())) {
                 throw conflict(
                         "PAYMENT_IDEMPOTENCY_CONFLICT", "Payment key was already used with different creation input");
+            }
             return paymentMapper.toView(payment);
         }
         Invoice invoice = invoiceRepository
@@ -89,8 +90,9 @@ public class PaymentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Invoice not found: " + request.invoiceId()));
         if (!Set.of("ISSUED", "SENT", "PARTIALLY_PAID").contains(normalize(invoice.getStatus()))
                 || invoice.economicSign() < 0
-                || "CREDIT".equalsIgnoreCase(invoice.getInvoicePurpose()))
+                || "CREDIT".equalsIgnoreCase(invoice.getInvoicePurpose())) {
             throw conflict("PAYMENT_INVOICE_NOT_COLLECTIBLE", "Invoice is not eligible to receive a new payment");
+        }
         requirePaymentCurrency(invoice.getTotalCurrency(), currency);
         BigDecimal reserved = BigDecimal.ZERO;
         for (Payment existing : paymentRepository.findByInvoiceId(invoice.getId())) {
@@ -98,20 +100,22 @@ public class PaymentService {
             if (!Set.of("CANCELLED", "VOID").contains(status)) {
                 requirePaymentCurrency(currency, existing.getAmountCurrency());
                 if (existing.getAmountAmount() == null
-                        || existing.getAmountAmount().signum() <= 0)
+                        || existing.getAmountAmount().signum() <= 0) {
                     throw conflict(
                             "PAYMENT_LEGACY_STATE_UNRESOLVED", "Invoice payment history contains an invalid amount");
+                }
                 reserved = reserved.add(existing.getAmountAmount());
             }
         }
         BigDecimal remaining =
                 invoice.getTotalAmount() != null ? invoice.getTotalAmount().subtract(reserved) : BigDecimal.ZERO;
-        if (invoice.getTotalAmount() == null || request.amountAmount().compareTo(remaining) > 0)
+        if (invoice.getTotalAmount() == null || request.amountAmount().compareTo(remaining) > 0) {
             throw new ApiException(
                     HttpStatus.UNPROCESSABLE_ENTITY,
                     "PAYMENT_EXCEEDS_INVOICE_BALANCE",
                     "Payment exceeds remaining invoice balance",
                     Map.of("outstanding", remaining, "attempted", request.amountAmount(), "currency", currency));
+        }
         Payment payment = paymentMapper.toEntity(request);
         payment.setStatus("PENDING");
         payment.setAmountCurrency(currency);
@@ -129,18 +133,28 @@ public class PaymentService {
     @Transactional
     public PaymentView update(UUID id, UpdatePaymentRequest request) {
         UUID actor = actor().employeeId();
-        if (request == null) throw new BadRequestException("PAYMENT_METADATA_REQUIRED", "Metadata request required");
-        if (request.hasUnsupportedFields())
+        if (request == null) {
+            throw new BadRequestException("PAYMENT_METADATA_REQUIRED", "Metadata request required");
+        }
+        if (request.hasUnsupportedFields()) {
             throw conflict(
                     "PAYMENT_FINANCIAL_FIELDS_IMMUTABLE", "Only description and referenceNumber may be supplied");
+        }
         Payment payment = lockedPayment(id);
-        if (!"PENDING".equals(state(payment.getStatus())))
+        if (!"PENDING".equals(state(payment.getStatus()))) {
             throw conflict("PAYMENT_METADATA_STATE_CONFLICT", "Only pending payment metadata may be edited");
+        }
         String description = payment.getDescription(), reference = payment.getReferenceNumber();
-        if (request.hasDescription()) payment.setDescription(request.getDescription());
-        if (request.hasReferenceNumber()) payment.setReferenceNumber(request.getReferenceNumber());
+        if (request.hasDescription()) {
+            payment.setDescription(request.getDescription());
+        }
+        if (request.hasReferenceNumber()) {
+            payment.setReferenceNumber(request.getReferenceNumber());
+        }
         if (Objects.equals(description, payment.getDescription())
-                && Objects.equals(reference, payment.getReferenceNumber())) return paymentMapper.toView(payment);
+                && Objects.equals(reference, payment.getReferenceNumber())) {
+            return paymentMapper.toView(payment);
+        }
         payment = paymentRepository.saveAndFlush(payment);
         commands.audit(payment, "METADATA", payment.getStatus(), description, reference, actor, null);
         return paymentMapper.toView(payment);
@@ -149,16 +163,20 @@ public class PaymentService {
     @Transactional
     public PaymentView cancel(UUID id, String reason) {
         UUID actor = actor().employeeId();
-        if (reason == null || reason.isBlank() || reason.length() > 1000)
+        if (reason == null || reason.isBlank() || reason.length() > 1000) {
             throw new BadRequestException(
                     "PAYMENT_CANCEL_REASON_REQUIRED", "Cancellation requires a reason of at most 1000 characters");
+        }
         Payment payment = lockedPayment(id);
         String status = state(payment.getStatus());
-        if ("CANCELLED".equals(status)) return paymentMapper.toView(payment);
-        if (!"PENDING".equals(status))
+        if ("CANCELLED".equals(status)) {
+            return paymentMapper.toView(payment);
+        }
+        if (!"PENDING".equals(status)) {
             throw conflict(
                     "PAYMENT_CANCEL_STATE_CONFLICT",
                     "Only pending payments may be cancelled; settled reversal is a separate workflow");
+        }
         String oldStatus = payment.getStatus();
         payment.setStatus("CANCELLED");
         payment = paymentRepository.saveAndFlush(payment);
@@ -194,8 +212,9 @@ public class PaymentService {
     private CurrentUserResponse actor() {
         var actor = currentUserService.requireMappedEmployee();
         if (actor.roles().stream()
-                .noneMatch(role -> Set.of("ADMIN", "ACCOUNTANT").contains(role)))
+                .noneMatch(role -> Set.of("ADMIN", "ACCOUNTANT").contains(role))) {
             throw new ForbiddenException("Authorized accounting employee required");
+        }
         return actor;
     }
 
@@ -204,23 +223,28 @@ public class PaymentService {
                 || r.invoiceId() == null
                 || r.idempotencyKey() == null
                 || r.idempotencyKey().isBlank()
-                || r.idempotencyKey().length() > 200)
+                || r.idempotencyKey().length() > 200) {
             throw new BadRequestException(
                     "PAYMENT_COMMAND_INVALID",
                     "Invoice and a nonblank idempotency key of at most 200 characters are required");
-        if (!"PENDING".equals(normalize(r.status())) || r.recordedAt() != null)
+        }
+        if (!"PENDING".equals(normalize(r.status())) || r.recordedAt() != null) {
             throw new BadRequestException(
                     "PAYMENT_CREATION_STATE_INVALID",
                     "Create requires PENDING; recorded identity and time are assigned by the server");
+        }
         if (r.amountAmount() == null
                 || r.amountAmount().signum() <= 0
                 || r.amountAmount().scale() > 2
-                || r.amountAmount().precision() - r.amountAmount().scale() > 16)
+                || r.amountAmount().precision() - r.amountAmount().scale() > 16) {
             throw new BadRequestException(
                     "PAYMENT_AMOUNT_INVALID", "A positive amount exactly representable as NUMERIC(18,2) is required");
+        }
         String currency = CurrencyGuard.normalize(r.amountCurrency());
         try {
-            if (Currency.getInstance(currency).getDefaultFractionDigits() < 0) throw new IllegalArgumentException();
+            if (Currency.getInstance(currency).getDefaultFractionDigits() < 0) {
+                throw new IllegalArgumentException();
+            }
         } catch (IllegalArgumentException invalid) {
             throw new BadRequestException("PAYMENT_CURRENCY_UNSUPPORTED", "Supported monetary currency required");
         }
@@ -268,8 +292,9 @@ public class PaymentService {
     private String state(String value) {
         String status = normalize(value);
         if (!Set.of("PENDING", "COMPLETED", "PAID", "SUCCEEDED", "SETTLED", "CANCELLED", "VOID")
-                .contains(status))
+                .contains(status)) {
             throw conflict("PAYMENT_LEGACY_STATE_UNRESOLVED", "Payment history contains an unresolved status");
+        }
         return status;
     }
 

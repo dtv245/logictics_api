@@ -156,7 +156,9 @@ public class DriverAccidentService {
     }
 
     private Trip resolveAssignedTrip(UUID driverId, UUID tripId, OffsetDateTime at) {
-        if (tripId == null) return null;
+        if (tripId == null) {
+            return null;
+        }
         return assignments.findActiveAssignmentsForDriver(driverId, at).stream()
                 .filter(assignment -> assignment.getTrip().getId().equals(tripId))
                 .map(assignment -> assignment.getTrip())
@@ -167,7 +169,9 @@ public class DriverAccidentService {
     }
 
     private void attachDocument(AccidentReport accident, UUID driverId, UUID documentId) {
-        if (documentId == null) return;
+        if (documentId == null) {
+            return;
+        }
         Document document = documents
                 .findByIdAndEmployee_Id(documentId, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver document not found: " + documentId));
@@ -187,7 +191,9 @@ public class DriverAccidentService {
     }
 
     private Map<UUID, List<UUID>> documentIds(Collection<UUID> accidentIds) {
-        if (accidentIds.isEmpty()) return Map.of();
+        if (accidentIds.isEmpty()) {
+            return Map.of();
+        }
         Map<UUID, List<UUID>> result = new HashMap<>();
         for (Object[] row : accidents.findDocumentIdsByAccidentReportIds(accidentIds)) {
             UUID accidentId = (UUID) row[0];
