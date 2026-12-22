@@ -1,5 +1,7 @@
 # Đặc tả Nghiệp vụ Chi tiết — Hệ thống LogisticsX TMS
 
+> **BẢN CŨ, KHÔNG DÙNG.** Đã thay bằng [`NGHIEP_VU_DU_AN_v2.2.md`](NGHIEP_VU_DU_AN_v2.2.md). Chỗ nào hai bản khác nhau thì theo v2.2; file này chỉ giữ để tra lịch sử.
+
 > **Tài liệu:** Đặc tả nghiệp vụ từng chức năng từ **Nghiệp vụ chính → Tài chính → Hỗ trợ vận hành → Nghiệp vụ phụ**  
 > **Đối chiếu trực tiếp từ mã nguồn thực tế:**  
 > - Backend: `logictics_api` (Spring Boot 4.1.1 · Java 21 · PostgreSQL 16 · Flyway · ~210+ REST endpoints)  
