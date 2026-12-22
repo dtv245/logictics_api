@@ -48,6 +48,14 @@ app:
     expiry-scan:
       enabled: ${DRIVER_PROFILE_EXPIRY_SCAN_ENABLED:true}
     expiry-scan-cron: ${DRIVER_PROFILE_EXPIRY_SCAN_CRON:0 0 8 * * *}
+  # In-app alerts for late loads, open incidents and old draft invoices.
+  alerts:
+    enabled: ${ALERTS_ENABLED:true}
+    scan-interval: ${ALERTS_SCAN_INTERVAL:PT5M}
+    lookback: ${ALERTS_LOOKBACK:3d}
+    draft-invoice-hour: ${ALERTS_DRAFT_INVOICE_HOUR:8}
+    draft-invoice-age: ${ALERTS_DRAFT_INVOICE_AGE:24h}
+    time-zone: ${ALERTS_TIME_ZONE:Asia/Ho_Chi_Minh}
   ai:
     gap-enabled: ${AI_GAP_ENABLED:true}
     dispatch-enabled: ${AI_DISPATCH_ENABLED:true}
@@ -130,6 +138,17 @@ app:
       max-attempts: ${LARK_EVENT_MAX_ATTEMPTS:10}
       batch-size: ${LARK_EVENT_BATCH_SIZE:16}
       cleanup-batch-size: ${LARK_EVENT_CLEANUP_BATCH_SIZE:100}
+    # Pushes in-app notifications to Lark. Needs LARK_APP_ID/LARK_APP_SECRET of an app with the bot
+    # feature; check it with scripts/lark_bot_check.py.
+    bot:
+      enabled: ${LARK_BOT_ENABLED:false}
+      group-chat-id: ${LARK_BOT_GROUP_CHAT_ID:}
+      app-url: ${LARK_BOT_APP_URL:}
+      poll-interval: ${LARK_BOT_POLL_INTERVAL:PT30S}
+      max-age: ${LARK_BOT_MAX_AGE:24h}
+      lease-duration: ${LARK_BOT_LEASE_DURATION:2m}
+      batch-size: ${LARK_BOT_BATCH_SIZE:20}
+      max-attempts: ${LARK_BOT_MAX_ATTEMPTS:5}
     base:
       enabled: ${LARK_BASE_ENABLED:true}
       app-token: ${LARK_BASE_APP_TOKEN:}

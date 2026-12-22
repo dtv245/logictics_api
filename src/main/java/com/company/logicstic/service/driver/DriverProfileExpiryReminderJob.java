@@ -9,6 +9,7 @@ import com.company.logicstic.repository.DriverExpiringItemRepository.DriverExpir
 import com.company.logicstic.tenancy.TenantDataSourceService;
 import com.company.logicstic.tenancy.TenantRegistryService;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -32,6 +33,7 @@ import org.springframework.util.StringUtils;
 @Component
 public class DriverProfileExpiryReminderJob {
     private static final int PAGE_SIZE = 100;
+    private static final DateTimeFormatter EXPIRY_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final int MAX_THRESHOLD_DAYS = 365;
 
     private final DriverExpiringItemRepository repository;
@@ -132,9 +134,9 @@ public class DriverProfileExpiryReminderJob {
                                 int threshold, String tenantId) {
         String dedupeKey = "driver-expiry:" + item.type() + ":" + item.itemId()
                 + ":" + item.expiryDate() + ":" + threshold;
-        String title = "Driver document expiry reminder";
-        String message = String.format("%s expires on %s (%d days remaining).",
-                item.itemName(), item.expiryDate(), threshold);
+        String title = "Giấy tờ tài xế sắp hết hạn";
+        String message = String.format("%s hết hạn ngày %s (còn %d ngày).",
+                item.itemName(), EXPIRY_DATE.format(item.expiryDate()), threshold);
         try {
             boolean created = notificationWriter.create(targetJdbc, item.driverId(), title, message, dedupeKey,
                     expirySeverity(threshold), NotificationEventType.DRIVER_DOCUMENT_EXPIRY);
