@@ -1,5 +1,6 @@
 package com.company.logicstic.integration;
 
+import static com.company.logicstic.integration.TestIdentity.employee;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -85,7 +86,6 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -341,8 +341,7 @@ class CostLedgerPostgresTest {
                 .andExpect(MockMvcResultMatchers.status().isUnauthorized());
         var response = mvc.perform(
                         MockMvcRequestBuilders.post("/api/payroll/items/" + noPayItem.id() + "/no-payment-required")
-                                .with(SecurityMockMvcRequestPostProcessors.user(payable.email())
-                                        .roles("ACCOUNTANT"))
+                                .with(employee(payable.email(), "ACCOUNTANT"))
                                 .contentType("application/json")
                                 .content(body))
                 .andExpect(MockMvcResultMatchers.status().isOk())
@@ -374,8 +373,7 @@ class CostLedgerPostgresTest {
                 """, payable.driver(), calculated.id()));
         var replay = mvc.perform(
                         MockMvcRequestBuilders.post("/api/payroll/items/" + noPayItem.id() + "/no-payment-required")
-                                .with(SecurityMockMvcRequestPostProcessors.user(payable.email())
-                                        .roles("ACCOUNTANT"))
+                                .with(employee(payable.email(), "ACCOUNTANT"))
                                 .contentType("application/json")
                                 .content(body))
                 .andExpect(MockMvcResultMatchers.status().isOk())
@@ -585,8 +583,7 @@ class CostLedgerPostgresTest {
         mvc.perform(MockMvcRequestBuilders.get("/api/payroll/reconciliation-cases"))
                 .andExpect(MockMvcResultMatchers.status().isUnauthorized());
         mvc.perform(MockMvcRequestBuilders.get("/api/payroll/reconciliation-cases")
-                        .with(SecurityMockMvcRequestPostProcessors.user(f.email())
-                                .roles("ACCOUNTANT")))
+                        .with(employee(f.email(), "ACCOUNTANT")))
                 .andExpect(MockMvcResultMatchers.status().isOk());
     }
 
@@ -828,8 +825,7 @@ class CostLedgerPostgresTest {
                 .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
         mvc.perform(MockMvcRequestBuilders.post("/api/payroll/runs/" + unavailable.id() + "/approve")
-                        .with(SecurityMockMvcRequestPostProcessors.user(f.email())
-                                .roles("PAYROLL")))
+                        .with(employee(f.email(), "PAYROLL")))
                 .andExpect(MockMvcResultMatchers.status().isBadRequest());
         var other = payrollFixture();
         var j = payrollJurisdiction("US");
@@ -839,8 +835,7 @@ class CostLedgerPostgresTest {
         for (var step : List.of("submit-review", "approve", "lock"))
             mvc.perform(MockMvcRequestBuilders.post("/api/payroll/runs/" + valid.id() + "/" + step)
                             .param("actorId", f.driver().toString())
-                            .with(SecurityMockMvcRequestPostProcessors.user(other.email())
-                                    .roles("PAYROLL")))
+                            .with(employee(other.email(), "PAYROLL")))
                     .andExpect(MockMvcResultMatchers.status().isOk());
         assertEquals(
                 other.driver(),
@@ -1250,14 +1245,12 @@ class CostLedgerPostgresTest {
                 .build();
         var body = JsonMapper.builder().build().writeValueAsString(payrollRequest(f));
         mvc.perform(MockMvcRequestBuilders.post("/api/payroll/runs/calculate")
-                        .with(SecurityMockMvcRequestPostProcessors.user(f.email())
-                                .roles("DRIVER"))
+                        .with(employee(f.email(), "DRIVER"))
                         .contentType("application/json")
                         .content(body))
                 .andExpect(MockMvcResultMatchers.status().isForbidden());
         var response = mvc.perform(MockMvcRequestBuilders.post("/api/payroll/runs/calculate")
-                        .with(SecurityMockMvcRequestPostProcessors.user(f.email())
-                                .roles("PAYROLL"))
+                        .with(employee(f.email(), "PAYROLL"))
                         .contentType("application/json")
                         .content(body))
                 .andExpect(MockMvcResultMatchers.status().isOk())
@@ -1438,13 +1431,9 @@ class CostLedgerPostgresTest {
         for (String path : paths) {
             mvc.perform(MockMvcRequestBuilders.get(path))
                     .andExpect(MockMvcResultMatchers.status().isUnauthorized());
-            mvc.perform(MockMvcRequestBuilders.get(path)
-                            .with(SecurityMockMvcRequestPostProcessors.user("driver")
-                                    .roles("DRIVER")))
+            mvc.perform(MockMvcRequestBuilders.get(path).with(employee("driver", "DRIVER")))
                     .andExpect(MockMvcResultMatchers.status().isForbidden());
-            var response = mvc.perform(MockMvcRequestBuilders.get(path)
-                            .with(SecurityMockMvcRequestPostProcessors.user(fixture.email())
-                                    .roles("ACCOUNTANT")))
+            var response = mvc.perform(MockMvcRequestBuilders.get(path).with(employee(fixture.email(), "ACCOUNTANT")))
                     .andExpect(MockMvcResultMatchers.status().isOk())
                     .andReturn();
             var data =
@@ -1487,8 +1476,7 @@ class CostLedgerPostgresTest {
                     .apply(SecurityMockMvcConfigurers.springSecurity())
                     .build();
             mvc.perform(MockMvcRequestBuilders.get("/api/loads/" + fixture.load() + "/financial-summary")
-                            .with(SecurityMockMvcRequestPostProcessors.user(fixture.email())
-                                    .roles("ACCOUNTANT")))
+                            .with(employee(fixture.email(), "ACCOUNTANT")))
                     .andExpect(MockMvcResultMatchers.status().isBadRequest())
                     .andExpect(MockMvcResultMatchers.jsonPath("$.code").value("CURRENCY_MISMATCH"));
         } finally {
@@ -1525,7 +1513,7 @@ class CostLedgerPostgresTest {
                 .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
         var request = MockMvcRequestBuilders.get("/api/loads/" + fixture.load() + "/financial-summary")
-                .with(SecurityMockMvcRequestPostProcessors.user(fixture.email()).roles("ACCOUNTANT"));
+                .with(employee(fixture.email(), "ACCOUNTANT"));
         mvc.perform(request)
                 .andExpect(MockMvcResultMatchers.status().isOk())
                 .andExpect(MockMvcResultMatchers.jsonPath("$.data.actualCost").value(36))
@@ -1647,9 +1635,7 @@ class CostLedgerPostgresTest {
         for (String path : new String[] {"/api/driver-pay-policies", "/api/pay-periods"}) {
             mvc.perform(MockMvcRequestBuilders.get(path))
                     .andExpect(MockMvcResultMatchers.status().isUnauthorized());
-            mvc.perform(MockMvcRequestBuilders.get(path)
-                            .with(SecurityMockMvcRequestPostProcessors.user("driver")
-                                    .roles("DRIVER")))
+            mvc.perform(MockMvcRequestBuilders.get(path).with(employee("driver", "DRIVER")))
                     .andExpect(MockMvcResultMatchers.status().isForbidden());
         }
         String periodJson = "{\"periodCode\":\"" + UUID.randomUUID()
@@ -1657,8 +1643,7 @@ class CostLedgerPostgresTest {
         mvc.perform(MockMvcRequestBuilders.post("/api/pay-periods")
                         .contentType("application/json")
                         .content(periodJson)
-                        .with(SecurityMockMvcRequestPostProcessors.user(fixture.email())
-                                .roles("PAYROLL_MANAGER")))
+                        .with(employee(fixture.email(), "PAYROLL_MANAGER")))
                 .andExpect(MockMvcResultMatchers.status().isCreated())
                 .andExpect(MockMvcResultMatchers.jsonPath("$.data.status").value("OPEN"));
         String policyJson =
@@ -1667,16 +1652,14 @@ class CostLedgerPostgresTest {
         mvc.perform(MockMvcRequestBuilders.post("/api/driver-pay-policies")
                         .contentType("application/json")
                         .content(policyJson)
-                        .with(SecurityMockMvcRequestPostProcessors.user(fixture.email())
-                                .roles("PAYROLL_MANAGER")))
+                        .with(employee(fixture.email(), "PAYROLL_MANAGER")))
                 .andExpect(MockMvcResultMatchers.status().isCreated())
                 .andExpect(MockMvcResultMatchers.jsonPath("$.data.revenuePercentage")
                         .value(0.25));
         mvc.perform(MockMvcRequestBuilders.post("/api/driver-pay-policies")
                         .contentType("application/json")
                         .content(policyJson.replace("0.25", "25"))
-                        .with(SecurityMockMvcRequestPostProcessors.user(fixture.email())
-                                .roles("PAYROLL_MANAGER")))
+                        .with(employee(fixture.email(), "PAYROLL_MANAGER")))
                 .andExpect(MockMvcResultMatchers.status().isBadRequest());
     }
 
@@ -2242,20 +2225,16 @@ class CostLedgerPostgresTest {
         mvc.perform(MockMvcRequestBuilders.post(path + "/require-validation")
                         .contentType("application/json")
                         .content("{\"reason\":\"Receipt required\"}")
-                        .with(SecurityMockMvcRequestPostProcessors.user(fixture.email())
-                                .roles("ACCOUNTANT")))
+                        .with(employee(fixture.email(), "ACCOUNTANT")))
                 .andExpect(MockMvcResultMatchers.status().isOk())
                 .andExpect(MockMvcResultMatchers.jsonPath("$.data.status").value("VALIDATION_REQUIRED"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.data.allowedActions")
                         .value(Matchers.contains("resolveValidation", "requireValidation")));
         assertThrows(BadRequestException.class, () -> driverPay.transition(original.id(), "APPROVED", fixture.actor()));
-        mvc.perform(MockMvcRequestBuilders.post(path + "/resolve-validation")
-                        .with(SecurityMockMvcRequestPostProcessors.user("driver")
-                                .roles("DRIVER")))
+        mvc.perform(MockMvcRequestBuilders.post(path + "/resolve-validation").with(employee("driver", "DRIVER")))
                 .andExpect(MockMvcResultMatchers.status().isForbidden());
         mvc.perform(MockMvcRequestBuilders.post(path + "/resolve-validation")
-                        .with(SecurityMockMvcRequestPostProcessors.user(fixture.email())
-                                .roles("ACCOUNTANT")))
+                        .with(employee(fixture.email(), "ACCOUNTANT")))
                 .andExpect(MockMvcResultMatchers.status().isOk())
                 .andExpect(MockMvcResultMatchers.jsonPath("$.data.status").value("CALCULATED"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.data.allowedActions")
@@ -2333,8 +2312,7 @@ class CostLedgerPostgresTest {
                 .build();
         mvc.perform(MockMvcRequestBuilders.put("/api/accessorial-charges/" + charge.id() + "/approve")
                         .param("approvedBy", UUID.randomUUID().toString())
-                        .with(SecurityMockMvcRequestPostProcessors.user(fixture.email())
-                                .roles("ACCOUNTANT")))
+                        .with(employee(fixture.email(), "ACCOUNTANT")))
                 .andExpect(MockMvcResultMatchers.status().isOk());
         assertEquals(
                 fixture.actor(),

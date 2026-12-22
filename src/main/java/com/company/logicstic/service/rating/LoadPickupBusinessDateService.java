@@ -8,8 +8,8 @@ import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.exception.ResourceNotFoundException;
-import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LoadRepository;
+import com.company.logicstic.service.system.CurrentUserService;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -27,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class LoadPickupBusinessDateService {
     private final JdbcTemplate jdbc;
-    private final EmployeeRepository employees;
+    private final CurrentUserService currentUser;
     private final LoadRepository loads;
 
     /** Called inside the create/update Load transaction; mapper deliberately ignores this field. */
@@ -98,9 +98,6 @@ public class LoadPickupBusinessDateService {
                 || !auth.isAuthenticated()
                 || auth.getAuthorities().stream().noneMatch(a -> roles.contains(a.getAuthority())))
             throw new ForbiddenException("Authorized authenticated pickup-date actor required");
-        return employees
-                .findByEmail(auth.getName())
-                .orElseThrow(() -> new ForbiddenException("Pickup-date actor must map to tenant employee"))
-                .getId();
+        return currentUser.requireEmployeeId();
     }
 }

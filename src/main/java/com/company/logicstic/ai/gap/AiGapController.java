@@ -4,16 +4,14 @@ import com.company.logicstic.ai.gap.dto.AiGapRequests;
 import com.company.logicstic.ai.gap.dto.AiGapView;
 import com.company.logicstic.common.PaginationValidator;
 import com.company.logicstic.dto.ApiResponse;
-import com.company.logicstic.entity.Employee;
 import com.company.logicstic.integration.lark.config.LarkProperties;
-import com.company.logicstic.repository.EmployeeRepository;
+import com.company.logicstic.service.system.CurrentUserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AiGapController {
 
     private final AiGapService gapService;
-    private final EmployeeRepository employeeRepository;
+    private final CurrentUserService currentUser;
     private final LarkProperties larkProperties;
 
     @GetMapping
@@ -70,38 +68,22 @@ public class AiGapController {
 
     @PostMapping("/{id}/dismiss")
     public ResponseEntity<ApiResponse<AiGapView>> dismissGap(
-            @PathVariable UUID id,
-            @Valid @RequestBody AiGapRequests.DismissRequest body,
-            Authentication auth,
-            HttpServletRequest request) {
+            @PathVariable UUID id, @Valid @RequestBody AiGapRequests.DismissRequest body, HttpServletRequest request) {
         String tenantId = resolveTenantId();
-        UUID actorId = resolveActorId(auth);
+        UUID actorId = currentUser.requireEmployeeId();
         return ResponseEntity.ok(
                 ApiResponse.success(gapService.dismissGap(id, body.reason(), actorId, tenantId), request));
     }
 
     @PostMapping("/{id}/answer")
     public ResponseEntity<ApiResponse<AiGapView>> answerGap(
-            @PathVariable UUID id,
-            @Valid @RequestBody AiGapRequests.AnswerRequest body,
-            Authentication auth,
-            HttpServletRequest request) {
+            @PathVariable UUID id, @Valid @RequestBody AiGapRequests.AnswerRequest body, HttpServletRequest request) {
         String tenantId = resolveTenantId();
-        UUID actorId = resolveActorId(auth);
+        UUID actorId = currentUser.requireEmployeeId();
         return ResponseEntity.ok(ApiResponse.success(gapService.answerGap(id, body, actorId, tenantId), request));
     }
 
     private String resolveTenantId() {
         return larkProperties.currentTenantOrDefault();
-    }
-
-    private UUID resolveActorId(Authentication auth) {
-        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
-            return null;
-        }
-        return employeeRepository
-                .findByEmail(auth.getName())
-                .map(Employee::getId)
-                .orElse(null);
     }
 }

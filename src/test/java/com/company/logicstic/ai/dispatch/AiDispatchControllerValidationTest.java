@@ -14,7 +14,7 @@ import com.company.logicstic.ai.config.AiProperties;
 import com.company.logicstic.ai.dispatch.dto.AiDispatchDtos;
 import com.company.logicstic.exception.GlobalExceptionHandler;
 import com.company.logicstic.integration.lark.config.LarkProperties;
-import com.company.logicstic.repository.EmployeeRepository;
+import com.company.logicstic.service.system.CurrentUserService;
 import java.math.BigDecimal;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,7 +26,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 class AiDispatchControllerValidationTest {
 
     private final AiDispatchService dispatchService = mock(AiDispatchService.class);
-    private final EmployeeRepository employeeRepository = mock(EmployeeRepository.class);
+    private final CurrentUserService currentUser = mock(CurrentUserService.class);
     private final LarkProperties larkProperties = new LarkProperties(
             false,
             null,
@@ -47,7 +47,7 @@ class AiDispatchControllerValidationTest {
     @BeforeEach
     void setUp() {
         AiDispatchController controller =
-                new AiDispatchController(dispatchService, employeeRepository, larkProperties, aiProperties);
+                new AiDispatchController(dispatchService, currentUser, larkProperties, aiProperties);
         mvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();

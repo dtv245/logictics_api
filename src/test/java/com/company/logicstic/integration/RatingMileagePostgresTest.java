@@ -1,5 +1,8 @@
 package com.company.logicstic.integration;
 
+import static com.company.logicstic.integration.TestIdentity.employee;
+import static com.company.logicstic.integration.TestIdentity.signIn;
+import static com.company.logicstic.integration.TestIdentity.signOut;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -30,10 +33,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -81,7 +80,7 @@ class RatingMileagePostgresTest {
 
     @AfterEach
     void clearAuthentication() {
-        SecurityContextHolder.clearContext();
+        signOut();
     }
 
     private Fixture fixture() {
@@ -101,9 +100,7 @@ class RatingMileagePostgresTest {
                 values (?,'Mileage fixture','FTL','DELIVERED',999999,false,?,'MANUAL',false,0,'USD',
                 'City','US','Address','TX','00000',0,0,'City','US','Address','TX','00000',0,0)
                 """, load, c);
-        SecurityContextHolder.getContext()
-                .setAuthentication(new UsernamePasswordAuthenticationToken(
-                        email, "fixture", List.of(new SimpleGrantedAuthority("ROLE_ACCOUNTANT"))));
+        signIn(email, "ACCOUNTANT");
         dates.remediate(
                 load,
                 new SetPickupBusinessDateRequest(
@@ -317,7 +314,7 @@ class RatingMileagePostgresTest {
     @Test
     void apiRejectsUnauthorizedCaptureAndDerivesActorFromAuthentication() throws Exception {
         var f = fixture();
-        SecurityContextHolder.clearContext();
+        signOut();
         var mvc = MockMvcBuilders.webAppContextSetup(web)
                 .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
@@ -327,8 +324,7 @@ class RatingMileagePostgresTest {
                         .content(json))
                 .andExpect(MockMvcResultMatchers.status().isUnauthorized());
         var result = mvc.perform(MockMvcRequestBuilders.post("/api/loads/" + f.load() + "/rating/contract-mileage")
-                        .with(SecurityMockMvcRequestPostProcessors.user(f.email())
-                                .roles("ACCOUNTANT"))
+                        .with(employee(f.email(), "ACCOUNTANT"))
                         .contentType("application/json")
                         .content(json))
                 .andExpect(MockMvcResultMatchers.status().isCreated())

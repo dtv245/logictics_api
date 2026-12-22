@@ -6,9 +6,8 @@ import com.company.logicstic.common.PaginationValidator;
 import com.company.logicstic.dto.ApiResponse;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.entity.AiDispatchSession;
-import com.company.logicstic.entity.Employee;
 import com.company.logicstic.integration.lark.config.LarkProperties;
-import com.company.logicstic.repository.EmployeeRepository;
+import com.company.logicstic.service.system.CurrentUserService;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -20,7 +19,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -44,17 +42,15 @@ public class AiDispatchController {
     static final String ZERO_BASED_SIZE = "Items per page (default 20).";
 
     private final AiDispatchService dispatchService;
-    private final EmployeeRepository employeeRepository;
+    private final CurrentUserService currentUser;
     private final LarkProperties larkProperties;
     private final AiProperties aiProperties;
 
     @PostMapping("/dispatch/runs")
     public ResponseEntity<ApiResponse<AiDispatchDtos.RunResult>> runDispatch(
-            @Valid @RequestBody AiDispatchDtos.RunRequest request,
-            Authentication auth,
-            HttpServletRequest httpRequest) {
+            @Valid @RequestBody AiDispatchDtos.RunRequest request, HttpServletRequest httpRequest) {
         String tenantId = resolveTenantId();
-        UUID actorId = resolveActorId(auth);
+        UUID actorId = currentUser.requireEmployeeId();
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success(dispatchService.runDispatch(request, actorId, tenantId), httpRequest));
     }
@@ -101,10 +97,9 @@ public class AiDispatchController {
     public ResponseEntity<ApiResponse<AiDispatchDtos.Suggestion>> approveDecision(
             @PathVariable UUID id,
             @Valid @RequestBody(required = false) AiDispatchDtos.ApproveRequest request,
-            Authentication auth,
             HttpServletRequest httpRequest) {
         String tenantId = resolveTenantId();
-        UUID actorId = resolveActorId(auth);
+        UUID actorId = currentUser.requireEmployeeId();
         String notes = request != null ? request.notes() : null;
         return ResponseEntity.ok(
                 ApiResponse.success(dispatchService.approveDecision(id, notes, actorId, tenantId), httpRequest));
@@ -114,19 +109,18 @@ public class AiDispatchController {
     public ResponseEntity<ApiResponse<AiDispatchDtos.Suggestion>> rejectDecision(
             @PathVariable UUID id,
             @Valid @RequestBody AiDispatchDtos.RejectRequest request,
-            Authentication auth,
             HttpServletRequest httpRequest) {
         String tenantId = resolveTenantId();
-        UUID actorId = resolveActorId(auth);
+        UUID actorId = currentUser.requireEmployeeId();
         return ResponseEntity.ok(ApiResponse.success(
                 dispatchService.rejectDecision(id, request.reason(), actorId, tenantId), httpRequest));
     }
 
     @PostMapping("/dispatch/sessions/{id}/cancel")
     public ResponseEntity<ApiResponse<Map<String, String>>> cancelSession(
-            @PathVariable UUID id, Authentication auth, HttpServletRequest httpRequest) {
+            @PathVariable UUID id, HttpServletRequest httpRequest) {
         String tenantId = resolveTenantId();
-        UUID actorId = resolveActorId(auth);
+        UUID actorId = currentUser.requireEmployeeId();
         dispatchService.cancelSession(id, actorId, tenantId);
         return ResponseEntity.ok(ApiResponse.success(Map.of("status", "CANCELLED"), httpRequest));
     }
@@ -182,10 +176,9 @@ public class AiDispatchController {
     public ResponseEntity<ApiResponse<AiDispatchDtos.RerunResult>> rerun(
             @PathVariable UUID loadId,
             @Valid @RequestBody AiDispatchDtos.RerunRequest request,
-            Authentication auth,
             HttpServletRequest httpRequest) {
         String tenantId = resolveTenantId();
-        UUID actorId = resolveActorId(auth);
+        UUID actorId = currentUser.requireEmployeeId();
         return ResponseEntity.ok(
                 ApiResponse.success(dispatchService.rerun(loadId, request.target(), actorId, tenantId), httpRequest));
     }
@@ -207,15 +200,5 @@ public class AiDispatchController {
 
     private String resolveTenantId() {
         return larkProperties.currentTenantOrDefault();
-    }
-
-    private UUID resolveActorId(Authentication auth) {
-        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
-            return null;
-        }
-        return employeeRepository
-                .findByEmail(auth.getName())
-                .map(Employee::getId)
-                .orElse(null);
     }
 }

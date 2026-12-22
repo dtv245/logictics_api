@@ -36,7 +36,6 @@ import com.company.logicstic.controller.trip.TripExecutionController;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.load.LoadTimelineResponse;
 import com.company.logicstic.exception.GlobalExceptionHandler;
-import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.TenantRoleRepository;
 import com.company.logicstic.service.billing.InvoiceService;
 import com.company.logicstic.service.customer.CustomerService;
@@ -61,6 +60,7 @@ import com.company.logicstic.service.payroll.PayrollNoPaymentDispositionService;
 import com.company.logicstic.service.payroll.payment.PayrollManualBankReconciliationService;
 import com.company.logicstic.service.payroll.payment.PayrollPaymentDispatchService;
 import com.company.logicstic.service.payroll.payment.PayrollPaymentSchedulingService;
+import com.company.logicstic.service.system.CurrentUserService;
 import com.company.logicstic.service.system.DocumentService;
 import com.company.logicstic.service.trip.TripExecutionService;
 import com.company.logicstic.service.trip.TripService;
@@ -240,13 +240,13 @@ class NewestFirstDefaultSortContractTest {
         var mvc = MockMvcBuilders.standaloneSetup(
                         new LoadTimelineController(timelineService),
                         new DriverPayPolicyController(payPolicyService),
-                        new FleetHistoryController(fleetHistoryService, mock(EmployeeRepository.class)),
+                        new FleetHistoryController(fleetHistoryService, mock(CurrentUserService.class)),
                         new PayrollPaymentController(
                                 scheduling,
                                 mock(PayrollPaymentDispatchService.class),
                                 mock(PayrollManualBankReconciliationService.class),
                                 mock(PayrollNoPaymentDispositionService.class),
-                                mock(EmployeeRepository.class)),
+                                mock(CurrentUserService.class)),
                         new TripExecutionController(tripExecution),
                         new RoleController(roleService))
                 .setControllerAdvice(new GlobalExceptionHandler())

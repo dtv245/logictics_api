@@ -1,5 +1,6 @@
 package com.company.logicstic.integration;
 
+import static com.company.logicstic.integration.TestIdentity.employee;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -20,7 +21,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -189,22 +189,19 @@ class TaxAssessmentPostgresTest {
                 .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
         mvc.perform(MockMvcRequestBuilders.post("/api/invoices/tax-assessments")
-                        .with(SecurityMockMvcRequestPostProcessors.user(f.email())
-                                .roles("DRIVER"))
+                        .with(employee(f.email(), "DRIVER"))
                         .contentType("application/json")
                         .content(json.writeValueAsString(body)))
                 .andExpect(MockMvcResultMatchers.status().isForbidden());
         mvc.perform(MockMvcRequestBuilders.post("/api/invoices/tax-assessments")
-                        .with(SecurityMockMvcRequestPostProcessors.user(f.email())
-                                .roles("ACCOUNTANT"))
+                        .with(employee(f.email(), "ACCOUNTANT"))
                         .contentType("application/json")
                         .content(json.writeValueAsString(body)))
                 .andExpect(MockMvcResultMatchers.status().isOk())
                 .andExpect(MockMvcResultMatchers.jsonPath("$.data.capturedBy")
                         .value(f.actor().toString()));
         mvc.perform(MockMvcRequestBuilders.get("/api/invoices/tax-assessments/" + body.assessmentId())
-                        .with(SecurityMockMvcRequestPostProcessors.user(f.email())
-                                .roles("DISPATCHER")))
+                        .with(employee(f.email(), "DISPATCHER")))
                 .andExpect(MockMvcResultMatchers.status().isForbidden());
     }
 }

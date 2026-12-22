@@ -1,5 +1,7 @@
 package com.company.logicstic.integration;
 
+import static com.company.logicstic.integration.TestIdentity.signIn;
+import static com.company.logicstic.integration.TestIdentity.signOut;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -18,7 +20,6 @@ import com.company.logicstic.service.rating.LoadRatingContextService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -27,9 +28,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
@@ -74,19 +72,13 @@ class LoadPickupBusinessDatePostgresTest {
                 insert into employees(id,email,first_name,last_name,salary_type,status,joined_date,salary_amount,salary_currency)
                 values (?,?,'Pickup','Fixture','HOURLY','ACTIVE',now(),0,'USD')
                 """, actor, email);
-        authenticate(email, "ACCOUNTANT");
+        signIn(email, "ACCOUNTANT");
         return new Fixture(customer, actor, email);
-    }
-
-    private void authenticate(String email, String role) {
-        SecurityContextHolder.getContext()
-                .setAuthentication(new UsernamePasswordAuthenticationToken(
-                        email, "fixture", List.of(new SimpleGrantedAuthority("ROLE_" + role))));
     }
 
     @AfterEach
     void clearAuthentication() {
-        SecurityContextHolder.clearContext();
+        signOut();
     }
 
     private PickupBusinessDateProvenance provenance() {
@@ -276,7 +268,7 @@ class LoadPickupBusinessDatePostgresTest {
     @Test
     void unauthorizedDateInputRollsBackCreateAndCannotFabricateAudit() {
         var f = fixture();
-        authenticate(f.email(), "DRIVER");
+        signIn(f.email(), "DRIVER");
         assertThrows(
                 ForbiddenException.class, () -> loads.create(request(f.customer(), null, LocalDate.of(2026, 1, 1))));
         assertEquals(

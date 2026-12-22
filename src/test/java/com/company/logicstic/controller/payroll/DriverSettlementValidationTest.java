@@ -19,9 +19,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.company.logicstic.dto.payroll.SettlementAdjustmentRequest;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.GlobalExceptionHandler;
-import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.service.payroll.DriverPayEngine;
 import com.company.logicstic.service.payroll.SettlementRevenueService;
+import com.company.logicstic.service.system.CurrentUserService;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -39,7 +39,7 @@ class DriverSettlementValidationTest {
     @BeforeEach
     void setUp() {
         var controller = new DriverSettlementController(
-                engine, mock(EmployeeRepository.class), mock(SettlementRevenueService.class));
+                engine, mock(CurrentUserService.class), mock(SettlementRevenueService.class));
         mvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();

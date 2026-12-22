@@ -7,6 +7,7 @@ import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.tenancy.TenantContext;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -33,6 +34,11 @@ public class CurrentUserService {
         if (identity.employeeId() == null)
             throw new ForbiddenException("Authenticated user has no employee profile in this tenant");
         return identity;
+    }
+
+    /** Employee id of the signed-in user, to record who did something. */
+    public UUID requireEmployeeId() {
+        return requireMappedEmployee().employeeId();
     }
 
     public CurrentUserResponse current(Authentication authentication) {

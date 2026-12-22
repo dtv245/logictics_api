@@ -18,7 +18,7 @@ import com.company.logicstic.ai.gap.AiGapService;
 import com.company.logicstic.ai.gap.dto.AiGapRequests;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.integration.lark.config.LarkProperties;
-import com.company.logicstic.repository.EmployeeRepository;
+import com.company.logicstic.service.system.CurrentUserService;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,7 +40,7 @@ class AiTenantIsolationAndControllerTest {
     private AiDispatchService dispatchService;
 
     @Mock
-    private EmployeeRepository employeeRepository;
+    private CurrentUserService currentUser;
 
     private LarkProperties larkProperties;
     private AiProperties aiProperties;
@@ -63,9 +63,8 @@ class AiTenantIsolationAndControllerTest {
                 null,
                 null);
         aiProperties = new AiProperties(true, true, false, 30, 5, 3, "Anthropic", "claude-haiku-4-5", "", "", 4096, 15);
-        gapController = new AiGapController(gapService, employeeRepository, larkProperties);
-        dispatchController =
-                new AiDispatchController(dispatchService, employeeRepository, larkProperties, aiProperties);
+        gapController = new AiGapController(gapService, currentUser, larkProperties);
+        dispatchController = new AiDispatchController(dispatchService, currentUser, larkProperties, aiProperties);
     }
 
     @Test
@@ -78,7 +77,7 @@ class AiTenantIsolationAndControllerTest {
         assertThrows(
                 ResourceNotFoundException.class,
                 () -> gapController.dismissGap(
-                        gapId, new AiGapRequests.DismissRequest("Reason"), null, new MockHttpServletRequest()));
+                        gapId, new AiGapRequests.DismissRequest("Reason"), new MockHttpServletRequest()));
     }
 
     @Test
@@ -91,7 +90,7 @@ class AiTenantIsolationAndControllerTest {
         assertThrows(
                 ResourceNotFoundException.class,
                 () -> dispatchController.approveDecision(
-                        decisionId, new AiDispatchDtos.ApproveRequest("ok"), null, new MockHttpServletRequest()));
+                        decisionId, new AiDispatchDtos.ApproveRequest("ok"), new MockHttpServletRequest()));
     }
 
     @Test
@@ -175,8 +174,8 @@ class AiTenantIsolationAndControllerTest {
         when(dispatchService.rerun(eq(loadId), eq("both"), any(), eq("tenant-default")))
                 .thenReturn(rerunResult);
 
-        var resp = dispatchController.rerun(
-                loadId, new AiDispatchDtos.RerunRequest("both"), null, new MockHttpServletRequest());
+        var resp =
+                dispatchController.rerun(loadId, new AiDispatchDtos.RerunRequest("both"), new MockHttpServletRequest());
         assertNotNull(resp.getBody());
         assertEquals("both", resp.getBody().data().target());
     }

@@ -5,12 +5,11 @@ import com.company.logicstic.domain.fleet.FleetHistory.Event;
 import com.company.logicstic.domain.fleet.FleetHistory.Mileage;
 import com.company.logicstic.domain.fleet.FleetHistory.Policy;
 import com.company.logicstic.dto.ApiResponse;
-import com.company.logicstic.exception.ForbiddenException;
-import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.service.fleet.FleetHistoryService;
 import com.company.logicstic.service.fleet.FleetHistoryService.Attribute;
 import com.company.logicstic.service.fleet.FleetHistoryService.Capture;
 import com.company.logicstic.service.fleet.FleetHistoryService.Publish;
+import com.company.logicstic.service.system.CurrentUserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -18,7 +17,6 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,12 +30,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class FleetHistoryController {
     private final FleetHistoryService fleet;
-    private final EmployeeRepository employees;
+    private final CurrentUserService currentUser;
 
     @PostMapping("/policies")
-    public ResponseEntity<ApiResponse<Policy>> publish(
-            @Valid @RequestBody Publish body, Authentication auth, HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(fleet.publish(body, actor(auth)), request));
+    public ResponseEntity<ApiResponse<Policy>> publish(@Valid @RequestBody Publish body, HttpServletRequest request) {
+        return ResponseEntity.ok(ApiResponse.success(fleet.publish(body, currentUser.requireEmployeeId()), request));
     }
 
     @GetMapping("/policies")
@@ -58,23 +55,13 @@ public class FleetHistoryController {
     }
 
     @PostMapping("/status-events")
-    public ResponseEntity<ApiResponse<Event>> capture(
-            @Valid @RequestBody Capture body, Authentication auth, HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(fleet.capture(body, actor(auth)), request));
+    public ResponseEntity<ApiResponse<Event>> capture(@Valid @RequestBody Capture body, HttpServletRequest request) {
+        return ResponseEntity.ok(ApiResponse.success(fleet.capture(body, currentUser.requireEmployeeId()), request));
     }
 
     @PostMapping("/mileage-attributions")
     public ResponseEntity<ApiResponse<Mileage>> attribute(
-            @Valid @RequestBody Attribute body, Authentication auth, HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(fleet.attribute(body, actor(auth)), request));
-    }
-
-    private UUID actor(Authentication auth) {
-        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal()))
-            throw new ForbiddenException("Authenticated fleet actor required");
-        return employees
-                .findByEmail(auth.getName())
-                .orElseThrow(() -> new ForbiddenException("Fleet actor must map to tenant employee"))
-                .getId();
+            @Valid @RequestBody Attribute body, HttpServletRequest request) {
+        return ResponseEntity.ok(ApiResponse.success(fleet.attribute(body, currentUser.requireEmployeeId()), request));
     }
 }

@@ -67,6 +67,7 @@ import com.company.logicstic.repository.TruckRepository;
 import com.company.logicstic.service.cost.DetentionCalculator;
 import com.company.logicstic.service.load.LoadService;
 import com.company.logicstic.service.rating.LoadPickupBusinessDateService;
+import com.company.logicstic.service.system.CurrentUserService;
 import com.company.logicstic.service.trip.TripExecutionService;
 import com.company.logicstic.service.trip.TripService;
 import java.math.BigDecimal;
@@ -260,8 +261,8 @@ class OperationalDomainRulesIntegrationTest {
                 "",
                 "");
 
-        aiDispatchController =
-                new AiDispatchController(aiDispatchService, employeeRepository, larkProperties, aiProperties);
+        aiDispatchController = new AiDispatchController(
+                aiDispatchService, mock(CurrentUserService.class), larkProperties, aiProperties);
 
         aiDispatchMvc = MockMvcBuilders.standaloneSetup(aiDispatchController)
                 .setControllerAdvice(new GlobalExceptionHandler())
@@ -938,8 +939,8 @@ class OperationalDomainRulesIntegrationTest {
                     "default",
                     "",
                     "");
-            AiDispatchController standaloneController =
-                    new AiDispatchController(mockDispatchService, employeeRepository, larkProps, aiProperties);
+            AiDispatchController standaloneController = new AiDispatchController(
+                    mockDispatchService, mock(CurrentUserService.class), larkProps, aiProperties);
             MockMvc standaloneMvc = MockMvcBuilders.standaloneSetup(standaloneController)
                     .setControllerAdvice(new GlobalExceptionHandler())
                     .build();
