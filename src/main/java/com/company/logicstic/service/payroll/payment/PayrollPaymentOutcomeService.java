@@ -4,6 +4,7 @@ import com.company.logicstic.common.CurrencyGuard;
 import com.company.logicstic.entity.DriverSettlement;
 import com.company.logicstic.entity.PayrollPayment;
 import com.company.logicstic.entity.PayrollRun;
+import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.repository.DriverSettlementRepository;
 import com.company.logicstic.repository.PayrollPaymentEventRepository;
 import com.company.logicstic.repository.PayrollPaymentRepository;
@@ -79,7 +80,7 @@ public class PayrollPaymentOutcomeService {
             boolean manualBankRecovery = bankActor != null && "PAYMENT_FAILED".equals(item.getStatus());
             boolean alreadyPaid = bankActor != null && "PAID".equals(item.getStatus());
             if (!pending && !manualBankRecovery && !alreadyPaid)
-                throw new com.company.logicstic.exception.BadRequestException(
+                throw new BadRequestException(
                         "PAYMENT_ITEM_NOT_PENDING",
                         "Successful evidence must match a pending, failed, or already paid item under explicit bank reconciliation");
             payment.setSucceededAt(
@@ -94,7 +95,7 @@ public class PayrollPaymentOutcomeService {
                         .toList()) {
                     var s = settlements.findByIdForUpdate(id).orElseThrow();
                     if (!"PAYMENT_SCHEDULED".equals(s.getStatus()))
-                        throw new com.company.logicstic.exception.BadRequestException(
+                        throw new BadRequestException(
                                 "PAYMENT_SETTLEMENT_NOT_SCHEDULED", "Mapped settlement must be scheduled before paid");
                     s.setStatus("PAID");
                     s.setPaidAt(payment.getSucceededAt());

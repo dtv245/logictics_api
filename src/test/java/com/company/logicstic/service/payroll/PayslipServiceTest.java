@@ -9,6 +9,9 @@ import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.PayrollRunItem;
 import com.company.logicstic.entity.Payslip;
 import com.company.logicstic.exception.ResourceNotFoundException;
+import com.company.logicstic.repository.EmployeeRepository;
+import com.company.logicstic.repository.PayrollRunItemRepository;
+import com.company.logicstic.repository.PayrollRunRepository;
 import com.company.logicstic.repository.PayslipRepository;
 import java.time.OffsetDateTime;
 import java.util.Optional;
@@ -17,23 +20,25 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import tools.jackson.databind.ObjectMapper;
 
 @ExtendWith(MockitoExtension.class)
 class PayslipServiceTest {
 
     @Mock
-    private com.company.logicstic.repository.PayrollRunRepository runs;
+    private PayrollRunRepository runs;
 
     @Mock
-    private com.company.logicstic.repository.PayrollRunItemRepository items;
+    private PayrollRunItemRepository items;
 
     @Mock
     private PayslipRepository payslipRepository;
 
     @Mock
-    private com.company.logicstic.repository.EmployeeRepository employees;
+    private EmployeeRepository employees;
 
     @Mock
     private PayrollReconciliationService reconciliation;
@@ -42,9 +47,9 @@ class PayslipServiceTest {
     private PayslipPdfRenderer pdfRenderer;
 
     @Mock
-    private tools.jackson.databind.ObjectMapper json;
+    private ObjectMapper json;
 
-    @org.mockito.InjectMocks
+    @InjectMocks
     private PayslipService payslipService;
 
     @BeforeEach

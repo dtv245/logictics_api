@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.company.logicstic.exception.ApiException;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -40,7 +41,7 @@ class LarkBaseServiceTest {
         when(sync.sync("load", id, false)).thenThrow(LarkSyncMapping.error("LARK_BASE_SANDBOX_REQUIRED"));
         var client = mock(LarkBaseClient.class);
         var facade = new LarkBaseService(sync, mock(LarkSyncMapping.class), client);
-        assertThrows(com.company.logicstic.exception.ApiException.class, () -> facade.syncLoad(id));
+        assertThrows(ApiException.class, () -> facade.syncLoad(id));
         verifyNoInteractions(client);
     }
 }

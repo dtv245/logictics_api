@@ -8,6 +8,7 @@ import com.company.logicstic.exception.BadRequestException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -131,7 +132,7 @@ public class OptimizationForecastResolver {
             sum = sum.add(cost.amount());
         }
         if (!seenCategories.containsAll(required)) throw incomplete();
-        used.sort(java.util.Comparator.comparing(c -> c.value().costId()));
+        used.sort(Comparator.comparing(c -> c.value().costId()));
         return new Result(
                 revenue.ratingSnapshotId(),
                 used.stream().map(c -> c.value().costId()).toList(),

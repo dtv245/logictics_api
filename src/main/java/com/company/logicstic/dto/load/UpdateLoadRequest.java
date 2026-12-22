@@ -1,6 +1,7 @@
 package com.company.logicstic.dto.load;
 
 import com.company.logicstic.validation.DeliveryAfterPickup;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -8,6 +9,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -16,8 +18,7 @@ import java.util.UUID;
 
 @DeliveryAfterPickup
 public record UpdateLoadRequest(
-        @NotNull @jakarta.validation.constraints.PositiveOrZero
-        Long expectedVersion,
+        @NotNull @PositiveOrZero Long expectedVersion,
 
         @NotBlank String name,
         @NotBlank String type,
@@ -85,7 +86,7 @@ public record UpdateLoadRequest(
         Double destinationLocationLongitude,
 
         LocalDate requestedPickupBusinessDate,
-        @jakarta.validation.Valid PickupBusinessDateProvenance requestedPickupDateProvenance,
+        @Valid PickupBusinessDateProvenance requestedPickupDateProvenance,
         // Cargo
         @Positive(message = "Weight must be greater than 0") Double weightLbs,
         @Positive(message = "Volume must be greater than 0") Double volumeCuft)

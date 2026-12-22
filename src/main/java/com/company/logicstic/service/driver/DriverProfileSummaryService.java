@@ -6,6 +6,7 @@ import com.company.logicstic.dto.driverprofile.DriverProfileSummaryView;
 import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.DriverProfileSummaryRepository;
+import com.company.logicstic.repository.EmployeeRepository;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,13 +14,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 public class DriverProfileSummaryService {
-    private final com.company.logicstic.repository.EmployeeRepository employeeRepository;
+    private final EmployeeRepository employeeRepository;
     private final DriverProfileSummaryRepository summaryRepository;
     private final DriverExpiryService expiryService;
     private final DriverExpiryStatusCalculator statusCalculator;
 
     public DriverProfileSummaryService(
-            com.company.logicstic.repository.EmployeeRepository employeeRepository,
+            EmployeeRepository employeeRepository,
             DriverProfileSummaryRepository summaryRepository,
             DriverExpiryService expiryService,
             DriverExpiryStatusCalculator statusCalculator) {

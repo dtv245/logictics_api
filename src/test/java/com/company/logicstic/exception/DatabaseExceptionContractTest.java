@@ -8,6 +8,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.company.logicstic.config.RequestIds;
 import java.sql.SQLException;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -33,7 +34,7 @@ class DatabaseExceptionContractTest {
 
     @Test
     void knownConstraintMapsToDtoFieldAndNeverLeaksInternalName() {
-        var cause = new org.hibernate.exception.ConstraintViolationException(
+        var cause = new ConstraintViolationException(
                 "private-row", new SQLException("private-row", "23505"), "private-sql", "ix_trucks_number");
         var request = new MockHttpServletRequest("POST", "/api/trucks");
         var response = new GlobalExceptionHandler()

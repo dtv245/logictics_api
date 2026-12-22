@@ -40,6 +40,7 @@ import com.company.logicstic.repository.TruckRepository;
 import com.company.logicstic.service.system.CurrentUserService;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -380,9 +381,8 @@ class DriverAttendanceServiceTest {
         DriverAttendanceShift shift = new DriverAttendanceShift();
         shift.setId(UUID.randomUUID());
         shift.setEmployee(driver);
-        shift.setWorkDate(checkInAt
-                .atZoneSameInstant(java.time.ZoneId.of("Asia/Ho_Chi_Minh"))
-                .toLocalDate());
+        shift.setWorkDate(
+                checkInAt.atZoneSameInstant(ZoneId.of("Asia/Ho_Chi_Minh")).toLocalDate());
         shift.setStatus(status);
         shift.setSource(AttendanceShiftSource.DRIVER_SELF);
         shift.setCheckInAt(checkInAt);

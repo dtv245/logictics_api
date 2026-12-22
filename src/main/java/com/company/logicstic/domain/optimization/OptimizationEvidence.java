@@ -1,8 +1,12 @@
 package com.company.logicstic.domain.optimization;
 
+import com.company.logicstic.exception.BadRequestException;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.EnumMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -38,10 +42,10 @@ public final class OptimizationEvidence {
     }
 
     public record Source(
-            @jakarta.validation.constraints.NotBlank String type,
-            @jakarta.validation.constraints.NotBlank String reference,
-            @jakarta.validation.constraints.NotBlank String version,
-            @jakarta.validation.constraints.NotNull SourceClass classification) {}
+            @NotBlank String type,
+            @NotBlank String reference,
+            @NotBlank String version,
+            @NotNull SourceClass classification) {}
 
     public record Provenance(
             Source source,
@@ -126,7 +130,7 @@ public final class OptimizationEvidence {
                     || qualifiedSources == null) {
                 throw invalid("Explicit confirmed eligibility/source policy is required");
             }
-            var statuses = new java.util.EnumMap<EntityKind, Set<String>>(EntityKind.class);
+            var statuses = new EnumMap<EntityKind, Set<String>>(EntityKind.class);
             for (EntityKind kind : EntityKind.values()) {
                 Set<String> values = statusAllowlists.get(kind);
                 if (values == null
@@ -136,7 +140,7 @@ public final class OptimizationEvidence {
                 }
                 statuses.put(kind, Set.copyOf(values));
             }
-            var sources = new java.util.EnumMap<Kind, Set<Source>>(Kind.class);
+            var sources = new EnumMap<Kind, Set<Source>>(Kind.class);
             for (Kind kind : Kind.values()) {
                 Set<Source> values = qualifiedSources.get(kind);
                 if (values == null
@@ -162,7 +166,7 @@ public final class OptimizationEvidence {
         return value == null || value.isBlank();
     }
 
-    private static com.company.logicstic.exception.BadRequestException invalid(String message) {
-        return new com.company.logicstic.exception.BadRequestException("INVALID_OPTIMIZATION_POLICY", message);
+    private static BadRequestException invalid(String message) {
+        return new BadRequestException("INVALID_OPTIMIZATION_POLICY", message);
     }
 }

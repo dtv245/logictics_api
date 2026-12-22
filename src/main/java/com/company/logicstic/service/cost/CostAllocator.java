@@ -20,10 +20,16 @@ import com.company.logicstic.repository.TripStopRepository;
 import com.company.logicstic.service.calculation.CalculationSnapshotService;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.TreeMap;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
 
 @Service
 @RequiredArgsConstructor
@@ -110,10 +116,9 @@ public class CostAllocator {
     }
 
     private void recordSnapshot(ShipmentCost cost, MileageInputs inputs, BigDecimal rate) {
-        var json = tools.jackson.databind.json.JsonMapper.builder().build();
+        var json = JsonMapper.builder().build();
         String input = snapshotInput(cost, inputs, rate);
-        String result =
-                json.writeValueAsString(java.util.Map.of("amount", cost.getAmount(), "costBasis", cost.getCostBasis()));
+        String result = json.writeValueAsString(Map.of("amount", cost.getAmount(), "costBasis", cost.getCostBasis()));
         cost.setCalculationSnapshot(snapshots.recordSnapshot(
                 "SHIPMENT_COST",
                 cost.getId(),
@@ -132,7 +137,7 @@ public class CostAllocator {
 
     private String snapshotInput(ShipmentCost cost, MileageInputs inputs, BigDecimal rate) {
         // Stable key/trip ordering and decimal representation make retry detection deterministic.
-        var values = new java.util.TreeMap<String, Object>();
+        var values = new TreeMap<String, Object>();
         values.put("tripIds", inputs.tripIds().stream().sorted().toList());
         values.put("truckId", inputs.truck().getId());
         values.put("actualMiles", inputs.miles().stripTrailingZeros().toPlainString());
@@ -140,19 +145,19 @@ public class CostAllocator {
         values.put("currency", cost.getCurrency());
         values.put("roundingPolicyVersion", rounding.version());
         values.put("roundingMode", rounding.mode(FinancialRoundingPolicy.Boundary.ALLOCATION));
-        return tools.jackson.databind.json.JsonMapper.builder().build().writeValueAsString(values);
+        return JsonMapper.builder().build().writeValueAsString(values);
     }
 
     private boolean sameSnapshotInput(ShipmentCost cost, MileageInputs inputs, BigDecimal rate) {
-        var json = tools.jackson.databind.json.JsonMapper.builder().build();
+        var json = JsonMapper.builder().build();
         return json.readTree(snapshotInput(cost, inputs, rate))
                 .equals(json.readTree(cost.getCalculationSnapshot().getInputJson()));
     }
 
-    private record MileageInputs(BigDecimal miles, Truck truck, java.util.List<UUID> tripIds) {}
+    private record MileageInputs(BigDecimal miles, Truck truck, List<UUID> tripIds) {}
 
     private MileageInputs resolveExplicitActualMiles(UUID loadId) {
-        java.util.Map<UUID, Trip> trips = new java.util.LinkedHashMap<>();
+        Map<UUID, Trip> trips = new LinkedHashMap<>();
         for (TripStop stop : tripStopRepository.findByLoadId(loadId)) {
             if (stop.getTrip() != null) trips.put(stop.getTrip().getId(), stop.getTrip());
         }
@@ -163,7 +168,7 @@ public class CostAllocator {
         for (Trip trip : trips.values()) {
             long distinctLoads = tripStopRepository.findByTripIdOrderByOrderAsc(trip.getId()).stream()
                     .map(TripStop::getLoad)
-                    .filter(java.util.Objects::nonNull)
+                    .filter(Objects::nonNull)
                     .map(load -> load.getId())
                     .distinct()
                     .count();
@@ -181,6 +186,6 @@ public class CostAllocator {
             }
             miles = miles.add(trip.getActualDistanceMiles());
         }
-        return new MileageInputs(miles, truck, java.util.List.copyOf(trips.keySet()));
+        return new MileageInputs(miles, truck, List.copyOf(trips.keySet()));
     }
 }

@@ -4,6 +4,7 @@ import com.company.logicstic.integration.lark.config.LarkProperties;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.UUID;
@@ -48,7 +49,7 @@ final class LarkEventTestSupport {
 
     static HttpHeaders signed(String body, String key) throws Exception {
         var headers = new HttpHeaders();
-        return signed(body, key, Long.toString(java.time.Instant.now().getEpochSecond()));
+        return signed(body, key, Long.toString(Instant.now().getEpochSecond()));
     }
 
     static HttpHeaders signed(String body, String key, String timestamp) throws Exception {

@@ -3,7 +3,9 @@ package com.company.logicstic.service.payroll.payment;
 import com.company.logicstic.common.CurrencyGuard;
 import com.company.logicstic.dto.payroll.ManualPayrollBankReconciliationRequest;
 import com.company.logicstic.dto.payroll.PayrollPaymentEventView;
+import com.company.logicstic.dto.payroll.PayrollPaymentView;
 import com.company.logicstic.dto.payroll.PayrollReconciliationCaseView;
+import com.company.logicstic.entity.PayrollPayment;
 import com.company.logicstic.entity.PayrollPaymentEvent;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ForbiddenException;
@@ -18,6 +20,7 @@ import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -134,7 +137,7 @@ public class PayrollManualBankReconciliationService {
                 evidence.getSourceKey(),
                 evidence.getStatus(),
                 null,
-                com.company.logicstic.dto.payroll.PayrollPaymentView.from(payment));
+                PayrollPaymentView.from(payment));
     }
 
     private PayrollPaymentEventView replay(
@@ -142,7 +145,7 @@ public class PayrollManualBankReconciliationService {
             UUID paymentId,
             UUID actorId,
             Map<String, Object> expectedPayload,
-            com.company.logicstic.entity.PayrollPayment payment) {
+            PayrollPayment payment) {
         var sameRequest = paymentId.equals(existing.getPayment().getId())
                 && actorId.equals(existing.getActorId())
                 && json.readTree(existing.getPayloadJson())
@@ -157,7 +160,7 @@ public class PayrollManualBankReconciliationService {
                 existing.getSourceKey(),
                 existing.getStatus(),
                 existing.getReason(),
-                com.company.logicstic.dto.payroll.PayrollPaymentView.from(payment));
+                PayrollPaymentView.from(payment));
     }
 
     private void validate(ManualPayrollBankReconciliationRequest request, UUID actorId) {
@@ -194,7 +197,7 @@ public class PayrollManualBankReconciliationService {
             }
             return;
         }
-        if (!java.util.Set.of("SCHEDULED", "SUBMITTED", "PROCESSING", "FAILED").contains(paymentStatus)) {
+        if (!Set.of("SCHEDULED", "SUBMITTED", "PROCESSING", "FAILED").contains(paymentStatus)) {
             throw new BadRequestException(
                     "PAYMENT_RECONCILIATION_STATE_INVALID", "Payment state cannot be resolved by manual bank evidence");
         }

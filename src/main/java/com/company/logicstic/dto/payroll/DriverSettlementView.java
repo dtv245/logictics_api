@@ -1,6 +1,7 @@
 package com.company.logicstic.dto.payroll;
 
 import com.company.logicstic.common.PersonNames;
+import com.company.logicstic.domain.payroll.SettlementActions;
 import com.company.logicstic.entity.DriverSettlement;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -61,6 +62,6 @@ public record DriverSettlementView(
                 s.getValidationReason(),
                 driverName,
                 payPeriodCode,
-                com.company.logicstic.domain.payroll.SettlementActions.allowedFor(s.getStatus()));
+                SettlementActions.allowedFor(s.getStatus()));
     }
 }

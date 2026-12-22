@@ -38,6 +38,8 @@ import com.company.logicstic.service.calculation.CalculationSnapshotService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -48,11 +50,13 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 @Service
@@ -97,8 +101,8 @@ public class DriverPayEngine {
         List<SettlementLine> previouslySettled = lineRepository.findOriginalLinesByDriver(driverId);
 
         LocalDate from = period.getStartDate(), through = period.getEndDate();
-        OffsetDateTime fromTime = from.atStartOfDay().atOffset(java.time.ZoneOffset.UTC);
-        OffsetDateTime toTime = through.plusDays(1).atStartOfDay().atOffset(java.time.ZoneOffset.UTC);
+        OffsetDateTime fromTime = from.atStartOfDay().atOffset(ZoneOffset.UTC);
+        OffsetDateTime toTime = through.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC);
         List<TripDriverAssignment> assignments =
                 assignmentRepository.findAssignmentsForDriverPeriod(driverId, fromTime, toTime);
         List<TimeEntry> timeEntries =
@@ -140,7 +144,7 @@ public class DriverPayEngine {
             List<Load> loads = trip.getStops().stream()
                     .map(TripStop::getLoad)
                     .filter(Objects::nonNull)
-                    .collect(java.util.stream.Collectors.toMap(Load::getId, x -> x, (a, b) -> a, LinkedHashMap::new))
+                    .collect(Collectors.toMap(Load::getId, x -> x, (a, b) -> a, LinkedHashMap::new))
                     .values()
                     .stream()
                     .toList();
@@ -839,7 +843,7 @@ public class DriverPayEngine {
     }
 
     private LocalDate utcDate(OffsetDateTime date) {
-        return date.withOffsetSameInstant(java.time.ZoneOffset.UTC).toLocalDate();
+        return date.withOffsetSameInstant(ZoneOffset.UTC).toLocalDate();
     }
 
     private void preventSourceReuse(List<SettlementLine> lines, List<SettlementLine> previous) {
@@ -1004,7 +1008,7 @@ public class DriverPayEngine {
     }
 
     private OffsetDateTime now() {
-        return OffsetDateTime.now(java.time.ZoneOffset.UTC).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+        return OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
     }
 
     private BigDecimal money(BigDecimal amount, String currency) {
@@ -1014,7 +1018,7 @@ public class DriverPayEngine {
     private String json(Object value) {
         try {
             return objectMapper.writeValueAsString(value);
-        } catch (tools.jackson.core.JacksonException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Cannot snapshot payroll calculation", e);
         }
     }

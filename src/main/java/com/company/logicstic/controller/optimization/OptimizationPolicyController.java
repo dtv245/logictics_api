@@ -7,6 +7,7 @@ import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.service.optimization.OptimizationPolicyService;
 import com.company.logicstic.service.optimization.OptimizationPolicyService.PublishRequest;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -28,9 +29,7 @@ public class OptimizationPolicyController {
 
     @PostMapping
     public ResponseEntity<ApiResponse<PublishedPolicy>> publish(
-            @jakarta.validation.Valid @RequestBody PublishRequest body,
-            Authentication authentication,
-            HttpServletRequest request) {
+            @Valid @RequestBody PublishRequest body, Authentication authentication, HttpServletRequest request) {
         if (authentication == null
                 || !authentication.isAuthenticated()
                 || "anonymousUser".equals(authentication.getPrincipal()))

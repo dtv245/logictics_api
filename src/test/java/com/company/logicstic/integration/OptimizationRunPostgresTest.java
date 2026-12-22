@@ -42,6 +42,7 @@ import com.company.logicstic.dto.rating.RatingAcceptRequest;
 import com.company.logicstic.dto.rating.RatingContractRequest;
 import com.company.logicstic.dto.rating.RatingPreviewRequest;
 import com.company.logicstic.exception.ApiException;
+import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.integration.hos.HosFeasibilityService.Assessment;
 import com.company.logicstic.integration.optimization.OptimizationInputProvider.DynamicEvidence;
 import com.company.logicstic.integration.optimization.OptimizationInputProvider.RoutingContext;
@@ -90,6 +91,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.ObjectMapper;
 
@@ -610,8 +612,7 @@ class OptimizationRunPostgresTest {
                 .getFirst();
         assertTrue(rejected.rejectionCodes().contains("HOS_INFEASIBLE"));
         assertNull(rejected.finalScore());
-        doThrow(new com.company.logicstic.exception.BadRequestException(
-                        "OPTIMIZATION_SOURCE_UNAVAILABLE", "Configured source unavailable"))
+        doThrow(new BadRequestException("OPTIMIZATION_SOURCE_UNAVAILABLE", "Configured source unavailable"))
                 .when(provider)
                 .fetch(any(), any());
         rejected = service.create(command(f), f.entities().actor(), "source")
@@ -713,9 +714,8 @@ class OptimizationRunPostgresTest {
     @Test
     void scopedApiUsesExistingDispatcherAuthorizationAndNoFinancialWrite() throws Exception {
         var f = fixture();
-        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(web)
-                .apply(springSecurity())
-                .build();
+        var mvc =
+                MockMvcBuilders.webAppContextSetup(web).apply(springSecurity()).build();
         var r = command(f);
         mvc.perform(post("/api/optimization/runs")
                         .with(user(f.entities().email()).roles("ACCOUNTANT"))

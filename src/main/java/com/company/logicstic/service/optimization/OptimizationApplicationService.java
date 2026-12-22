@@ -36,6 +36,11 @@ import com.company.logicstic.service.optimization.OptimizationScoringEngine.Cand
 import com.company.logicstic.service.optimization.OptimizationScoringEngine.Inputs;
 import com.company.logicstic.service.optimization.OptimizationScoringEngine.Score;
 import com.company.logicstic.service.rating.RatingFingerprintService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -81,19 +86,16 @@ public class OptimizationApplicationService {
     private static final int MAX_CANDIDATES = 200; // Explicit API work bound; never silently truncate or sample.
 
     public record CreateRequest(
-            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 200)
-            String idempotencyKey,
+            @NotBlank @Size(max = 200) String idempotencyKey,
 
-            @jakarta.validation.constraints.NotNull UUID policyId,
+            @NotNull UUID policyId,
 
-            @jakarta.validation.constraints.NotEmpty
-            List<@jakarta.validation.constraints.NotNull @jakarta.validation.Valid Target> targets,
+            @NotEmpty List<@NotNull @Valid Target> targets,
 
-            @jakarta.validation.constraints.NotEmpty List<@jakarta.validation.constraints.NotNull UUID> driverIds,
-            @jakarta.validation.constraints.NotEmpty List<@jakarta.validation.constraints.NotNull UUID> truckIds,
+            @NotEmpty List<@NotNull UUID> driverIds,
+            @NotEmpty List<@NotNull UUID> truckIds,
 
-            @jakarta.validation.constraints.NotNull
-            List<@jakarta.validation.constraints.NotNull @jakarta.validation.Valid SourceSelection> sourceSelections) {}
+            @NotNull List<@NotNull @Valid SourceSelection> sourceSelections) {}
 
     public record Prepared(Explanation explanation, String materialFingerprint) {}
 

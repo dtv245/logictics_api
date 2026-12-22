@@ -9,6 +9,8 @@ import com.company.logicstic.domain.optimization.OptimizationQualifiedInput.Scop
 import com.company.logicstic.integration.hos.HosFeasibilityService.Assessment;
 import com.company.logicstic.service.optimization.OptimizationForecastResolver.Result;
 import com.company.logicstic.service.optimization.OptimizationScoringEngine.Score;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -28,10 +30,10 @@ public final class OptimizationAudit {
             Instant publishedAt) {}
 
     public record Target(
-            @jakarta.validation.constraints.NotNull UUID loadId,
-            @jakarta.validation.constraints.NotNull UUID tripId,
-            @jakarta.validation.constraints.NotNull UUID ratingSnapshotId,
-            @jakarta.validation.constraints.NotNull UUID pickupStopId) {
+            @NotNull UUID loadId,
+            @NotNull UUID tripId,
+            @NotNull UUID ratingSnapshotId,
+            @NotNull UUID pickupStopId) {
         /** Historical audit deserialization/fixtures only; new commands require an explicit pickup stop. */
         public Target(UUID loadId, UUID tripId, UUID ratingSnapshotId) {
             this(loadId, tripId, ratingSnapshotId, null);
@@ -39,12 +41,11 @@ public final class OptimizationAudit {
     }
 
     public record SourceSelection(
-            @jakarta.validation.constraints.NotNull @jakarta.validation.Valid
-            Scope scope,
+            @NotNull @Valid Scope scope,
 
-            @jakarta.validation.constraints.NotNull UUID capacityInputId,
-            @jakarta.validation.constraints.NotNull UUID qualificationInputId,
-            @jakarta.validation.constraints.NotNull UUID forecastInputId) {}
+            @NotNull UUID capacityInputId,
+            @NotNull UUID qualificationInputId,
+            @NotNull UUID forecastInputId) {}
 
     public record RunRequest(
             String idempotencyKey,

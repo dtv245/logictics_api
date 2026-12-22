@@ -1,11 +1,16 @@
 package com.company.logicstic.service.payroll;
 
+import com.company.logicstic.common.CurrencyGuard;
 import com.company.logicstic.dto.payroll.DriverPayPolicyRequest;
 import com.company.logicstic.entity.DriverPayPolicy;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.DriverPayPolicyRepository;
 import com.company.logicstic.repository.EmployeeRepository;
+import java.math.BigDecimal;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -50,7 +55,7 @@ public class DriverPayPolicyService {
             throw new BadRequestException("Policy code cannot change between versions");
         UUID previousDriver =
                 previous.getDriver() == null ? null : previous.getDriver().getId();
-        if (!java.util.Objects.equals(previousDriver, request.driverId()))
+        if (!Objects.equals(previousDriver, request.driverId()))
             throw new BadRequestException("Policy driver scope cannot change between versions");
         if (!request.effectiveFrom().isAfter(previous.getEffectiveFrom()))
             throw new BadRequestException("New version must have a later effective date");
@@ -83,7 +88,7 @@ public class DriverPayPolicyService {
         p.setDetentionBlockMinutes(r.detentionBlockMinutes());
         p.setLayoverRate(r.layoverRate());
         p.setStopPayRate(r.stopPayRate());
-        p.setCurrency(com.company.logicstic.common.CurrencyGuard.canonical(r.currency()));
+        p.setCurrency(CurrencyGuard.canonical(r.currency()));
         p.setEffectiveFrom(r.effectiveFrom());
         p.setEffectiveTo(r.effectiveTo());
         p.setPolicyVersion(version);
@@ -97,7 +102,7 @@ public class DriverPayPolicyService {
     }
 
     private void validateMethodInputs(DriverPayPolicy p) {
-        for (var rate : new java.math.BigDecimal[] {
+        for (var rate : new BigDecimal[] {
             p.getPerMileRate(),
             p.getPerLoadRate(),
             p.getHourlyRate(),
@@ -110,12 +115,12 @@ public class DriverPayPolicyService {
         }) {
             if (rate != null && rate.signum() < 0) throw new BadRequestException("Pay rates must be non-negative");
         }
-        if (p.getRevenuePercentage() != null && p.getRevenuePercentage().compareTo(java.math.BigDecimal.ONE) > 0)
+        if (p.getRevenuePercentage() != null && p.getRevenuePercentage().compareTo(BigDecimal.ONE) > 0)
             throw new BadRequestException("Revenue percentage is a ratio between 0 and 1");
-        for (var rate : new java.math.BigDecimal[] {
-            p.getPerMileRate(), p.getHourlyRate(), p.getDetentionRate(), p.getRevenuePercentage()
-        }) requirePrecision(rate, 6);
-        for (var rate : new java.math.BigDecimal[] {
+        for (var rate :
+                new BigDecimal[] {p.getPerMileRate(), p.getHourlyRate(), p.getDetentionRate(), p.getRevenuePercentage()
+                }) requirePrecision(rate, 6);
+        for (var rate : new BigDecimal[] {
             p.getPerLoadRate(), p.getDailyRate(), p.getFlatRate(), p.getLayoverRate(), p.getStopPayRate()
         }) requirePrecision(rate, 4);
         if ((p.getDetentionFreeMinutes() != null && p.getDetentionFreeMinutes() < 0)
@@ -123,7 +128,7 @@ public class DriverPayPolicyService {
             throw new BadRequestException("Detention free/block minutes are invalid");
         if ("PERCENT_REVENUE".equals(p.getPayMethod())
                 && (p.getRevenueBasis() == null
-                        || !java.util.Set.of("INVOICE_SUBTOTAL", "PRIMARY_INVOICE_REVENUE", "NET_ELIGIBLE_REVENUE")
+                        || !Set.of("INVOICE_SUBTOTAL", "PRIMARY_INVOICE_REVENUE", "NET_ELIGIBLE_REVENUE")
                                 .contains(p.getRevenueBasis())))
             throw new BadRequestException(
                     "REVENUE_BASIS_UNAVAILABLE",
@@ -140,14 +145,14 @@ public class DriverPayPolicyService {
         if (!valid) throw new BadRequestException("The selected pay method requires its rate and basis fields");
     }
 
-    private void requirePrecision(java.math.BigDecimal value, int scale) {
+    private void requirePrecision(BigDecimal value, int scale) {
         if (value != null && value.stripTrailingZeros().scale() > scale)
             throw new BadRequestException("PAY_RATE_PRECISION", "Pay rate exceeds persisted decimal precision");
     }
 
     private String mileageBasis(String value) {
         if (value == null) return null;
-        return switch (value.trim().toUpperCase(java.util.Locale.ROOT)) {
+        return switch (value.trim().toUpperCase(Locale.ROOT)) {
             case "ACTUAL", "ACTUAL_MILES", "ACTUAL_ALL_MILES" -> "ACTUAL_ALL_MILES";
             case "PLANNED", "PLANNED_MILES", "PLANNED_ALL_MILES" -> "PLANNED_ALL_MILES";
             default ->

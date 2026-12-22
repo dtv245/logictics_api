@@ -1,32 +1,31 @@
 package com.company.logicstic.dto;
 
-@io.swagger.v3.oas.annotations.media.Schema(
-        name = "ApiError",
-        description = "A field-level validation or domain error.")
+import com.fasterxml.jackson.annotation.JsonInclude;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.util.Map;
+
+@Schema(name = "ApiError", description = "A field-level validation or domain error.")
 public record ApiError(
-        @io.swagger.v3.oas.annotations.media.Schema(
+        @Schema(
                 description = "Request field or parameter associated with the error; null for non-field errors.",
                 nullable = true,
                 example = "periodCode")
         String field,
 
-        @io.swagger.v3.oas.annotations.media.Schema(description = "Stable error identifier.", example = "NotBlank")
+        @Schema(description = "Stable error identifier.", example = "NotBlank")
         String code,
 
-        @io.swagger.v3.oas.annotations.media.Schema(
-                description = "Safe, consumer-facing error message.",
-                example = "must not be blank")
+        @Schema(description = "Safe, consumer-facing error message.", example = "must not be blank")
         String message,
 
-        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
-        @io.swagger.v3.oas.annotations.media.Schema(
-                description = "Constraint parameters or safe details; omitted when empty.")
-        java.util.Map<String, Object> params) {
+        @JsonInclude(JsonInclude.Include.NON_EMPTY)
+        @Schema(description = "Constraint parameters or safe details; omitted when empty.")
+        Map<String, Object> params) {
     public ApiError {
-        params = params == null ? java.util.Map.of() : java.util.Map.copyOf(params);
+        params = params == null ? Map.of() : Map.copyOf(params);
     }
 
     public ApiError(String field, String code, String message) {
-        this(field, code, message, java.util.Map.of());
+        this(field, code, message, Map.of());
     }
 }

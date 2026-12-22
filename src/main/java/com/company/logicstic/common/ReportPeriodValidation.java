@@ -2,6 +2,7 @@ package com.company.logicstic.common;
 
 import com.company.logicstic.dto.ApiError;
 import com.company.logicstic.exception.ApiException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -24,7 +25,7 @@ public final class ReportPeriodValidation {
                     HttpStatus.BAD_REQUEST, "INVALID_REPORT_PERIOD", "Report period is invalid", errors, Map.of());
     }
 
-    public static void validateDateRange(java.time.LocalDate from, java.time.LocalDate to) {
+    public static void validateDateRange(LocalDate from, LocalDate to) {
         if (from != null && to != null && from.isAfter(to)) {
             List<ApiError> errors = List.of(new ApiError(
                     "from",

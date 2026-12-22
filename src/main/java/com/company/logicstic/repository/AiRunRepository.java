@@ -1,6 +1,8 @@
 package com.company.logicstic.repository;
 
 import com.company.logicstic.entity.AiRun;
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -34,8 +36,8 @@ public interface AiRunRepository extends JpaRepository<AiRun, UUID> {
           AND r.createdAt = (SELECT MAX(r2.createdAt) FROM AiRun r2
                              WHERE r2.tenantId = r.tenantId AND r2.runType = r.runType AND r2.loadId = r.loadId)
         """)
-    java.util.List<AiRun> findLatestRunsForLoads(
+    List<AiRun> findLatestRunsForLoads(
             @Param("tenantId") String tenantId,
-            @Param("loadIds") java.util.Collection<UUID> loadIds,
+            @Param("loadIds") Collection<UUID> loadIds,
             @Param("runType") String runType);
 }

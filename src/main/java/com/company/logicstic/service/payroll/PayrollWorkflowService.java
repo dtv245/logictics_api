@@ -8,6 +8,7 @@ import com.company.logicstic.repository.PayrollRunRepository;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -29,7 +30,7 @@ public class PayrollWorkflowService {
         if (actor == null || !employees.existsById(actor))
             throw new BadRequestException("PAYROLL_ACTOR_REQUIRED", "Persisted authenticated payroll actor required");
         var run = runs.findByIdForUpdate(id).orElseThrow(() -> new BadRequestException("Payroll run not found"));
-        if (!java.util.Set.of("IN_REVIEW", "APPROVED", "LOCKED").contains(target))
+        if (!Set.of("IN_REVIEW", "APPROVED", "LOCKED").contains(target))
             throw new BadRequestException("PAYROLL_TRANSITION_INVALID", "Review/approval/lock target required");
         if (!target.equals(run.getStatus())) {
             workflow.requireTransition(run.getStatus(), target);

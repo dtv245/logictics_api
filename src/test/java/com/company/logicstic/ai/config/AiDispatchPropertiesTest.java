@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.math.BigDecimal;
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
@@ -55,11 +57,11 @@ class AiDispatchPropertiesTest {
                     assertEquals(7, properties.maxSteps());
                     assertEquals(12, properties.maxToolCalls());
                     assertEquals(4000, properties.maxToolOutputChars());
-                    assertEquals(java.time.Duration.ofSeconds(45), properties.sessionTimeout());
-                    assertEquals(java.time.Duration.ofMinutes(15), properties.decisionTtl());
-                    assertEquals(java.time.Duration.ofSeconds(20), properties.llmTimeout());
+                    assertEquals(Duration.ofSeconds(45), properties.sessionTimeout());
+                    assertEquals(Duration.ofMinutes(15), properties.decisionTtl());
+                    assertEquals(Duration.ofSeconds(20), properties.llmTimeout());
                     assertEquals(2048, properties.maxTokens());
-                    assertEquals(new java.math.BigDecimal("0.2"), properties.temperature());
+                    assertEquals(new BigDecimal("0.2"), properties.temperature());
                     assertEquals("provider-a", properties.defaultProvider());
                     assertEquals("provider-b", properties.fallbackOrder().getFirst());
                     assertEquals(

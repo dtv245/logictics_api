@@ -1,5 +1,6 @@
 package com.company.logicstic.entity;
 
+import com.company.logicstic.domain.payroll.PayrollJurisdiction;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -28,7 +29,7 @@ public class PayrollJurisdictionEntity {
     @Column(name = "locality_code", length = 120)
     private String localityCode;
 
-    public com.company.logicstic.domain.payroll.PayrollJurisdiction toDomain() {
-        return new com.company.logicstic.domain.payroll.PayrollJurisdiction(countryCode, subdivisionCode, localityCode);
+    public PayrollJurisdiction toDomain() {
+        return new PayrollJurisdiction(countryCode, subdivisionCode, localityCode);
     }
 }

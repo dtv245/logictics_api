@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -63,9 +64,7 @@ public class AccessorialController {
 
     @PutMapping("/accessorial-charges/{id}/approve")
     public ResponseEntity<ApiResponse<AccessorialChargeView>> approveAccessorial(
-            @PathVariable UUID id,
-            org.springframework.security.core.Authentication authentication,
-            HttpServletRequest request) {
+            @PathVariable UUID id, Authentication authentication, HttpServletRequest request) {
         AccessorialChargeView data = accessorialService.approveAccessorial(id, authentication.getName());
         return ResponseEntity.ok(ApiResponse.success(data, request));
     }

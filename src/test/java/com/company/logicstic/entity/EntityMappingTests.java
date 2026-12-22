@@ -8,6 +8,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
 import jakarta.persistence.OneToMany;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -103,7 +104,7 @@ class EntityMappingTests {
             boolean mapped = field.isAnnotationPresent(Column.class)
                     || field.isAnnotationPresent(JoinColumn.class)
                     || field.isAnnotationPresent(OneToMany.class)
-                    || field.isAnnotationPresent(jakarta.persistence.JoinTable.class);
+                    || field.isAnnotationPresent(JoinTable.class);
             assertTrue(
                     mapped,
                     () -> entityClass.getSimpleName() + "." + field.getName() + " thiếu annotation mapping JPA");

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.company.logicstic.domain.payroll.WorkerClassification;
 import com.company.logicstic.entity.PayrollJurisdictionEntity;
 import com.company.logicstic.entity.PayrollPolicyVersion;
 import com.company.logicstic.entity.PayrollRun;
@@ -27,7 +28,7 @@ class PayrollReconciliationServiceTest {
         i.setReimbursementAmount(new BigDecimal("5"));
         i.setNetAmount(new BigDecimal("93"));
         i.setJurisdiction(new PayrollJurisdictionEntity());
-        i.setWorkerClassification(com.company.logicstic.domain.payroll.WorkerClassification.CONTRACTOR);
+        i.setWorkerClassification(WorkerClassification.CONTRACTOR);
         i.setEffectiveDate(LocalDate.of(2026, 1, 31));
         var p = new PayrollPolicyVersion();
         p.setPolicyVersion(1);

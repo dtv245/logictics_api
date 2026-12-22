@@ -1,5 +1,6 @@
 package com.company.logicstic.dto.invoice;
 
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
@@ -15,11 +16,9 @@ public record TaxAssessmentRequest(
         @NotBlank String sourceReference,
         @NotBlank String jurisdiction,
 
-        @NotNull @jakarta.validation.constraints.DecimalMin("0")
-        BigDecimal taxableBasis,
+        @NotNull @DecimalMin("0") BigDecimal taxableBasis,
 
-        @NotNull @jakarta.validation.constraints.DecimalMin("0")
-        BigDecimal taxAmount,
+        @NotNull @DecimalMin("0") BigDecimal taxAmount,
 
         @NotBlank String currency,
         String policyVersion,

@@ -2,6 +2,8 @@ package com.company.logicstic.service.fleet;
 
 import com.company.logicstic.common.ApiEnumVocabulary;
 import com.company.logicstic.common.ExpectedVersionGuard;
+import com.company.logicstic.common.PaginationValidator;
+import com.company.logicstic.common.QuerySortPolicy;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.truck.CreateTruckRequest;
 import com.company.logicstic.dto.truck.TruckView;
@@ -32,8 +34,8 @@ public class TruckService {
 
     public PagedResponse<TruckView> search(
             String search, String status, String type, int page, int pageSize, String orderBy, boolean descending) {
-        Sort sort = com.company.logicstic.common.QuerySortPolicy.sort("trucks", orderBy, descending);
-        var pageable = com.company.logicstic.common.PaginationValidator.pageRequest(page, pageSize, sort);
+        Sort sort = QuerySortPolicy.sort("trucks", orderBy, descending);
+        var pageable = PaginationValidator.pageRequest(page, pageSize, sort);
         return PagedResponse.from(truckRepository
                 .search(
                         search,

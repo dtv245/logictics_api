@@ -2,6 +2,7 @@ package com.company.logicstic.ai.dispatch.evidence;
 
 import com.company.logicstic.entity.DriverHosStatus;
 import com.company.logicstic.entity.DriverPayPolicy;
+import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.Load;
 import com.company.logicstic.entity.Truck;
 import com.company.logicstic.repository.DriverHosStatusRepository;
@@ -20,6 +21,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -269,24 +271,23 @@ public class DispatchEvidenceService {
                 }
                 double totalMiles = deadhead.miles() + loaded.miles();
                 BigDecimal payEstimate = estimatePay(pay, totalMiles);
-                String evidence = objectMapper.writeValueAsString(java.util.Map.ofEntries(
-                        java.util.Map.entry(
+                String evidence = objectMapper.writeValueAsString(Map.ofEntries(
+                        Map.entry(
                                 "source",
                                 "configured_routing_api+loads+trucks+driver_hos_statuses+driver_pay_policies"),
-                        java.util.Map.entry("retrievedAt", now.toString()),
-                        java.util.Map.entry("routingBaseUrl", routingBaseUrl),
-                        java.util.Map.entry("deadheadMiles", deadhead.miles()),
-                        java.util.Map.entry("loadedMiles", loaded.miles()),
-                        java.util.Map.entry("driveSeconds", driveTime.toSeconds()),
-                        java.util.Map.entry("eta", eta.toString()),
-                        java.util.Map.entry(
-                                "hosUpdatedAt", hos.getLastUpdatedAt().toString()),
-                        java.util.Map.entry("drivingMinutesRemaining", hos.getDrivingMinutesRemaining()),
-                        java.util.Map.entry("onDutyMinutesRemaining", hos.getOnDutyMinutesRemaining()),
-                        java.util.Map.entry("cycleMinutesRemaining", hos.getCycleMinutesRemaining()),
-                        java.util.Map.entry("driverPayPolicyId", pay.getId().toString()),
-                        java.util.Map.entry("driverPayEstimate", payEstimate),
-                        java.util.Map.entry("driverPayCurrency", pay.getCurrency())));
+                        Map.entry("retrievedAt", now.toString()),
+                        Map.entry("routingBaseUrl", routingBaseUrl),
+                        Map.entry("deadheadMiles", deadhead.miles()),
+                        Map.entry("loadedMiles", loaded.miles()),
+                        Map.entry("driveSeconds", driveTime.toSeconds()),
+                        Map.entry("eta", eta.toString()),
+                        Map.entry("hosUpdatedAt", hos.getLastUpdatedAt().toString()),
+                        Map.entry("drivingMinutesRemaining", hos.getDrivingMinutesRemaining()),
+                        Map.entry("onDutyMinutesRemaining", hos.getOnDutyMinutesRemaining()),
+                        Map.entry("cycleMinutesRemaining", hos.getCycleMinutesRemaining()),
+                        Map.entry("driverPayPolicyId", pay.getId().toString()),
+                        Map.entry("driverPayEstimate", payEstimate),
+                        Map.entry("driverPayCurrency", pay.getCurrency())));
                 eligible.add(new Candidate(
                         truck,
                         deadhead.miles(),
@@ -412,7 +413,7 @@ public class DispatchEvidenceService {
 
     private static boolean isPlannedMileageBasis(String basis) {
         return basis != null
-                && switch (basis.trim().toUpperCase(java.util.Locale.ROOT)) {
+                && switch (basis.trim().toUpperCase(Locale.ROOT)) {
                     case "PLANNED", "PLANNED_MILES", "PLANNED_ALL_MILES" -> true;
                     default -> false;
                 };
@@ -506,7 +507,7 @@ public class DispatchEvidenceService {
         return true;
     }
 
-    private static String driverName(com.company.logicstic.entity.Employee e) {
+    private static String driverName(Employee e) {
         return ((e.getFirstName() == null ? "" : e.getFirstName()) + " "
                         + (e.getLastName() == null ? "" : e.getLastName()))
                 .trim();

@@ -3,6 +3,7 @@ package com.company.logicstic.service.system;
 import com.company.logicstic.dto.CurrentUserResponse;
 import com.company.logicstic.entity.Employee;
 import com.company.logicstic.exception.ApiException;
+import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.tenancy.TenantContext;
 import java.util.List;
@@ -10,6 +11,7 @@ import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -23,15 +25,13 @@ public class CurrentUserService {
     }
 
     public CurrentUserResponse current() {
-        return current(org.springframework.security.core.context.SecurityContextHolder.getContext()
-                .getAuthentication());
+        return current(SecurityContextHolder.getContext().getAuthentication());
     }
 
     public CurrentUserResponse requireMappedEmployee() {
         CurrentUserResponse identity = current();
         if (identity.employeeId() == null)
-            throw new com.company.logicstic.exception.ForbiddenException(
-                    "Authenticated user has no employee profile in this tenant");
+            throw new ForbiddenException("Authenticated user has no employee profile in this tenant");
         return identity;
     }
 

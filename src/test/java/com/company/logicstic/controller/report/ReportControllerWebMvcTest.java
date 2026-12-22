@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.company.logicstic.common.MetricAvailability;
 import com.company.logicstic.common.MetricDto;
 import com.company.logicstic.domain.fleet.FleetHistory;
 import com.company.logicstic.dto.report.CostBreakdownReport;
@@ -39,6 +40,8 @@ import com.company.logicstic.service.report.ReceivablesAgingService;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -47,6 +50,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -94,7 +98,7 @@ class ReportControllerWebMvcTest {
 
     @BeforeEach
     void setUp() {
-        org.mockito.Mockito.lenient()
+        Mockito.lenient()
                 .when(monthlyMileageService.calculate(any(), any()))
                 .thenReturn(new MonthlyMileageSummary(
                         null,
@@ -102,7 +106,7 @@ class ReportControllerWebMvcTest {
                         null,
                         0,
                         0,
-                        com.company.logicstic.common.MetricAvailability.UNAVAILABLE,
+                        MetricAvailability.UNAVAILABLE,
                         "NO_COMPLETED_TRIPS_IN_PERIOD",
                         "TRIPS_COMPLETED_AT_IN_PERIOD"));
         ReportController controller = new ReportController(
@@ -118,7 +122,7 @@ class ReportControllerWebMvcTest {
                 customerConcentrationService,
                 receivablesAgingService,
                 monthlyMileageService,
-                java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+                ZoneId.of("Asia/Ho_Chi_Minh"));
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
@@ -234,17 +238,17 @@ class ReportControllerWebMvcTest {
         when(revenueCalculator.calculateRevenueForPeriod(any(), any(), eq("USD")))
                 .thenReturn(BigDecimal.ZERO);
         when(operatingCostCalculator.calculateApprovedExpenses(
-                        any(java.time.OffsetDateTime.class), any(java.time.OffsetDateTime.class), eq("USD")))
+                        any(OffsetDateTime.class), any(OffsetDateTime.class), eq("USD")))
                 .thenReturn(new ExpenseSummaryReport(BigDecimal.ZERO, "USD", Map.of(), 0));
         when(operatingCostCalculator.calculateMaintenance(
-                        any(java.time.OffsetDateTime.class), any(java.time.OffsetDateTime.class), isNull(), eq("USD")))
+                        any(OffsetDateTime.class), any(OffsetDateTime.class), isNull(), eq("USD")))
                 .thenReturn(new MaintenanceSummaryReport(
                         BigDecimal.ZERO,
                         BigDecimal.ZERO,
                         BigDecimal.ZERO,
                         null,
                         0,
-                        com.company.logicstic.common.MetricAvailability.PARTIAL,
+                        MetricAvailability.PARTIAL,
                         "MAINTENANCE_CURRENCY_NOT_STORED_IN_LEGACY_SCHEMA"));
 
         mockMvc.perform(get("/api/reports/financials/monthly")
@@ -270,18 +274,18 @@ class ReportControllerWebMvcTest {
         when(revenueCalculator.calculateRevenueForPeriod(any(), any(), eq("USD")))
                 .thenReturn(new BigDecimal("1200.00"));
         when(operatingCostCalculator.calculateApprovedExpenses(
-                        any(java.time.OffsetDateTime.class), any(java.time.OffsetDateTime.class), eq("USD")))
+                        any(OffsetDateTime.class), any(OffsetDateTime.class), eq("USD")))
                 .thenReturn(new ExpenseSummaryReport(
                         new BigDecimal("400.00"), "USD", Map.of("FUEL", new BigDecimal("400.00")), 2));
         when(operatingCostCalculator.calculateMaintenance(
-                        any(java.time.OffsetDateTime.class), any(java.time.OffsetDateTime.class), isNull(), eq("USD")))
+                        any(OffsetDateTime.class), any(OffsetDateTime.class), isNull(), eq("USD")))
                 .thenReturn(new MaintenanceSummaryReport(
                         BigDecimal.ZERO,
                         BigDecimal.ZERO,
                         BigDecimal.ZERO,
                         null,
                         0,
-                        com.company.logicstic.common.MetricAvailability.PARTIAL,
+                        MetricAvailability.PARTIAL,
                         "MAINTENANCE_CURRENCY_NOT_STORED_IN_LEGACY_SCHEMA"));
 
         mockMvc.perform(get("/api/reports/financials/monthly")
@@ -374,7 +378,7 @@ class ReportControllerWebMvcTest {
     void testExecutiveSummaryShape() throws Exception {
         var report = new ExecutiveSummaryReport(
                 new ReportPeriodDto("2026-10-01", "2026-10-31"),
-                java.time.OffsetDateTime.parse("2026-11-01T00:00:00Z"),
+                OffsetDateTime.parse("2026-11-01T00:00:00Z"),
                 MetricDto.available("FLEET_SIZE", new BigDecimal("2"), "VEHICLES", "TRUCK_TABLE_ALL_STATUSES"),
                 MetricDto.available("ACTIVE_CUSTOMERS", new BigDecimal("10"), "CUSTOMERS", "CUSTOMER_STATUS_ACTIVE"),
                 MetricDto.available(

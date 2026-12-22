@@ -1,6 +1,7 @@
 package com.company.logicstic.dto.report;
 
 import com.company.logicstic.common.MetricDto;
+import com.company.logicstic.dto.profitability.CostClassificationSummary;
 import java.math.BigDecimal;
 import java.util.UUID;
 
@@ -19,4 +20,4 @@ public record LoadProfitabilityReport(
         MetricDto costVariance,
         MetricDto contributionMarginMetric,
         MetricDto allocatedProfitMetric,
-        com.company.logicstic.dto.profitability.CostClassificationSummary costClassification) {}
+        CostClassificationSummary costClassification) {}

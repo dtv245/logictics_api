@@ -12,6 +12,7 @@ import com.company.logicstic.entity.Trip;
 import com.company.logicstic.entity.TripStop;
 import com.company.logicstic.entity.Truck;
 import com.company.logicstic.exception.BadRequestException;
+import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.ExpenseRepository;
 import com.company.logicstic.repository.LoadRepository;
@@ -19,6 +20,7 @@ import com.company.logicstic.repository.ShipmentCostRepository;
 import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TripStopRepository;
 import com.company.logicstic.repository.TruckRepository;
+import com.company.logicstic.service.calculation.ApprovedExpenseProjector;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -55,7 +57,7 @@ class ShipmentCostWorkflowTest {
     EmployeeRepository employees;
 
     @Mock
-    com.company.logicstic.service.calculation.ApprovedExpenseProjector projector;
+    ApprovedExpenseProjector projector;
 
     ShipmentCostEngine engine;
     UUID loadId;
@@ -173,9 +175,7 @@ class ShipmentCostWorkflowTest {
         cost.setLoad(other);
         when(costs.findByIdForUpdate(cost.getId())).thenReturn(Optional.of(cost));
 
-        assertThrows(
-                com.company.logicstic.exception.ResourceNotFoundException.class,
-                () -> engine.verifyCost(loadId, cost.getId(), UUID.randomUUID()));
+        assertThrows(ResourceNotFoundException.class, () -> engine.verifyCost(loadId, cost.getId(), UUID.randomUUID()));
     }
 
     private ShipmentCost cost(String status) {

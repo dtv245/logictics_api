@@ -1,10 +1,17 @@
 package com.company.logicstic.repository;
 
 import com.company.logicstic.domain.billing.BillingInvoice;
+import com.company.logicstic.dto.invoice.GenerateInvoiceRequest;
+import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.ResourceNotFoundException;
+import java.math.BigDecimal;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.ObjectMapper;
@@ -44,12 +51,12 @@ public class BillingRepository {
                 """, Boolean.class, load, customer, currency));
     }
 
-    public java.math.BigDecimal credited(UUID line, String column) {
-        if (!java.util.Set.of("amount_amount", "tax_amount", "credited_quantity")
-                .contains(column)) throw new IllegalArgumentException("Unsupported internal credit sum column");
+    public BigDecimal credited(UUID line, String column) {
+        if (!Set.of("amount_amount", "tax_amount", "credited_quantity").contains(column))
+            throw new IllegalArgumentException("Unsupported internal credit sum column");
         return jdbc.queryForObject(
                 "select coalesce(sum(" + column + "),0) from invoice_line_items where credited_line_id=?",
-                java.math.BigDecimal.class,
+                BigDecimal.class,
                 line);
     }
 
@@ -60,7 +67,7 @@ public class BillingRepository {
                 original));
     }
 
-    public void creditEvidence(UUID rebill, java.util.List<UUID> ids) {
+    public void creditEvidence(UUID rebill, List<UUID> ids) {
         for (UUID id : ids)
             jdbc.update(
                     "insert into invoice_rebill_credit_evidence(rebill_invoice_id,credit_invoice_id) values (?,?)",
@@ -71,7 +78,7 @@ public class BillingRepository {
     public void claimCharges(BillingInvoice outcome) {
         for (var line : outcome.lines().stream()
                 .filter(x -> "ACCESSORIAL".equals(x.componentType()))
-                .sorted(java.util.Comparator.comparing(x -> x.sourceId().toString()))
+                .sorted(Comparator.comparing(x -> x.sourceId().toString()))
                 .toList()) {
             var claim = jdbc.query(
                     "select invoice_id from invoice_charge_claims where charge_id=?",
@@ -89,8 +96,8 @@ public class BillingRepository {
                                 outcome.parentInvoiceId(),
                                 line.sourceId(),
                                 outcome.billingChainId()))) continue;
-                throw new com.company.logicstic.exception.ApiException(
-                        org.springframework.http.HttpStatus.CONFLICT,
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
                         "INVOICE_CHARGE_ALREADY_BILLED",
                         "Approved charge event is already claimed; supplemental cannot duplicate it");
             }
@@ -130,7 +137,7 @@ public class BillingRepository {
                 value.capturedAt());
     }
 
-    public void insert(BillingInvoice i, com.company.logicstic.dto.invoice.GenerateInvoiceRequest request) {
+    public void insert(BillingInvoice i, GenerateInvoiceRequest request) {
         jdbc.update(
                 """
             insert into invoices(id,type,status,tax_behavior,subtotal_amount,subtotal_currency,tax_total_amount,tax_total_currency,
@@ -201,7 +208,7 @@ public class BillingRepository {
                 outcome.capturedAt());
     }
 
-    public void updateDraft(BillingInvoice i, com.company.logicstic.dto.invoice.GenerateInvoiceRequest request) {
+    public void updateDraft(BillingInvoice i, GenerateInvoiceRequest request) {
         jdbc.update("delete from invoice_charge_claims where invoice_id=?", i.invoiceId());
         jdbc.update("delete from invoice_line_items where invoice_id=?", i.invoiceId());
         jdbc.update(

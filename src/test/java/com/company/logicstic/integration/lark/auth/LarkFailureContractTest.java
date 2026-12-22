@@ -9,8 +9,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.company.logicstic.exception.ApiException;
+import com.company.logicstic.integration.lark.LarkFailurePolicy;
 import com.company.logicstic.integration.lark.config.LarkProperties;
 import java.net.SocketTimeoutException;
+import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -65,7 +67,7 @@ class LarkFailureContractTest {
                     "private-provider",
                     headers,
                     "private-body".getBytes(),
-                    java.nio.charset.StandardCharsets.UTF_8)
+                    StandardCharsets.UTF_8)
         };
         for (int i = 0; i < failures.length; i++) {
             var http = mock(RestTemplate.class);
@@ -102,17 +104,15 @@ class LarkFailureContractTest {
 
     @Test
     void structuredCodesInHttpErrorsStillDistinguishCredentialOwnership() {
-        var policy = new com.company.logicstic.integration.lark.LarkFailurePolicy(30);
+        var policy = new LarkFailurePolicy(30);
         for (int code : new int[] {10014, 20003, 20004, 99991400}) {
             var failure = HttpClientErrorException.create(
                     HttpStatus.BAD_REQUEST,
                     "provider-detail",
                     new HttpHeaders(),
-                    ("{\"code\":" + code + ",\"msg\":\"private-secret\"}")
-                            .getBytes(java.nio.charset.StandardCharsets.UTF_8),
-                    java.nio.charset.StandardCharsets.UTF_8);
-            var result = policy.transport(
-                    failure, com.company.logicstic.integration.lark.LarkFailurePolicy.Credential.CODE_EXCHANGE);
+                    ("{\"code\":" + code + ",\"msg\":\"private-secret\"}").getBytes(StandardCharsets.UTF_8),
+                    StandardCharsets.UTF_8);
+            var result = policy.transport(failure, LarkFailurePolicy.Credential.CODE_EXCHANGE);
             assertThat(result.getStatus().value()).isEqualTo(code == 10014 ? 502 : code == 99991400 ? 503 : 401);
             assertThat(result.getMessage()).doesNotContain("private-secret");
             if (code == 10014) assertThat(result.getCode()).isEqualTo("LARK_APP_AUTH_FAILED");
@@ -121,36 +121,31 @@ class LarkFailureContractTest {
 
     @Test
     void malformedCodesCannotOverrideHttpFailuresAndInvalidRetryHeaderUsesDefault() {
-        var policy = new com.company.logicstic.integration.lark.LarkFailurePolicy(30);
+        var policy = new LarkFailurePolicy(30);
         for (String body :
                 new String[] {"not-json", "{\"code\":\"20003\"}", "{\"code\":20003.1}", "{\"code\":4294967299}"}) {
             var failure = HttpClientErrorException.create(
                     HttpStatus.BAD_REQUEST,
                     "provider-detail",
                     new HttpHeaders(),
-                    body.getBytes(java.nio.charset.StandardCharsets.UTF_8),
-                    java.nio.charset.StandardCharsets.UTF_8);
-            assertThat(policy.transport(
-                                    failure,
-                                    com.company.logicstic.integration.lark.LarkFailurePolicy.Credential.CODE_EXCHANGE)
+                    body.getBytes(StandardCharsets.UTF_8),
+                    StandardCharsets.UTF_8);
+            assertThat(policy.transport(failure, LarkFailurePolicy.Credential.CODE_EXCHANGE)
                             .getStatus()
                             .value())
                     .isEqualTo(502);
         }
         var headers = new HttpHeaders();
         headers.set("Retry-After", "invalid");
-        var rate =
-                policy.body(99991400, com.company.logicstic.integration.lark.LarkFailurePolicy.Credential.APP, headers);
+        var rate = policy.body(99991400, LarkFailurePolicy.Credential.APP, headers);
         assertThat(rate.getHeaders().getFirst("Retry-After")).isEqualTo("30");
         var outage = HttpServerErrorException.create(
                 HttpStatus.SERVICE_UNAVAILABLE,
                 "provider-detail",
                 headers,
-                "{\"code\":20003}".getBytes(java.nio.charset.StandardCharsets.UTF_8),
-                java.nio.charset.StandardCharsets.UTF_8);
-        assertThat(policy.transport(
-                                outage,
-                                com.company.logicstic.integration.lark.LarkFailurePolicy.Credential.CODE_EXCHANGE)
+                "{\"code\":20003}".getBytes(StandardCharsets.UTF_8),
+                StandardCharsets.UTF_8);
+        assertThat(policy.transport(outage, LarkFailurePolicy.Credential.CODE_EXCHANGE)
                         .getStatus()
                         .value())
                 .isEqualTo(503);

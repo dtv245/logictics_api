@@ -29,6 +29,7 @@ import com.company.logicstic.repository.OptimizationAuditRepository;
 import com.company.logicstic.service.optimization.ApprovedScoringPolicy;
 import com.company.logicstic.service.optimization.OptimizationPolicyService;
 import com.company.logicstic.service.optimization.OptimizationPolicyService.PublishRequest;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -48,6 +49,8 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.ObjectMapper;
@@ -85,7 +88,7 @@ class OptimizationAuditPostgresTest {
     WebApplicationContext web;
 
     @Autowired
-    org.springframework.transaction.PlatformTransactionManager tx;
+    PlatformTransactionManager tx;
 
     record Fixture(UUID actor, String email, UUID load, UUID trip, UUID truck) {}
 
@@ -202,8 +205,7 @@ class OptimizationAuditPostgresTest {
         assertEquals(f.actor(), p.publishedBy());
         assertEquals("OPT_NUMERIC_V1", p.scoringPolicy().numericPolicy().code());
         assertEquals(
-                new java.math.BigDecimal("0.350000"),
-                p.scoringPolicy().weights().get(OptimizationScoringPolicy.Utility.MARGIN));
+                new BigDecimal("0.350000"), p.scoringPolicy().weights().get(OptimizationScoringPolicy.Utility.MARGIN));
     }
 
     @Test
@@ -360,20 +362,19 @@ class OptimizationAuditPostgresTest {
     @Test
     void postgresHalfEvenBoundaryMatchesApprovedNumericPolicyNotHalfUp() {
         assertEquals(
-                new java.math.BigDecimal("0.10000000"),
-                jdbc.queryForObject("select optimization_half_even_8(0.100000005)", java.math.BigDecimal.class));
+                new BigDecimal("0.10000000"),
+                jdbc.queryForObject("select optimization_half_even_8(0.100000005)", BigDecimal.class));
         assertEquals(
-                new java.math.BigDecimal("0.10000002"),
-                jdbc.queryForObject("select optimization_half_even_8(0.100000015)", java.math.BigDecimal.class));
+                new BigDecimal("0.10000002"),
+                jdbc.queryForObject("select optimization_half_even_8(0.100000015)", BigDecimal.class));
     }
 
     @Test
     void apiPublicationIsAdminOnlyAndReadUsesExistingDispatcherRole() throws Exception {
         var f = fixture();
         var request = request("api-" + UUID.randomUUID());
-        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(web)
-                .apply(springSecurity())
-                .build();
+        var mvc =
+                MockMvcBuilders.webAppContextSetup(web).apply(springSecurity()).build();
         for (String role : List.of("DISPATCHER", "ACCOUNTANT", "DRIVER"))
             mvc.perform(post("/api/optimization/policies")
                             .with(user(f.email()).roles(role))

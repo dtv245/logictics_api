@@ -17,6 +17,9 @@ import com.company.logicstic.repository.OptimizationAuditRepository;
 import com.company.logicstic.repository.OptimizationCandidateRepository;
 import com.company.logicstic.repository.OptimizationCandidateRepository.RequestCandidate;
 import com.company.logicstic.service.rating.RatingFingerprintService;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -46,11 +49,9 @@ public class OptimizationAcceptanceService {
     private final PlatformTransactionManager transactions;
 
     public record AcceptRequest(
-            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 200)
-            String idempotencyKey,
+            @NotBlank @Size(max = 200) String idempotencyKey,
 
-            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Pattern(regexp = "[0-9a-f]{64}")
-            String expectedInputFingerprint) {}
+            @NotBlank @Pattern(regexp = "[0-9a-f]{64}") String expectedInputFingerprint) {}
 
     public Accepted accept(UUID runId, UUID candidateId, AcceptRequest request, UUID actor) {
         if (actor == null || !employees.existsById(actor))

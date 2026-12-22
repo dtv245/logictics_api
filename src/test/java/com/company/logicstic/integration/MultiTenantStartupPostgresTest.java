@@ -26,6 +26,7 @@ import com.company.logicstic.tenancy.TenantDataSourceService;
 import com.company.logicstic.tenancy.TenantMigrationService;
 import com.company.logicstic.tenancy.TenantRegistryService;
 import com.company.logicstic.tenancy.TenantRoutingDataSource;
+import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -44,6 +45,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import tools.jackson.databind.json.JsonMapper;
 
 /** Actual app-managed bootstrap with an empty router and a separately owned registry. */
 @SpringBootTest(
@@ -59,8 +61,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
             "app.lark.default-tenant-id=startup-b"
         })
 class MultiTenantStartupPostgresTest {
-    private static final String KEY = Base64.getEncoder()
-            .encodeToString("fixture-registry-key-32-bytes!!!".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    private static final String KEY =
+            Base64.getEncoder().encodeToString("fixture-registry-key-32-bytes!!!".getBytes(StandardCharsets.UTF_8));
     private static final PostgreSQLContainer DATABASE =
             new PostgreSQLContainer("postgres:16-alpine").withDatabaseName("multitenant_test");
     private static PGSimpleDataSource registry, a, b, future;
@@ -303,7 +305,7 @@ class MultiTenantStartupPostgresTest {
                 .andExpect(jsonPath("$.data.employeeId").value(targetEmployee.toString()))
                 .andExpect(jsonPath("$.data.roles[0]").value("DRIVER"))
                 .andReturn();
-        var json = tools.jackson.databind.json.JsonMapper.builder().build();
+        var json = JsonMapper.builder().build();
         String issued = json.readTree(result.getResponse().getContentAsString())
                 .get("data")
                 .get("accessToken")

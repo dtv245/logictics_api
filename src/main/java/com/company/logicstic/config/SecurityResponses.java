@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import tools.jackson.databind.json.JsonMapper;
 
 public final class SecurityResponses {
@@ -21,6 +22,6 @@ public final class SecurityResponses {
         response.setHeader("Cache-Control", "no-store");
         JSON.writeValue(
                 response.getOutputStream(),
-                ApiProblemResponse.failure(status, code, message, List.of(), java.util.Map.of(), request));
+                ApiProblemResponse.failure(status, code, message, List.of(), Map.of(), request));
     }
 }

@@ -8,6 +8,7 @@ import org.springframework.beans.factory.InitializingBean;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.flyway.autoconfigure.FlywayMigrationStrategy;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
@@ -17,9 +18,8 @@ import org.springframework.core.env.Environment;
 @ConditionalOnProperty(prefix = "app.tenancy", name = "enabled", havingValue = "true")
 public class TenantMigrationBootstrapConfiguration {
     @Bean
-    public org.springframework.boot.web.servlet.FilterRegistrationBean<TenantJwtClaimFilter> tenantFilterRegistration(
-            TenantJwtClaimFilter filter) {
-        var registration = new org.springframework.boot.web.servlet.FilterRegistrationBean<>(filter);
+    public FilterRegistrationBean<TenantJwtClaimFilter> tenantFilterRegistration(TenantJwtClaimFilter filter) {
+        var registration = new FilterRegistrationBean<>(filter);
         registration.setEnabled(false); // Ordered inside the security chain after validated JWT authentication.
         return registration;
     }

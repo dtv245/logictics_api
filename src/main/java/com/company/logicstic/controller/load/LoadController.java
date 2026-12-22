@@ -5,10 +5,13 @@ import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.load.CreateLoadRequest;
 import com.company.logicstic.dto.load.LoadView;
 import com.company.logicstic.dto.load.UpdateLoadRequest;
+import com.company.logicstic.service.load.LoadCreationService;
 import com.company.logicstic.service.load.LoadService;
+import com.company.logicstic.service.rating.LoadPricingGuard;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -26,19 +29,16 @@ import org.springframework.web.bind.annotation.RestController;
 public class LoadController {
 
     private final LoadService loadService;
-    private final com.company.logicstic.service.rating.LoadPricingGuard pricingGuard;
-    private final com.company.logicstic.service.load.LoadCreationService creation;
+    private final LoadPricingGuard pricingGuard;
+    private final LoadCreationService creation;
 
     /** Không kiểm giá (dùng trong test controller độc lập). */
     public LoadController(LoadService loadService) {
         this(loadService, null, null);
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
-    public LoadController(
-            LoadService loadService,
-            com.company.logicstic.service.rating.LoadPricingGuard pricingGuard,
-            com.company.logicstic.service.load.LoadCreationService creation) {
+    @Autowired
+    public LoadController(LoadService loadService, LoadPricingGuard pricingGuard, LoadCreationService creation) {
         this.loadService = loadService;
         this.pricingGuard = pricingGuard;
         this.creation = creation;
@@ -75,7 +75,7 @@ public class LoadController {
             data = loadService.create(body);
         } else {
             String correlation = (String) request.getAttribute("correlationId");
-            if (correlation == null) correlation = java.util.UUID.randomUUID().toString();
+            if (correlation == null) correlation = UUID.randomUUID().toString();
             // Kiểm giá (có gọi tuyến đường) xong rồi mới mở transaction tạo Load + ghi audit giá.
             var decision = pricingGuard.verify(body, correlation);
             data = creation.create(body, decision);

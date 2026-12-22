@@ -26,6 +26,8 @@ import com.company.logicstic.integration.lark.auth.LarkAuthService;
 import com.company.logicstic.mapper.TripMapper;
 import com.company.logicstic.tenancy.TenantContext;
 import com.company.logicstic.tenancy.TenantRoutingDataSource;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.OptimisticLockException;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -38,11 +40,15 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.jpa.repository.support.JpaEntityInformation;
+import org.springframework.data.jpa.repository.support.JpaEntityInformationSupport;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -66,7 +72,7 @@ class CoreStaleVersionPostgresTest {
     LarkAuthService tokens;
 
     @Autowired
-    jakarta.persistence.EntityManagerFactory factory;
+    EntityManagerFactory factory;
 
     @MockitoSpyBean
     TripMapper tripMapper;
@@ -82,7 +88,7 @@ class CoreStaleVersionPostgresTest {
             String field,
             String table,
             Class<?> entity,
-            tools.jackson.databind.JsonNode created) {}
+            JsonNode created) {}
 
     private MockMvc mvc() {
         return MockMvcBuilders.webAppContextSetup(context)
@@ -203,7 +209,7 @@ class CoreStaleVersionPostgresTest {
                 resource, UUID.fromString(data.get("id").asText()), body, email, actor, field, table, entity, data);
     }
 
-    private org.springframework.test.web.servlet.ResultActions update(Fixture f, ObjectNode body) throws Exception {
+    private ResultActions update(Fixture f, ObjectNode body) throws Exception {
         return mvc().perform(put("/api/" + f.resource() + "/" + f.id())
                 .header("Authorization", token(f, "identity-a", "ADMIN"))
                 .contentType("application/json")
@@ -268,9 +274,7 @@ class CoreStaleVersionPostgresTest {
                     new Payment(),
                     new AiDispatchDecision(),
                     new DriverAttendanceShift())) {
-                org.springframework.data.jpa.repository.support.JpaEntityInformation info =
-                        org.springframework.data.jpa.repository.support.JpaEntityInformationSupport
-                                .getEntityInformation(entity.getClass(), em);
+                JpaEntityInformation info = JpaEntityInformationSupport.getEntityInformation(entity.getClass(), em);
                 assertTrue(
                         info.isNew(entity),
                         entity.getClass().getSimpleName() + " must be new so save() calls persist()");
@@ -318,7 +322,7 @@ class CoreStaleVersionPostgresTest {
                 second.flush();
                 second.getTransaction().commit();
                 mutate(stale, "Stale");
-                assertThrows(jakarta.persistence.OptimisticLockException.class, first::flush);
+                assertThrows(OptimisticLockException.class, first::flush);
                 first.getTransaction().rollback();
             }
             String column = resource.equals("loads") ? "notes" : f.field();

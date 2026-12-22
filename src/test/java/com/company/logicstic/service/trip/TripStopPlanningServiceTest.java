@@ -25,11 +25,13 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.springframework.dao.DataIntegrityViolationException;
 
 class TripStopPlanningServiceTest {
@@ -58,7 +60,7 @@ class TripStopPlanningServiceTest {
                     saved.add(stop);
                 }
             }
-            saved.sort(java.util.Comparator.comparing(TripStop::getOrder));
+            saved.sort(Comparator.comparing(TripStop::getOrder));
             return call.getArgument(0);
         });
         doAnswer(call -> {
@@ -246,7 +248,7 @@ class TripStopPlanningServiceTest {
         assertCode("TRIP_STOP_HISTORY_PROTECTED", () -> service.detachLoad(trip.getId(), load.getId(), 3L));
     }
 
-    private static void assertCode(String code, org.junit.jupiter.api.function.Executable call) {
+    private static void assertCode(String code, Executable call) {
         assertEquals(code, assertThrows(ApiException.class, call).getCode());
     }
 

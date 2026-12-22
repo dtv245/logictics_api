@@ -5,6 +5,7 @@ import static com.company.logicstic.common.FinancialRoundingPolicy.Boundary.REPO
 import com.company.logicstic.common.CurrencyGuard;
 import com.company.logicstic.common.FinancialRoundingPolicy;
 import com.company.logicstic.common.enums.InvoiceStatus;
+import com.company.logicstic.dto.report.CustomerBalanceReport;
 import com.company.logicstic.dto.report.LoadRevenueSummary;
 import com.company.logicstic.entity.Invoice;
 import com.company.logicstic.entity.Load;
@@ -104,8 +105,7 @@ public class RevenueCalculator {
     }
 
     @Transactional(readOnly = true)
-    public com.company.logicstic.dto.report.CustomerBalanceReport calculateCustomerBalance(
-            UUID customerId, String reportCurrency) {
+    public CustomerBalanceReport calculateCustomerBalance(UUID customerId, String reportCurrency) {
         return customerBalanceCalculator.calculate(customerId, reportCurrency);
     }
 

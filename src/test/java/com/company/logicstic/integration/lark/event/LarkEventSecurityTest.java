@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.company.logicstic.exception.ApiException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.springframework.http.HttpHeaders;
 
 class LarkEventSecurityTest {
@@ -133,7 +134,7 @@ class LarkEventSecurityTest {
         assertStatus(401, () -> security.authenticate("{\"encrypt\":\"AA==\"}", new HttpHeaders()));
     }
 
-    private static void assertStatus(int status, org.junit.jupiter.api.function.Executable action) {
+    private static void assertStatus(int status, Executable action) {
         ApiException failure = assertThrows(ApiException.class, action);
         assertEquals(status, failure.getStatus().value());
     }

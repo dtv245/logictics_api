@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 class OptimizationScopeTest {
@@ -76,7 +77,7 @@ class OptimizationScopeTest {
                         new Scope(target.loadId(), target.tripId(), driver, secondTruck),
                         new Scope(target.loadId(), target.tripId(), secondDriver, truck),
                         new Scope(target.loadId(), target.tripId(), secondDriver, secondTruck)),
-                generated.stream().map(c -> c.scope()).collect(java.util.stream.Collectors.toSet()));
+                generated.stream().map(c -> c.scope()).collect(Collectors.toSet()));
         assertEquals(generated, OptimizationApplicationService.scope(normalize(r)));
     }
 

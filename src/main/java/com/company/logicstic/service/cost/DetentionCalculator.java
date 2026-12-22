@@ -2,6 +2,7 @@ package com.company.logicstic.service.cost;
 
 import com.company.logicstic.common.CurrencyGuard;
 import com.company.logicstic.common.FinancialRoundingPolicy;
+import com.company.logicstic.common.MoneyRoundingPolicy;
 import com.company.logicstic.dto.accessorial.DetentionCalculationRequest;
 import com.company.logicstic.dto.accessorial.DetentionCalculationResult;
 import com.company.logicstic.exception.BadRequestException;
@@ -49,7 +50,7 @@ public class DetentionCalculator {
                     excessSeconds, BigDecimal.valueOf(3600), 6, FinancialRoundingPolicy.Boundary.REPORT);
         }
         // Multiply before division; never price using rounded display units/fractions.
-        int scale = com.company.logicstic.common.MoneyRoundingPolicy.getScaleForCurrency(currency);
+        int scale = MoneyRoundingPolicy.getScaleForCurrency(currency);
         BigDecimal customerAmount = rounding.divide(
                 chargedSeconds.multiply(req.hourlyRate()),
                 BigDecimal.valueOf(3600),

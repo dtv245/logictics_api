@@ -15,6 +15,9 @@ import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.FleetHistoryRepository;
 import com.company.logicstic.service.rating.RatingFingerprintService;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -44,22 +47,22 @@ public class FleetHistoryService {
     private final FleetIntervalCalculator calculator;
 
     public record Publish(
-            @jakarta.validation.constraints.NotBlank String code,
-            @jakarta.validation.constraints.Min(1) int version,
-            @jakarta.validation.constraints.NotNull Map<String, Boolean> membershipStates,
-            @jakarta.validation.constraints.NotNull Map<String, Boolean> capacityStates,
-            @jakarta.validation.constraints.NotNull Map<String, Activity> activityStates,
-            @jakarta.validation.constraints.NotNull List<Source> sources,
-            @jakarta.validation.constraints.NotBlank String approvalReference) {}
+            @NotBlank String code,
+            @Min(1) int version,
+            @NotNull Map<String, Boolean> membershipStates,
+            @NotNull Map<String, Boolean> capacityStates,
+            @NotNull Map<String, Activity> activityStates,
+            @NotNull List<Source> sources,
+            @NotBlank String approvalReference) {}
 
     public record Capture(
             UUID policyId,
-            @jakarta.validation.constraints.NotNull UUID truckId,
-            @jakarta.validation.constraints.NotNull Kind kind,
-            @jakarta.validation.constraints.NotBlank String status,
-            @jakarta.validation.constraints.NotNull Instant occurredAt,
-            @jakarta.validation.constraints.NotNull Instant validUntil,
-            @jakarta.validation.constraints.NotNull Source source,
+            @NotNull UUID truckId,
+            @NotNull Kind kind,
+            @NotBlank String status,
+            @NotNull Instant occurredAt,
+            @NotNull Instant validUntil,
+            @NotNull Source source,
             String sourceEventId,
             UUID tripId,
             UUID loadId,
@@ -70,13 +73,13 @@ public class FleetHistoryService {
 
     public record Attribute(
             UUID policyId,
-            @jakarta.validation.constraints.NotNull UUID truckId,
-            @jakarta.validation.constraints.NotNull UUID tripId,
-            @jakarta.validation.constraints.NotNull Instant completedAt,
+            @NotNull UUID truckId,
+            @NotNull UUID tripId,
+            @NotNull Instant completedAt,
             BigDecimal loadedMiles,
             BigDecimal emptyMiles,
-            @jakarta.validation.constraints.NotNull BigDecimal actualMiles,
-            @jakarta.validation.constraints.NotNull Source source,
+            @NotNull BigDecimal actualMiles,
+            @NotNull Source source,
             String sourceEventId,
             UUID supersedesId,
             String reasonCode,

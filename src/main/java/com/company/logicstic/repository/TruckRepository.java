@@ -1,24 +1,27 @@
 package com.company.logicstic.repository;
 
 import com.company.logicstic.entity.Truck;
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.QueryHint;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.query.Param;
 
 public interface TruckRepository extends JpaRepository<Truck, UUID> {
 
-    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
-    @org.springframework.data.jpa.repository.QueryHints({
-        @jakarta.persistence.QueryHint(name = "jakarta.persistence.lock.timeout", value = "3000")
-    })
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @QueryHints({@QueryHint(name = "jakarta.persistence.lock.timeout", value = "3000")})
     @Query("SELECT t FROM Truck t WHERE t.id = :id")
-    java.util.Optional<Truck> findByIdForUpdate(@Param("id") UUID id);
+    Optional<Truck> findByIdForUpdate(@Param("id") UUID id);
 
     @EntityGraph(attributePaths = "mainDriver")
     @Query("SELECT t FROM Truck t WHERE t.id IN :ids")

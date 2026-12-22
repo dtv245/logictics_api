@@ -5,6 +5,9 @@ import com.company.logicstic.domain.optimization.OptimizationAudit.Run;
 import com.company.logicstic.domain.optimization.OptimizationAudit.SourceSelection;
 import com.company.logicstic.domain.optimization.OptimizationAudit.Target;
 import com.company.logicstic.domain.optimization.OptimizationQualifiedInput.Scope;
+import com.company.logicstic.exception.ConflictException;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -51,7 +54,7 @@ public class OptimizationAcceptanceRepository {
                 .findFirst();
     }
 
-    private Accepted read(java.sql.ResultSet rs) throws java.sql.SQLException {
+    private Accepted read(ResultSet rs) throws SQLException {
         return new Accepted(
                 rs.getObject("id", UUID.class),
                 rs.getObject("run_id", UUID.class),
@@ -118,7 +121,7 @@ public class OptimizationAcceptanceRepository {
     public UUID assign(Scope scope, Run run, UUID actor, Instant acceptedAt) {
         var matching = matchingAssignments(scope, run.planningUntil(), acceptedAt);
         if (matching.size() > 1)
-            throw new com.company.logicstic.exception.ConflictException(
+            throw new ConflictException(
                     "OPTIMIZATION_CANDIDATE_STALE",
                     "Matching assignment history is ambiguous; no implicit latest-row selection");
         jdbc.update("update trips set truck_id=?,version=version+1 where id=?", scope.truckId(), scope.tripId());

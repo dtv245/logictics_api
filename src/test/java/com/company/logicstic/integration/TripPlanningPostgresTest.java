@@ -26,6 +26,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.JsonNode;
@@ -82,9 +83,7 @@ class TripPlanningPostgresTest {
                 + tokens.createInternalToken("fixture", email, "identity-a", List.of("ADMIN"), "Plan fixture", actor);
     }
 
-    private ResultActions send(
-            org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request, Object body)
-            throws Exception {
+    private ResultActions send(MockHttpServletRequestBuilder request, Object body) throws Exception {
         request.header("Authorization", token());
         if (body != null) request.contentType("application/json").content(json.writeValueAsString(body));
         return mvc().perform(request);

@@ -8,7 +8,10 @@ import com.company.logicstic.entity.Invoice;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.service.calculation.InvoiceReconciliationService;
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -75,7 +78,7 @@ public class PercentagePayCalculator {
         String basis = policy.getRevenueBasis();
         if (!"PERCENT_REVENUE".equals(policy.getPayMethod())
                 || basis == null
-                || !java.util.Set.of("INVOICE_SUBTOTAL", "PRIMARY_INVOICE_REVENUE", "NET_ELIGIBLE_REVENUE")
+                || !Set.of("INVOICE_SUBTOTAL", "PRIMARY_INVOICE_REVENUE", "NET_ELIGIBLE_REVENUE")
                         .contains(basis))
             throw new BadRequestException(
                     "REVENUE_BASIS_UNAVAILABLE", "Explicit versioned supported revenue basis required");
@@ -105,11 +108,11 @@ public class PercentagePayCalculator {
                     "REVENUE_PAY_VALIDATION_REQUIRED",
                     "Explicit PRIMARY identity required; no inferred legacy purpose");
         var primary = primaries.getFirst();
-        List<DocumentRevenue> sources = new java.util.ArrayList<>();
+        List<DocumentRevenue> sources = new ArrayList<>();
         BigDecimal revenue = BigDecimal.ZERO;
         var selected = "NET_ELIGIBLE_REVENUE".equals(basis) ? matching : List.of(primary);
         for (var invoice : selected.stream()
-                .sorted(java.util.Comparator.comparing(i -> i.getId().toString()))
+                .sorted(Comparator.comparing(i -> i.getId().toString()))
                 .toList()) {
             if (!primary.getBillingChainId().equals(invoice.getBillingChainId()) || invoice.getInvoicePurpose() == null)
                 throw new BadRequestException(

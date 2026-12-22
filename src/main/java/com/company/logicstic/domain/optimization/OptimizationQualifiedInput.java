@@ -7,9 +7,12 @@ import com.company.logicstic.domain.optimization.OptimizationEvidence.Kind;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Provenance;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Qualification;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Source;
+import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.service.optimization.OptimizationForecastResolver.Cost;
+import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /** Append-only authoritative evidence; scope is a real candidate, not a Trip allocation heuristic. */
@@ -17,16 +20,16 @@ public final class OptimizationQualifiedInput {
     private OptimizationQualifiedInput() {}
 
     public record Scope(
-            @jakarta.validation.constraints.NotNull UUID loadId,
-            @jakarta.validation.constraints.NotNull UUID tripId,
-            @jakarta.validation.constraints.NotNull UUID driverId,
-            @jakarta.validation.constraints.NotNull UUID truckId) {
+            @NotNull UUID loadId,
+            @NotNull UUID tripId,
+            @NotNull UUID driverId,
+            @NotNull UUID truckId) {
         public boolean matches(CandidateContext c) {
             return c != null
-                    && java.util.Objects.equals(loadId, c.loadId())
-                    && java.util.Objects.equals(tripId, c.tripId())
-                    && java.util.Objects.equals(driverId, c.driverId())
-                    && java.util.Objects.equals(truckId, c.truckId());
+                    && Objects.equals(loadId, c.loadId())
+                    && Objects.equals(tripId, c.tripId())
+                    && Objects.equals(driverId, c.driverId())
+                    && Objects.equals(truckId, c.truckId());
         }
     }
 
@@ -59,7 +62,7 @@ public final class OptimizationQualifiedInput {
             String normalizedInputHash) {
         public <T> Input<T> bind(T value, CandidateContext context) {
             if (!scope.matches(context))
-                throw new com.company.logicstic.exception.BadRequestException(
+                throw new BadRequestException(
                         "OPTIMIZATION_INPUT_EVIDENCE_INVALID", "Qualified input must belong to this exact candidate");
             return new Input<>(
                     value,

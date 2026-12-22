@@ -8,6 +8,10 @@ import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.service.billing.BillingService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -37,28 +41,23 @@ public class BillingController {
 
     @PostMapping("/primary")
     public ResponseEntity<ApiResponse<BillingInvoice>> primary(
-            @jakarta.validation.Valid @RequestBody GenerateInvoiceRequest body,
-            Authentication auth,
-            HttpServletRequest request) {
+            @Valid @RequestBody GenerateInvoiceRequest body, Authentication auth, HttpServletRequest request) {
         String correlation = (String) request.getAttribute("correlationId");
         if (correlation == null) correlation = UUID.randomUUID().toString();
         return ResponseEntity.ok(ApiResponse.success(billing.generatePrimary(body, actor(auth), correlation), request));
     }
 
     public record Regenerate(
-            @jakarta.validation.constraints.NotNull UUID expectedSnapshotId,
+            @NotNull UUID expectedSnapshotId,
 
-            @jakarta.validation.constraints.NotNull @jakarta.validation.Valid
-            GenerateInvoiceRequest generation) {}
+            @NotNull @Valid GenerateInvoiceRequest generation) {}
 
-    public record Issue(
-            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 120)
-            String idempotencyKey) {}
+    public record Issue(@NotBlank @Size(max = 120) String idempotencyKey) {}
 
     @PostMapping("/{id}/regenerate")
     public ResponseEntity<ApiResponse<BillingInvoice>> regenerate(
             @PathVariable UUID id,
-            @jakarta.validation.Valid @RequestBody Regenerate body,
+            @Valid @RequestBody Regenerate body,
             Authentication auth,
             HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(
@@ -67,10 +66,7 @@ public class BillingController {
 
     @PostMapping("/{id}/issue")
     public ResponseEntity<ApiResponse<BillingInvoice>> issue(
-            @PathVariable UUID id,
-            @jakarta.validation.Valid @RequestBody Issue body,
-            Authentication auth,
-            HttpServletRequest request) {
+            @PathVariable UUID id, @Valid @RequestBody Issue body, Authentication auth, HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(billing.issue(id, body.idempotencyKey(), actor(auth)), request));
     }
 
@@ -82,7 +78,7 @@ public class BillingController {
     @PostMapping("/{id}/supplemental")
     public ResponseEntity<ApiResponse<BillingInvoice>> supplemental(
             @PathVariable UUID id,
-            @jakarta.validation.Valid @RequestBody BillingCorrectionRequests.Supplemental body,
+            @Valid @RequestBody BillingCorrectionRequests.Supplemental body,
             Authentication auth,
             HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(billing.supplemental(id, body, actor(auth)), request));
@@ -91,7 +87,7 @@ public class BillingController {
     @PostMapping("/{id}/credit")
     public ResponseEntity<ApiResponse<BillingInvoice>> credit(
             @PathVariable UUID id,
-            @jakarta.validation.Valid @RequestBody BillingCorrectionRequests.Credit body,
+            @Valid @RequestBody BillingCorrectionRequests.Credit body,
             Authentication auth,
             HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(billing.credit(id, body, actor(auth)), request));
@@ -100,7 +96,7 @@ public class BillingController {
     @PostMapping("/{id}/rebill")
     public ResponseEntity<ApiResponse<BillingInvoice>> rebill(
             @PathVariable UUID id,
-            @jakarta.validation.Valid @RequestBody BillingCorrectionRequests.Rebill body,
+            @Valid @RequestBody BillingCorrectionRequests.Rebill body,
             Authentication auth,
             HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(billing.rebill(id, body, actor(auth)), request));

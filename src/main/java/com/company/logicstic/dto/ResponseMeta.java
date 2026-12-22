@@ -1,5 +1,8 @@
 package com.company.logicstic.dto;
 
+import com.company.logicstic.config.RequestIds;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import org.springframework.data.domain.Page;
@@ -11,29 +14,27 @@ import org.springframework.data.domain.Page;
  * @param path      The request URI that generated this response
  * @param requestId Validated correlation ID, generated when the caller does not supply one
  */
-@io.swagger.v3.oas.annotations.media.Schema(
-        name = "ResponseMeta",
-        description = "Request tracing metadata and optional pagination metadata.")
+@Schema(name = "ResponseMeta", description = "Request tracing metadata and optional pagination metadata.")
 public record ResponseMeta(
-        @io.swagger.v3.oas.annotations.media.Schema(
+        @Schema(
                 description = "UTC time at which the response was created.",
                 format = "date-time",
                 example = "2026-11-07T06:30:00Z")
         Instant timestamp,
 
-        @io.swagger.v3.oas.annotations.media.Schema(
+        @Schema(
                 description = "Request path that produced the response; query parameters are omitted.",
                 format = "uri-reference",
                 example = "/api/loads")
         String path,
 
-        @io.swagger.v3.oas.annotations.media.Schema(
+        @Schema(
                 description = "Correlation identifier echoed in the X-Request-Id response header.",
                 example = "93c9b64a-45db-4074-9f2f-7e84f4e6fb6d")
         String requestId,
 
-        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-        @io.swagger.v3.oas.annotations.media.Schema(
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        @Schema(
                 description = "Pagination metadata for list responses; page numbering is endpoint-specific.",
                 nullable = true)
         PageInfo pagination) {
@@ -42,8 +43,7 @@ public record ResponseMeta(
     }
 
     public static ResponseMeta from(HttpServletRequest request) {
-        return new ResponseMeta(
-                Instant.now(), request.getRequestURI(), com.company.logicstic.config.RequestIds.getOrCreate(request));
+        return new ResponseMeta(Instant.now(), request.getRequestURI(), RequestIds.getOrCreate(request));
     }
 
     public static ResponseMeta from(HttpServletRequest request, Page<?> page) {
@@ -54,7 +54,7 @@ public record ResponseMeta(
         return new ResponseMeta(
                 Instant.now(),
                 request.getRequestURI(),
-                com.company.logicstic.config.RequestIds.getOrCreate(request),
+                RequestIds.getOrCreate(request),
                 oneBased ? PageInfo.ofOneBased(page) : PageInfo.of(page));
     }
 }

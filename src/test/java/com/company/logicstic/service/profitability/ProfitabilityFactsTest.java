@@ -25,11 +25,15 @@ import com.company.logicstic.repository.ShipmentCostRepository;
 import com.company.logicstic.repository.TripStopRepository;
 import com.company.logicstic.service.calculation.InvoiceReconciliationService;
 import com.company.logicstic.service.calculation.TestRoundingPolicies;
+import com.company.logicstic.service.cost.AccessorialService;
+import com.company.logicstic.service.cost.ShipmentCostEngine;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 
 class ProfitabilityFactsTest {
     final LoadRepository loads = mock(LoadRepository.class);
@@ -42,14 +46,12 @@ class ProfitabilityFactsTest {
             invoices,
             costs,
             accessorials,
-            mock(com.company.logicstic.service.cost.ShipmentCostEngine.class),
-            mock(com.company.logicstic.service.cost.AccessorialService.class),
+            mock(ShipmentCostEngine.class),
+            mock(AccessorialService.class),
             stops,
             TestRoundingPolicies.standard(),
             new InvoiceReconciliationService(TestRoundingPolicies.standard()),
-            new com.company.logicstic.service.profitability.ProfitabilityCalculator(
-                    new com.company.logicstic.service.profitability.DefaultCostClassificationPolicyV1(),
-                    TestRoundingPolicies.standard()));
+            new ProfitabilityCalculator(new DefaultCostClassificationPolicyV1(), TestRoundingPolicies.standard()));
 
     Load load(String currency) {
         Load load = new Load();
@@ -258,8 +260,7 @@ class ProfitabilityFactsTest {
         Invoice invoice = invoice(load, "ISSUED", "100");
         invoice.setSubtotalCurrency("VND");
         when(loads.findAll()).thenReturn(List.of(load));
-        when(loads.findAll(any(org.springframework.data.domain.Pageable.class)))
-                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(load)));
+        when(loads.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(load)));
         assertThrows(CurrencyMismatchException.class, () -> service.getAllLoadFinancialSummaries(1, 20));
         assertThrows(CurrencyMismatchException.class, service::getLaneProfitabilityReports);
         assertThrows(CurrencyMismatchException.class, service::getTruckProfitabilityReports);

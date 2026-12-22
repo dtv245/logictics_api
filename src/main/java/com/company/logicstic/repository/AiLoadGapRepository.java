@@ -1,6 +1,7 @@
 package com.company.logicstic.repository;
 
 import com.company.logicstic.entity.AiLoadGap;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,7 +17,7 @@ public interface AiLoadGapRepository extends JpaRepository<AiLoadGap, UUID> {
 
     List<AiLoadGap> findByTenantIdAndLoadId(String tenantId, UUID loadId);
 
-    List<AiLoadGap> findByTenantIdAndLoad_IdIn(String tenantId, java.util.Collection<UUID> loadIds);
+    List<AiLoadGap> findByTenantIdAndLoad_IdIn(String tenantId, Collection<UUID> loadIds);
 
     @Query("""
         select g from AiLoadGap g

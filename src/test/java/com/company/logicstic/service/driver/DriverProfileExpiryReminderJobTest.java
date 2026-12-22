@@ -12,9 +12,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.company.logicstic.common.enums.NotificationEventType;
+import com.company.logicstic.common.enums.NotificationSeverity;
 import com.company.logicstic.repository.DriverExpiringItemRepository;
 import com.company.logicstic.repository.DriverExpiringItemRepository.DriverExpiringItemRow;
 import com.company.logicstic.service.system.NotificationWriter;
+import com.company.logicstic.tenancy.TenantDataSourceService;
+import com.company.logicstic.tenancy.TenantRegistryService;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -25,12 +29,12 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 class DriverProfileExpiryReminderJobTest {
     @SuppressWarnings("unchecked")
-    private ObjectProvider<com.company.logicstic.tenancy.TenantRegistryService> registry() {
+    private ObjectProvider<TenantRegistryService> registry() {
         return mock(ObjectProvider.class);
     }
 
     @SuppressWarnings("unchecked")
-    private ObjectProvider<com.company.logicstic.tenancy.TenantDataSourceService> tenants() {
+    private ObjectProvider<TenantDataSourceService> tenants() {
         return mock(ObjectProvider.class);
     }
 
@@ -99,21 +103,15 @@ class DriverProfileExpiryReminderJobTest {
                         eq("Driver document expiry reminder"),
                         contains("GPLX"),
                         eq("driver-expiry:LICENSE:" + item.itemId() + ":2026-11-29:30"),
-                        eq(com.company.logicstic.common.enums.NotificationSeverity.MEDIUM),
-                        eq(com.company.logicstic.common.enums.NotificationEventType.DRIVER_DOCUMENT_EXPIRY));
+                        eq(NotificationSeverity.MEDIUM),
+                        eq(NotificationEventType.DRIVER_DOCUMENT_EXPIRY));
     }
 
     @Test
     void expiryReminderSeverityRisesInTheLastWeek() {
-        assertEquals(
-                com.company.logicstic.common.enums.NotificationSeverity.MEDIUM,
-                DriverProfileExpiryReminderJob.expirySeverity(30));
-        assertEquals(
-                com.company.logicstic.common.enums.NotificationSeverity.HIGH,
-                DriverProfileExpiryReminderJob.expirySeverity(7));
-        assertEquals(
-                com.company.logicstic.common.enums.NotificationSeverity.HIGH,
-                DriverProfileExpiryReminderJob.expirySeverity(0));
+        assertEquals(NotificationSeverity.MEDIUM, DriverProfileExpiryReminderJob.expirySeverity(30));
+        assertEquals(NotificationSeverity.HIGH, DriverProfileExpiryReminderJob.expirySeverity(7));
+        assertEquals(NotificationSeverity.HIGH, DriverProfileExpiryReminderJob.expirySeverity(0));
     }
 
     @Test

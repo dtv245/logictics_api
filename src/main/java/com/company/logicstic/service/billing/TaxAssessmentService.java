@@ -16,6 +16,7 @@ import java.math.RoundingMode;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -111,7 +112,7 @@ public class TaxAssessmentService {
     }
 
     @Transactional(readOnly = true)
-    public java.util.List<TaxAssessment> list(UUID loadId, UUID customerId) {
+    public List<TaxAssessment> list(UUID loadId, UUID customerId) {
         if (loadId == null && customerId == null)
             throw new BadRequestException(
                     "INVOICE_TAX_ASSESSMENT_FILTER_REQUIRED",

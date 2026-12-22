@@ -33,9 +33,15 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
+import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(
         properties = {
@@ -312,34 +318,26 @@ class RatingMileagePostgresTest {
     void apiRejectsUnauthorizedCaptureAndDerivesActorFromAuthentication() throws Exception {
         var f = fixture();
         SecurityContextHolder.clearContext();
-        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(web)
-                .apply(org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity())
+        var mvc = MockMvcBuilders.webAppContextSetup(web)
+                .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
-        var json = tools.jackson.databind.json.JsonMapper.builder()
-                .build()
-                .writeValueAsString(input(f, RatingMileageComponent.LINEHAUL, "10"));
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
-                                "/api/loads/" + f.load() + "/rating/contract-mileage")
+        var json = JsonMapper.builder().build().writeValueAsString(input(f, RatingMileageComponent.LINEHAUL, "10"));
+        mvc.perform(MockMvcRequestBuilders.post("/api/loads/" + f.load() + "/rating/contract-mileage")
                         .contentType("application/json")
                         .content(json))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status()
-                        .isUnauthorized());
-        var result = mvc.perform(
-                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
-                                        "/api/loads/" + f.load() + "/rating/contract-mileage")
-                                .with(org.springframework.security.test.web.servlet.request
-                                        .SecurityMockMvcRequestPostProcessors.user(f.email())
-                                        .roles("ACCOUNTANT"))
-                                .contentType("application/json")
-                                .content(json))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status()
-                        .isCreated())
+                .andExpect(MockMvcResultMatchers.status().isUnauthorized());
+        var result = mvc.perform(MockMvcRequestBuilders.post("/api/loads/" + f.load() + "/rating/contract-mileage")
+                        .with(SecurityMockMvcRequestPostProcessors.user(f.email())
+                                .roles("ACCOUNTANT"))
+                        .contentType("application/json")
+                        .content(json))
+                .andExpect(MockMvcResultMatchers.status().isCreated())
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
         assertEquals(
                 f.actor().toString(),
-                tools.jackson.databind.json.JsonMapper.builder()
+                JsonMapper.builder()
                         .build()
                         .readTree(result)
                         .get("data")

@@ -21,6 +21,7 @@ import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.entity.Trip;
 import com.company.logicstic.entity.Truck;
+import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ConflictException;
 import com.company.logicstic.exception.ResourceNotFoundException;
@@ -511,8 +512,8 @@ public class DriverAttendanceService {
         return identity.employeeId();
     }
 
-    private static com.company.logicstic.exception.ApiException driverOnlyException() {
-        return new com.company.logicstic.exception.ApiException(
+    private static ApiException driverOnlyException() {
+        return new ApiException(
                 HttpStatus.UNPROCESSABLE_ENTITY, "ATTENDANCE_DRIVER_ONLY", "Attendance is only available for drivers");
     }
 

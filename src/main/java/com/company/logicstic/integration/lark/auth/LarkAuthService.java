@@ -11,6 +11,7 @@ import com.company.logicstic.tenancy.TenantContext;
 import com.company.logicstic.tenancy.TenantDataSourceService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.MalformedJwtException;
 import io.jsonwebtoken.security.Keys;
 import java.net.URI;
 import java.net.URLDecoder;
@@ -30,6 +31,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -443,7 +445,7 @@ public class LarkAuthService {
                 dataSources.ensureTenantDataSource(tenant);
             } catch (IllegalArgumentException inactive) {
                 throw new ApiException(HttpStatus.FORBIDDEN, "INVALID_TENANT_CONTEXT", "Login tenant is not available");
-            } catch (IllegalStateException | org.springframework.dao.DataAccessException unavailable) {
+            } catch (IllegalStateException | DataAccessException unavailable) {
                 throw new ApiException(
                         HttpStatus.SERVICE_UNAVAILABLE, "TENANT_UNAVAILABLE", "Login persistence is unavailable");
             }
@@ -483,7 +485,7 @@ public class LarkAuthService {
                 .parseSignedClaims(token)
                 .getPayload();
         if (claims.getExpiration() == null) {
-            throw new io.jsonwebtoken.MalformedJwtException("JWT expiration is required");
+            throw new MalformedJwtException("JWT expiration is required");
         }
         return claims;
     }

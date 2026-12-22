@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockServletContext;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
@@ -32,7 +33,7 @@ class SecurityErrorEnvelopeTest {
                     .andExpect(jsonPath("$.type").value("about:blank"))
                     .andExpect(jsonPath("$.status").value(401))
                     .andExpect(jsonPath("$.detail").value("Authentication is required"))
-                    .andExpect(content().contentTypeCompatibleWith(org.springframework.http.MediaType.APPLICATION_JSON))
+                    .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                     .andExpect(jsonPath("$.meta.requestId").value("security-contract"))
                     .andExpect(header().string("Cache-Control", "no-store"))
                     .andExpect(header().string("X-Request-Id", "security-contract"));
@@ -45,7 +46,7 @@ class SecurityErrorEnvelopeTest {
                     .andExpect(jsonPath("$.type").value("about:blank"))
                     .andExpect(jsonPath("$.status").value(403))
                     .andExpect(jsonPath("$.detail").value("Access is forbidden"))
-                    .andExpect(content().contentTypeCompatibleWith(org.springframework.http.MediaType.APPLICATION_JSON))
+                    .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                     .andExpect(jsonPath("$.meta.requestId").value("security-contract"))
                     .andExpect(header().string("Cache-Control", "no-store"))
                     .andExpect(header().string("X-Request-Id", "security-contract"));

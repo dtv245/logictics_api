@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 import com.company.logicstic.dto.driverprofile.CreateDriverAccidentRequest;
 import com.company.logicstic.entity.AccidentReport;
 import com.company.logicstic.entity.Employee;
+import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.entity.TenantRole;
 import com.company.logicstic.entity.Truck;
 import com.company.logicstic.exception.ApiException;
@@ -55,7 +56,7 @@ class DriverAccidentServiceTest {
         driver.setId(driverId);
         TenantRole role = new TenantRole();
         role.setNormalizedName("DRIVER");
-        driver.setEmployeeType(com.company.logicstic.entity.EmployeeType.DRIVER);
+        driver.setEmployeeType(EmployeeType.DRIVER);
         driver.setRole(role);
         when(employees.findByIdForUpdate(driverId)).thenReturn(Optional.of(driver));
         Truck truck = new Truck();

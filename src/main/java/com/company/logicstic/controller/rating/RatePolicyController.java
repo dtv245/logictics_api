@@ -9,6 +9,7 @@ import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.service.rating.RatePolicyService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -32,9 +33,7 @@ public class RatePolicyController {
 
     @PostMapping("/contracts")
     public ResponseEntity<ApiResponse<RatingContract>> createContract(
-            @jakarta.validation.Valid @RequestBody RatingContractRequest body,
-            Authentication authentication,
-            HttpServletRequest request) {
+            @Valid @RequestBody RatingContractRequest body, Authentication authentication, HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success(policies.createContract(body, actor(authentication)), request));
     }
@@ -43,7 +42,7 @@ public class RatePolicyController {
     public ResponseEntity<ApiResponse<RatingContract>> contractVersion(
             @PathVariable UUID id,
             @RequestParam int expectedVersion,
-            @jakarta.validation.Valid @RequestBody RatingContractRequest body,
+            @Valid @RequestBody RatingContractRequest body,
             Authentication authentication,
             HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -59,9 +58,7 @@ public class RatePolicyController {
 
     @PostMapping("/rules")
     public ResponseEntity<ApiResponse<RateRule>> createRule(
-            @jakarta.validation.Valid @RequestBody RateRuleRequest body,
-            Authentication authentication,
-            HttpServletRequest request) {
+            @Valid @RequestBody RateRuleRequest body, Authentication authentication, HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success(policies.createRule(body, actor(authentication)), request));
     }
@@ -70,7 +67,7 @@ public class RatePolicyController {
     public ResponseEntity<ApiResponse<RateRule>> ruleVersion(
             @PathVariable UUID id,
             @RequestParam int expectedVersion,
-            @jakarta.validation.Valid @RequestBody RateRuleRequest body,
+            @Valid @RequestBody RateRuleRequest body,
             Authentication authentication,
             HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)

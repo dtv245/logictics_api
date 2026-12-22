@@ -22,6 +22,7 @@ import com.company.logicstic.domain.optimization.OptimizationEvidence.Route;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Source;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.SourceClass;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Weight;
+import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.integration.hos.HosFeasibilityService.Assessment;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -268,7 +269,7 @@ class OptimizationEvidenceTest {
 
     @Test
     void unqualifiedBareNumericCapacityCannotBecomePounds() {
-        assertThrows(com.company.logicstic.exception.ApiException.class, () -> validator.weight(d("1000"), null));
+        assertThrows(ApiException.class, () -> validator.weight(d("1000"), null));
     }
 
     @Test
@@ -525,10 +526,10 @@ class OptimizationEvidenceTest {
     @Test
     void policyRequiresAuthoredAllowlistsAndRegistrations() {
         assertThrows(
-                com.company.logicstic.exception.ApiException.class,
+                ApiException.class,
                 () -> new Policy("OPT_ELIGIBILITY_V1", 1, 72, "OPT_SOURCE_V1", 1, Map.of(), policy.qualifiedSources()));
         assertThrows(
-                com.company.logicstic.exception.ApiException.class,
+                ApiException.class,
                 () -> new Policy("OPT_ELIGIBILITY_V1", 1, 72, "OPT_SOURCE_V1", 1, policy.statusAllowlists(), Map.of()));
         assertThrows(
                 UnsupportedOperationException.class,

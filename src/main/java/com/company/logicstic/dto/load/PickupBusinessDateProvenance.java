@@ -1,7 +1,9 @@
 package com.company.logicstic.dto.load;
 
+import jakarta.validation.constraints.NotBlank;
+
 /** Evidence supplied with an intentional business-date command, never inferred from an instant. */
 public record PickupBusinessDateProvenance(
-        @jakarta.validation.constraints.NotBlank String reasonCode,
-        @jakarta.validation.constraints.NotBlank String reason,
-        @jakarta.validation.constraints.NotBlank String source) {}
+        @NotBlank String reasonCode,
+        @NotBlank String reason,
+        @NotBlank String source) {}

@@ -7,6 +7,7 @@ import com.company.logicstic.dto.report.OtdReport;
 import com.company.logicstic.entity.Load;
 import com.company.logicstic.repository.LoadRepository;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +32,7 @@ public class OnTimeCalculator {
             if (delivered == null || deadline == null || !within(delivered, from, to)) continue;
             eligible++;
             if (!delivered.isAfter(deadline)) onTime++;
-            else lateMillis += java.time.Duration.between(deadline, delivered).toMillis();
+            else lateMillis += Duration.between(deadline, delivered).toMillis();
         }
         if (eligible == 0) return new OtdReport(0, 0, null, null);
         BigDecimal pct = rounding.divide(BigDecimal.valueOf(onTime * 100L), BigDecimal.valueOf(eligible), 2, REPORT);

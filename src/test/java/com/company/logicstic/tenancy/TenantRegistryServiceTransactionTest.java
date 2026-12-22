@@ -6,6 +6,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,8 +40,7 @@ class TenantRegistryServiceTransactionTest {
 
         service.initializeRegistrySchema();
 
-        verify(jdbcTemplate)
-                .execute(org.mockito.ArgumentMatchers.contains("CREATE TABLE IF NOT EXISTS tenant_registry"));
+        verify(jdbcTemplate).execute(ArgumentMatchers.contains("CREATE TABLE IF NOT EXISTS tenant_registry"));
     }
 
     @Test

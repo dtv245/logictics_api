@@ -19,6 +19,7 @@ import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -71,7 +72,7 @@ public class PayrollPaymentController {
     }
 
     @GetMapping("/reconciliation-cases")
-    public org.springframework.data.domain.Page<PayrollReconciliationCaseView> openReconciliationCases(
+    public Page<PayrollReconciliationCaseView> openReconciliationCases(
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         return bankReconciliation.openCases(page, size);
     }

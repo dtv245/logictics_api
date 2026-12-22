@@ -25,7 +25,9 @@ import com.company.logicstic.repository.EmploymentContractRepository;
 import com.company.logicstic.service.employee.EmployeeService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 class DriverServiceSearchTest {
     private DriverDirectoryRepository directory;
@@ -54,7 +56,7 @@ class DriverServiceSearchTest {
     void availabilityIsNormalizedAndUsesBoundedWhitelistedPagedQuery() {
         service.search(null, null, 1, 500, "lastName", false, " available ");
 
-        var pageable = org.mockito.ArgumentCaptor.forClass(org.springframework.data.domain.Pageable.class);
+        var pageable = ArgumentCaptor.forClass(Pageable.class);
         verify(directory)
                 .searchByAvailability(eq(EmployeeType.DRIVER), eq(""), isNull(), eq("AVAILABLE"), pageable.capture());
         assertEquals(100, pageable.getValue().getPageSize());

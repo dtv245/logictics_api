@@ -28,6 +28,7 @@ import com.company.logicstic.service.routing.RouteOptimizationSolver.Violation;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
@@ -37,6 +38,7 @@ import java.util.HexFormat;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -123,12 +125,12 @@ public class RoutePreviewService {
         Set<UUID> lockedPickupLoads = locked.stream()
                 .filter(stop -> isType(stop, "PICKUP"))
                 .map(RoutePreviewService::loadId)
-                .filter(java.util.Objects::nonNull)
+                .filter(Objects::nonNull)
                 .collect(Collectors.toCollection(HashSet::new));
         Set<UUID> pendingPickupLoads = pending.stream()
                 .filter(stop -> isType(stop, "PICKUP"))
                 .map(RoutePreviewService::loadId)
-                .filter(java.util.Objects::nonNull)
+                .filter(Objects::nonNull)
                 .collect(Collectors.toCollection(HashSet::new));
 
         List<ViolationView> hardViolations = new ArrayList<>();
@@ -562,7 +564,7 @@ public class RoutePreviewService {
     }
 
     private static OffsetDateTime at(long epochSecond) {
-        return OffsetDateTime.ofInstant(java.time.Instant.ofEpochSecond(epochSecond), ZoneOffset.UTC);
+        return OffsetDateTime.ofInstant(Instant.ofEpochSecond(epochSecond), ZoneOffset.UTC);
     }
 
     private static String fingerprint(

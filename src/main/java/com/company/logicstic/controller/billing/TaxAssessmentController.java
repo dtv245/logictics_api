@@ -7,6 +7,8 @@ import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.service.billing.TaxAssessmentService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -28,9 +30,7 @@ public class TaxAssessmentController {
 
     @PostMapping
     public ResponseEntity<ApiResponse<TaxAssessment>> capture(
-            @jakarta.validation.Valid @RequestBody TaxAssessmentRequest body,
-            Authentication auth,
-            HttpServletRequest request) {
+            @Valid @RequestBody TaxAssessmentRequest body, Authentication auth, HttpServletRequest request) {
         if (auth == null || !auth.isAuthenticated())
             throw new ForbiddenException("Authenticated accounting actor required");
         UUID actor = employees
@@ -46,7 +46,7 @@ public class TaxAssessmentController {
     }
 
     @GetMapping
-    public ResponseEntity<ApiResponse<java.util.List<TaxAssessment>>> list(
+    public ResponseEntity<ApiResponse<List<TaxAssessment>>> list(
             @RequestParam(required = false) UUID loadId,
             @RequestParam(required = false) UUID customerId,
             HttpServletRequest request) {

@@ -24,6 +24,13 @@ import com.company.logicstic.service.optimization.OptimizationForecastResolver.C
 import com.company.logicstic.service.optimization.OptimizationForecastResolver.Cost;
 import com.company.logicstic.service.optimization.OptimizationForecastResolver.ZeroCostEvidence;
 import com.company.logicstic.service.rating.RatingFingerprintService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -52,69 +59,62 @@ public class OptimizationQualifiedInputService {
     private final RatingFingerprintService fingerprints;
 
     public record WeightRequest(
-            @jakarta.validation.constraints.NotNull @jakarta.validation.constraints.DecimalMin("0")
-            BigDecimal value,
+            @NotNull @DecimalMin("0") BigDecimal value,
 
-            @jakarta.validation.constraints.NotBlank String unit) {}
+            @NotBlank String unit) {}
 
     public record CapacityRequest(
-            @jakarta.validation.constraints.NotNull @jakarta.validation.Valid
-            WeightRequest cargo,
+            @NotNull @Valid WeightRequest cargo,
 
-            @jakarta.validation.constraints.NotNull @jakarta.validation.Valid
-            WeightRequest truck) {}
+            @NotNull @Valid WeightRequest truck) {}
 
     public record QualificationRequest(
-            @jakarta.validation.constraints.NotNull Boolean qualifiedDriver,
-            @jakarta.validation.constraints.NotNull Boolean validLicense,
-            @jakarta.validation.constraints.NotNull Boolean hazmatDriver,
-            @jakarta.validation.constraints.NotNull Boolean equipmentMatches,
-            @jakarta.validation.constraints.NotNull Boolean hazmatTruck,
-            @jakarta.validation.constraints.NotNull Boolean operational,
-            @jakarta.validation.constraints.NotNull Boolean maintenanceClear,
-            @jakarta.validation.constraints.NotNull Boolean hazmatRequired,
-            @jakarta.validation.constraints.NotNull Instant effectiveFrom,
-            @jakarta.validation.constraints.NotNull Instant effectiveUntil) {}
+            @NotNull Boolean qualifiedDriver,
+            @NotNull Boolean validLicense,
+            @NotNull Boolean hazmatDriver,
+            @NotNull Boolean equipmentMatches,
+            @NotNull Boolean hazmatTruck,
+            @NotNull Boolean operational,
+            @NotNull Boolean maintenanceClear,
+            @NotNull Boolean hazmatRequired,
+            @NotNull Instant effectiveFrom,
+            @NotNull Instant effectiveUntil) {}
 
     public record CostRequest(
-            @jakarta.validation.constraints.NotNull UUID costId,
-            @jakarta.validation.constraints.NotBlank String forecastPolicyCode,
-            @jakarta.validation.constraints.Positive int forecastPolicyVersion,
+            @NotNull UUID costId,
+            @NotBlank String forecastPolicyCode,
+            @Positive int forecastPolicyVersion,
             String zeroCostReason) {}
 
     public record ForecastRequest(
-            @jakarta.validation.constraints.NotNull Boolean accessorialApplicable,
-            @jakarta.validation.constraints.NotNull Boolean permitApplicable,
+            @NotNull Boolean accessorialApplicable,
+            @NotNull Boolean permitApplicable,
 
-            @jakarta.validation.constraints.NotEmpty
-            List<@jakarta.validation.constraints.NotNull @jakarta.validation.Valid CostRequest> costs) {}
+            @NotEmpty List<@NotNull @Valid CostRequest> costs) {}
 
     public record CaptureRequest(
-            @jakarta.validation.constraints.NotNull UUID id,
-            @jakarta.validation.constraints.NotNull UUID policyId,
-            @jakarta.validation.constraints.NotNull Kind kind,
+            @NotNull UUID id,
+            @NotNull UUID policyId,
+            @NotNull Kind kind,
 
-            @jakarta.validation.constraints.NotNull @jakarta.validation.Valid
-            Scope scope,
+            @NotNull @Valid Scope scope,
 
-            @jakarta.validation.constraints.NotNull @jakarta.validation.Valid
-            Source source,
+            @NotNull @Valid Source source,
 
-            @jakarta.validation.constraints.NotBlank String unit,
-            @jakarta.validation.constraints.NotNull Instant observedAt,
+            @NotBlank String unit,
+            @NotNull Instant observedAt,
             Instant expiresAt,
-            @jakarta.validation.constraints.Positive Long maxAgeSeconds,
+            @Positive Long maxAgeSeconds,
             UUID supersedesInputId,
-            @jakarta.validation.Valid CapacityRequest capacity,
-            @jakarta.validation.Valid QualificationRequest qualification,
-            @jakarta.validation.Valid ForecastRequest forecast,
-            @jakarta.validation.constraints.NotBlank String approvalReference,
+            @Valid CapacityRequest capacity,
+            @Valid QualificationRequest qualification,
+            @Valid ForecastRequest forecast,
+            @NotBlank String approvalReference,
 
-            @jakarta.validation.constraints.NotBlank
-            @jakarta.validation.constraints.Pattern(regexp = "[A-Z][A-Z0-9_]{0,79}")
+            @NotBlank @Pattern(regexp = "[A-Z][A-Z0-9_]{0,79}")
             String reasonCode,
 
-            @jakarta.validation.constraints.NotBlank String reason) {}
+            @NotBlank String reason) {}
 
     @Transactional
     public Captured capture(CaptureRequest request, UUID actor) {

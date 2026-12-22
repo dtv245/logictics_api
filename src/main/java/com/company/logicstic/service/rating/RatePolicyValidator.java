@@ -5,6 +5,7 @@ import com.company.logicstic.domain.rating.RatingMethod;
 import com.company.logicstic.dto.rating.RateRuleRequest;
 import com.company.logicstic.dto.rating.RatingContractRequest;
 import com.company.logicstic.exception.BadRequestException;
+import com.company.logicstic.validation.EffectiveDateRangeValidator;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Set;
@@ -79,7 +80,7 @@ public final class RatePolicyValidator {
 
     private static void dates(LocalDate from, LocalDate to) {
         require(
-                from != null && com.company.logicstic.validation.EffectiveDateRangeValidator.isValidRange(from, to),
+                from != null && EffectiveDateRangeValidator.isValidRange(from, to),
                 "Invalid inclusive effective dates");
     }
 

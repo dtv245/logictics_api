@@ -7,6 +7,7 @@ import com.company.logicstic.entity.ShipmentCost;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.repository.ShipmentCostRepository;
 import java.math.BigDecimal;
+import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -42,28 +43,28 @@ public class ApprovedExpenseProjector {
                             == 0
                     && projected.getCurrency().equals(CurrencyGuard.normalize(expense.getAmountCurrency()))
                     && projected.getCategory().equals(mapCategory(expense.getCategory()))
-                    && java.util.Objects.equals(
+                    && Objects.equals(
                             projected.getLoad().getId(), expense.getLoad().getId())
-                    && java.util.Objects.equals(
+                    && Objects.equals(
                             projected.getTrip() == null
                                     ? null
                                     : projected.getTrip().getId(),
                             expense.getTrip() == null ? null : expense.getTrip().getId())
-                    && java.util.Objects.equals(
+                    && Objects.equals(
                             projected.getTruck() == null
                                     ? null
                                     : projected.getTruck().getId(),
                             expense.getTruck() == null
                                     ? null
                                     : expense.getTruck().getId())
-                    && java.util.Objects.equals(
+                    && Objects.equals(
                             projected.getDriver() == null
                                     ? null
                                     : projected.getDriver().getId(),
                             expense.getEmployee() == null
                                     ? null
                                     : expense.getEmployee().getId())
-                    && java.util.Objects.equals(projected.getIncurredAt(), expense.getExpenseDate());
+                    && Objects.equals(projected.getIncurredAt(), expense.getExpenseDate());
             if ("APPROVED".equalsIgnoreCase(projected.getStatus())
                     || "POSTED".equalsIgnoreCase(projected.getStatus())
                     || "VOIDED".equalsIgnoreCase(projected.getStatus())) {

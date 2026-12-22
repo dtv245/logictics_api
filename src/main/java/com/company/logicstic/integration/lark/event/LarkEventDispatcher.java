@@ -2,6 +2,7 @@ package com.company.logicstic.integration.lark.event;
 
 import com.company.logicstic.exception.ApiException;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.RejectedExecutionException;
@@ -24,7 +25,7 @@ public class LarkEventDispatcher {
     private final ObjectMapper json;
     private final LarkEventProcessingProperties processing;
     private final Set<String> scheduled = ConcurrentHashMap.newKeySet();
-    private final java.util.Map<String, LarkEventDeduplicator.Delivery> active = new ConcurrentHashMap<>();
+    private final Map<String, LarkEventDeduplicator.Delivery> active = new ConcurrentHashMap<>();
 
     @Autowired
     public LarkEventDispatcher(

@@ -27,6 +27,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -55,7 +57,7 @@ public class TripEtaService {
     private final TransactionTemplate readTransaction;
     private final Clock clock;
 
-    @org.springframework.beans.factory.annotation.Autowired
+    @Autowired
     public TripEtaService(
             TripRepository trips,
             TripStopRepository stops,
@@ -311,7 +313,7 @@ public class TripEtaService {
         return new TripSnapshot(trip.getId(), trip.getStatus(), truckLocation, snapshots);
     }
 
-    private <T> T read(java.util.function.Supplier<T> work) {
+    private <T> T read(Supplier<T> work) {
         return readTransaction == null ? work.get() : readTransaction.execute(status -> work.get());
     }
 

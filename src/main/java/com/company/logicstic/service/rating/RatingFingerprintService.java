@@ -8,6 +8,7 @@ import com.company.logicstic.dto.rating.RatingPreviewRequest;
 import com.company.logicstic.exception.BadRequestException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HexFormat;
@@ -32,7 +33,7 @@ public class RatingFingerprintService {
             return HexFormat.of()
                     .formatHex(MessageDigest.getInstance("SHA-256")
                             .digest(canonical(json.valueToTree(value)).getBytes(StandardCharsets.UTF_8)));
-        } catch (java.security.NoSuchAlgorithmException ex) {
+        } catch (NoSuchAlgorithmException ex) {
             throw new AssertionError("Required SHA-256 unavailable", ex);
         }
     }

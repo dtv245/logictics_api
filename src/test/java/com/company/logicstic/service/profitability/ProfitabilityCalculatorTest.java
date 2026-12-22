@@ -8,12 +8,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.company.logicstic.common.MetricAvailability;
 import com.company.logicstic.domain.cost.CostBehavior;
 import com.company.logicstic.entity.ShipmentCost;
+import com.company.logicstic.entity.Trip;
+import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.CurrencyMismatchException;
 import com.company.logicstic.service.calculation.TestRoundingPolicies;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 class ProfitabilityCalculatorTest {
     final ProfitabilityCalculator calculator =
@@ -52,10 +55,9 @@ class ProfitabilityCalculatorTest {
         assertEquals(new BigDecimal("0.00"), s.unclassifiedCost());
         assertEquals(fuel.getId(), s.costs().getFirst().costId());
         assertEquals(fuel.getSourceId(), s.costs().getFirst().sourceId());
-        var json = tools.jackson.databind.json.JsonMapper.builder()
+        var json = JsonMapper.builder()
                 .build()
-                .readTree(
-                        tools.jackson.databind.json.JsonMapper.builder().build().writeValueAsString(s));
+                .readTree(JsonMapper.builder().build().writeValueAsString(s));
         assertEquals("1", json.get("policyVersion").asText());
         assertEquals("VARIABLE", json.get("costs").get(0).get("behavior").asText());
     }
@@ -156,9 +158,7 @@ class ProfitabilityCalculatorTest {
         assertEquals(new BigDecimal("10.00"), s.excludedCost());
         assertEquals(new BigDecimal("100.00"), s.allocatedProfit().value());
         assertEquals(CostBehavior.EXCLUDED, s.costs().getFirst().behavior());
-        assertThrows(
-                com.company.logicstic.exception.BadRequestException.class,
-                () -> calculator.aggregate("USD", List.of(s)));
+        assertThrows(BadRequestException.class, () -> calculator.aggregate("USD", List.of(s)));
     }
 
     @Test
@@ -170,7 +170,7 @@ class ProfitabilityCalculatorTest {
     @Test
     void unallocatedTripCostsSuppressLoadAndGroupProfitsWithoutProration() {
         var tripCost = cost("DRIVER", "DRIVER_SETTLEMENT", null, "100");
-        var trip = new com.company.logicstic.entity.Trip();
+        var trip = new Trip();
         trip.setId(UUID.randomUUID());
         tripCost.setTrip(trip);
         var s = calculator.calculate(new BigDecimal("500"), "USD", List.of(), List.of(tripCost));

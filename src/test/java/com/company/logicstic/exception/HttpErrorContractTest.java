@@ -11,10 +11,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import java.util.UUID;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -42,12 +45,12 @@ class HttpErrorContractTest {
         record Input(@NotBlank String name, Integer capacity) {}
 
         @GetMapping("/probe/{driverId}")
-        String item(@PathVariable("driverId") java.util.UUID id) {
+        String item(@PathVariable("driverId") UUID id) {
             return "ok";
         }
 
         @GetMapping("/probe-query")
-        String queryUuid(@RequestParam("id") java.util.UUID id) {
+        String queryUuid(@RequestParam("id") UUID id) {
             return "ok";
         }
 
@@ -89,10 +92,7 @@ class HttpErrorContractTest {
 
         @GetMapping("/currency")
         String currency() {
-            throw new ApiException(
-                    org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,
-                    "CURRENCY_MISMATCH",
-                    "Currency does not match");
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "CURRENCY_MISMATCH", "Currency does not match");
         }
 
         @GetMapping("/unexpected")
@@ -137,7 +137,7 @@ class HttpErrorContractTest {
     void methodFaultKeepsAllowHeader() throws Exception {
         mvc.perform(patch("/body"))
                 .andExpect(status().isMethodNotAllowed())
-                .andExpect(header().string("Allow", org.hamcrest.Matchers.containsString("POST")));
+                .andExpect(header().string("Allow", Matchers.containsString("POST")));
     }
 
     @Test
@@ -154,9 +154,7 @@ class HttpErrorContractTest {
                         .content("{\"name\":\"Test\",\"capacity\":\"secret-rejected-value\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("capacity"))
-                .andExpect(content()
-                        .string(org.hamcrest.Matchers.not(
-                                org.hamcrest.Matchers.containsString("secret-rejected-value"))));
+                .andExpect(content().string(Matchers.not(Matchers.containsString("secret-rejected-value"))));
     }
 
     @Test
@@ -182,8 +180,6 @@ class HttpErrorContractTest {
                 .andExpect(jsonPath("$.status").value(404));
         mvc.perform(get("/unexpected"))
                 .andExpect(status().isInternalServerError())
-                .andExpect(content()
-                        .string(org.hamcrest.Matchers.not(
-                                org.hamcrest.Matchers.containsString("private-fixture-detail"))));
+                .andExpect(content().string(Matchers.not(Matchers.containsString("private-fixture-detail"))));
     }
 }

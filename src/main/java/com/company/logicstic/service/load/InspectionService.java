@@ -1,5 +1,7 @@
 package com.company.logicstic.service.load;
 
+import com.company.logicstic.common.PaginationValidator;
+import com.company.logicstic.common.QuerySortPolicy;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.inspection.CreateInspectionRequest;
 import com.company.logicstic.dto.inspection.InspectionView;
@@ -32,8 +34,8 @@ public class InspectionService {
 
     public PagedResponse<InspectionView> search(
             UUID loadId, String type, int page, int pageSize, String orderBy, boolean descending) {
-        Sort sort = com.company.logicstic.common.QuerySortPolicy.sort("inspections", orderBy, descending);
-        var pageable = com.company.logicstic.common.PaginationValidator.pageRequest(page, pageSize, sort);
+        Sort sort = QuerySortPolicy.sort("inspections", orderBy, descending);
+        var pageable = PaginationValidator.pageRequest(page, pageSize, sort);
         return PagedResponse.from(
                 reportRepository.search(loadId, type, pageable).map(InspectionView::from));
     }

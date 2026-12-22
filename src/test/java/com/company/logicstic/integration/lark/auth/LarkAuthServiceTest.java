@@ -15,9 +15,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.company.logicstic.entity.Employee;
+import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.entity.LarkUserMapping;
 import com.company.logicstic.entity.TenantRole;
 import com.company.logicstic.exception.ApiException;
@@ -34,6 +36,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -45,6 +48,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -184,8 +188,7 @@ class LarkAuthServiceTest {
         given(larkUserMappingRepository.findByOpenIdWithEmployee(openId)).willReturn(Optional.empty());
         given(larkUserMappingRepository.findAllByEmailWithEmployee(email)).willReturn(List.of());
 
-        ch.qos.logback.classic.Logger logger =
-                (ch.qos.logback.classic.Logger) LoggerFactory.getLogger(LarkAuthService.class);
+        Logger logger = (Logger) LoggerFactory.getLogger(LarkAuthService.class);
         ListAppender<ILoggingEvent> appender = new ListAppender<>();
         appender.start();
         logger.addAppender(appender);
@@ -217,8 +220,7 @@ class LarkAuthServiceTest {
                 .when(larkUserMappingRepository)
                 .bindFirstOpenIdIfMissing(mapping.getId(), openId, null, null, email);
 
-        ch.qos.logback.classic.Logger logger =
-                (ch.qos.logback.classic.Logger) LoggerFactory.getLogger(LarkAuthService.class);
+        Logger logger = (Logger) LoggerFactory.getLogger(LarkAuthService.class);
         ListAppender<ILoggingEvent> appender = new ListAppender<>();
         appender.start();
         logger.addAppender(appender);
@@ -687,10 +689,7 @@ class LarkAuthServiceTest {
         employee.setFirstName("First");
         employee.setLastName("Last");
         employee.setStatus(status);
-        employee.setEmployeeType(
-                "DRIVER".equalsIgnoreCase(roleName)
-                        ? com.company.logicstic.entity.EmployeeType.DRIVER
-                        : com.company.logicstic.entity.EmployeeType.OFFICE_STAFF);
+        employee.setEmployeeType("DRIVER".equalsIgnoreCase(roleName) ? EmployeeType.DRIVER : EmployeeType.OFFICE_STAFF);
 
         if (roleName != null) {
             TenantRole role = new TenantRole();
@@ -801,7 +800,7 @@ class LarkAuthServiceTest {
         Claims claims = mock(Claims.class);
         when(claims.get("employee_id", String.class)).thenReturn(employeeId.toString());
         // Some validation paths reject before the email claim is read.
-        org.mockito.Mockito.lenient().when(claims.get("email", String.class)).thenReturn(email);
+        Mockito.lenient().when(claims.get("email", String.class)).thenReturn(email);
         return claims;
     }
 
@@ -815,7 +814,7 @@ class LarkAuthServiceTest {
         TenantRole role = new TenantRole();
         role.setId(UUID.randomUUID());
         role.setName(roleName);
-        role.setNormalizedName(roleName.toLowerCase(java.util.Locale.ROOT));
+        role.setNormalizedName(roleName.toLowerCase(Locale.ROOT));
         employee.setRole(role);
         return employee;
     }

@@ -9,9 +9,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.company.logicstic.config.SecurityResponses;
+import com.company.logicstic.dto.ApiError;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.List;
+import java.util.Map;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -88,14 +93,11 @@ class ErrorResponseCompatibilityTest {
         SecurityResponses.write(
                 request, response, HttpServletResponse.SC_FORBIDDEN, "FORBIDDEN", "Access is forbidden");
 
-        org.assertj.core.api.Assertions.assertThat(response.getStatus()).isEqualTo(HttpServletResponse.SC_FORBIDDEN);
-        org.assertj.core.api.Assertions.assertThat(response.getContentType())
-                .isEqualTo(MediaType.APPLICATION_JSON_VALUE);
-        org.assertj.core.api.Assertions.assertThat(response.getHeader("X-Request-Id"))
-                .isEqualTo("security-error-contract");
-        org.assertj.core.api.Assertions.assertThat(response.getHeader("Cache-Control"))
-                .isEqualTo("no-store");
-        org.assertj.core.api.Assertions.assertThat(response.getContentAsString())
+        Assertions.assertThat(response.getStatus()).isEqualTo(HttpServletResponse.SC_FORBIDDEN);
+        Assertions.assertThat(response.getContentType()).isEqualTo(MediaType.APPLICATION_JSON_VALUE);
+        Assertions.assertThat(response.getHeader("X-Request-Id")).isEqualTo("security-error-contract");
+        Assertions.assertThat(response.getHeader("Cache-Control")).isEqualTo("no-store");
+        Assertions.assertThat(response.getContentAsString())
                 .contains(
                         "\"type\":\"about:blank\"",
                         "\"status\":403",
@@ -119,17 +121,16 @@ class ErrorResponseCompatibilityTest {
         @GetMapping("/legacy-error/validation")
         String validation() {
             throw new ApiException(
-                    org.springframework.http.HttpStatus.BAD_REQUEST,
+                    HttpStatus.BAD_REQUEST,
                     "VALIDATION_FAILED",
                     "Request validation failed",
-                    java.util.List.of(new com.company.logicstic.dto.ApiError("name", "NotBlank", "must not be blank")),
-                    java.util.Map.of());
+                    List.of(new ApiError("name", "NotBlank", "must not be blank")),
+                    Map.of());
         }
 
         @GetMapping("/legacy-error/conflict")
         String conflict() {
-            throw new com.company.logicstic.exception.ConflictException(
-                    "RESOURCE_CONFLICT", "The resource is already in use");
+            throw new ConflictException("RESOURCE_CONFLICT", "The resource is already in use");
         }
     }
 }

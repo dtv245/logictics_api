@@ -11,7 +11,9 @@ import static org.mockito.Mockito.when;
 
 import com.company.logicstic.common.DriverIdentifierFingerprint;
 import com.company.logicstic.dto.driverprofile.CreateDriverInsuranceRequest;
+import com.company.logicstic.entity.DriverInsurance;
 import com.company.logicstic.entity.Employee;
+import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.entity.TenantRole;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.mapper.DriverInsuranceMapper;
@@ -23,6 +25,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class DriverInsuranceServiceTest {
     private final UUID driverId = UUID.randomUUID();
@@ -38,7 +41,7 @@ class DriverInsuranceServiceTest {
         driver.setId(driverId);
         TenantRole role = new TenantRole();
         role.setNormalizedName("DRIVER");
-        driver.setEmployeeType(com.company.logicstic.entity.EmployeeType.DRIVER);
+        driver.setEmployeeType(EmployeeType.DRIVER);
         driver.setRole(role);
         when(employees.findByIdForUpdate(driverId)).thenReturn(Optional.of(driver));
         when(insurances.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
@@ -63,7 +66,7 @@ class DriverInsuranceServiceTest {
         assertEquals("****7890", view.socialInsuranceNumber());
         assertEquals("****4567", view.healthInsuranceCardNumber());
 
-        var stored = org.mockito.ArgumentCaptor.forClass(com.company.logicstic.entity.DriverInsurance.class);
+        var stored = ArgumentCaptor.forClass(DriverInsurance.class);
         verify(insurances).saveAndFlush(stored.capture());
         assertEquals("1234567890", stored.getValue().getSocialInsuranceNumber());
         assertEquals("ABC1234567", stored.getValue().getHealthInsuranceCardNumber());

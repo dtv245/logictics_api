@@ -13,10 +13,12 @@ import com.company.logicstic.domain.optimization.OptimizationEvidence.Policy;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Qualification;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Route;
 import com.company.logicstic.integration.hos.HosFeasibilityService.Assessment;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -84,8 +86,8 @@ public class OptimizationHardFeasibilityService {
                                             : bundle.location().provenance().unit())
                     || l.latitude() == null
                     || l.longitude() == null
-                    || l.latitude().abs().compareTo(java.math.BigDecimal.valueOf(90)) > 0
-                    || l.longitude().abs().compareTo(java.math.BigDecimal.valueOf(180)) > 0)
+                    || l.latitude().abs().compareTo(BigDecimal.valueOf(90)) > 0
+                    || l.longitude().abs().compareTo(BigDecimal.valueOf(180)) > 0)
                 reasons.add("VEHICLE_LOCATION_INVALID");
         }
         availability(bundle.driverAvailability(), context, "DRIVER_UNAVAILABLE", reasons);
@@ -131,8 +133,8 @@ public class OptimizationHardFeasibilityService {
                     || r == null
                     || blank(h.simulatedRoutePlanReference())
                     || blank(h.simulatedRoutePlanVersion())
-                    || !java.util.Objects.equals(r.simulatedRoutePlanReference(), h.simulatedRoutePlanReference())
-                    || !java.util.Objects.equals(r.simulatedRoutePlanVersion(), h.simulatedRoutePlanVersion()))
+                    || !Objects.equals(r.simulatedRoutePlanReference(), h.simulatedRoutePlanReference())
+                    || !Objects.equals(r.simulatedRoutePlanVersion(), h.simulatedRoutePlanVersion()))
                 reasons.add("HOS_EVIDENCE_CONTEXT_MISMATCH");
             if (!h.driveFeasible()
                     || !h.dutyFeasible()

@@ -16,7 +16,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface ShipmentCostRepository extends JpaRepository<ShipmentCost, UUID> {
-    java.util.List<ShipmentCost> findByTripIdAndLoadIsNull(UUID tripId);
+    List<ShipmentCost> findByTripIdAndLoadIsNull(UUID tripId);
 
     List<ShipmentCost> findByLoadId(UUID loadId);
 

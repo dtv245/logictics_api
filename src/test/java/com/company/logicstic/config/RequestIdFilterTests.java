@@ -3,6 +3,7 @@ package com.company.logicstic.config;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.company.logicstic.dto.ResponseMeta;
 import jakarta.servlet.DispatcherType;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -29,8 +30,7 @@ class RequestIdFilterTests {
                 String id = RequestIds.getOrCreate(request);
                 assertThat(id).matches("[A-Za-z0-9._:-]{1,120}");
                 assertThat(MDC.get("requestId")).isEqualTo(id);
-                assertThat(com.company.logicstic.dto.ResponseMeta.from(request).requestId())
-                        .isEqualTo(id);
+                assertThat(ResponseMeta.from(request).requestId()).isEqualTo(id);
                 assertThat(response.getHeader(RequestIds.HEADER)).isEqualTo(id);
                 if (input.equals("accepted:request-1")) assertThat(id).isEqualTo(input);
                 else assertThat(id).isNotEqualTo(input);

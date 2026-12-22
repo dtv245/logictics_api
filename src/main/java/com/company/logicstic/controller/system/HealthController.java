@@ -1,6 +1,7 @@
 package com.company.logicstic.controller.system;
 
 import java.sql.Connection;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Arrays;
 import java.util.Map;
@@ -91,7 +92,7 @@ public class HealthController {
         try (Connection connection = datasource.getConnection();
                 Statement statement = connection.createStatement()) {
             return statement.execute("SELECT 1");
-        } catch (RuntimeException | java.sql.SQLException ex) {
+        } catch (RuntimeException | SQLException ex) {
             // Never log JDBC URLs or credentials.
             log.warn("Readiness database check failed: {}", ex.getClass().getSimpleName());
             return false;

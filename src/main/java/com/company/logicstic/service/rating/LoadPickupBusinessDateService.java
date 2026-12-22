@@ -1,5 +1,6 @@
 package com.company.logicstic.service.rating;
 
+import com.company.logicstic.dto.load.LoadView;
 import com.company.logicstic.dto.load.PickupBusinessDateProvenance;
 import com.company.logicstic.dto.load.SetPickupBusinessDateRequest;
 import com.company.logicstic.entity.Load;
@@ -62,7 +63,7 @@ public class LoadPickupBusinessDateService {
     }
 
     @Transactional
-    public com.company.logicstic.dto.load.LoadView remediate(UUID id, SetPickupBusinessDateRequest r) {
+    public LoadView remediate(UUID id, SetPickupBusinessDateRequest r) {
         if (r == null || r.requestedPickupBusinessDate() == null)
             throw new BadRequestException("LOAD_PICKUP_DATE_REQUIRED", "Explicit business LocalDate required");
         actor();
@@ -74,7 +75,7 @@ public class LoadPickupBusinessDateService {
                     "LOAD_PICKUP_DATE_CONFLICT",
                     "Pickup business date changed; reload its audited version");
         capture(load, r.requestedPickupBusinessDate(), r.provenance());
-        return com.company.logicstic.dto.load.LoadView.from(loads.saveAndFlush(load));
+        return LoadView.from(loads.saveAndFlush(load));
     }
 
     private void validateProvenance(PickupBusinessDateProvenance p) {

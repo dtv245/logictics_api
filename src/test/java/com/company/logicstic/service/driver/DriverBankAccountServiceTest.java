@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 import com.company.logicstic.dto.driverprofile.CreateDriverBankAccountRequest;
 import com.company.logicstic.entity.DriverBankAccount;
 import com.company.logicstic.entity.Employee;
+import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.entity.TenantRole;
 import com.company.logicstic.mapper.DriverBankAccountMapper;
 import com.company.logicstic.repository.DriverBankAccountRepository;
@@ -22,6 +23,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class DriverBankAccountServiceTest {
     private final UUID driverId = UUID.randomUUID();
@@ -38,7 +40,7 @@ class DriverBankAccountServiceTest {
         driver.setId(driverId);
         TenantRole role = new TenantRole();
         role.setNormalizedName("DRIVER");
-        driver.setEmployeeType(com.company.logicstic.entity.EmployeeType.DRIVER);
+        driver.setEmployeeType(EmployeeType.DRIVER);
         driver.setRole(role);
         oldPrimary = new DriverBankAccount();
         oldPrimary.setId(UUID.randomUUID());
@@ -59,7 +61,7 @@ class DriverBankAccountServiceTest {
         assertEquals("****4321", view.accountNumber());
         assertTrue(view.primary());
         assertFalse(oldPrimary.isPrimary());
-        var saved = org.mockito.ArgumentCaptor.forClass(DriverBankAccount.class);
+        var saved = ArgumentCaptor.forClass(DriverBankAccount.class);
         verify(accounts, times(2)).saveAndFlush(saved.capture());
         assertSame(oldPrimary, saved.getAllValues().getFirst());
         assertTrue(saved.getAllValues().getLast().isPrimary());

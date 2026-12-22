@@ -10,9 +10,15 @@ import com.company.logicstic.entity.Employee;
 import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.service.payroll.DriverPayEngine;
+import com.company.logicstic.service.payroll.SettlementRevenueService;
+import com.company.logicstic.service.payroll.SettlementRevenueService.Adjustment;
+import com.company.logicstic.service.payroll.SettlementRevenueService.Impact;
+import com.company.logicstic.service.payroll.SettlementRevenueService.Recalculate;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -34,24 +40,23 @@ import org.springframework.web.bind.annotation.RestController;
 public class DriverSettlementController {
     private final DriverPayEngine engine;
     private final EmployeeRepository employeeRepository;
-    private final com.company.logicstic.service.payroll.SettlementRevenueService revenue;
+    private final SettlementRevenueService revenue;
 
     @PostMapping("/{id}/recalculate-revenue")
     public ResponseEntity<ApiResponse<DriverSettlementView>> recalculateRevenue(
             @PathVariable UUID id,
-            @Valid @RequestBody com.company.logicstic.service.payroll.SettlementRevenueService.Recalculate body,
+            @Valid @RequestBody Recalculate body,
             Authentication authentication,
             HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(revenue.recalculate(id, body, actorId(authentication)), request));
     }
 
     @PostMapping("/{id}/billing-adjustments")
-    public ResponseEntity<ApiResponse<com.company.logicstic.service.payroll.SettlementRevenueService.Impact>>
-            billingAdjustment(
-                    @PathVariable UUID id,
-                    @Valid @RequestBody com.company.logicstic.service.payroll.SettlementRevenueService.Adjustment body,
-                    Authentication authentication,
-                    HttpServletRequest request) {
+    public ResponseEntity<ApiResponse<Impact>> billingAdjustment(
+            @PathVariable UUID id,
+            @Valid @RequestBody Adjustment body,
+            Authentication authentication,
+            HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(revenue.adjust(id, body, actorId(authentication)), request));
     }
 
@@ -118,8 +123,7 @@ public class DriverSettlementController {
     }
 
     public record ValidationRequest(
-            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 1000)
-            String reason) {}
+            @NotBlank @Size(max = 1000) String reason) {}
 
     @PostMapping("/{id}/require-validation")
     public ResponseEntity<ApiResponse<DriverSettlementView>> requireValidation(

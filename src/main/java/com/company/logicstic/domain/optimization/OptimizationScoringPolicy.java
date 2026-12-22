@@ -4,6 +4,8 @@ import com.company.logicstic.exception.BadRequestException;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -133,7 +135,7 @@ public record OptimizationScoringPolicy(
     }
 
     private static List<Knot> knots(String... pairs) {
-        var result = new java.util.ArrayList<Knot>();
+        var result = new ArrayList<Knot>();
         for (int i = 0; i < pairs.length; i += 2)
             result.add(new Knot(new BigDecimal(pairs[i]), new BigDecimal(pairs[i + 1])));
         return List.copyOf(result);
@@ -152,8 +154,7 @@ public record OptimizationScoringPolicy(
     }
 
     private static boolean sameWeights(Map<Utility, BigDecimal> actual, Map<Utility, BigDecimal> expected) {
-        return java.util.Arrays.stream(Utility.values())
-                .allMatch(u -> actual.get(u).compareTo(expected.get(u)) == 0);
+        return Arrays.stream(Utility.values()).allMatch(u -> actual.get(u).compareTo(expected.get(u)) == 0);
     }
 
     private static BadRequestException invalid(String message) {

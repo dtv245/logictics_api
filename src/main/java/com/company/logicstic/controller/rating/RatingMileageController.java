@@ -7,6 +7,7 @@ import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.service.rating.RatingMileageService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -26,7 +27,7 @@ public class RatingMileageController {
     @PostMapping("/api/loads/{id}/rating/contract-mileage")
     public ResponseEntity<ApiResponse<ContractMileageEvidence>> capture(
             @PathVariable UUID id,
-            @jakarta.validation.Valid @RequestBody ContractMileageRequest body,
+            @Valid @RequestBody ContractMileageRequest body,
             Authentication auth,
             HttpServletRequest request) {
         if (auth == null || !auth.isAuthenticated())

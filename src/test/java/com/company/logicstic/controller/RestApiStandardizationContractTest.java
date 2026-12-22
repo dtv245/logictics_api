@@ -16,6 +16,7 @@ import com.company.logicstic.common.QuerySortPolicy;
 import com.company.logicstic.controller.load.LoadController;
 import com.company.logicstic.controller.load.TerminalController;
 import com.company.logicstic.controller.trip.TripController;
+import com.company.logicstic.dto.ApiError;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.load.CreateLoadRequest;
 import com.company.logicstic.dto.load.LoadView;
@@ -32,6 +33,7 @@ import com.company.logicstic.service.load.LoadService;
 import com.company.logicstic.service.load.TerminalService;
 import com.company.logicstic.service.trip.TripService;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,6 +41,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -217,12 +220,11 @@ class RestApiStandardizationContractTest {
         for (String invalidSort : List.of("createdDate", "name;DROP TABLE loads")) {
             when(loadService.search(null, null, null, null, null, 1, 20, invalidSort, true))
                     .thenThrow(new ApiException(
-                            org.springframework.http.HttpStatus.BAD_REQUEST,
+                            HttpStatus.BAD_REQUEST,
                             "INVALID_SORT_FIELD",
                             "Sort field is not supported",
-                            List.of(new com.company.logicstic.dto.ApiError(
-                                    "orderBy", "INVALID_SORT_FIELD", "Choose a supported sort field")),
-                            java.util.Map.of()));
+                            List.of(new ApiError("orderBy", "INVALID_SORT_FIELD", "Choose a supported sort field")),
+                            Map.of()));
             mockMvc.perform(get("/api/loads").param("orderBy", invalidSort))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("INVALID_SORT_FIELD"))

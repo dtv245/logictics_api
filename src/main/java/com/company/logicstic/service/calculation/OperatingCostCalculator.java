@@ -19,6 +19,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -103,11 +104,10 @@ public class OperatingCostCalculator {
             if (exp.getQuantity() != null && exp.getQuantity().compareTo(BigDecimal.ZERO) > 0) {
                 String unit =
                         exp.getQuantityUnit() != null ? exp.getQuantityUnit().toLowerCase() : "";
-                if (java.util.Set.of("gal", "gallon", "gallons", "us_gallon", "us_gallons")
+                if (Set.of("gal", "gallon", "gallons", "us_gallon", "us_gallons")
                         .contains(unit)) {
                     totalGallons = totalGallons.add(exp.getQuantity());
-                } else if (java.util.Set.of("l", "liter", "liters", "litre", "litres")
-                        .contains(unit)) {
+                } else if (Set.of("l", "liter", "liters", "litre", "litres").contains(unit)) {
                     BigDecimal convertedGallons =
                             rounding.divide(exp.getQuantity(), new BigDecimal("3.785411784"), 6, REPORT);
                     totalGallons = totalGallons.add(convertedGallons);

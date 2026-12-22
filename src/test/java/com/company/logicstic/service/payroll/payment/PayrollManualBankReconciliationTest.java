@@ -14,6 +14,7 @@ import com.company.logicstic.dto.payroll.ManualPayrollBankReconciliationRequest;
 import com.company.logicstic.entity.PayrollPayment;
 import com.company.logicstic.entity.PayrollPaymentEvent;
 import com.company.logicstic.entity.PayrollRun;
+import com.company.logicstic.entity.PayrollRunItem;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.PayrollPaymentEventRepository;
@@ -39,7 +40,7 @@ class PayrollManualBankReconciliationTest {
         var actorId = UUID.randomUUID();
         var paymentId = UUID.randomUUID();
         var runId = UUID.randomUUID();
-        var item = new com.company.logicstic.entity.PayrollRunItem();
+        var item = new PayrollRunItem();
         item.setId(UUID.randomUUID());
         var payment = new PayrollPayment();
         payment.setId(paymentId);

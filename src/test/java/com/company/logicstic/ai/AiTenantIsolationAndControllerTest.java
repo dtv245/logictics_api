@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 @ExtendWith(MockitoExtension.class)
@@ -184,7 +185,7 @@ class AiTenantIsolationAndControllerTest {
     @DisplayName("dispatchController getRuns returns audit page")
     void dispatchController_getRuns() {
         when(dispatchService.getRuns(any(), any(), any(), any(), eq("tenant-default")))
-                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
+                .thenReturn(new PageImpl<>(List.of()));
 
         var resp = dispatchController.getRuns(null, null, null, 0, 20, new MockHttpServletRequest());
         assertNotNull(resp.getBody());

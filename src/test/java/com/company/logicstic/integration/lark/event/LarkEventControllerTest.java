@@ -25,6 +25,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import com.company.logicstic.tenancy.TenantDataSourceService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -32,18 +36,21 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 
 class LarkEventControllerTest {
     static LarkEventTenantScope scope() {
         return new LarkEventTenantScope(
                 properties(TOKEN, ""),
                 false,
-                new StaticListableBeanFactory()
-                        .getBeanProvider(com.company.logicstic.tenancy.TenantDataSourceService.class));
+                new StaticListableBeanFactory().getBeanProvider(TenantDataSourceService.class));
     }
 
     private MockMvc mvc(LarkEventDispatcher dispatcher, String token) {
@@ -83,7 +90,7 @@ class LarkEventControllerTest {
     @Test
     void invalidEnvelopeDoesNotReachDeduplication() throws Exception {
         var dispatcher = mock(LarkEventDispatcher.class);
-        var payload = (tools.jackson.databind.node.ObjectNode) JSON.readTree(event("event-one", TOKEN));
+        var payload = (ObjectNode) JSON.readTree(event("event-one", TOKEN));
         payload.put("schema", "1.0");
         mvc(dispatcher, TOKEN)
                 .perform(post("/api/lark/events")
@@ -132,7 +139,7 @@ class LarkEventControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(event("retry-event", TOKEN)))
                 .andExpect(status().isOk());
-        var jdbc = new org.springframework.jdbc.core.JdbcTemplate(source);
+        var jdbc = new JdbcTemplate(source);
         assertEquals(
                 "PENDING",
                 jdbc.queryForObject(
@@ -171,7 +178,7 @@ class LarkEventControllerTest {
                 return LarkBaseRecordChangedHandler.EVENT_TYPE;
             }
 
-            public void handle(String id, tools.jackson.databind.JsonNode event) {
+            public void handle(String id, JsonNode event) {
                 entered.countDown();
                 try {
                     release.await(10, TimeUnit.SECONDS);
@@ -223,8 +230,8 @@ class LarkEventControllerTest {
         var dispatcher =
                 new LarkEventDispatcher(new LarkEventDeduplicator(database()), executor, List.of(handler), scope());
         dispatcher.accept("failed-event", LarkBaseRecordChangedHandler.EVENT_TYPE, JSON.createObjectNode());
-        var logger = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(LarkEventDispatcher.class);
-        var captured = new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
+        var logger = (Logger) LoggerFactory.getLogger(LarkEventDispatcher.class);
+        var captured = new ListAppender<ILoggingEvent>();
         captured.start();
         logger.addAppender(captured);
         try {

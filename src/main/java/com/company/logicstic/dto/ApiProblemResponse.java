@@ -1,5 +1,7 @@
 package com.company.logicstic.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Map;
@@ -9,7 +11,7 @@ import org.springframework.http.HttpStatus;
  * Additive Problem Details fields carried alongside the established API error envelope.
  * The current implementation deliberately retains application/json instead of negotiating a problem media type.
  */
-@io.swagger.v3.oas.annotations.media.Schema(
+@Schema(
         name = "ApiProblemResponse",
         description = "Current application/json error envelope with additive Problem Details members.",
         requiredProperties = {
@@ -27,64 +29,54 @@ import org.springframework.http.HttpStatus;
             "params"
         })
 public record ApiProblemResponse(
-        @io.swagger.v3.oas.annotations.media.Schema(
+        @Schema(
                 description = "Problem type URI; currently about:blank for all errors.",
                 format = "uri",
                 example = "about:blank")
         String type,
 
-        @io.swagger.v3.oas.annotations.media.Schema(description = "Short HTTP reason phrase.", example = "Bad Request")
+        @Schema(description = "Short HTTP reason phrase.", example = "Bad Request")
         String title,
 
-        @io.swagger.v3.oas.annotations.media.Schema(
-                description = "HTTP status returned by the server.",
-                minimum = "400",
-                maximum = "599",
-                example = "400")
+        @Schema(description = "HTTP status returned by the server.", minimum = "400", maximum = "599", example = "400")
         int status,
 
-        @io.swagger.v3.oas.annotations.media.Schema(
-                description = "Human-readable description of this occurrence.",
-                example = "Request validation failed")
+        @Schema(description = "Human-readable description of this occurrence.", example = "Request validation failed")
         String detail,
 
-        @io.swagger.v3.oas.annotations.media.Schema(
+        @Schema(
                 description = "Request path that caused this problem; query parameters are omitted.",
                 format = "uri-reference",
                 example = "/api/pay-periods")
         String instance,
 
-        @io.swagger.v3.oas.annotations.media.Schema(
+        @Schema(
                 description = "Legacy success flag; false for every error response.",
                 allowableValues = "false",
                 example = "false")
         boolean success,
 
-        @io.swagger.v3.oas.annotations.media.Schema(
+        @Schema(
                 description = "Stable application-specific error identifier retained for existing clients.",
                 example = "VALIDATION_FAILED")
         String code,
 
-        @io.swagger.v3.oas.annotations.media.Schema(
+        @Schema(
                 description = "Legacy message field, retained with the same value as detail.",
                 example = "Request validation failed")
         String message,
 
-        @io.swagger.v3.oas.annotations.media.Schema(
-                description = "Legacy payload field; null for errors.",
-                nullable = true)
+        @Schema(description = "Legacy payload field; null for errors.", nullable = true)
         Object data,
 
-        @io.swagger.v3.oas.annotations.media.Schema(
-                description = "Field-level validation or domain errors; empty when no field details apply.")
+        @Schema(description = "Field-level validation or domain errors; empty when no field details apply.")
         List<ApiError> errors,
 
-        @io.swagger.v3.oas.annotations.media.Schema(
-                description = "Legacy metadata including timestamp, request path, and request ID.")
+        @Schema(description = "Legacy metadata including timestamp, request path, and request ID.")
         ResponseMeta meta,
 
-        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-        @io.swagger.v3.oas.annotations.media.Schema(
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        @Schema(
                 description = "Legacy error-specific parameters. Empty object when no additional parameters apply.",
                 example = "{}")
         Map<String, Object> params) {

@@ -13,6 +13,7 @@ import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.repository.RatingMileageRepository;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Objects;
@@ -121,7 +122,7 @@ public class RatingMileageService {
                 e.capturedAt());
     }
 
-    private void validateContext(UUID customer, java.time.LocalDate date, RatingContract c) {
+    private void validateContext(UUID customer, LocalDate date, RatingContract c) {
         if (!c.customerId().equals(customer)
                 || date.isBefore(c.effectiveFrom())
                 || c.effectiveTo() != null && date.isAfter(c.effectiveTo()))

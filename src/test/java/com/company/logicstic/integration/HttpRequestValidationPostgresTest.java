@@ -28,6 +28,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.json.JsonMapper;
@@ -67,7 +68,7 @@ class HttpRequestValidationPostgresTest {
                         "fixture", "validation@v.test", "identity-a", List.of(role), "Validation", null);
     }
 
-    private org.springframework.test.web.servlet.ResultActions postBody(String path, Object body) throws Exception {
+    private ResultActions postBody(String path, Object body) throws Exception {
         return mvc().perform(post(path)
                 .header("Authorization", bearer("ADMIN"))
                 .header("X-Request-Id", "validation-fixture")

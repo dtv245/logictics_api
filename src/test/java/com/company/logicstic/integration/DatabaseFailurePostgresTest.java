@@ -13,6 +13,7 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -83,8 +84,7 @@ class DatabaseFailurePostgresTest {
                 new String[] {"insert into records values(3,'THREE',null,-1)", "500", ""})) {
             try (var c = connect();
                     var s = c.createStatement()) {
-                SQLException e =
-                        org.junit.jupiter.api.Assertions.assertThrows(SQLException.class, () -> s.execute(fixture[0]));
+                SQLException e = Assertions.assertThrows(SQLException.class, () -> s.execute(fixture[0]));
                 check(e, Integer.parseInt(fixture[1]), fixture[2].isEmpty() ? null : fixture[2]);
             }
         }
@@ -104,7 +104,7 @@ class DatabaseFailurePostgresTest {
                 y.executeQuery("select positive from records where id=1");
                 x.executeUpdate("update records set positive=positive+1 where id=1");
                 a.commit();
-                SQLException e = org.junit.jupiter.api.Assertions.assertThrows(
+                SQLException e = Assertions.assertThrows(
                         SQLException.class, () -> y.executeUpdate("update records set positive=positive+1 where id=1"));
                 assertThat(e.getSQLState()).isEqualTo("40001");
                 b.rollback();

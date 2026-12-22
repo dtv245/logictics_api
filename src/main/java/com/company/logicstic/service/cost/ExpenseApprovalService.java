@@ -7,8 +7,10 @@ import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.ExpenseRepository;
+import com.company.logicstic.service.calculation.ApprovedExpenseProjector;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
@@ -22,7 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ExpenseApprovalService {
     private final ExpenseRepository expenses;
     private final EmployeeRepository employees;
-    private final com.company.logicstic.service.calculation.ApprovedExpenseProjector projector;
+    private final ApprovedExpenseProjector projector;
 
     @Transactional
     public ApprovalResult approve(UUID expenseId, String authenticatedEmail) {
@@ -47,7 +49,7 @@ public class ExpenseApprovalService {
             expense.setAmountCurrency(CurrencyGuard.normalize(expense.getAmountCurrency()));
             expense.setStatus("APPROVED");
             expense.setApprovedById(actor.getId().toString());
-            expense.setApprovedAt(OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(java.time.temporal.ChronoUnit.MICROS));
+            expense.setApprovedAt(OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS));
             expenses.save(expense);
         }
         var cost = expense.getLoad() == null ? null : projector.projectApprovedExpense(expense);
@@ -89,7 +91,7 @@ public class ExpenseApprovalService {
         }
         expense.setStatus("REJECTED");
         expense.setRejectionReason(trimmedReason);
-        expense.setRejectedAt(OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(java.time.temporal.ChronoUnit.MICROS));
+        expense.setRejectedAt(OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS));
         expense.setRejectedById(actor.getId().toString());
         expenses.save(expense);
         return new ApprovalResult(

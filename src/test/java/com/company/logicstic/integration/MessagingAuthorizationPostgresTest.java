@@ -12,6 +12,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.company.logicstic.common.enums.NotificationEventType;
+import com.company.logicstic.common.enums.NotificationSeverity;
 import com.company.logicstic.service.system.NotificationWriter;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
@@ -19,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -226,8 +229,8 @@ class MessagingAuthorizationPostgresTest {
                 "Title",
                 "Message",
                 dedupe,
-                com.company.logicstic.common.enums.NotificationSeverity.HIGH,
-                com.company.logicstic.common.enums.NotificationEventType.DRIVER_DOCUMENT_EXPIRY));
+                NotificationSeverity.HIGH,
+                NotificationEventType.DRIVER_DOCUMENT_EXPIRY));
 
         assertEquals(
                 "HIGH/DRIVER_DOCUMENT_EXPIRY",
@@ -236,7 +239,7 @@ class MessagingAuthorizationPostgresTest {
                         String.class,
                         dedupe));
         assertThrows(
-                org.springframework.dao.DataIntegrityViolationException.class,
+                DataIntegrityViolationException.class,
                 () -> jdbc.update("update notifications set severity='SEVERE' where dedupe_key=?", dedupe));
     }
 

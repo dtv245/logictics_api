@@ -16,7 +16,9 @@ import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UuidGenerator;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(
@@ -44,11 +46,11 @@ public class TimeEntry extends BaseAuditableEntity {
     private OffsetDateTime date;
 
     @Column(name = "start_time", nullable = false, columnDefinition = "interval")
-    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.INTERVAL_SECOND)
+    @JdbcTypeCode(SqlTypes.INTERVAL_SECOND)
     private Duration startTime;
 
     @Column(name = "end_time", nullable = false, columnDefinition = "interval")
-    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.INTERVAL_SECOND)
+    @JdbcTypeCode(SqlTypes.INTERVAL_SECOND)
     private Duration endTime;
 
     @Column(name = "total_hours", nullable = false, precision = 10, scale = 2)

@@ -7,14 +7,17 @@ import static org.mockito.Mockito.when;
 import com.company.logicstic.entity.Expense;
 import com.company.logicstic.entity.Load;
 import com.company.logicstic.entity.ShipmentCost;
+import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.repository.ShipmentCostRepository;
 import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.UUID;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
@@ -86,7 +89,7 @@ class ApprovedExpenseProjectorTest {
         ShipmentCost cost = engine.projectApprovedExpense(expense);
 
         assertEquals("TOLL", cost.getCategory());
-        org.junit.jupiter.api.Assertions.assertNull(cost.getAllocationMethod());
+        Assertions.assertNull(cost.getAllocationMethod());
     }
 
     @Test
@@ -107,13 +110,11 @@ class ApprovedExpenseProjectorTest {
         cost.setCategory("FUEL");
         cost.setStatus("POSTED");
         when(repository.findBySourceTypeAndSourceId("EXPENSE", expense.getId())).thenReturn(Optional.of(cost));
-        org.junit.jupiter.api.Assertions.assertSame(cost, engine.projectApprovedExpense(expense));
+        Assertions.assertSame(cost, engine.projectApprovedExpense(expense));
         Load another = new Load();
         another.setId(UUID.randomUUID());
         expense.setLoad(another);
-        org.junit.jupiter.api.Assertions.assertThrows(
-                com.company.logicstic.exception.BadRequestException.class,
-                () -> engine.projectApprovedExpense(expense));
-        org.mockito.Mockito.verify(repository, org.mockito.Mockito.never()).save(any());
+        Assertions.assertThrows(BadRequestException.class, () -> engine.projectApprovedExpense(expense));
+        Mockito.verify(repository, Mockito.never()).save(any());
     }
 }

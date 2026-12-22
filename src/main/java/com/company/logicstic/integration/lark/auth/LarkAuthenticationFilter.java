@@ -1,8 +1,12 @@
 package com.company.logicstic.integration.lark.auth;
 
+import com.company.logicstic.config.SecurityResponses;
+import com.company.logicstic.exception.ApiException;
+import com.company.logicstic.exception.ErrorLog;
 import com.company.logicstic.tenancy.TenantContext;
 import com.company.logicstic.tenancy.TenantDataSourceService;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -16,6 +20,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataAccessException;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -69,7 +74,7 @@ public class LarkAuthenticationFilter extends OncePerRequestFilter {
                             .isPresent()) {
                         // A disconnected client may make response writing fail; clear first.
                         TenantContext.clear();
-                        com.company.logicstic.config.SecurityResponses.write(
+                        SecurityResponses.write(
                                 request,
                                 response,
                                 403,
@@ -102,21 +107,19 @@ public class LarkAuthenticationFilter extends OncePerRequestFilter {
                         } catch (IllegalArgumentException inactiveTenant) {
                             SecurityContextHolder.clearContext();
                             TenantContext.clear();
-                            com.company.logicstic.exception.ErrorLog.write(
-                                    log, 403, "INVALID_TENANT_CONTEXT", inactiveTenant, request);
-                            com.company.logicstic.config.SecurityResponses.write(
+                            ErrorLog.write(log, 403, "INVALID_TENANT_CONTEXT", inactiveTenant, request);
+                            SecurityResponses.write(
                                     request,
                                     response,
                                     403,
                                     "INVALID_TENANT_CONTEXT",
                                     "Authenticated tenant is not available");
                             return;
-                        } catch (IllegalStateException | org.springframework.dao.DataAccessException unavailable) {
+                        } catch (IllegalStateException | DataAccessException unavailable) {
                             SecurityContextHolder.clearContext();
                             TenantContext.clear();
-                            com.company.logicstic.exception.ErrorLog.write(
-                                    log, 503, "TENANT_UNAVAILABLE", unavailable, request);
-                            com.company.logicstic.config.SecurityResponses.write(
+                            ErrorLog.write(log, 503, "TENANT_UNAVAILABLE", unavailable, request);
+                            SecurityResponses.write(
                                     request, response, 503, "TENANT_UNAVAILABLE", "Tenant persistence is unavailable");
                             return;
                         }
@@ -145,27 +148,24 @@ public class LarkAuthenticationFilter extends OncePerRequestFilter {
                     JwtAuthenticationToken authentication = new JwtAuthenticationToken(principal, authorities, email);
 
                     SecurityContextHolder.getContext().setAuthentication(authentication);
-                } catch (io.jsonwebtoken.JwtException | IllegalArgumentException ex) {
+                } catch (JwtException | IllegalArgumentException ex) {
                     SecurityContextHolder.clearContext();
                     TenantContext.clear();
-                    com.company.logicstic.exception.ErrorLog.write(log, 401, "UNAUTHORIZED", ex, request);
-                    com.company.logicstic.config.SecurityResponses.write(
+                    ErrorLog.write(log, 401, "UNAUTHORIZED", ex, request);
+                    SecurityResponses.write(
                             request, response, 401, "UNAUTHORIZED", "Authentication token is invalid or expired");
                     return;
-                } catch (com.company.logicstic.exception.ApiException ex) {
+                } catch (ApiException ex) {
                     SecurityContextHolder.clearContext();
                     TenantContext.clear();
-                    com.company.logicstic.exception.ErrorLog.write(
-                            log, ex.getStatus().value(), ex.getCode(), ex, request);
-                    com.company.logicstic.config.SecurityResponses.write(
-                            request, response, ex.getStatus().value(), ex.getCode(), ex.getMessage());
+                    ErrorLog.write(log, ex.getStatus().value(), ex.getCode(), ex, request);
+                    SecurityResponses.write(request, response, ex.getStatus().value(), ex.getCode(), ex.getMessage());
                     return;
                 } catch (RuntimeException ex) {
                     SecurityContextHolder.clearContext();
                     TenantContext.clear();
-                    com.company.logicstic.exception.ErrorLog.write(log, 500, "INTERNAL_ERROR", ex, request);
-                    com.company.logicstic.config.SecurityResponses.write(
-                            request, response, 500, "INTERNAL_ERROR", "An unexpected error occurred");
+                    ErrorLog.write(log, 500, "INTERNAL_ERROR", ex, request);
+                    SecurityResponses.write(request, response, 500, "INTERNAL_ERROR", "An unexpected error occurred");
                     return;
                 }
             }

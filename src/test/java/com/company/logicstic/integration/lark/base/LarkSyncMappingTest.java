@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.company.logicstic.entity.Customer;
 import com.company.logicstic.entity.Load;
+import com.company.logicstic.exception.ApiException;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
@@ -67,8 +68,7 @@ class LarkSyncMappingTest {
         assertNull(mapping.project("load", load, true, false).get("Delivery Date"));
         assertEquals("", mapping.project("load", load, true, false).get("Truck Number"));
         load.setName(null);
-        assertThrows(
-                com.company.logicstic.exception.ApiException.class, () -> mapping.project("load", load, true, false));
+        assertThrows(ApiException.class, () -> mapping.project("load", load, true, false));
     }
 
     @Test
@@ -87,13 +87,13 @@ class LarkSyncMappingTest {
         var mapping = new LarkSyncMapping(env);
         mapping.validate("load");
         env.setProperty("LARK_BASE_APP_TOKEN", "bascnxxxxxxxxxxxx");
-        assertThrows(com.company.logicstic.exception.ApiException.class, () -> mapping.validate("load"));
+        assertThrows(ApiException.class, () -> mapping.validate("load"));
         env.setProperty("LARK_BASE_APP_TOKEN", "sandbox-fixture");
         env.setProperty("LARK_BASE_ENVIRONMENT", "production");
-        assertThrows(com.company.logicstic.exception.ApiException.class, () -> mapping.validate("load"));
+        assertThrows(ApiException.class, () -> mapping.validate("load"));
         env.setProperty("LARK_BASE_ENVIRONMENT", "sandbox");
         env.setProperty("LARK_BASE_DELIVERY_TIME_ZONE", "invented-zone");
-        assertThrows(com.company.logicstic.exception.ApiException.class, () -> mapping.validate("load"));
+        assertThrows(ApiException.class, () -> mapping.validate("load"));
     }
 
     @Test

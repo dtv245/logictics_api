@@ -14,8 +14,10 @@ import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 class OptimizationScoringEngineTest {
     private final OptimizationScoringEngine engine = new OptimizationScoringEngine();
@@ -42,7 +44,7 @@ class OptimizationScoringEngineTest {
         return engine.score(input(deadhead, "100", "1000", cost, slackSeconds, hos), policy);
     }
 
-    private void code(String expected, org.junit.jupiter.api.function.Executable operation) {
+    private void code(String expected, Executable operation) {
         assertEquals(expected, assertThrows(ApiException.class, operation).getCode());
     }
 
@@ -245,7 +247,7 @@ class OptimizationScoringEngineTest {
                 () -> score("10", "800", 7200, ".2").components().clear());
     }
 
-    private OptimizationScoringPolicy withWeights(java.util.Map<Utility, BigDecimal> weights) {
+    private OptimizationScoringPolicy withWeights(Map<Utility, BigDecimal> weights) {
         return new OptimizationScoringPolicy(
                 policy.utilityPolicy(),
                 policy.weightPolicy(),

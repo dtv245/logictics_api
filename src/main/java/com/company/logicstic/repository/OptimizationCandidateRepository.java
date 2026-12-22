@@ -7,6 +7,7 @@ import com.company.logicstic.domain.optimization.OptimizationEvidence.Location;
 import com.company.logicstic.domain.optimization.OptimizationQualifiedInput.Scope;
 import com.company.logicstic.integration.optimization.OptimizationInputProvider.RoutingContext;
 import com.company.logicstic.service.optimization.OptimizationForecastResolver.Revenue;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -147,8 +148,8 @@ public class OptimizationCandidateRepository {
     private static boolean validLocation(Location p) {
         return p.latitude() != null
                 && p.longitude() != null
-                && p.latitude().abs().compareTo(java.math.BigDecimal.valueOf(90)) <= 0
-                && p.longitude().abs().compareTo(java.math.BigDecimal.valueOf(180)) <= 0;
+                && p.latitude().abs().compareTo(BigDecimal.valueOf(90)) <= 0
+                && p.longitude().abs().compareTo(BigDecimal.valueOf(180)) <= 0;
     }
 
     private static Instant instant(OffsetDateTime value) {

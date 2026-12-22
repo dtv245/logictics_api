@@ -1,50 +1,44 @@
 package com.company.logicstic.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
+import java.util.Map;
 import org.springframework.data.domain.Page;
 
-@io.swagger.v3.oas.annotations.media.Schema(
+@Schema(
         description =
                 "Stable JSON envelope for successful operations. Paginated list items remain in data; pagination is in meta.pagination.")
 public record ApiResponse<T>(
-        @io.swagger.v3.oas.annotations.media.Schema(
-                description = "True when the request completed successfully.",
-                example = "true")
+        @Schema(description = "True when the request completed successfully.", example = "true")
         boolean success,
 
-        @io.swagger.v3.oas.annotations.media.Schema(description = "Stable application response code.", example = "OK")
+        @Schema(description = "Stable application response code.", example = "OK")
         String code,
 
-        @io.swagger.v3.oas.annotations.media.Schema(
-                description = "Human-readable response message.",
-                example = "Request completed successfully")
+        @Schema(description = "Human-readable response message.", example = "Request completed successfully")
         String message,
 
-        @io.swagger.v3.oas.annotations.media.Schema(
-                description = "Resource, resource list, or command result returned by the operation.")
+        @Schema(description = "Resource, resource list, or command result returned by the operation.")
         T data,
 
-        @io.swagger.v3.oas.annotations.media.Schema(
-                description = "Empty for successful responses; field-level details are used for errors.")
+        @Schema(description = "Empty for successful responses; field-level details are used for errors.")
         List<ApiError> errors,
 
-        @io.swagger.v3.oas.annotations.media.Schema(
-                description = "Timestamp, request path, request ID and optional pagination metadata.")
+        @Schema(description = "Timestamp, request path, request ID and optional pagination metadata.")
         ResponseMeta meta,
 
-        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-        @io.swagger.v3.oas.annotations.media.Schema(
-                description = "Optional extension parameters; omitted for successful responses.",
-                nullable = true)
-        java.util.Map<String, Object> params) {
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        @Schema(description = "Optional extension parameters; omitted for successful responses.", nullable = true)
+        Map<String, Object> params) {
     public ApiResponse {
         errors = errors == null ? List.of() : List.copyOf(errors);
-        params = params == null ? null : java.util.Map.copyOf(params);
+        params = params == null ? null : Map.copyOf(params);
     }
 
     public ApiResponse(boolean success, String code, String message, T data, List<ApiError> errors, ResponseMeta meta) {
-        this(success, code, message, data, errors, meta, success ? null : java.util.Map.of());
+        this(success, code, message, data, errors, meta, success ? null : Map.of());
     }
 
     public static <T> ApiResponse<T> success(T data, HttpServletRequest request) {
@@ -85,7 +79,7 @@ public record ApiResponse<T>(
             String code,
             String message,
             List<ApiError> errors,
-            java.util.Map<String, Object> params,
+            Map<String, Object> params,
             HttpServletRequest request) {
         return new ApiResponse<>(false, code, message, null, errors, ResponseMeta.from(request), params);
     }

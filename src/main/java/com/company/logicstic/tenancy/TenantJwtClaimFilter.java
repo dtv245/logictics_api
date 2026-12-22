@@ -1,15 +1,19 @@
 package com.company.logicstic.tenancy;
 
 import com.company.logicstic.config.SecurityResponses;
+import com.company.logicstic.exception.ErrorLog;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.dao.DataAccessException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -23,7 +27,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @ConditionalOnProperty(prefix = "app.tenancy", name = "enabled", havingValue = "true")
 public class TenantJwtClaimFilter extends OncePerRequestFilter {
 
-    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(TenantJwtClaimFilter.class);
+    private static final Logger log = LoggerFactory.getLogger(TenantJwtClaimFilter.class);
 
     private static final String TENANT_CLAIM = "tenant";
 
@@ -56,14 +60,12 @@ public class TenantJwtClaimFilter extends OncePerRequestFilter {
                 try {
                     tenantDataSourceService.ensureTenantDataSource(tenantId);
                 } catch (IllegalArgumentException inactiveTenant) {
-                    com.company.logicstic.exception.ErrorLog.write(
-                            log, 403, "INVALID_TENANT_CONTEXT", inactiveTenant, request);
+                    ErrorLog.write(log, 403, "INVALID_TENANT_CONTEXT", inactiveTenant, request);
                     SecurityResponses.write(
                             request, response, 403, "INVALID_TENANT_CONTEXT", "Authenticated tenant is not available");
                     return;
-                } catch (IllegalStateException | org.springframework.dao.DataAccessException unavailable) {
-                    com.company.logicstic.exception.ErrorLog.write(
-                            log, 503, "TENANT_UNAVAILABLE", unavailable, request);
+                } catch (IllegalStateException | DataAccessException unavailable) {
+                    ErrorLog.write(log, 503, "TENANT_UNAVAILABLE", unavailable, request);
                     SecurityResponses.write(
                             request, response, 503, "TENANT_UNAVAILABLE", "Tenant persistence is unavailable");
                     return;

@@ -1,7 +1,11 @@
 package com.company.logicstic.config;
 
+import com.company.logicstic.common.idempotency.IdempotencyKeyValidator;
 import com.company.logicstic.integration.lark.auth.LarkAuthenticationFilter;
 import com.company.logicstic.tenancy.TenantJwtClaimFilter;
+import java.util.Arrays;
+import java.util.List;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -27,11 +31,10 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class SecurityConfig {
 
     private final LarkAuthenticationFilter larkAuthenticationFilter;
-    private final org.springframework.beans.factory.ObjectProvider<TenantJwtClaimFilter> tenantFilters;
+    private final ObjectProvider<TenantJwtClaimFilter> tenantFilters;
 
     public SecurityConfig(
-            LarkAuthenticationFilter larkAuthenticationFilter,
-            org.springframework.beans.factory.ObjectProvider<TenantJwtClaimFilter> tenantFilters) {
+            LarkAuthenticationFilter larkAuthenticationFilter, ObjectProvider<TenantJwtClaimFilter> tenantFilters) {
         this.larkAuthenticationFilter = larkAuthenticationFilter;
         this.tenantFilters = tenantFilters;
     }
@@ -44,11 +47,10 @@ public class SecurityConfig {
                 .headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::deny))
                 .addFilterBefore(larkAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(
-                                (request, response, exception) -> com.company.logicstic.config.SecurityResponses.write(
+                                (request, response, exception) -> SecurityResponses.write(
                                         request, response, 401, "UNAUTHORIZED", "Authentication is required"))
-                        .accessDeniedHandler(
-                                (request, response, exception) -> com.company.logicstic.config.SecurityResponses.write(
-                                        request, response, 403, "FORBIDDEN", "Access is forbidden")))
+                        .accessDeniedHandler((request, response, exception) ->
+                                SecurityResponses.write(request, response, 403, "FORBIDDEN", "Access is forbidden")))
                 .authorizeHttpRequests(auth -> auth
                         // Public endpoints
                         .requestMatchers(
@@ -78,7 +80,7 @@ public class SecurityConfig {
                         .hasAnyRole("ADMIN", "DISPATCHER")
 
                         // General authenticated user endpoints
-                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/me")
+                        .requestMatchers(HttpMethod.GET, "/api/me")
                         .authenticated()
                         .requestMatchers("/api/payslips/**")
                         .authenticated()
@@ -90,29 +92,23 @@ public class SecurityConfig {
                         .hasRole("ADMIN")
                         .requestMatchers("/api/internal/**")
                         .hasRole("ADMIN")
-                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/fleet/policies/**")
+                        .requestMatchers(HttpMethod.POST, "/api/fleet/policies/**")
                         .hasRole("ADMIN")
-                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/optimization/policies/**")
+                        .requestMatchers(HttpMethod.POST, "/api/optimization/policies/**")
                         .hasRole("ADMIN")
-                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/optimization/qualified-inputs")
+                        .requestMatchers(HttpMethod.POST, "/api/optimization/qualified-inputs")
                         .hasRole("ADMIN")
 
                         // Fleet management
-                        .requestMatchers(
-                                org.springframework.http.HttpMethod.POST,
-                                "/api/fleet/status-events",
-                                "/api/fleet/mileage-attributions")
+                        .requestMatchers(HttpMethod.POST, "/api/fleet/status-events", "/api/fleet/mileage-attributions")
                         .hasAnyRole("ADMIN", "DISPATCHER")
                         .requestMatchers("/api/fleet/**")
                         .hasAnyRole("ADMIN", "ACCOUNTANT", "DISPATCHER", "PAYROLL", "PAYROLL_MANAGER")
 
                         // Optimization
-                        .requestMatchers(
-                                org.springframework.http.HttpMethod.POST,
-                                "/api/optimization/qualified-inputs/forecasts")
+                        .requestMatchers(HttpMethod.POST, "/api/optimization/qualified-inputs/forecasts")
                         .hasAnyRole("ADMIN", "ACCOUNTANT")
-                        .requestMatchers(
-                                org.springframework.http.HttpMethod.GET, "/api/optimization/qualified-inputs/**")
+                        .requestMatchers(HttpMethod.GET, "/api/optimization/qualified-inputs/**")
                         .hasAnyRole("ADMIN", "ACCOUNTANT", "DISPATCHER")
                         .requestMatchers("/api/optimization/**")
                         .hasAnyRole("ADMIN", "DISPATCHER")
@@ -252,15 +248,15 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource(@Value("${app.security.allowed-origins:}") String origins) {
         var configuration = new CorsConfiguration();
-        var allowed = java.util.Arrays.stream(origins.split(","))
+        var allowed = Arrays.stream(origins.split(","))
                 .map(String::trim)
                 .filter(value -> !value.isEmpty())
                 .toList();
         if (allowed.stream().anyMatch(value -> value.contains("*")))
             throw new IllegalArgumentException("CORS origins must be an explicit allowlist");
         configuration.setAllowedOrigins(allowed);
-        configuration.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(java.util.List.of(
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        configuration.setAllowedHeaders(List.of(
                 "Authorization",
                 "Content-Type",
                 "X-Request-Id",
@@ -269,9 +265,9 @@ public class SecurityConfig {
                 "X-Requested-With",
                 "Accept",
                 "Origin",
-                com.company.logicstic.common.idempotency.IdempotencyKeyValidator.HEADER_NAME));
+                IdempotencyKeyValidator.HEADER_NAME));
         // Browsers hide every non-safelisted response header unless it is exposed here.
-        configuration.setExposedHeaders(java.util.List.of(
+        configuration.setExposedHeaders(List.of(
                 "X-Request-Id",
                 "Retry-After",
                 "X-Pagination-Page",

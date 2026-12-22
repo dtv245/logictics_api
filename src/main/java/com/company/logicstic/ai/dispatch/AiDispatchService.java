@@ -7,20 +7,26 @@ import com.company.logicstic.ai.dispatch.evidence.DispatchEvidenceService;
 import com.company.logicstic.ai.gap.AiGapService;
 import com.company.logicstic.ai.llm.LlmClient;
 import com.company.logicstic.ai.llm.PromptBuilder;
+import com.company.logicstic.dto.PageInfo;
 import com.company.logicstic.entity.AiDispatchDecision;
 import com.company.logicstic.entity.AiDispatchSession;
 import com.company.logicstic.entity.AiLoadGap;
+import com.company.logicstic.entity.AiRun;
 import com.company.logicstic.entity.Load;
 import com.company.logicstic.entity.Truck;
 import com.company.logicstic.exception.ApiException;
+import com.company.logicstic.exception.ErrorCode;
 import com.company.logicstic.exception.FeasibilityFailedException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.AiDispatchDecisionRepository;
 import com.company.logicstic.repository.AiDispatchSessionRepository;
+import com.company.logicstic.repository.AiLoadGapRepository;
+import com.company.logicstic.repository.AiRunRepository;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.repository.TripDriverAssignmentRepository;
 import com.company.logicstic.repository.TruckRepository;
+import com.company.logicstic.service.load.LoadService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
@@ -34,9 +40,14 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -61,9 +72,9 @@ public class AiDispatchService {
     private final PromptBuilder promptBuilder;
     private final AiProperties properties;
     private final AiDispatchProperties dispatchProperties;
-    private final com.company.logicstic.service.load.LoadService loadService;
-    private final com.company.logicstic.repository.AiLoadGapRepository gapRepository;
-    private final com.company.logicstic.repository.AiRunRepository runRepository;
+    private final LoadService loadService;
+    private final AiLoadGapRepository gapRepository;
+    private final AiRunRepository runRepository;
     private final DispatchEvidenceService dispatchEvidenceService;
     private final TripDriverAssignmentRepository assignmentRepository;
     /** The application's Spring-managed Jackson 3 mapper (a plain JsonMapper when built without Spring). */
@@ -87,9 +98,9 @@ public class AiDispatchService {
             PromptBuilder promptBuilder,
             AiProperties properties,
             AiDispatchProperties dispatchProperties,
-            com.company.logicstic.service.load.LoadService loadService,
-            com.company.logicstic.repository.AiLoadGapRepository gapRepository,
-            com.company.logicstic.repository.AiRunRepository runRepository,
+            LoadService loadService,
+            AiLoadGapRepository gapRepository,
+            AiRunRepository runRepository,
             DispatchEvidenceService dispatchEvidenceService) {
         this(
                 sessionRepository,
@@ -120,9 +131,9 @@ public class AiDispatchService {
             PromptBuilder promptBuilder,
             AiProperties properties,
             AiDispatchProperties dispatchProperties,
-            com.company.logicstic.service.load.LoadService loadService,
-            com.company.logicstic.repository.AiLoadGapRepository gapRepository,
-            com.company.logicstic.repository.AiRunRepository runRepository,
+            LoadService loadService,
+            AiLoadGapRepository gapRepository,
+            AiRunRepository runRepository,
             DispatchEvidenceService dispatchEvidenceService,
             TripDriverAssignmentRepository assignmentRepository) {
         this(
@@ -145,7 +156,7 @@ public class AiDispatchService {
                 null);
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
+    @Autowired
     public AiDispatchService(
             AiDispatchSessionRepository sessionRepository,
             AiDispatchDecisionRepository decisionRepository,
@@ -157,9 +168,9 @@ public class AiDispatchService {
             PromptBuilder promptBuilder,
             AiProperties properties,
             AiDispatchProperties dispatchProperties,
-            com.company.logicstic.service.load.LoadService loadService,
-            com.company.logicstic.repository.AiLoadGapRepository gapRepository,
-            com.company.logicstic.repository.AiRunRepository runRepository,
+            LoadService loadService,
+            AiLoadGapRepository gapRepository,
+            AiRunRepository runRepository,
             DispatchEvidenceService dispatchEvidenceService,
             TripDriverAssignmentRepository assignmentRepository,
             ObjectMapper json,
@@ -236,7 +247,7 @@ public class AiDispatchService {
         List<DispatchEvidenceService.Candidate> evidenceCandidates = assessment.candidates();
         List<RankedCandidate> rankedCandidates = evidenceCandidates.stream()
                 .map(candidate -> new RankedCandidate(candidate, 0, "DETERMINISTIC", candidate.reasoning()))
-                .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+                .collect(Collectors.toCollection(ArrayList::new));
         String rankingSource = evidenceCandidates.isEmpty() ? "evidence_unavailable" : "deterministic_evidence_v1";
         int inputTokens = 0;
         int outputTokens = 0;
@@ -410,7 +421,7 @@ public class AiDispatchService {
         persistEvidenceGap(load, tenantId, assessment.missingEvidence());
 
         long latencyMs = System.currentTimeMillis() - startTime;
-        com.company.logicstic.entity.AiRun audit = new com.company.logicstic.entity.AiRun();
+        AiRun audit = new AiRun();
         audit.setTenantId(tenantId);
         audit.setRunType("DISPATCH_OPTIMIZATION");
         audit.setStatus("evidence_unavailable".equals(rankingSource) ? "FALLBACK" : "SUCCESS");
@@ -443,7 +454,7 @@ public class AiDispatchService {
 
     private record DispatchInput(Load load, DispatchEvidenceService.Preparation preparation) {}
 
-    private static <T> T inTransaction(TransactionTemplate template, java.util.function.Supplier<T> work) {
+    private static <T> T inTransaction(TransactionTemplate template, Supplier<T> work) {
         return template == null ? work.get() : template.execute(status -> work.get());
     }
 
@@ -540,7 +551,7 @@ public class AiDispatchService {
         }
         String details = String.join(" ", missing);
         if (existing == null) {
-            existing = new com.company.logicstic.entity.AiLoadGap();
+            existing = new AiLoadGap();
             existing.setTenantId(tenantId);
             existing.setLoad(load);
             existing.setRuleCode(ruleCode);
@@ -589,7 +600,7 @@ public class AiDispatchService {
         if (!"Suggested".equalsIgnoreCase(decision.getStatus())) {
             throw new ApiException(
                     HttpStatus.UNPROCESSABLE_ENTITY,
-                    com.company.logicstic.exception.ErrorCode.DECISION_NOT_PENDING.code(),
+                    ErrorCode.DECISION_NOT_PENDING.code(),
                     "Quyết định không ở trạng thái Suggested để phê duyệt.",
                     Map.of(
                             "currentStatus",
@@ -720,7 +731,7 @@ public class AiDispatchService {
         if (!"Suggested".equalsIgnoreCase(decision.getStatus())) {
             throw new ApiException(
                     HttpStatus.UNPROCESSABLE_ENTITY,
-                    com.company.logicstic.exception.ErrorCode.DECISION_NOT_PENDING.code(),
+                    ErrorCode.DECISION_NOT_PENDING.code(),
                     "Quyết định không ở trạng thái Suggested để từ chối.",
                     Map.of(
                             "currentStatus",
@@ -781,7 +792,7 @@ public class AiDispatchService {
         Map<UUID, Truck> trucks = truckIds.isEmpty()
                 ? Map.of()
                 : truckRepository.findAllWithMainDriverByIdIn(truckIds).stream()
-                        .collect(java.util.stream.Collectors.toMap(Truck::getId, t -> t));
+                        .collect(Collectors.toMap(Truck::getId, t -> t));
         List<AiDispatchDtos.Suggestion> suggestions = decisions
                 .map(d -> toSuggestionView(d, trucks.get(d.getTruckId())))
                 .getContent();
@@ -800,17 +811,13 @@ public class AiDispatchService {
                 session.getSummary(),
                 session.getErrorMessage(),
                 suggestions,
-                com.company.logicstic.dto.PageInfo.of(decisions));
+                PageInfo.of(decisions));
     }
 
     @Transactional(readOnly = true)
     public AiDispatchDtos.SessionDetail getSessionDetail(UUID sessionId, String tenantId) {
-        Pageable firstPage = org.springframework.data.domain.PageRequest.of(
-                0,
-                100,
-                org.springframework.data.domain.Sort.by("createdAt")
-                        .descending()
-                        .and(org.springframework.data.domain.Sort.by("id").descending()));
+        Pageable firstPage = PageRequest.of(
+                0, 100, Sort.by("createdAt").descending().and(Sort.by("id").descending()));
         return getSessionDetail(sessionId, tenantId, firstPage);
     }
 
@@ -826,7 +833,7 @@ public class AiDispatchService {
         Map<UUID, Truck> trucks = truckIds.isEmpty()
                 ? Map.of()
                 : truckRepository.findAllWithMainDriverByIdIn(truckIds).stream()
-                        .collect(java.util.stream.Collectors.toMap(Truck::getId, t -> t));
+                        .collect(Collectors.toMap(Truck::getId, t -> t));
         return pending.map(d -> toSuggestionView(d, trucks.get(d.getTruckId())));
     }
 
@@ -839,9 +846,9 @@ public class AiDispatchService {
         var gaps = gapRepository.findByTenantIdAndLoadId(tenantId, loadId);
         var pendingDecisions = decisionRepository.findByLoadIdAndStatusAndTenantId(loadId, "Suggested", tenantId);
         AiDispatchDecision pendingDecision = pendingDecisions.isEmpty() ? null : pendingDecisions.getFirst();
-        Page<com.company.logicstic.entity.AiRun> recentRuns = runRepository.searchRuns(
-                tenantId, loadId, "DISPATCH_OPTIMIZATION", null, org.springframework.data.domain.PageRequest.of(0, 1));
-        com.company.logicstic.entity.AiRun latestRun = recentRuns == null || recentRuns.isEmpty()
+        Page<AiRun> recentRuns =
+                runRepository.searchRuns(tenantId, loadId, "DISPATCH_OPTIMIZATION", null, PageRequest.of(0, 1));
+        AiRun latestRun = recentRuns == null || recentRuns.isEmpty()
                 ? null
                 : recentRuns.getContent().getFirst();
         String pendingTruckNumber = pendingDecision == null
@@ -883,7 +890,7 @@ public class AiDispatchService {
                 decisionRepository.findByLoadIdInAndStatusAndTenantId(ids, "Suggested", tenantId)) {
             pendingByLoad.putIfAbsent(decision.getLoadId(), decision);
         }
-        Map<UUID, com.company.logicstic.entity.AiRun> latestRunByLoad = new HashMap<>();
+        Map<UUID, AiRun> latestRunByLoad = new HashMap<>();
         for (var run : runRepository.findLatestRunsForLoads(tenantId, ids, "DISPATCH_OPTIMIZATION")) {
             latestRunByLoad.putIfAbsent(run.getLoadId(), run);
         }
@@ -917,7 +924,7 @@ public class AiDispatchService {
             List<AiLoadGap> gaps,
             AiDispatchDecision pendingDecision,
             String pendingTruckNumber,
-            com.company.logicstic.entity.AiRun latestRun) {
+            AiRun latestRun) {
         long blockingCount = gaps.stream()
                 .filter(g -> "OPEN".equals(g.getStatus()) && "BLOCKING".equals(g.getSeverity()))
                 .count();
@@ -988,12 +995,8 @@ public class AiDispatchService {
     }
 
     @Transactional(readOnly = true)
-    public org.springframework.data.domain.Page<AiDispatchDtos.RunAuditView> getRuns(
-            UUID loadId,
-            String type,
-            String status,
-            org.springframework.data.domain.Pageable pageable,
-            String tenantId) {
+    public Page<AiDispatchDtos.RunAuditView> getRuns(
+            UUID loadId, String type, String status, Pageable pageable, String tenantId) {
         return runRepository
                 .searchRuns(tenantId, loadId, type, status, pageable)
                 .map(r -> new AiDispatchDtos.RunAuditView(
@@ -1014,13 +1017,12 @@ public class AiDispatchService {
     }
 
     /** Both ranking paths store the same {rank, score, deadheadMiles, hosRemainingHours, confidence} output. */
-    private static final java.util.Set<String> RANKED_TOOL_NAMES =
-            java.util.Set.of("deterministic_dispatch_v1", "groq_dispatch_rerank_v1");
+    private static final Set<String> RANKED_TOOL_NAMES = Set.of("deterministic_dispatch_v1", "groq_dispatch_rerank_v1");
 
     /** One mapping from a run's ranking source (stored as the run's prompt version) to its result code. */
     static String resultCodeFor(String rankingSource) {
         if (rankingSource == null) return null;
-        String source = rankingSource.toLowerCase(java.util.Locale.ROOT);
+        String source = rankingSource.toLowerCase(Locale.ROOT);
         if ("evidence_unavailable".equals(source)) return "EVIDENCE_UNAVAILABLE";
         if (source.startsWith("groq_")) return "GROQ_RERANKED";
         if ("deterministic_evidence_v1".equals(source)) return "LLM_UNAVAILABLE";

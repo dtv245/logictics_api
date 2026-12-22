@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.util.Map;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.ConstructorBinding;
 import org.springframework.validation.annotation.Validated;
 
 @ConfigurationProperties(prefix = "app.ai")
@@ -56,7 +57,7 @@ public record AiProperties(
                 Map.of());
     }
 
-    @org.springframework.boot.context.properties.bind.ConstructorBinding
+    @ConstructorBinding
     public AiProperties {
         debounceSeconds = debounceSeconds <= 0 ? 30 : debounceSeconds;
         cooldownMinutes = cooldownMinutes <= 0 ? 5 : cooldownMinutes;

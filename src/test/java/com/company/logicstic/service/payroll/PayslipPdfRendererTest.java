@@ -6,14 +6,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 class PayslipPdfRendererTest {
-    private tools.jackson.databind.JsonNode snapshot(int count) {
+    private JsonNode snapshot(int count) {
         var calculation = new LinkedHashMap<String, Object>();
         calculation.put("workerClassification", "CONTRACTOR");
         calculation.put("jurisdiction", Map.of("countryCode", "VN", "subdivisionCode", "HỒ CHÍ MINH"));
@@ -25,9 +27,7 @@ class PayslipPdfRendererTest {
         calculation.put("netAmount", "93.00");
         calculation.put(
                 "settlementIds",
-                java.util.stream.IntStream.range(0, count)
-                        .mapToObj(i -> UUID.randomUUID())
-                        .toList());
+                IntStream.range(0, count).mapToObj(i -> UUID.randomUUID()).toList());
         var data = new LinkedHashMap<String, Object>();
         data.put("employeeName", "Nguyễn Văn An");
         data.put("driverId", UUID.randomUUID());

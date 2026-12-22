@@ -1,25 +1,31 @@
 package com.company.logicstic.repository;
 
 import com.company.logicstic.entity.Trip;
+import jakarta.persistence.LockModeType;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface TripRepository extends JpaRepository<Trip, UUID> {
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"truck"})
+    @EntityGraph(attributePaths = {"truck"})
     @Override
-    java.util.Optional<Trip> findById(UUID id);
+    Optional<Trip> findById(UUID id);
 
     /** Locks the trip row so stop changes (attach, detach, reorder) on one trip run one at a time. */
-    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT t FROM Trip t WHERE t.id = :id")
-    java.util.Optional<Trip> findByIdForUpdate(@Param("id") UUID id);
+    Optional<Trip> findByIdForUpdate(@Param("id") UUID id);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"truck"})
+    @EntityGraph(attributePaths = {"truck"})
     @Query("""
             SELECT t FROM Trip t
             WHERE (:search IS NULL
@@ -43,8 +49,7 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
             WHERE t.completedAt >= :from AND t.completedAt < :to
               AND t.cancelledAt IS NULL
             """)
-    java.util.List<Trip> findCompletedBetween(
-            @Param("from") java.time.OffsetDateTime from, @Param("to") java.time.OffsetDateTime to);
+    List<Trip> findCompletedBetween(@Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
 
     @Query("""
             SELECT COUNT(DISTINCT t.truck.id) FROM Trip t
@@ -52,6 +57,5 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
               AND t.dispatchedAt >= :from AND t.dispatchedAt < :to
               AND t.cancelledAt IS NULL
             """)
-    long countDistinctTrucksDispatchedBetween(
-            @Param("from") java.time.OffsetDateTime from, @Param("to") java.time.OffsetDateTime to);
+    long countDistinctTrucksDispatchedBetween(@Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
 }

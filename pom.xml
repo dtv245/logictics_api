@@ -176,6 +176,7 @@
 					<version>3.12.0</version>
 					<configuration>
 						<java>
+							<shortenFullyQualifiedTypes/>
 							<removeUnusedImports/>
 							<palantirJavaFormat>
 								<version>2.103.0</version>

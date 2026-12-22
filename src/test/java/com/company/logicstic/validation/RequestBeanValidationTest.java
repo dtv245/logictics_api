@@ -3,6 +3,8 @@ package com.company.logicstic.validation;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.company.logicstic.ai.dispatch.dto.AiDispatchDtos.ApproveRequest;
+import com.company.logicstic.domain.rating.RatingMethod;
 import com.company.logicstic.dto.driverprofile.CreateDriverInsuranceRequest;
 import com.company.logicstic.dto.driverprofile.UpdateDriverInsuranceRequest;
 import com.company.logicstic.dto.load.CreateLoadRequest;
@@ -11,6 +13,8 @@ import com.company.logicstic.dto.payroll.CalculatePayrollRequest;
 import com.company.logicstic.dto.payroll.DriverPayPolicyRequest;
 import com.company.logicstic.dto.payroll.ManualPayrollBankReconciliationRequest;
 import com.company.logicstic.dto.payroll.SettlementAdjustmentRequest;
+import com.company.logicstic.dto.rating.RateRuleRequest;
+import com.company.logicstic.dto.rating.RatingContractRequest;
 import com.company.logicstic.dto.trip.AssignDriverRequest;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -124,11 +128,10 @@ class RequestBeanValidationTest {
 
     @Test
     void aiDispatchApproveRequestEnforcesNotesSizeLimit() {
-        assertValid(new com.company.logicstic.ai.dispatch.dto.AiDispatchDtos.ApproveRequest(null));
-        assertValid(new com.company.logicstic.ai.dispatch.dto.AiDispatchDtos.ApproveRequest("valid notes"));
-        assertValid(new com.company.logicstic.ai.dispatch.dto.AiDispatchDtos.ApproveRequest("a".repeat(2000)));
-        assertViolation(
-                new com.company.logicstic.ai.dispatch.dto.AiDispatchDtos.ApproveRequest("a".repeat(2001)), "notes");
+        assertValid(new ApproveRequest(null));
+        assertValid(new ApproveRequest("valid notes"));
+        assertValid(new ApproveRequest("a".repeat(2000)));
+        assertViolation(new ApproveRequest("a".repeat(2001)), "notes");
     }
 
     @Test
@@ -138,16 +141,13 @@ class RequestBeanValidationTest {
         LocalDate invalidEnd = LocalDate.of(2026, 1, 5);
 
         // RatingContractRequest
-        assertValid(new com.company.logicstic.dto.rating.RatingContractRequest(UUID.randomUUID(), "USD", start, null));
-        assertValid(new com.company.logicstic.dto.rating.RatingContractRequest(UUID.randomUUID(), "USD", start, start));
-        assertValid(
-                new com.company.logicstic.dto.rating.RatingContractRequest(UUID.randomUUID(), "USD", start, validEnd));
-        assertViolation(
-                new com.company.logicstic.dto.rating.RatingContractRequest(UUID.randomUUID(), "USD", start, invalidEnd),
-                "effectiveTo");
+        assertValid(new RatingContractRequest(UUID.randomUUID(), "USD", start, null));
+        assertValid(new RatingContractRequest(UUID.randomUUID(), "USD", start, start));
+        assertValid(new RatingContractRequest(UUID.randomUUID(), "USD", start, validEnd));
+        assertViolation(new RatingContractRequest(UUID.randomUUID(), "USD", start, invalidEnd), "effectiveTo");
 
         // RateRuleRequest
-        assertValid(new com.company.logicstic.dto.rating.RateRuleRequest(
+        assertValid(new RateRuleRequest(
                 1,
                 null,
                 null,
@@ -159,14 +159,14 @@ class RequestBeanValidationTest {
                 "USD",
                 start,
                 validEnd,
-                com.company.logicstic.domain.rating.RatingMethod.FLAT,
+                RatingMethod.FLAT,
                 BigDecimal.ONE,
                 null,
                 null,
                 null,
                 null));
         assertViolation(
-                new com.company.logicstic.dto.rating.RateRuleRequest(
+                new RateRuleRequest(
                         1,
                         null,
                         null,
@@ -178,7 +178,7 @@ class RequestBeanValidationTest {
                         "USD",
                         start,
                         invalidEnd,
-                        com.company.logicstic.domain.rating.RatingMethod.FLAT,
+                        RatingMethod.FLAT,
                         BigDecimal.ONE,
                         null,
                         null,

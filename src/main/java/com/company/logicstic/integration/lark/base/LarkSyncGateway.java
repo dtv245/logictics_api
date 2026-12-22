@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.RestTemplate;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 @Component
@@ -63,7 +64,7 @@ public class LarkSyncGateway {
             throw failures.transport(e, LarkFailurePolicy.Credential.BASE);
         } catch (RestClientException e) {
             throw failures.transport(e, LarkFailurePolicy.Credential.BASE);
-        } catch (tools.jackson.core.JacksonException | IllegalArgumentException e) {
+        } catch (JacksonException | IllegalArgumentException e) {
             throw failures.invalidResponse();
         }
     }

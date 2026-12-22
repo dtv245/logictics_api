@@ -18,6 +18,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -99,7 +100,7 @@ class RevenueCalculatorTest {
         assertEquals(new BigDecimal("1000.00"), summary.openBalance());
         assertEquals("USD", summary.currency());
         assertEquals("UNAVAILABLE_UNVERIFIED_LEGACY_DISTANCE", summary.distanceBasis());
-        org.junit.jupiter.api.Assertions.assertNull(summary.revenuePerMile());
+        Assertions.assertNull(summary.revenuePerMile());
     }
 
     @Test

@@ -3,6 +3,8 @@ package com.company.logicstic.repository;
 import com.company.logicstic.domain.rating.AcceptedRatingSnapshot;
 import com.company.logicstic.domain.rating.RatingPreview;
 import java.time.OffsetDateTime;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -47,11 +49,11 @@ public class RatingSnapshotRepository {
         jdbc.query("select pg_advisory_xact_lock(hashtextextended(?,0))", rs -> {}, "RATING_ACCEPT:" + key);
     }
 
-    public void freezeInputs(UUID load, java.util.List<UUID> charges) {
+    public void freezeInputs(UUID load, List<UUID> charges) {
         jdbc.query("select id from loads where id=? for update", rs -> {}, load);
-        for (UUID id : charges.stream()
-                .sorted(java.util.Comparator.comparing(UUID::toString))
-                .toList()) jdbc.query("select id from accessorial_charges where id=? for update", rs -> {}, id);
+        for (UUID id :
+                charges.stream().sorted(Comparator.comparing(UUID::toString)).toList())
+            jdbc.query("select id from accessorial_charges where id=? for update", rs -> {}, id);
         // Shared lock permits concurrent acceptances, but prevents a new rule publication until commit.
         jdbc.execute("lock table customer_rate_rule_versions in share mode");
     }

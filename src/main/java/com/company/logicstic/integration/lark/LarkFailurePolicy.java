@@ -3,6 +3,7 @@ package com.company.logicstic.integration.lark;
 import com.company.logicstic.exception.ApiException;
 import java.net.SocketTimeoutException;
 import java.net.http.HttpTimeoutException;
+import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZonedDateTime;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Classifies provider failures by credential ownership, never by raw provider messages. */
@@ -102,7 +104,7 @@ public class LarkFailurePolicy {
             var root = JSON.readTree(body);
             var code = root == null ? null : root.get("code");
             return code != null && code.isIntegralNumber() && code.canConvertToInt() ? code.intValue() : null;
-        } catch (tools.jackson.core.JacksonException ignored) {
+        } catch (JacksonException ignored) {
             return null;
         }
     }
@@ -128,7 +130,7 @@ public class LarkFailurePolicy {
                                                 .toInstant())
                                 .getSeconds();
                 if (seconds >= 0 && seconds <= 86400) wait = (int) seconds;
-            } catch (IllegalArgumentException | java.time.DateTimeException ignored) {
+            } catch (IllegalArgumentException | DateTimeException ignored) {
                 /* Use the configured wait for untrusted headers. */
             }
         final int retryAfter = wait;

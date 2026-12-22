@@ -1,5 +1,7 @@
 package com.company.logicstic.entity;
 
+import com.company.logicstic.domain.payroll.PayrollPolicy;
+import com.company.logicstic.domain.payroll.WorkerClassification;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -36,7 +38,7 @@ public class PayrollPolicyVersion {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "worker_classification", nullable = false, length = 30)
-    private com.company.logicstic.domain.payroll.WorkerClassification workerClassification;
+    private WorkerClassification workerClassification;
 
     @Column(name = "effective_from", nullable = false)
     private LocalDate effectiveFrom;
@@ -63,8 +65,8 @@ public class PayrollPolicyVersion {
     @Column(name = "configuration_json", nullable = false, columnDefinition = "jsonb")
     private String configurationJson;
 
-    public com.company.logicstic.domain.payroll.PayrollPolicy toDomain() {
-        return new com.company.logicstic.domain.payroll.PayrollPolicy(
+    public PayrollPolicy toDomain() {
+        return new PayrollPolicy(
                 id,
                 policyCode,
                 jurisdiction.toDomain(),

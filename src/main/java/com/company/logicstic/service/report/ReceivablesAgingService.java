@@ -4,6 +4,7 @@ import static com.company.logicstic.common.FinancialRoundingPolicy.Boundary.REPO
 
 import com.company.logicstic.common.CurrencyGuard;
 import com.company.logicstic.common.FinancialRoundingPolicy;
+import com.company.logicstic.common.MetricAvailability;
 import com.company.logicstic.common.MetricDto;
 import com.company.logicstic.dto.report.ReceivablesAgingReport;
 import com.company.logicstic.dto.report.ReportCompleteness;
@@ -208,7 +209,7 @@ public class ReceivablesAgingService {
 
         List<String> unavailable = new ArrayList<>();
         // PARTIAL is a real value with a documented caveat, not an unavailable metric.
-        if (dso.availability() == com.company.logicstic.common.MetricAvailability.UNAVAILABLE) {
+        if (dso.availability() == MetricAvailability.UNAVAILABLE) {
             unavailable.add("DSO_DAYS");
         }
         if (outstandingTotal.signum() == 0) {

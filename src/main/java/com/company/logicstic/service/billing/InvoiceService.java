@@ -1,22 +1,31 @@
 package com.company.logicstic.service.billing;
 
 import com.company.logicstic.common.ApiEnumVocabulary;
+import com.company.logicstic.common.CurrencyGuard;
+import com.company.logicstic.common.PaginationValidator;
+import com.company.logicstic.common.QuerySortPolicy;
 import com.company.logicstic.common.enums.InvoiceStatus;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.invoice.CreateInvoiceRequest;
 import com.company.logicstic.dto.invoice.InvoiceView;
 import com.company.logicstic.entity.Invoice;
+import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.BadRequestException;
+import com.company.logicstic.exception.ErrorCode;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.InvoiceMapper;
 import com.company.logicstic.repository.CustomerRepository;
 import com.company.logicstic.repository.InvoiceRepository;
 import com.company.logicstic.repository.LoadRepository;
+import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,7 +35,7 @@ public class InvoiceService {
 
     /** Canonical statuses accepted from the legacy CRUD surface. */
     private static final Set<String> ALLOWED_STATUSES =
-            java.util.Arrays.stream(InvoiceStatus.values()).map(Enum::name).collect(Collectors.toUnmodifiableSet());
+            Arrays.stream(InvoiceStatus.values()).map(Enum::name).collect(Collectors.toUnmodifiableSet());
 
     private final InvoiceRepository invoiceRepository;
     private final CustomerRepository customerRepository;
@@ -61,8 +70,8 @@ public class InvoiceService {
                     "INVOICE_LEGACY_PAYROLL_FIELD",
                     "Filtering invoices by deprecated employee payroll field is no longer supported");
         }
-        Sort sort = com.company.logicstic.common.QuerySortPolicy.sort("invoices", orderBy, descending);
-        var pageable = com.company.logicstic.common.PaginationValidator.pageRequest(page, pageSize, sort);
+        Sort sort = QuerySortPolicy.sort("invoices", orderBy, descending);
+        var pageable = PaginationValidator.pageRequest(page, pageSize, sort);
         return PagedResponse.from(invoiceRepository
                 .search(
                         ApiEnumVocabulary.filter(ApiEnumVocabulary.INVOICES_STATUS, status),
@@ -138,18 +147,17 @@ public class InvoiceService {
     }
 
     private void requireEditable(Invoice invoice) {
-        com.company.logicstic.common.enums.InvoiceStatus status =
-                com.company.logicstic.common.enums.InvoiceStatus.fromString(invoice.getStatus());
-        if (invoice.getInvoicePurpose() != null || status != com.company.logicstic.common.enums.InvoiceStatus.DRAFT) {
-            throw new com.company.logicstic.exception.ApiException(
-                    org.springframework.http.HttpStatus.CONFLICT,
-                    com.company.logicstic.exception.ErrorCode.INVOICE_HISTORY_IMMUTABLE.code(),
+        InvoiceStatus status = InvoiceStatus.fromString(invoice.getStatus());
+        if (invoice.getInvoicePurpose() != null || status != InvoiceStatus.DRAFT) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    ErrorCode.INVOICE_HISTORY_IMMUTABLE.code(),
                     "Rated documents require billing commands; only draft invoices can be edited or deleted",
-                    java.util.Map.of("status", invoice.getStatus() != null ? invoice.getStatus() : "null"));
+                    Map.of("status", invoice.getStatus() != null ? invoice.getStatus() : "null"));
         }
     }
 
-    private record InvoiceTotal(java.math.BigDecimal amount, String currency) {}
+    private record InvoiceTotal(BigDecimal amount, String currency) {}
 
     /**
      * The invoice total is owned by the server: total = subtotal + tax, in one currency.
@@ -157,12 +165,12 @@ public class InvoiceService {
      * computed one so a stale client cannot store an inconsistent total.
      */
     private InvoiceTotal computeTotal(CreateInvoiceRequest request) {
-        String currency = com.company.logicstic.common.CurrencyGuard.normalize(request.subtotalCurrency());
-        com.company.logicstic.common.CurrencyGuard.requireSameCurrency(currency, request.taxTotalCurrency());
+        String currency = CurrencyGuard.normalize(request.subtotalCurrency());
+        CurrencyGuard.requireSameCurrency(currency, request.taxTotalCurrency());
         if (request.totalCurrency() != null && !request.totalCurrency().isBlank()) {
-            com.company.logicstic.common.CurrencyGuard.requireSameCurrency(currency, request.totalCurrency());
+            CurrencyGuard.requireSameCurrency(currency, request.totalCurrency());
         }
-        java.math.BigDecimal total = request.subtotalAmount().add(request.taxTotalAmount());
+        BigDecimal total = request.subtotalAmount().add(request.taxTotalAmount());
         if (request.totalAmount() != null && request.totalAmount().compareTo(total) != 0) {
             throw new BadRequestException(
                     "INVOICE_TOTAL_MISMATCH",

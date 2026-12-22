@@ -11,6 +11,7 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -42,7 +43,7 @@ public class ExpenseReportService {
         for (Expense expense : expenses) {
             String category = expense.getCategory() == null
                     ? "OTHER"
-                    : expense.getCategory().trim().toUpperCase(java.util.Locale.ROOT);
+                    : expense.getCategory().trim().toUpperCase(Locale.ROOT);
             if (excludeDriverCompensation && (category.contains("DRIVER") || category.contains("PAYROLL"))) continue;
             if (expense.getAmountAmount() == null) continue;
             CurrencyGuard.requireSameCurrency(currency, expense.getAmountCurrency());

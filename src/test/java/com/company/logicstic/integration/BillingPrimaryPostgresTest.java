@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.company.logicstic.domain.billing.BillingInvoice;
+import com.company.logicstic.domain.payroll.PayrollJurisdiction;
+import com.company.logicstic.domain.payroll.WorkerClassification;
 import com.company.logicstic.domain.rating.AcceptedRatingSnapshot;
 import com.company.logicstic.domain.rating.RatingMethod;
 import com.company.logicstic.dto.invoice.BillingCorrectionRequests;
@@ -14,13 +16,33 @@ import com.company.logicstic.dto.invoice.GenerateInvoiceRequest;
 import com.company.logicstic.dto.invoice.TaxAssessmentRequest;
 import com.company.logicstic.dto.load.PickupBusinessDateProvenance;
 import com.company.logicstic.dto.load.SetPickupBusinessDateRequest;
+import com.company.logicstic.dto.payroll.CalculatePayrollRequest;
+import com.company.logicstic.dto.payroll.DriverPayPolicyRequest;
+import com.company.logicstic.dto.payroll.DriverSettlementView;
+import com.company.logicstic.dto.payroll.PayrollConfigurationRequests.Policy;
+import com.company.logicstic.dto.payroll.PayrollConfigurationRequests.Profile;
+import com.company.logicstic.dto.payroll.PayrollRunView;
 import com.company.logicstic.dto.rating.RateRuleRequest;
 import com.company.logicstic.dto.rating.RatingAcceptRequest;
 import com.company.logicstic.dto.rating.RatingContractRequest;
 import com.company.logicstic.dto.rating.RatingPreviewRequest;
 import com.company.logicstic.exception.ApiException;
+import com.company.logicstic.repository.BillingRepository;
+import com.company.logicstic.repository.RatingSnapshotRepository;
+import com.company.logicstic.repository.TaxAssessmentRepository;
 import com.company.logicstic.service.billing.BillingService;
 import com.company.logicstic.service.billing.TaxAssessmentService;
+import com.company.logicstic.service.calculation.RevenueCalculator;
+import com.company.logicstic.service.payroll.DriverPayEngine;
+import com.company.logicstic.service.payroll.DriverPayPolicyService;
+import com.company.logicstic.service.payroll.PayPeriodService;
+import com.company.logicstic.service.payroll.PayrollCalculationService;
+import com.company.logicstic.service.payroll.PayrollWorkflowService;
+import com.company.logicstic.service.payroll.SettlementRevenueService;
+import com.company.logicstic.service.payroll.SettlementRevenueService.Adjustment;
+import com.company.logicstic.service.payroll.SettlementRevenueService.Recalculate;
+import com.company.logicstic.service.payroll.policy.PayrollConfigurationService;
+import com.company.logicstic.service.profitability.ProfitabilityService;
 import com.company.logicstic.service.rating.LoadPickupBusinessDateService;
 import com.company.logicstic.service.rating.RatePolicyService;
 import com.company.logicstic.service.rating.RatingPreviewService;
@@ -35,18 +57,28 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.postgresql.ds.PGSimpleDataSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
+import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest(
         properties = {
@@ -57,7 +89,7 @@ import org.springframework.test.context.DynamicPropertySource;
             "app.lark.base.enabled=false"
         })
 @EnabledIfEnvironmentVariable(named = "TASK_DB_URL", matches = "jdbc:postgresql:.*codex_.*")
-@org.springframework.context.annotation.Import(CostLedgerPostgresTest.PayrollFixtureConfiguration.class)
+@Import(CostLedgerPostgresTest.PayrollFixtureConfiguration.class)
 class BillingPrimaryPostgresTest {
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry p) {
@@ -88,37 +120,37 @@ class BillingPrimaryPostgresTest {
     LoadPickupBusinessDateService dates;
 
     @Autowired
-    com.company.logicstic.service.payroll.DriverPayEngine driverPay;
+    DriverPayEngine driverPay;
 
     @Autowired
-    com.company.logicstic.service.payroll.DriverPayPolicyService driverPolicies;
+    DriverPayPolicyService driverPolicies;
 
     @Autowired
-    com.company.logicstic.service.payroll.PayPeriodService periods;
+    PayPeriodService periods;
 
     @Autowired
-    com.company.logicstic.service.payroll.SettlementRevenueService settlementRevenue;
+    SettlementRevenueService settlementRevenue;
 
     @Autowired
-    com.company.logicstic.service.payroll.PayrollCalculationService payroll;
+    PayrollCalculationService payroll;
 
     @Autowired
-    com.company.logicstic.service.payroll.PayrollWorkflowService payrollWorkflow;
+    PayrollWorkflowService payrollWorkflow;
 
     @Autowired
-    com.company.logicstic.service.payroll.policy.PayrollConfigurationService payrollConfiguration;
+    PayrollConfigurationService payrollConfiguration;
 
     @Autowired
-    com.company.logicstic.service.calculation.RevenueCalculator revenues;
+    RevenueCalculator revenues;
 
     @Autowired
-    com.company.logicstic.service.profitability.ProfitabilityService profitability;
+    ProfitabilityService profitability;
 
     @Autowired
-    org.springframework.web.context.WebApplicationContext web;
+    WebApplicationContext web;
 
     @Autowired
-    tools.jackson.databind.ObjectMapper json;
+    ObjectMapper json;
 
     private static final LocalDate DATE = LocalDate.of(2026, 1, 12);
 
@@ -266,10 +298,10 @@ class BillingPrimaryPostgresTest {
                 "command-" + UUID.randomUUID(), snapshot, noTax(f, "unused").taxDecision(), List.of());
     }
 
-    com.company.logicstic.dto.payroll.DriverSettlementView settlement(Fixture f, String basis) {
+    DriverSettlementView settlement(Fixture f, String basis) {
         LocalDate date = LocalDate.of(2026, 1, 1);
         String code = UUID.randomUUID().toString();
-        driverPolicies.create(new com.company.logicstic.dto.payroll.DriverPayPolicyRequest(
+        driverPolicies.create(new DriverPayPolicyRequest(
                 code,
                 "Revenue",
                 f.actor(),
@@ -314,17 +346,12 @@ class BillingPrimaryPostgresTest {
         driverPay.transition(id, "LOCKED", f.actor());
     }
 
-    com.company.logicstic.dto.payroll.PayrollRunView lockedPayroll(
-            Fixture f, com.company.logicstic.dto.payroll.DriverSettlementView settlement) {
+    PayrollRunView lockedPayroll(Fixture f, DriverSettlementView settlement) {
         var date = LocalDate.of(2026, 1, 1);
-        var jurisdiction = new com.company.logicstic.domain.payroll.PayrollJurisdiction(
-                "US", UUID.randomUUID().toString(), null);
-        var classification = com.company.logicstic.domain.payroll.WorkerClassification.CONTRACTOR;
-        payrollConfiguration.appendProfile(
-                f.actor(),
-                new com.company.logicstic.dto.payroll.PayrollConfigurationRequests.Profile(
-                        jurisdiction, classification, date, null, true));
-        payrollConfiguration.appendPolicy(new com.company.logicstic.dto.payroll.PayrollConfigurationRequests.Policy(
+        var jurisdiction = new PayrollJurisdiction("US", UUID.randomUUID().toString(), null);
+        var classification = WorkerClassification.CONTRACTOR;
+        payrollConfiguration.appendProfile(f.actor(), new Profile(jurisdiction, classification, date, null, true));
+        payrollConfiguration.appendPolicy(new Policy(
                 UUID.randomUUID().toString(),
                 jurisdiction,
                 classification,
@@ -335,7 +362,7 @@ class BillingPrimaryPostgresTest {
                 "TEST_ONLY_FIXED",
                 "fixture://explicit-test-policy",
                 "{}"));
-        var run = payroll.calculate(new com.company.logicstic.dto.payroll.CalculatePayrollRequest(
+        var run = payroll.calculate(new CalculatePayrollRequest(
                 "payroll-" + UUID.randomUUID(),
                 settlement.payPeriodId(),
                 "USD",
@@ -588,30 +615,22 @@ class BillingPrimaryPostgresTest {
     void billingApiDerivesActorAndRejectsCrossTenantIdsAndUnauthorizedRoles() throws Exception {
         var f = fixture("USD", "100");
         var request = noTax(f, "api-" + UUID.randomUUID());
-        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(web)
-                .apply(org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity())
+        var mvc = MockMvcBuilders.webAppContextSetup(web)
+                .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
-        mvc.perform(
-                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
-                                        "/api/invoices/billing/primary")
-                                .with(org.springframework.security.test.web.servlet.request
-                                        .SecurityMockMvcRequestPostProcessors.user(f.email())
-                                        .roles("DRIVER"))
-                                .contentType("application/json")
-                                .content(json.writeValueAsString(request)))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status()
-                        .isForbidden());
-        mvc.perform(
-                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
-                                        "/api/invoices/billing/primary")
-                                .with(org.springframework.security.test.web.servlet.request
-                                        .SecurityMockMvcRequestPostProcessors.user(f.email())
-                                        .roles("ACCOUNTANT"))
-                                .contentType("application/json")
-                                .content(json.writeValueAsString(request)))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status()
-                        .isOk())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.actor")
+        mvc.perform(MockMvcRequestBuilders.post("/api/invoices/billing/primary")
+                        .with(SecurityMockMvcRequestPostProcessors.user(f.email())
+                                .roles("DRIVER"))
+                        .contentType("application/json")
+                        .content(json.writeValueAsString(request)))
+                .andExpect(MockMvcResultMatchers.status().isForbidden());
+        mvc.perform(MockMvcRequestBuilders.post("/api/invoices/billing/primary")
+                        .with(SecurityMockMvcRequestPostProcessors.user(f.email())
+                                .roles("ACCOUNTANT"))
+                        .contentType("application/json")
+                        .content(json.writeValueAsString(request)))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.data.actor")
                         .value(f.actor().toString()));
         assertThrows(ApiException.class, () -> billing.get(UUID.randomUUID()));
         assertThrows(
@@ -882,7 +901,7 @@ class BillingPrimaryPostgresTest {
                 "SETTLEMENT_REVENUE_BASIS_STALE",
                 assertThrows(ApiException.class, () -> driverPay.transition(settlement.id(), "APPROVED", f.actor()))
                         .getCode());
-        var command = new com.company.logicstic.service.payroll.SettlementRevenueService.Recalculate(
+        var command = new Recalculate(
                 "recalc-" + UUID.randomUUID(), oldSnapshot, "BILLING_DRIFT", "Accounting recalculates before approval");
         var updated = settlementRevenue.recalculate(settlement.id(), command, f.actor());
         assertEquals(new BigDecimal("20.00"), updated.grossEarnings());
@@ -903,7 +922,7 @@ class BillingPrimaryPostgresTest {
                 "select calculation_snapshot_id from settlements where id=?", UUID.class, settlement.id());
         settlementRevenue.recalculate(
                 settlement.id(),
-                new com.company.logicstic.service.payroll.SettlementRevenueService.Recalculate(
+                new Recalculate(
                         "recalc-" + UUID.randomUUID(), next, "BILLING_DRIFT", "Repeat approval after correction"),
                 f.actor());
         finalizeSettlement(f, settlement.id());
@@ -912,8 +931,7 @@ class BillingPrimaryPostgresTest {
                 ApiException.class,
                 () -> settlementRevenue.recalculate(
                         settlement.id(),
-                        new com.company.logicstic.service.payroll.SettlementRevenueService.Recalculate(
-                                "locked-" + UUID.randomUUID(), next, "OTHER", "Never reopen locked history"),
+                        new Recalculate("locked-" + UUID.randomUUID(), next, "OTHER", "Never reopen locked history"),
                         f.actor()));
     }
 
@@ -933,7 +951,7 @@ class BillingPrimaryPostgresTest {
         var credit = issue(f, billing.credit(original.invoiceId(), credit(f, original, "20"), f.actor()));
         var impact = settlementRevenue.adjust(
                 settlement.id(),
-                new com.company.logicstic.service.payroll.SettlementRevenueService.Adjustment(
+                new Adjustment(
                         "explicit-retry-" + UUID.randomUUID(),
                         credit.invoiceId(),
                         "ACCOUNTING_RETRY",
@@ -1069,7 +1087,7 @@ class BillingPrimaryPostgresTest {
                 "select policy_code from driver_pay_policies where id=?", String.class, settlement.policyId());
         driverPolicies.newVersion(
                 settlement.policyId(),
-                new com.company.logicstic.dto.payroll.DriverPayPolicyRequest(
+                new DriverPayPolicyRequest(
                         code,
                         "New version",
                         f.actor(),
@@ -1191,31 +1209,23 @@ class BillingPrimaryPostgresTest {
     @Test
     void deferredRatingMethodsReturnDomainErrorAndRevenueCommandsRemainProtected() throws Exception {
         var f = fixture("USD", "100");
-        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(web)
-                .apply(org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity())
+        var mvc = MockMvcBuilders.webAppContextSetup(web)
+                .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
         // Deserialization must preserve the locked domain error, not turn deferred methods into a generic parse error.
-        mvc.perform(
-                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/rating/rules")
-                                .with(org.springframework.security.test.web.servlet.request
-                                        .SecurityMockMvcRequestPostProcessors.user(f.email())
-                                        .roles("ACCOUNTANT"))
-                                .contentType("application/json")
-                                .content("{\"method\":\"PER_WEIGHT\"}"))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status()
-                        .isBadRequest())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.code")
-                        .value("UNSUPPORTED_RATE_METHOD"));
-        mvc.perform(
-                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
-                                        "/api/driver-settlements/" + UUID.randomUUID() + "/recalculate-revenue")
-                                .with(org.springframework.security.test.web.servlet.request
-                                        .SecurityMockMvcRequestPostProcessors.user(f.email())
-                                        .roles("DRIVER"))
-                                .contentType("application/json")
-                                .content("{}"))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status()
-                        .isForbidden());
+        mvc.perform(MockMvcRequestBuilders.post("/api/rating/rules")
+                        .with(SecurityMockMvcRequestPostProcessors.user(f.email())
+                                .roles("ACCOUNTANT"))
+                        .contentType("application/json")
+                        .content("{\"method\":\"PER_WEIGHT\"}"))
+                .andExpect(MockMvcResultMatchers.status().isBadRequest())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.code").value("UNSUPPORTED_RATE_METHOD"));
+        mvc.perform(MockMvcRequestBuilders.post("/api/driver-settlements/" + UUID.randomUUID() + "/recalculate-revenue")
+                        .with(SecurityMockMvcRequestPostProcessors.user(f.email())
+                                .roles("DRIVER"))
+                        .contentType("application/json")
+                        .content("{}"))
+                .andExpect(MockMvcResultMatchers.status().isForbidden());
     }
 
     @Test
@@ -1267,8 +1277,7 @@ class BillingPrimaryPostgresTest {
         finalizeSettlement(f, settlement.id());
         var doc = issue(f, billing.credit(original.invoiceId(), credit(f, original, "10"), f.actor()));
         String key = "manual-" + UUID.randomUUID();
-        var command = new com.company.logicstic.service.payroll.SettlementRevenueService.Adjustment(
-                key, doc.invoiceId(), "RETRY", "Explicit retry");
+        var command = new Adjustment(key, doc.invoiceId(), "RETRY", "Explicit retry");
         var outcome = settlementRevenue.adjust(settlement.id(), command, f.actor());
         assertEquals(outcome, settlementRevenue.adjust(settlement.id(), command, f.actor()));
         assertEquals(
@@ -1277,8 +1286,7 @@ class BillingPrimaryPostgresTest {
                                 ApiException.class,
                                 () -> settlementRevenue.adjust(
                                         settlement.id(),
-                                        new com.company.logicstic.service.payroll.SettlementRevenueService.Adjustment(
-                                                key, doc.invoiceId(), "OTHER", "Different audit request"),
+                                        new Adjustment(key, doc.invoiceId(), "OTHER", "Different audit request"),
                                         f.actor()))
                         .getCode());
         assertEquals(
@@ -1313,28 +1321,25 @@ class BillingPrimaryPostgresTest {
         String database =
                 "codex_billing_isolation_" + UUID.randomUUID().toString().replace("-", "");
         jdbc.execute("create database " + database);
-        var ds = new org.postgresql.ds.PGSimpleDataSource();
+        var ds = new PGSimpleDataSource();
         ds.setURL(System.getenv("TASK_DB_URL"));
         ds.setDatabaseName(database);
         ds.setUser(System.getenv("TASK_DB_USER"));
         ds.setPassword(System.getenv("TASK_DB_PASSWORD"));
-        var flyway = org.flywaydb.core.Flyway.configure()
+        var flyway = Flyway.configure()
                 .dataSource(ds)
                 .locations("classpath:db/migration/tenant")
                 .load();
         flyway.migrate();
         assertTrue(flyway.validateWithResult().validationSuccessful);
         var other = new JdbcTemplate(ds);
-        assertTrue(new com.company.logicstic.repository.RatingSnapshotRepository(other, json)
+        assertTrue(new RatingSnapshotRepository(other, json)
                 .find(f.snapshot().snapshotId())
                 .isEmpty());
-        assertTrue(new com.company.logicstic.repository.TaxAssessmentRepository(other)
+        assertTrue(new TaxAssessmentRepository(other)
                 .find(a.assessment().assessmentId())
                 .isEmpty());
-        assertThrows(
-                ApiException.class,
-                () -> new com.company.logicstic.repository.BillingRepository(other, json)
-                        .current(invoice.invoiceId(), false));
+        assertThrows(ApiException.class, () -> new BillingRepository(other, json).current(invoice.invoiceId(), false));
         assertEquals(0, other.queryForObject("select count(*) from invoice_billing_commands", Integer.class));
         assertEquals(invoice, billing.get(invoice.invoiceId()));
         // Retain this explicitly named disposable DB with the regression diagnostics; do not drop user databases.

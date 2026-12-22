@@ -1,5 +1,6 @@
 package com.company.logicstic.entity;
 
+import com.company.logicstic.domain.payroll.WorkerClassification;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -78,7 +79,7 @@ public class PayrollRunItem {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "worker_classification", length = 30)
-    private com.company.logicstic.domain.payroll.WorkerClassification workerClassification;
+    private WorkerClassification workerClassification;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "payroll_policy_id")

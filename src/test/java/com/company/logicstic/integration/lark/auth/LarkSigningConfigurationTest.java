@@ -10,18 +10,22 @@ import static org.mockito.Mockito.mock;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.integration.lark.config.LarkProperties;
 import com.company.logicstic.repository.EmployeeRepository;
+import io.jsonwebtoken.JwtException;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 class LarkSigningConfigurationTest {
-    @org.springframework.boot.test.context.TestConfiguration(proxyBeanMethods = false)
-    @org.springframework.boot.context.properties.EnableConfigurationProperties(LarkProperties.class)
+    @TestConfiguration(proxyBeanMethods = false)
+    @EnableConfigurationProperties(LarkProperties.class)
     static class BoundSigningConfiguration {}
 
     @Test
     void actualStartupBindingRejectsEnabledAuthenticationWithoutAnExplicitKey() {
-        new org.springframework.boot.test.context.runner.ApplicationContextRunner()
+        new ApplicationContextRunner()
                 .withUserConfiguration(BoundSigningConfiguration.class)
                 .withPropertyValues("app.lark.enabled=true")
                 .run(context -> assertNotNull(context.getStartupFailure()));
@@ -29,8 +33,7 @@ class LarkSigningConfigurationTest {
 
     @Test
     void actualStartupBindingAcceptsExplicitKeyOrDisabledAuthentication() {
-        var runner = new org.springframework.boot.test.context.runner.ApplicationContextRunner()
-                .withUserConfiguration(BoundSigningConfiguration.class);
+        var runner = new ApplicationContextRunner().withUserConfiguration(BoundSigningConfiguration.class);
         runner.withPropertyValues(
                         "app.lark.enabled=true", "app.lark.jwt-secret=fixture-startup-key-with-more-than-32-bytes")
                 .run(context -> {
@@ -73,7 +76,7 @@ class LarkSigningConfigurationTest {
         String token =
                 one.createInternalToken("subject", "fixture@example.test", "tenant", List.of("ADMIN"), "Fixture", null);
         assertEquals("subject", one.validateInternalToken(token).getSubject());
-        assertThrows(io.jsonwebtoken.JwtException.class, () -> two.validateInternalToken(token));
+        assertThrows(JwtException.class, () -> two.validateInternalToken(token));
     }
 
     @Test

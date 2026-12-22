@@ -1,5 +1,6 @@
 package com.company.logicstic.service.employee;
 
+import com.company.logicstic.common.PaginationValidator;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.role.CreateRoleRequest;
 import com.company.logicstic.dto.role.RoleView;
@@ -24,7 +25,7 @@ public class RoleService {
     }
 
     public PagedResponse<RoleView> list(int page, int pageSize) {
-        var pageable = com.company.logicstic.common.PaginationValidator.pageRequest(
+        var pageable = PaginationValidator.pageRequest(
                 page, pageSize, Sort.by("createdAt").descending());
         return PagedResponse.from(roleRepository.findAll(pageable).map(RoleView::from));
     }

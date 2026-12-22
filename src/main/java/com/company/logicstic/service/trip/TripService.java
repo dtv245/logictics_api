@@ -2,6 +2,8 @@ package com.company.logicstic.service.trip;
 
 import com.company.logicstic.common.ApiEnumVocabulary;
 import com.company.logicstic.common.ExpectedVersionGuard;
+import com.company.logicstic.common.PaginationValidator;
+import com.company.logicstic.common.QuerySortPolicy;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.trip.CreateTripRequest;
 import com.company.logicstic.dto.trip.TripView;
@@ -51,8 +53,8 @@ public class TripService {
             int pageSize,
             String orderBy,
             boolean descending) {
-        Sort sort = com.company.logicstic.common.QuerySortPolicy.sort("trips", orderBy, descending);
-        var pageable = com.company.logicstic.common.PaginationValidator.pageRequest(page, pageSize, sort);
+        Sort sort = QuerySortPolicy.sort("trips", orderBy, descending);
+        var pageable = PaginationValidator.pageRequest(page, pageSize, sort);
         return PagedResponse.from(tripRepository
                 .search(
                         search,

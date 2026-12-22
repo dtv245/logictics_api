@@ -1,9 +1,12 @@
 package com.company.logicstic.integration.lark.config;
 
+import com.company.logicstic.tenancy.TenantContext;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.ConstructorBinding;
 import org.springframework.validation.annotation.Validated;
 
 @ConfigurationProperties(prefix = "app.lark")
@@ -52,7 +55,7 @@ public record LarkProperties(
                 "");
     }
 
-    @org.springframework.boot.context.properties.bind.ConstructorBinding
+    @ConstructorBinding
     public LarkProperties {
         verificationToken = verificationToken == null ? "" : verificationToken;
         encryptKey = encryptKey == null ? "" : encryptKey;
@@ -65,7 +68,7 @@ public record LarkProperties(
         if (enabled
                 && (jwtSecret == null
                         || jwtSecret.isBlank()
-                        || jwtSecret.getBytes(java.nio.charset.StandardCharsets.UTF_8).length < 32
+                        || jwtSecret.getBytes(StandardCharsets.UTF_8).length < 32
                         || jwtSecret.startsWith("logistics-lark-default-secret-key-")
                         || jwtSecret.startsWith("your-secure-jwt-secret-")))
             throw new IllegalArgumentException(
@@ -88,7 +91,7 @@ public record LarkProperties(
      * tenant LarkAuthService writes into issued tokens.
      */
     public String currentTenantOrDefault() {
-        return com.company.logicstic.tenancy.TenantContext.getTenantId().orElse(defaultTenantId);
+        return TenantContext.getTenantId().orElse(defaultTenantId);
     }
 
     @Override

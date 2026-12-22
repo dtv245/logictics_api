@@ -26,12 +26,15 @@ import com.company.logicstic.repository.PaymentRepository;
 import com.company.logicstic.service.rating.RatingFingerprintService;
 import com.company.logicstic.service.system.CurrentUserService;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
+import tools.jackson.databind.json.JsonMapper;
 
 class PaymentIntegrityTest {
 
@@ -62,8 +65,7 @@ class PaymentIntegrityTest {
                 paymentMapper,
                 currentUserService,
                 commands,
-                new RatingFingerprintService(
-                        tools.jackson.databind.json.JsonMapper.builder().build()));
+                new RatingFingerprintService(JsonMapper.builder().build()));
 
         invoiceId = UUID.randomUUID();
         invoice = new Invoice();
@@ -231,8 +233,8 @@ class PaymentIntegrityTest {
                         : "") + "|"
                 + (req.amountCurrency() != null ? req.amountCurrency().trim().toUpperCase() : "");
         try {
-            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
-            byte[] hash = md.digest(raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] hash = md.digest(raw.getBytes(StandardCharsets.UTF_8));
             StringBuilder hexString = new StringBuilder();
             for (byte b : hash) {
                 String hex = Integer.toHexString(0xff & b);

@@ -30,13 +30,19 @@ import com.company.logicstic.service.fleet.TruckService;
 import com.company.logicstic.service.payroll.PayPeriodService;
 import com.company.logicstic.service.rating.RatingFingerprintService;
 import com.company.logicstic.service.system.CurrentUserService;
+import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort.Order;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 /** Pins normalized pagination at the real controller/service boundary. */
@@ -79,7 +85,7 @@ class PaginationHttpContractTest {
     void invalidReportMonthFailsBeforeCalculators() throws Exception {
         var constructor = ReportController.class.getConstructors()[0];
         Object[] deps = Arrays.stream(constructor.getParameterTypes())
-                .map(type -> type == java.time.ZoneId.class ? java.time.ZoneId.of("UTC") : mock(type))
+                .map(type -> type == ZoneId.class ? ZoneId.of("UTC") : mock(type))
                 .toArray();
         var controller = (ReportController) constructor.newInstance(deps);
         var mvc = MockMvcBuilders.standaloneSetup(controller)
@@ -89,15 +95,14 @@ class PaginationHttpContractTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("month"));
         verifyNoInteractions(Arrays.stream(deps)
-                .filter(dep -> org.mockito.Mockito.mockingDetails(dep).isMock())
+                .filter(dep -> Mockito.mockingDetails(dep).isMock())
                 .toArray());
     }
 
     @Test
     void paymentPageUsesSharedBoundsStableSortAndHasNextMetadata() throws Exception {
         var repository = mock(PaymentRepository.class);
-        when(repository.search(any(), any(), any(Pageable.class)))
-                .thenAnswer(call -> org.springframework.data.domain.Page.empty(call.getArgument(2)));
+        when(repository.search(any(), any(), any(Pageable.class))).thenAnswer(call -> Page.empty(call.getArgument(2)));
         var service = new PaymentService(
                 repository,
                 mock(InvoiceRepository.class),
@@ -115,15 +120,13 @@ class PaginationHttpContractTest {
                 .andExpect(jsonPath("$.data.pageSize").value(100))
                 .andExpect(jsonPath("$.data.hasNext").value(false));
 
-        var pageable = org.mockito.ArgumentCaptor.forClass(Pageable.class);
+        var pageable = ArgumentCaptor.forClass(Pageable.class);
         verify(repository).search(isNull(), isNull(), pageable.capture());
         assertEquals(0, pageable.getValue().getPageNumber());
         assertEquals(100, pageable.getValue().getPageSize());
         assertEquals(
                 List.of("recordedAt", "id"),
-                pageable.getValue().getSort().stream()
-                        .map(org.springframework.data.domain.Sort.Order::getProperty)
-                        .toList());
+                pageable.getValue().getSort().stream().map(Order::getProperty).toList());
 
         mvc.perform(get("/api/payments").param("orderBy", "unknown"))
                 .andExpect(status().isBadRequest())
@@ -133,8 +136,7 @@ class PaginationHttpContractTest {
 
     @Test
     void pagedResponseIncludesHasNextWithoutChangingExistingFields() {
-        var page = new org.springframework.data.domain.PageImpl<>(
-                List.of("first"), org.springframework.data.domain.PageRequest.of(0, 1), 2);
+        var page = new PageImpl<>(List.of("first"), PageRequest.of(0, 1), 2);
         var response = PagedResponse.from(page);
         assertEquals(List.of("first"), response.items());
         assertEquals(2, response.totalItems());
@@ -146,8 +148,7 @@ class PaginationHttpContractTest {
     @Test
     void legacyListWrapperKeepsArrayDataAndAddsBoundedPaginationMetadata() throws Exception {
         var service = mock(PayPeriodService.class);
-        when(service.list(any(Pageable.class)))
-                .thenAnswer(call -> org.springframework.data.domain.Page.empty(call.getArgument(0)));
+        when(service.list(any(Pageable.class))).thenAnswer(call -> Page.empty(call.getArgument(0)));
         var mvc = MockMvcBuilders.standaloneSetup(new PayPeriodController(service))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
@@ -165,15 +166,13 @@ class PaginationHttpContractTest {
                 .andExpect(jsonPath("$.meta.pagination.size").value(50))
                 .andExpect(jsonPath("$.meta.pagination.hasNext").value(false));
 
-        var pageable = org.mockito.ArgumentCaptor.forClass(Pageable.class);
+        var pageable = ArgumentCaptor.forClass(Pageable.class);
         verify(service, times(2)).list(pageable.capture());
         assertEquals(
                 List.of(20, 50),
                 pageable.getAllValues().stream().map(Pageable::getPageSize).toList());
         assertEquals(
                 List.of("startDate", "id"),
-                pageable.getValue().getSort().stream()
-                        .map(org.springframework.data.domain.Sort.Order::getProperty)
-                        .toList());
+                pageable.getValue().getSort().stream().map(Order::getProperty).toList());
     }
 }

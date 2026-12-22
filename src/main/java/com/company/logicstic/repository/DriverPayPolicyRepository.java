@@ -1,22 +1,26 @@
 package com.company.logicstic.repository;
 
 import com.company.logicstic.entity.DriverPayPolicy;
+import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface DriverPayPolicyRepository extends JpaRepository<DriverPayPolicy, UUID> {
     @Override
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "driver")
+    @EntityGraph(attributePaths = "driver")
     Page<DriverPayPolicy> findAll(Pageable pageable);
 
-    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM DriverPayPolicy p WHERE p.id = :id")
     Optional<DriverPayPolicy> findByIdForUpdate(@Param("id") UUID id);
 
@@ -38,7 +42,7 @@ public interface DriverPayPolicyRepository extends JpaRepository<DriverPayPolicy
             ORDER BY p.effectiveFrom DESC, p.policyVersion DESC
             """)
     List<DriverPayPolicy> findDriverPoliciesAtForDrivers(
-            @Param("driverIds") java.util.Collection<UUID> driverIds, @Param("workDate") LocalDate workDate);
+            @Param("driverIds") Collection<UUID> driverIds, @Param("workDate") LocalDate workDate);
 
     @Query("""
             SELECT p FROM DriverPayPolicy p

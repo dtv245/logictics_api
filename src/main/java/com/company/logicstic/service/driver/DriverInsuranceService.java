@@ -16,6 +16,7 @@ import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverInsuranceMapper;
 import com.company.logicstic.repository.DriverInsuranceRepository;
 import com.company.logicstic.repository.EmployeeRepository;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Locale;
 import java.util.UUID;
@@ -130,7 +131,7 @@ public class DriverInsuranceService {
             String socialStatus,
             String healthStatus,
             String unemploymentStatus,
-            java.math.BigDecimal insuredSalary,
+            BigDecimal insuredSalary,
             LocalDate healthExpiry,
             String note) {
         if (endDate != null && endDate.isBefore(startDate)) {

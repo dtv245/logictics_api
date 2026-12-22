@@ -22,10 +22,15 @@ import com.company.logicstic.integration.lark.auth.LarkUserResponse;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LarkUserMappingRepository;
 import com.company.logicstic.tenancy.TenantContext;
+import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 import org.flywaydb.core.Flyway;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -41,6 +46,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -136,11 +142,10 @@ class LarkEmployeeMappingPostgresTest {
                         open, union, "lark-user-id", email, enterpriseEmail, "Lark Fixture", null, null, null));
     }
 
-    private org.springframework.test.web.servlet.ResultActions callback() throws Exception {
+    private ResultActions callback() throws Exception {
         return mvc().perform(post("/api/auth/lark/callback")
                 .contentType("application/json")
-                .content(json.writeValueAsString(
-                        java.util.Map.of("code", "fixture-code", "state", login.createState("/")))));
+                .content(json.writeValueAsString(Map.of("code", "fixture-code", "state", login.createState("/")))));
     }
 
     private void mapping(UUID employee, String open, String union, String email) {
@@ -153,9 +158,9 @@ class LarkEmployeeMappingPostgresTest {
     @Test
     void precreatedEmailMappingReceivesIdentifiersAndTokenWorksThroughFilter() throws Exception {
         String email = id() + "@company.test", open = id(), union = id();
-        UUID employee = employee("  " + email.toUpperCase(java.util.Locale.ROOT) + "  ", "ACTIVE");
+        UUID employee = employee("  " + email.toUpperCase(Locale.ROOT) + "  ", "ACTIVE");
         mapping(employee, null, null, email);
-        profile(" " + open + " ", " " + union + " ", " " + email.toUpperCase(java.util.Locale.ROOT) + " ", null);
+        profile(" " + open + " ", " " + union + " ", " " + email.toUpperCase(Locale.ROOT) + " ", null);
         var response = callback()
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.employeeId").value(employee.toString()))
@@ -231,14 +236,14 @@ class LarkEmployeeMappingPostgresTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("DRIVER_LOGIN_NOT_ALLOWED"))
                 .andExpect(jsonPath("$.message")
-                        .value(org.hamcrest.Matchers.containsString("Driver records cannot sign in through Lark")));
+                        .value(Matchers.containsString("Driver records cannot sign in through Lark")));
     }
 
     @Test
     void duplicateNormalizedEmailsIncludingInactiveEmployeeAreHttp403() throws Exception {
         String email = id() + "@company.test", open = id();
         employee(email, "ACTIVE");
-        employee(" " + email.toUpperCase(java.util.Locale.ROOT) + " ", "INACTIVE");
+        employee(" " + email.toUpperCase(Locale.ROOT) + " ", "INACTIVE");
         profile(open, null, email, null);
         forbiddenWithoutMapping(open);
     }
@@ -270,7 +275,7 @@ class LarkEmployeeMappingPostgresTest {
         String email = id() + "@company.test", open = id();
         UUID employee = employee(email, "ACTIVE");
         mapping(employee, null, null, email);
-        profile(open, null, " ", " " + email.toUpperCase(java.util.Locale.ROOT) + " ");
+        profile(open, null, " ", " " + email.toUpperCase(Locale.ROOT) + " ");
         callback()
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.employeeId").value(employee.toString()));
@@ -289,7 +294,7 @@ class LarkEmployeeMappingPostgresTest {
         String firstState = login.createState("/");
         String secondState = login.createState("/");
         try (var pool = Executors.newFixedThreadPool(2)) {
-            java.util.function.Function<String, java.util.concurrent.Callable<UUID>> work = state -> () -> {
+            Function<String, Callable<UUID>> work = state -> () -> {
                 try {
                     return new TransactionTemplate(transactions).execute(status -> {
                         UUID resolved = login.handleCallback("code", state, null, null, null)

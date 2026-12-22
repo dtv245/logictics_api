@@ -9,6 +9,11 @@ import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.OptimizationAuditRepository;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
@@ -24,18 +29,15 @@ public class OptimizationPolicyService {
     private final EmployeeRepository employees;
 
     public record PublishRequest(
-            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 100)
-            String code,
+            @NotBlank @Size(max = 100) String code,
 
-            @jakarta.validation.constraints.Positive int version,
+            @Positive int version,
 
-            @jakarta.validation.constraints.NotNull @jakarta.validation.Valid
-            Policy eligibilitySourcePolicy,
+            @NotNull @Valid Policy eligibilitySourcePolicy,
 
-            @jakarta.validation.constraints.NotNull @jakarta.validation.Valid
-            OptimizationScoringPolicy scoringPolicy,
+            @NotNull @Valid OptimizationScoringPolicy scoringPolicy,
 
-            @jakarta.validation.constraints.NotBlank String approvalReference) {}
+            @NotBlank String approvalReference) {}
 
     @Transactional
     public PublishedPolicy publish(PublishRequest request, UUID actor) {

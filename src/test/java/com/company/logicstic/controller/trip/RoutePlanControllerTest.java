@@ -22,6 +22,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -58,9 +59,8 @@ class RoutePlanControllerTest {
 
         ArgumentCaptor<RoutePreviewRequest> captor = ArgumentCaptor.forClass(RoutePreviewRequest.class);
         verify(service).preview(eq(tripId), captor.capture());
-        org.junit.jupiter.api.Assertions.assertEquals(
-                RouteObjective.MIN_DISTANCE, captor.getValue().objective());
-        org.junit.jupiter.api.Assertions.assertEquals(5, captor.getValue().serviceMinutesPerStop());
+        Assertions.assertEquals(RouteObjective.MIN_DISTANCE, captor.getValue().objective());
+        Assertions.assertEquals(5, captor.getValue().serviceMinutesPerStop());
     }
 
     @Test

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -29,7 +30,7 @@ class ApiResponseTests {
     @Test
     void shouldCreateImmutableFailureEnvelopeWithoutData() {
         MockHttpServletRequest request = request();
-        List<ApiError> source = new java.util.ArrayList<>();
+        List<ApiError> source = new ArrayList<>();
         source.add(new ApiError("name", "NotBlank", "must not be blank"));
 
         ApiResponse<Void> response =

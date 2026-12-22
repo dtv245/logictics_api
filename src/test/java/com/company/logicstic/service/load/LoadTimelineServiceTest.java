@@ -19,12 +19,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 @ExtendWith(MockitoExtension.class)
 class LoadTimelineServiceTest {
@@ -67,15 +70,15 @@ class LoadTimelineServiceTest {
         e2.setEventType("DISPATCHED");
         e2.setOccurredAt(OffsetDateTime.now().minusHours(1));
 
-        var pageableCaptor = org.mockito.ArgumentCaptor.forClass(Pageable.class);
-        when(loadEventRepository.findPageByLoadId(org.mockito.ArgumentMatchers.eq(loadId), any(Pageable.class)))
+        var pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+        when(loadEventRepository.findPageByLoadId(ArgumentMatchers.eq(loadId), any(Pageable.class)))
                 .thenAnswer(invocation -> new PageImpl<>(List.of(e2, e1), PageRequest.of(0, 100), 2));
 
         LoadTimelineResponse response = loadTimelineService.getTimeline(loadId);
 
-        verify(loadEventRepository).findPageByLoadId(org.mockito.ArgumentMatchers.eq(loadId), pageableCaptor.capture());
+        verify(loadEventRepository).findPageByLoadId(ArgumentMatchers.eq(loadId), pageableCaptor.capture());
         assertEquals(
-                org.springframework.data.domain.Sort.Direction.DESC,
+                Sort.Direction.DESC,
                 pageableCaptor.getValue().getSort().getOrderFor("occurredAt").getDirection());
         assertNotNull(response);
         assertEquals(loadId, response.loadId());

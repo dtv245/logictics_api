@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.sql.SQLException;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class DatabaseDeleteConflictTest {
@@ -14,7 +15,7 @@ class DatabaseDeleteConflictTest {
     void foreignKeyFailureOnDeleteHasAUserReadableConflict() {
         HttpServletRequest request = mock(HttpServletRequest.class);
         when(request.getMethod()).thenReturn("DELETE");
-        when(request.getRequestURI()).thenReturn("/api/trips/" + java.util.UUID.randomUUID());
+        when(request.getRequestURI()).thenReturn("/api/trips/" + UUID.randomUUID());
 
         var failure = DatabaseFailures.classify(new SQLException("dependent row", "23503"), request);
 

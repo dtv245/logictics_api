@@ -1,5 +1,6 @@
 package com.company.logicstic.service.driver;
 
+import com.company.logicstic.common.ApiEnumVocabulary;
 import com.company.logicstic.common.PaginationValidator;
 import com.company.logicstic.common.QuerySortPolicy;
 import com.company.logicstic.dto.PagedResponse;
@@ -93,8 +94,7 @@ public class DriverService {
                 .searchByAvailability(
                         EmployeeType.DRIVER,
                         search == null ? "" : search.trim(),
-                        com.company.logicstic.common.ApiEnumVocabulary.filter(
-                                com.company.logicstic.common.ApiEnumVocabulary.EMPLOYEES_STATUS, status),
+                        ApiEnumVocabulary.filter(ApiEnumVocabulary.EMPLOYEES_STATUS, status),
                         normalizedAvailability,
                         pageable)
                 .map(EmployeeView::from));

@@ -13,6 +13,7 @@ import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.AccessorialChargeRepository;
 import com.company.logicstic.repository.LoadRepository;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
@@ -108,7 +109,7 @@ public class RatingInputLoader {
                     c.getApprovedAt(),
                     c.getVersion()));
         }
-        accessorials.sort(java.util.Comparator.comparing(a -> a.chargeId().toString()));
+        accessorials.sort(Comparator.comparing(a -> a.chargeId().toString()));
         return new RatingInputs(id, pricingDate, context, request.contextSource(), rule, linehaul, fuel, accessorials);
     }
 }

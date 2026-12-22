@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 import com.company.logicstic.dto.driverprofile.CreateDriverViolationRequest;
 import com.company.logicstic.entity.DriverViolation;
 import com.company.logicstic.entity.Employee;
+import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.entity.TenantRole;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.mapper.DriverViolationMapper;
@@ -29,7 +30,9 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 class DriverViolationServiceTest {
     private final UUID driverId = UUID.randomUUID();
@@ -91,7 +94,7 @@ class DriverViolationServiceTest {
     void listUsesBoundedPageAndDeactivationKeepsTheRecord() {
         when(violations.findByEmployee_IdAndActiveTrue(eq(driverId), any())).thenReturn(Page.empty());
         service.list(driverId, 1, 500, "violationDate", true);
-        var pageable = org.mockito.ArgumentCaptor.forClass(org.springframework.data.domain.Pageable.class);
+        var pageable = ArgumentCaptor.forClass(Pageable.class);
         verify(violations).findByEmployee_IdAndActiveTrue(eq(driverId), pageable.capture());
         assertEquals(100, pageable.getValue().getPageSize());
 
@@ -116,7 +119,7 @@ class DriverViolationServiceTest {
         driver.setId(driverId);
         TenantRole role = new TenantRole();
         role.setNormalizedName("DRIVER");
-        driver.setEmployeeType(com.company.logicstic.entity.EmployeeType.DRIVER);
+        driver.setEmployeeType(EmployeeType.DRIVER);
         driver.setRole(role);
         return driver;
     }

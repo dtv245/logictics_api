@@ -31,8 +31,13 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
+import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 @SpringBootTest(
@@ -225,39 +230,27 @@ class RatingPreviewPostgresTest {
     void previewEndpointSerializesDateComponentsAndEnforcesAccountingRole() throws Exception {
         var f = fixture(true);
         rule(f, RatingMethod.FLAT, "10.005");
-        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(web)
-                .apply(org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity())
+        var mvc = MockMvcBuilders.webAppContextSetup(web)
+                .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
         String body = "{\"contractId\":\"" + f.contract().contractId()
                 + "\",\"contractVersion\":1,\"currency\":\"USD\",\"contextSource\":\"fixture agreement\",\"accessorialIds\":[]}";
-        mvc.perform(
-                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
-                                        "/api/loads/" + f.load() + "/rating/preview")
-                                .with(org.springframework.security.test.web.servlet.request
-                                        .SecurityMockMvcRequestPostProcessors.user(f.email())
-                                        .roles("DRIVER"))
-                                .with(org.springframework.security.test.web.servlet.request
-                                        .SecurityMockMvcRequestPostProcessors.csrf())
-                                .contentType("application/json")
-                                .content(body))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status()
-                        .isForbidden());
-        mvc.perform(
-                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
-                                        "/api/loads/" + f.load() + "/rating/preview")
-                                .with(org.springframework.security.test.web.servlet.request
-                                        .SecurityMockMvcRequestPostProcessors.user(f.email())
-                                        .roles("ACCOUNTANT"))
-                                .with(org.springframework.security.test.web.servlet.request
-                                        .SecurityMockMvcRequestPostProcessors.csrf())
-                                .contentType("application/json")
-                                .content(body))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status()
-                        .isOk())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath(
-                                "$.data.inputs.pricingDate.pricingDate")
+        mvc.perform(MockMvcRequestBuilders.post("/api/loads/" + f.load() + "/rating/preview")
+                        .with(SecurityMockMvcRequestPostProcessors.user(f.email())
+                                .roles("DRIVER"))
+                        .with(SecurityMockMvcRequestPostProcessors.csrf())
+                        .contentType("application/json")
+                        .content(body))
+                .andExpect(MockMvcResultMatchers.status().isForbidden());
+        mvc.perform(MockMvcRequestBuilders.post("/api/loads/" + f.load() + "/rating/preview")
+                        .with(SecurityMockMvcRequestPostProcessors.user(f.email())
+                                .roles("ACCOUNTANT"))
+                        .with(SecurityMockMvcRequestPostProcessors.csrf())
+                        .contentType("application/json")
+                        .content(body))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.data.inputs.pricingDate.pricingDate")
                         .value("2026-01-12"))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.subtotal")
-                        .value(10.01));
+                .andExpect(MockMvcResultMatchers.jsonPath("$.data.subtotal").value(10.01));
     }
 }

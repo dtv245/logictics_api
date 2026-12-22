@@ -13,6 +13,7 @@ import com.company.logicstic.common.DriverIdentifierFingerprint;
 import com.company.logicstic.dto.driverlicense.CreateDriverLicenseRequest;
 import com.company.logicstic.entity.DriverLicense;
 import com.company.logicstic.entity.Employee;
+import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.entity.TenantRole;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.mapper.DriverLicenseMapper;
@@ -24,6 +25,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class DriverLicenseServiceTest {
     private final UUID driverId = UUID.randomUUID();
@@ -41,7 +43,7 @@ class DriverLicenseServiceTest {
         driver.setId(driverId);
         var role = new TenantRole();
         role.setNormalizedName("DRIVER");
-        driver.setEmployeeType(com.company.logicstic.entity.EmployeeType.DRIVER);
+        driver.setEmployeeType(EmployeeType.DRIVER);
         driver.setRole(role);
         when(employees.findByIdForUpdate(driverId)).thenReturn(Optional.of(driver));
         when(licenses.saveAndFlush(any(DriverLicense.class))).thenAnswer(call -> call.getArgument(0));
@@ -58,7 +60,7 @@ class DriverLicenseServiceTest {
                         12));
 
         assertEquals("****4567", view.licenseNumber());
-        var stored = org.mockito.ArgumentCaptor.forClass(DriverLicense.class);
+        var stored = ArgumentCaptor.forClass(DriverLicense.class);
         verify(licenses).saveAndFlush(stored.capture());
         assertEquals("VN1234567", stored.getValue().getLicenseNumber());
         assertEquals(

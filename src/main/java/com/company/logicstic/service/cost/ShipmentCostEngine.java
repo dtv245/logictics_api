@@ -22,10 +22,12 @@ import com.company.logicstic.repository.ShipmentCostRepository;
 import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TripStopRepository;
 import com.company.logicstic.repository.TruckRepository;
+import com.company.logicstic.service.calculation.ApprovedExpenseProjector;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -44,7 +46,7 @@ public class ShipmentCostEngine {
     private final TruckRepository truckRepository;
     private final ExpenseRepository expenseRepository;
     private final EmployeeRepository employeeRepository;
-    private final com.company.logicstic.service.calculation.ApprovedExpenseProjector approvedExpenseProjector;
+    private final ApprovedExpenseProjector approvedExpenseProjector;
 
     @Transactional
     public ShipmentCostView createCost(UUID loadId, CreateShipmentCostRequest req) {
@@ -122,7 +124,7 @@ public class ShipmentCostEngine {
         cost.setUnitRate(req.unitRate());
         cost.setAmount(req.amount());
         cost.setCurrency(CurrencyGuard.canonical(req.currency()));
-        cost.setIncurredAt(req.incurredAt() != null ? req.incurredAt() : OffsetDateTime.now(java.time.ZoneOffset.UTC));
+        cost.setIncurredAt(req.incurredAt() != null ? req.incurredAt() : OffsetDateTime.now(ZoneOffset.UTC));
         cost.setNote(req.note());
 
         ShipmentCost saved = shipmentCostRepository.save(cost);
@@ -150,22 +152,21 @@ public class ShipmentCostEngine {
                                 ? null
                                 : existing.getDriver().getId(),
                         request.driverId())
-                && java.util.Objects.equals(existing.getCategory(), category)
-                && java.util.Objects.equals(existing.getCostBasis(), costBasis)
-                && java.util.Objects.equals(existing.getSourceType(), CostSourceType.MANUAL.name())
+                && Objects.equals(existing.getCategory(), category)
+                && Objects.equals(existing.getCostBasis(), costBasis)
+                && Objects.equals(existing.getSourceType(), CostSourceType.MANUAL.name())
                 && sameDecimal(existing.getAmount(), request.amount())
-                && java.util.Objects.equals(existing.getCurrency(), CurrencyGuard.canonical(request.currency()))
-                && java.util.Objects.equals(existing.getAllocationMethod(), request.allocationMethod())
+                && Objects.equals(existing.getCurrency(), CurrencyGuard.canonical(request.currency()))
+                && Objects.equals(existing.getAllocationMethod(), request.allocationMethod())
                 && sameDecimal(existing.getQuantity(), request.quantity())
-                && java.util.Objects.equals(existing.getUnit(), request.unit())
+                && Objects.equals(existing.getUnit(), request.unit())
                 && sameDecimal(existing.getUnitRate(), request.unitRate())
-                && (request.incurredAt() == null
-                        || java.util.Objects.equals(existing.getIncurredAt(), request.incurredAt()))
-                && java.util.Objects.equals(existing.getNote(), request.note());
+                && (request.incurredAt() == null || Objects.equals(existing.getIncurredAt(), request.incurredAt()))
+                && Objects.equals(existing.getNote(), request.note());
     }
 
     private boolean sameId(UUID actualId, UUID expectedId) {
-        return java.util.Objects.equals(actualId, expectedId);
+        return Objects.equals(actualId, expectedId);
     }
 
     private boolean sameDecimal(BigDecimal actual, BigDecimal expected) {

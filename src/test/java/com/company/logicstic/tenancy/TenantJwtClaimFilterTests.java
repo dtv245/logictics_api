@@ -8,6 +8,8 @@ import jakarta.servlet.FilterChain;
 import java.time.Instant;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -72,21 +74,21 @@ class TenantJwtClaimFilterTests {
         filter.doFilter(new MockHttpServletRequest(), response, chain);
         assertThat(response.getStatus()).isEqualTo(403);
         assertThat(TenantContext.getTenantId()).isEmpty();
-        org.mockito.Mockito.verifyNoInteractions(service, chain);
-        org.mockito.Mockito.when(service.ensureTenantDataSource("tenant-a"))
+        Mockito.verifyNoInteractions(service, chain);
+        Mockito.when(service.ensureTenantDataSource("tenant-a"))
                 .thenThrow(new IllegalArgumentException("Inactive fixture"));
         response = new MockHttpServletResponse();
         filter.doFilter(new MockHttpServletRequest(), response, chain);
         assertThat(response.getStatus()).isEqualTo(403);
         assertThat(TenantContext.getTenantId()).isEmpty();
-        org.mockito.Mockito.verifyNoInteractions(chain);
+        Mockito.verifyNoInteractions(chain);
     }
 
     @Test
     void unavailableRegistryRejects503WithoutLeakingDetailsAndClearsThread() throws Exception {
         var service = mock(TenantDataSourceService.class);
-        org.mockito.Mockito.when(service.ensureTenantDataSource("tenant-a"))
-                .thenThrow(new org.springframework.dao.DataAccessResourceFailureException("private-fixture-detail"));
+        Mockito.when(service.ensureTenantDataSource("tenant-a"))
+                .thenThrow(new DataAccessResourceFailureException("private-fixture-detail"));
         var filter = new TenantJwtClaimFilter(service);
         var chain = mock(FilterChain.class);
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt("tenant-a")));
@@ -98,7 +100,7 @@ class TenantJwtClaimFilterTests {
                 .doesNotContain("private-fixture-detail");
         assertThat(response.getHeader("Cache-Control")).isEqualTo("no-store");
         assertThat(TenantContext.getTenantId()).isEmpty();
-        org.mockito.Mockito.verifyNoInteractions(chain);
+        Mockito.verifyNoInteractions(chain);
         executeRequest(
                 filter,
                 "tenant-b",

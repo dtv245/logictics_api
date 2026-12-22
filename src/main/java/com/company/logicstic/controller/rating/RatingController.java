@@ -10,10 +10,12 @@ import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.service.rating.RatingPreviewService;
 import com.company.logicstic.service.rating.RatingSnapshotService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,9 +32,7 @@ public class RatingController {
 
     @PostMapping("/api/loads/{id}/rating/preview")
     public ResponseEntity<ApiResponse<RatingPreview>> preview(
-            @PathVariable UUID id,
-            @jakarta.validation.Valid @RequestBody RatingPreviewRequest body,
-            HttpServletRequest request) {
+            @PathVariable UUID id, @Valid @RequestBody RatingPreviewRequest body, HttpServletRequest request) {
         String correlation = (String) request.getAttribute("correlationId");
         if (correlation == null) correlation = UUID.randomUUID().toString();
         return ResponseEntity.ok(ApiResponse.success(ratings.preview(id, body, correlation), request));
@@ -41,8 +41,8 @@ public class RatingController {
     @PostMapping("/api/loads/{id}/rating/accept")
     public ResponseEntity<ApiResponse<AcceptedRatingSnapshot>> accept(
             @PathVariable UUID id,
-            @jakarta.validation.Valid @RequestBody RatingAcceptRequest body,
-            org.springframework.security.core.Authentication auth,
+            @Valid @RequestBody RatingAcceptRequest body,
+            Authentication auth,
             HttpServletRequest request) {
         if (auth == null || !auth.isAuthenticated())
             throw new ForbiddenException("Authenticated rating actor required");

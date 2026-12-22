@@ -22,7 +22,9 @@ import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
@@ -147,14 +149,13 @@ public class PayrollPaymentSchedulingService {
     public List<PayrollPaymentView> list(UUID itemId) {
         return list(
                         itemId,
-                        org.springframework.data.domain.PageRequest.of(
+                        PageRequest.of(
                                 0,
                                 100,
-                                org.springframework.data.domain.Sort.by("scheduledAt")
+                                Sort.by("scheduledAt")
                                         .descending()
-                                        .and(org.springframework.data.domain.Sort.by("attemptNumber")
-                                                .descending())
-                                        .and(org.springframework.data.domain.Sort.by("id"))))
+                                        .and(Sort.by("attemptNumber").descending())
+                                        .and(Sort.by("id"))))
                 .getContent();
     }
 

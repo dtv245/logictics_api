@@ -9,6 +9,7 @@ import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.service.optimization.OptimizationQualifiedInputService;
 import com.company.logicstic.service.optimization.OptimizationQualifiedInputService.CaptureRequest;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -30,18 +31,14 @@ public class OptimizationQualifiedInputController {
 
     @PostMapping
     public ResponseEntity<ApiResponse<Captured>> capture(
-            @jakarta.validation.Valid @RequestBody CaptureRequest body,
-            Authentication auth,
-            HttpServletRequest request) {
+            @Valid @RequestBody CaptureRequest body, Authentication auth, HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success(inputs.capture(body, actor(auth)), request));
     }
 
     @PostMapping("/forecasts")
     public ResponseEntity<ApiResponse<Captured>> forecast(
-            @jakarta.validation.Valid @RequestBody CaptureRequest body,
-            Authentication auth,
-            HttpServletRequest request) {
+            @Valid @RequestBody CaptureRequest body, Authentication auth, HttpServletRequest request) {
         if (body == null || body.kind() != Kind.FORECAST_COST)
             throw new BadRequestException(
                     "FORECAST_COST_INCOMPLETE", "Accounting endpoint captures approved forecasts only");

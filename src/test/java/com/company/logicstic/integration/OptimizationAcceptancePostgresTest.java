@@ -48,10 +48,12 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.postgresql.ds.PGSimpleDataSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
@@ -61,7 +63,9 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest(
@@ -98,7 +102,7 @@ class OptimizationAcceptancePostgresTest {
     ApplicationContext app;
 
     @Autowired
-    org.springframework.web.context.WebApplicationContext web;
+    WebApplicationContext web;
 
     @Autowired
     ObjectMapper json;
@@ -560,9 +564,8 @@ class OptimizationAcceptancePostgresTest {
                                         request(r.candidate()),
                                         r.fixture().entities().actor()))
                         .getCode());
-        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(web)
-                .apply(springSecurity())
-                .build();
+        var mvc =
+                MockMvcBuilders.webAppContextSetup(web).apply(springSecurity()).build();
         String path = "/api/optimization/runs/" + r.run().run().id() + "/assignments/"
                 + r.candidate().id() + "/accept";
         mvc.perform(post(path)
@@ -602,12 +605,12 @@ class OptimizationAcceptancePostgresTest {
         String database =
                 "codex_optimization_isolation_" + UUID.randomUUID().toString().replace("-", "");
         jdbc.execute("create database " + database);
-        var ds = new org.postgresql.ds.PGSimpleDataSource();
+        var ds = new PGSimpleDataSource();
         ds.setURL(System.getenv("TASK_DB_URL"));
         ds.setDatabaseName(database);
         ds.setUser(System.getenv("TASK_DB_USER"));
         ds.setPassword(System.getenv("TASK_DB_PASSWORD"));
-        var flyway = org.flywaydb.core.Flyway.configure()
+        var flyway = Flyway.configure()
                 .dataSource(ds)
                 .locations("classpath:db/migration/tenant")
                 .load();

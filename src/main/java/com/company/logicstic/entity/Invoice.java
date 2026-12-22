@@ -1,5 +1,6 @@
 package com.company.logicstic.entity;
 
+import com.company.logicstic.exception.BadRequestException;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -15,13 +16,16 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.Generated;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.generator.EventType;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(
@@ -91,7 +95,7 @@ public class Invoice extends BaseAuditableEntity {
     @Column(name = "invoice_purpose")
     private String invoicePurpose;
 
-    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.SMALLINT)
+    @JdbcTypeCode(SqlTypes.SMALLINT)
     @Column(name = "economic_sign")
     private Integer economicSign;
 
@@ -108,10 +112,10 @@ public class Invoice extends BaseAuditableEntity {
     public int economicSign() {
         if (invoicePurpose == null) return 1;
         int expected = "CREDIT".equals(invoicePurpose) ? -1 : 1;
-        if (!java.util.Set.of("PRIMARY", "SUPPLEMENTAL", "CREDIT", "REBILL").contains(invoicePurpose)
+        if (!Set.of("PRIMARY", "SUPPLEMENTAL", "CREDIT", "REBILL").contains(invoicePurpose)
                 || economicSign == null
                 || economicSign != expected)
-            throw new com.company.logicstic.exception.BadRequestException(
+            throw new BadRequestException(
                     "INVOICE_ECONOMIC_SIGN_INVALID", "Document requires explicit consistent purpose/economic sign");
         return economicSign;
     }

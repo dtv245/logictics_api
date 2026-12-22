@@ -1,6 +1,7 @@
 package com.company.logicstic.service.rating;
 
 import com.company.logicstic.common.CurrencyGuard;
+import com.company.logicstic.domain.rating.FuelIndexObservation;
 import com.company.logicstic.domain.rating.RateMatchContext;
 import com.company.logicstic.domain.rating.RateRule;
 import com.company.logicstic.domain.rating.RatingInputs;
@@ -85,7 +86,7 @@ public class RatingQuoteService {
                 fuel,
                 List.of());
         var observations = rule.fsc() == null
-                ? List.<com.company.logicstic.domain.rating.FuelIndexObservation>of()
+                ? List.<FuelIndexObservation>of()
                 : indexes.observations(rule.fsc().indexRegion(), request.pickupDate());
         var preview = fingerprints.stamp(engine.calculate(inputs, observations, correlationId));
         log.info(

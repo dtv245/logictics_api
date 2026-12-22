@@ -17,6 +17,7 @@ import com.company.logicstic.repository.DocumentRepository;
 import com.company.logicstic.repository.DriverViolationRepository;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.TripDriverAssignmentRepository;
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.Locale;
 import java.util.Set;
@@ -116,7 +117,7 @@ public class DriverViolationService {
             OffsetDateTime date,
             String type,
             String description,
-            java.math.BigDecimal fineAmount,
+            BigDecimal fineAmount,
             String currency,
             UUID tripId,
             UUID documentId,

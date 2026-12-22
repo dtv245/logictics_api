@@ -9,6 +9,8 @@ import com.company.logicstic.domain.fleet.FleetHistory.Period;
 import com.company.logicstic.domain.fleet.FleetHistory.Policy;
 import com.company.logicstic.domain.fleet.FleetHistory.Source;
 import java.math.BigDecimal;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -69,7 +71,7 @@ public class FleetHistoryRepository {
         return jdbc.query("select * from fleet_policy_versions where " + where, this::readPolicy, args);
     }
 
-    private Policy readPolicy(java.sql.ResultSet r, int row) throws java.sql.SQLException {
+    private Policy readPolicy(ResultSet r, int row) throws SQLException {
         var m = json.readTree(r.getString("mappings"));
         return new Policy(
                 r.getObject("id", UUID.class),
@@ -358,11 +360,11 @@ public class FleetHistoryRepository {
                 at(period.to()));
     }
 
-    private static Source source(java.sql.ResultSet r) throws java.sql.SQLException {
+    private static Source source(ResultSet r) throws SQLException {
         return new Source(r.getString("source_type"), r.getString("source_reference"), r.getString("source_version"));
     }
 
-    private static Instant instant(java.sql.ResultSet r, String column) throws java.sql.SQLException {
+    private static Instant instant(ResultSet r, String column) throws SQLException {
         return r.getObject(column, OffsetDateTime.class).toInstant();
     }
 

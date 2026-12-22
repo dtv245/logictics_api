@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 /** BIZ-02: the server owns invoice totals (total = subtotal + tax, one currency). */
@@ -103,7 +104,7 @@ class InvoiceServiceTotalTest {
 
     /** The invoice handed to the repository: create uses saveAndFlush (to read back its number), update uses save. */
     private Invoice savedInvoice() {
-        return org.mockito.Mockito.mockingDetails(invoices).getInvocations().stream()
+        return Mockito.mockingDetails(invoices).getInvocations().stream()
                 .filter(call -> call.getMethod().getName().equals("save")
                         || call.getMethod().getName().equals("saveAndFlush"))
                 .map(call -> (Invoice) call.getArgument(0))

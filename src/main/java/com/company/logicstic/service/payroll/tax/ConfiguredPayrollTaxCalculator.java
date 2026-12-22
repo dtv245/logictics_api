@@ -5,10 +5,11 @@ import com.company.logicstic.domain.payroll.PayrollPolicy;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 
 @Component
-@org.springframework.context.annotation.Primary
+@Primary
 public class ConfiguredPayrollTaxCalculator implements PayrollTaxCalculator {
     private final Map<String, PayrollTaxAdapter> adapters;
 

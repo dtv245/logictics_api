@@ -2,11 +2,11 @@ package com.company.logicstic.dto.truck;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import java.util.UUID;
 
 public record UpdateTruckRequest(
-        @NotNull @jakarta.validation.constraints.PositiveOrZero
-        Long expectedVersion,
+        @NotNull @PositiveOrZero Long expectedVersion,
 
         @NotBlank String number,
         @NotBlank String type,

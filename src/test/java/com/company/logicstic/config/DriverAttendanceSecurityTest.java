@@ -10,11 +10,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.company.logicstic.integration.lark.auth.LarkAuthService;
 import com.company.logicstic.integration.lark.auth.LarkAuthenticationFilter;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.MapPropertySource;
 import org.springframework.mock.web.MockServletContext;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -37,9 +39,8 @@ class DriverAttendanceSecurityTest {
         context.setServletContext(new MockServletContext());
         context.getEnvironment()
                 .getPropertySources()
-                .addFirst(new org.springframework.core.env.MapPropertySource(
-                        "cors-fixture",
-                        java.util.Map.of("app.security.allowed-origins", "https://client.example.test")));
+                .addFirst(new MapPropertySource(
+                        "cors-fixture", Map.of("app.security.allowed-origins", "https://client.example.test")));
         context.register(SecurityConfig.class, Fixtures.class);
         context.refresh();
         mvc = MockMvcBuilders.webAppContextSetup(context)

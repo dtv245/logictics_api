@@ -36,19 +36,36 @@ import com.company.logicstic.entity.Truck;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.repository.AiDispatchDecisionRepository;
 import com.company.logicstic.repository.AiDispatchSessionRepository;
+import com.company.logicstic.repository.AiLoadGapRepository;
+import com.company.logicstic.repository.AiRunRepository;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.repository.TruckRepository;
+import com.company.logicstic.service.load.LoadService;
 import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.SimpleTransactionStatus;
+import tools.jackson.databind.json.JsonMapper;
 
 @ExtendWith(MockitoExtension.class)
 class AiDispatchServiceTest {
@@ -72,13 +89,13 @@ class AiDispatchServiceTest {
     private AiGapService gapService;
 
     @Mock
-    private com.company.logicstic.service.load.LoadService loadService;
+    private LoadService loadService;
 
     @Mock
-    private com.company.logicstic.repository.AiLoadGapRepository gapRepository;
+    private AiLoadGapRepository gapRepository;
 
     @Mock
-    private com.company.logicstic.repository.AiRunRepository runRepository;
+    private AiRunRepository runRepository;
 
     @Mock
     private DispatchEvidenceService dispatchEvidenceService;
@@ -125,15 +142,15 @@ class AiDispatchServiceTest {
                 10,
                 20,
                 4000,
-                java.time.Duration.ofMinutes(30),
-                java.time.Duration.ofHours(24),
-                java.time.Duration.ofSeconds(45),
+                Duration.ofMinutes(30),
+                Duration.ofHours(24),
+                Duration.ofSeconds(45),
                 2048,
                 BigDecimal.valueOf(0.2),
                 "Anthropic",
                 List.of("Anthropic"),
-                java.util.Map.of(),
-                java.util.Map.of());
+                Map.of(),
+                Map.of());
     }
 
     private void rebindService(AiDispatchProperties props) {
@@ -228,7 +245,7 @@ class AiDispatchServiceTest {
         assertEquals(0, BigDecimal.ZERO.compareTo(result.estimatedCostUsd()));
         verify(sessionRepository).saveAndFlush(any(AiDispatchSession.class));
         verify(decisionRepository, never()).save(any(AiDispatchDecision.class));
-        org.mockito.ArgumentCaptor<AiRun> auditCaptor = org.mockito.ArgumentCaptor.forClass(AiRun.class);
+        ArgumentCaptor<AiRun> auditCaptor = ArgumentCaptor.forClass(AiRun.class);
         verify(runRepository).save(auditCaptor.capture());
         assertEquals("FALLBACK", auditCaptor.getValue().getStatus());
         assertEquals("evidence_unavailable", auditCaptor.getValue().getPromptVersion());
@@ -326,8 +343,8 @@ class AiDispatchServiceTest {
                 truck,
                 4.0,
                 84.0,
-                java.time.Duration.ofHours(2),
-                java.time.OffsetDateTime.now().plusHours(4),
+                Duration.ofHours(2),
+                OffsetDateTime.now().plusHours(4),
                 480,
                 new BigDecimal("42.00"),
                 "USD",
@@ -401,8 +418,8 @@ class AiDispatchServiceTest {
                 truck,
                 4.0,
                 84.0,
-                java.time.Duration.ofHours(2),
-                java.time.OffsetDateTime.now().plusHours(4),
+                Duration.ofHours(2),
+                OffsetDateTime.now().plusHours(4),
                 480,
                 new BigDecimal("42.00"),
                 "USD",
@@ -586,7 +603,7 @@ class AiDispatchServiceTest {
         ApiException ex = assertThrows(
                 ApiException.class, () -> service.approveDecision(decisionId, "Note", UUID.randomUUID(), tenantId));
         assertEquals("DECISION_NOT_PENDING", ex.getCode());
-        assertEquals(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
+        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
         assertEquals("Executed", ex.getParams().get("currentStatus"));
         assertEquals("Suggested", ex.getParams().get("expectedStatus"));
         verify(loadService, never()).assignTruck(any(), any());
@@ -609,7 +626,7 @@ class AiDispatchServiceTest {
                 ApiException.class,
                 () -> service.rejectDecision(decisionId, "Another reason", UUID.randomUUID(), tenantId));
         assertEquals("DECISION_NOT_PENDING", ex.getCode());
-        assertEquals(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
+        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
         assertEquals("Rejected", ex.getParams().get("currentStatus"));
         assertEquals("Suggested", ex.getParams().get("expectedStatus"));
     }
@@ -796,9 +813,9 @@ class AiDispatchServiceTest {
         latestRun.setStatus("FALLBACK");
         latestRun.setPromptVersion("evidence_unavailable");
         latestRun.setResultSummary("Chưa thể tạo đề xuất điều phối vì thiếu dữ liệu đã xác thực.");
-        latestRun.setCreatedAt(java.time.OffsetDateTime.parse("2026-11-04T10:00:00Z"));
+        latestRun.setCreatedAt(OffsetDateTime.parse("2026-11-04T10:00:00Z"));
         when(runRepository.searchRuns(eq(tenantId), eq(loadId), eq("DISPATCH_OPTIMIZATION"), isNull(), any()))
-                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(latestRun)));
+                .thenReturn(new PageImpl<>(List.of(latestRun)));
 
         var status = service.getLoadStatus(loadId, tenantId);
 
@@ -826,11 +843,11 @@ class AiDispatchServiceTest {
         decision.setToolOutput(
                 "{\"rank\":2,\"score\":81.5,\"deadheadMiles\":12.5,\"hosRemainingHours\":7.5,\"confidence\":\"HIGH\"}");
         when(decisionRepository.findPageByTenantIdAndStatus(eq(tenantId), eq("Suggested"), any()))
-                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(decision)));
+                .thenReturn(new PageImpl<>(List.of(decision)));
         when(truckRepository.findAllWithMainDriverByIdIn(List.of(decision.getTruckId())))
                 .thenReturn(List.of());
 
-        var suggestion = service.getPendingDecisions(tenantId, org.springframework.data.domain.PageRequest.of(0, 10))
+        var suggestion = service.getPendingDecisions(tenantId, PageRequest.of(0, 10))
                 .getContent()
                 .getFirst();
 
@@ -857,7 +874,7 @@ class AiDispatchServiceTest {
         latestRun.setStatus("SUCCESS");
         latestRun.setPromptVersion("groq_llm_evidence_rerank_v1");
         when(runRepository.searchRuns(eq(tenantId), eq(loadId), eq("DISPATCH_OPTIMIZATION"), isNull(), any()))
-                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(latestRun)));
+                .thenReturn(new PageImpl<>(List.of(latestRun)));
 
         assertEquals("GROQ_RERANKED", service.getLoadStatus(loadId, tenantId).latestRunResultCode());
     }
@@ -903,8 +920,7 @@ class AiDispatchServiceTest {
                 .thenReturn(List.of(pending));
         when(runRepository.findLatestRunsForLoads(tenantId, ids, "DISPATCH_OPTIMIZATION"))
                 .thenReturn(List.of(run));
-        when(truckRepository.findAllById(java.util.Set.of(suggestedTruck.getId())))
-                .thenReturn(List.of(suggestedTruck));
+        when(truckRepository.findAllById(Set.of(suggestedTruck.getId()))).thenReturn(List.of(suggestedTruck));
 
         var overview = service.getLoadsOverview(ids, tenantId);
 
@@ -952,7 +968,7 @@ class AiDispatchServiceTest {
                 runRepository,
                 dispatchEvidenceService,
                 null,
-                tools.jackson.databind.json.JsonMapper.builder().build(),
+                JsonMapper.builder().build(),
                 transactions);
         when(loadRepository.findById(loadId)).thenAnswer(call -> {
             assertTrue(transactions.active);
@@ -981,26 +997,24 @@ class AiDispatchServiceTest {
     }
 
     /** Records each transaction it starts; the test asserts which calls happen inside one. */
-    private static final class RecordingTransactionManager
-            implements org.springframework.transaction.PlatformTransactionManager {
-        final List<String> started = new java.util.ArrayList<>();
+    private static final class RecordingTransactionManager implements PlatformTransactionManager {
+        final List<String> started = new ArrayList<>();
         boolean active;
 
         @Override
-        public org.springframework.transaction.TransactionStatus getTransaction(
-                org.springframework.transaction.TransactionDefinition definition) {
+        public TransactionStatus getTransaction(TransactionDefinition definition) {
             started.add(definition != null && definition.isReadOnly() ? "read-only" : "read-write");
             active = true;
-            return new org.springframework.transaction.support.SimpleTransactionStatus();
+            return new SimpleTransactionStatus();
         }
 
         @Override
-        public void commit(org.springframework.transaction.TransactionStatus status) {
+        public void commit(TransactionStatus status) {
             active = false;
         }
 
         @Override
-        public void rollback(org.springframework.transaction.TransactionStatus status) {
+        public void rollback(TransactionStatus status) {
             active = false;
         }
     }

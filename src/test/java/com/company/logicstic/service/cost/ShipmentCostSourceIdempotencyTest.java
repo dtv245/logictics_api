@@ -17,12 +17,14 @@ import com.company.logicstic.repository.ShipmentCostRepository;
 import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TripStopRepository;
 import com.company.logicstic.repository.TruckRepository;
+import com.company.logicstic.service.calculation.ApprovedExpenseProjector;
 import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -51,7 +53,7 @@ class ShipmentCostSourceIdempotencyTest {
     EmployeeRepository employees;
 
     @Mock
-    com.company.logicstic.service.calculation.ApprovedExpenseProjector projector;
+    ApprovedExpenseProjector projector;
 
     private ShipmentCostEngine engine;
     private Load load;
@@ -75,7 +77,7 @@ class ShipmentCostSourceIdempotencyTest {
 
         assertEquals(existing.getId(), result.id());
         assertEquals("VOIDED", result.status());
-        verify(costs, never()).save(org.mockito.ArgumentMatchers.any());
+        verify(costs, never()).save(ArgumentMatchers.any());
     }
 
     @Test
@@ -86,7 +88,7 @@ class ShipmentCostSourceIdempotencyTest {
                 ConflictException.class, () -> engine.createCost(load.getId(), request(new BigDecimal("12.00"))));
 
         assertEquals("SHIPMENT_COST_SOURCE_CONFLICT", error.getCode());
-        verify(costs, never()).save(org.mockito.ArgumentMatchers.any());
+        verify(costs, never()).save(ArgumentMatchers.any());
     }
 
     private ShipmentCost existingCost() {

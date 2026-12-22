@@ -16,6 +16,7 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
 
 class TaxAssessmentServiceTest {
     private final TaxAssessmentService service = new TaxAssessmentService(
@@ -23,7 +24,7 @@ class TaxAssessmentServiceTest {
             mock(EmployeeRepository.class),
             mock(LoadRepository.class),
             new CurrencyScaleProvider(),
-            new RatingFingerprintService(new tools.jackson.databind.ObjectMapper()));
+            new RatingFingerprintService(new ObjectMapper()));
 
     private TaxAssessmentRequest request(String currency, String tax, String source) {
         return new TaxAssessmentRequest(

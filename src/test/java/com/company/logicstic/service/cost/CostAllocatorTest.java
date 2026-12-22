@@ -30,13 +30,13 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class CostAllocatorTest {
     final LoadRepository loads = mock(LoadRepository.class);
     final ShipmentCostRepository costs = mock(ShipmentCostRepository.class);
     final TripStopRepository stops = mock(TripStopRepository.class);
-    final com.company.logicstic.service.cost.ShipmentCostEngine views =
-            mock(com.company.logicstic.service.cost.ShipmentCostEngine.class);
+    final ShipmentCostEngine views = mock(ShipmentCostEngine.class);
     final CalculationSnapshotService snapshots = mock(CalculationSnapshotService.class);
     final CostAllocator allocator =
             new CostAllocator(loads, costs, views, stops, TestRoundingPolicies.standard(), snapshots);
@@ -90,7 +90,7 @@ class CostAllocatorTest {
                         isNull()))
                 .thenReturn(new CalculationSnapshot());
         allocator.allocateMaintenanceCost(load.getId(), new BigDecimal("2.5"), "USD");
-        var capture = org.mockito.ArgumentCaptor.forClass(ShipmentCost.class);
+        var capture = ArgumentCaptor.forClass(ShipmentCost.class);
         verify(costs).save(capture.capture());
         ShipmentCost cost = capture.getValue();
         assertEquals(new BigDecimal("31.25"), cost.getAmount());

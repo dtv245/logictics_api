@@ -10,6 +10,7 @@ import com.company.logicstic.service.optimization.OptimizationAcceptanceService.
 import com.company.logicstic.service.optimization.OptimizationApplicationService;
 import com.company.logicstic.service.optimization.OptimizationApplicationService.CreateRequest;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -32,9 +33,7 @@ public class OptimizationRunController {
 
     @PostMapping
     public ResponseEntity<ApiResponse<Outcome>> create(
-            @jakarta.validation.Valid @RequestBody CreateRequest body,
-            Authentication auth,
-            HttpServletRequest request) {
+            @Valid @RequestBody CreateRequest body, Authentication auth, HttpServletRequest request) {
         if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal()))
             throw new ForbiddenException("Authenticated optimization actor required");
         UUID actor = employees
@@ -55,7 +54,7 @@ public class OptimizationRunController {
     public ResponseEntity<ApiResponse<Accepted>> accept(
             @PathVariable UUID id,
             @PathVariable UUID candidateId,
-            @jakarta.validation.Valid @RequestBody AcceptRequest body,
+            @Valid @RequestBody AcceptRequest body,
             Authentication auth,
             HttpServletRequest request) {
         if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal()))

@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -13,7 +14,7 @@ public interface DocumentRepository extends JpaRepository<Document, UUID> {
 
     Optional<Document> findByIdAndEmployee_Id(UUID id, UUID employeeId);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"uploadedBy", "load", "truck", "employee"})
+    @EntityGraph(attributePaths = {"uploadedBy", "load", "truck", "employee"})
     @Query("""
             SELECT d FROM Document d
             WHERE (:type IS NULL OR d.type = :type)

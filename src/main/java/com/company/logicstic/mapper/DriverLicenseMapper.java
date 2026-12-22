@@ -2,21 +2,24 @@ package com.company.logicstic.mapper;
 
 import com.company.logicstic.dto.driverlicense.DriverLicenseSensitiveView;
 import com.company.logicstic.dto.driverlicense.DriverLicenseView;
+import com.company.logicstic.entity.Document;
 import com.company.logicstic.entity.DriverLicense;
+import com.company.logicstic.service.driver.DriverExpiryStatusCalculator;
+import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 @Component
 public class DriverLicenseMapper {
-    private final com.company.logicstic.service.driver.DriverExpiryStatusCalculator expiryCalculator;
+    private final DriverExpiryStatusCalculator expiryCalculator;
 
     @Autowired
-    public DriverLicenseMapper(com.company.logicstic.service.driver.DriverExpiryStatusCalculator expiryCalculator) {
+    public DriverLicenseMapper(DriverExpiryStatusCalculator expiryCalculator) {
         this.expiryCalculator = expiryCalculator;
     }
 
     public DriverLicenseMapper() {
-        this(new com.company.logicstic.service.driver.DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh"));
+        this(new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh"));
     }
 
     public DriverLicenseView toView(DriverLicense license) {
@@ -50,7 +53,7 @@ public class DriverLicenseMapper {
                 license.getId(), license.getEmployee().getId(), license.getLicenseNumber());
     }
 
-    private static java.util.UUID id(com.company.logicstic.entity.Document document) {
+    private static UUID id(Document document) {
         return document == null ? null : document.getId();
     }
 

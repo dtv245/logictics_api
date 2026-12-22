@@ -7,6 +7,7 @@ import java.net.URI;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -110,7 +111,7 @@ class TripStopRelationshipPostgresTest {
         assertEquals(2, links.stream().map(StopLink::id).distinct().count());
         assertEquals(
                 Set.of(firstTrip, secondTrip),
-                links.stream().map(StopLink::tripId).collect(java.util.stream.Collectors.toSet()));
+                links.stream().map(StopLink::tripId).collect(Collectors.toSet()));
         assertTrue(links.stream().allMatch(link -> load.equals(link.loadId())));
     }
 

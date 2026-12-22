@@ -19,6 +19,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.MapPropertySource;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockServletContext;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -61,8 +62,7 @@ class LarkEventEndpointSecurityTest {
             context.setServletContext(new MockServletContext());
             context.getEnvironment()
                     .getPropertySources()
-                    .addFirst(new org.springframework.core.env.MapPropertySource(
-                            "test", Map.of("app.security.allowed-origins", "")));
+                    .addFirst(new MapPropertySource("test", Map.of("app.security.allowed-origins", "")));
             context.register(SecurityConfig.class, Fixtures.class);
             context.refresh();
             var mvc = MockMvcBuilders.webAppContextSetup(context)

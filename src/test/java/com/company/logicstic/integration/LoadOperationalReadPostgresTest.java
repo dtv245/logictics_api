@@ -25,6 +25,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /** API and PostgreSQL query contract using a disposable PostgreSQL 16 database. */
@@ -153,7 +154,7 @@ class LoadOperationalReadPostgresTest {
         assertFalse(actualUnassignedIds.contains(assigned));
     }
 
-    private Set<String> reasonCodes(tools.jackson.databind.JsonNode items, UUID loadId) {
+    private Set<String> reasonCodes(JsonNode items, UUID loadId) {
         for (var item : items) {
             if (loadId.toString().equals(item.path("load").path("id").asString())) {
                 Set<String> codes = new HashSet<>();

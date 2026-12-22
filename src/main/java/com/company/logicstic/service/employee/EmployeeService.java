@@ -1,6 +1,8 @@
 package com.company.logicstic.service.employee;
 
 import com.company.logicstic.common.ApiEnumVocabulary;
+import com.company.logicstic.common.PaginationValidator;
+import com.company.logicstic.common.QuerySortPolicy;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.employee.CreateEmployeeRequest;
 import com.company.logicstic.dto.employee.EmployeeView;
@@ -35,8 +37,8 @@ public class EmployeeService {
 
     public PagedResponse<EmployeeView> search(
             String search, String status, UUID roleId, int page, int pageSize, String orderBy, boolean descending) {
-        Sort sort = com.company.logicstic.common.QuerySortPolicy.sort("employees", orderBy, descending);
-        var pageable = com.company.logicstic.common.PaginationValidator.pageRequest(page, pageSize, sort);
+        Sort sort = QuerySortPolicy.sort("employees", orderBy, descending);
+        var pageable = PaginationValidator.pageRequest(page, pageSize, sort);
         return PagedResponse.from(employeeRepository
                 .search(search, ApiEnumVocabulary.filter(ApiEnumVocabulary.EMPLOYEES_STATUS, status), roleId, pageable)
                 .map(EmployeeView::from));
@@ -52,8 +54,8 @@ public class EmployeeService {
     /** Drivers are employee records distinguished by employee_type. */
     public PagedResponse<EmployeeView> searchDrivers(
             String search, String status, int page, int pageSize, String orderBy, boolean descending) {
-        Sort sort = com.company.logicstic.common.QuerySortPolicy.sort("employees", orderBy, descending);
-        var pageable = com.company.logicstic.common.PaginationValidator.pageRequest(page, pageSize, sort);
+        Sort sort = QuerySortPolicy.sort("employees", orderBy, descending);
+        var pageable = PaginationValidator.pageRequest(page, pageSize, sort);
         return PagedResponse.from(employeeRepository
                 .searchByEmployeeType(
                         search,

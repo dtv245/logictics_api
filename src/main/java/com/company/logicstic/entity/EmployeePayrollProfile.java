@@ -1,5 +1,6 @@
 package com.company.logicstic.entity;
 
+import com.company.logicstic.domain.payroll.WorkerClassification;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -35,7 +36,7 @@ public class EmployeePayrollProfile {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "worker_classification", nullable = false, length = 30)
-    private com.company.logicstic.domain.payroll.WorkerClassification workerClassification;
+    private WorkerClassification workerClassification;
 
     @Column(name = "effective_from", nullable = false)
     private LocalDate effectiveFrom;

@@ -2,6 +2,7 @@ package com.company.logicstic.integration.lark.auth;
 
 import com.company.logicstic.dto.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.Map;
 import org.springframework.http.HttpHeaders;
@@ -43,7 +44,7 @@ public class LarkAuthController {
 
     @PostMapping("/callback")
     public ResponseEntity<ApiResponse<LarkAuthService.LarkLoginResult>> handleCallback(
-            @jakarta.validation.Valid @RequestBody LarkCallbackRequest body, HttpServletRequest request) {
+            @Valid @RequestBody LarkCallbackRequest body, HttpServletRequest request) {
         LarkAuthService.LarkLoginResult result = authService.handleCallback(
                 body != null ? body.code() : null,
                 body != null ? body.state() : null,

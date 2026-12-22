@@ -9,6 +9,7 @@ import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.repository.EmployeeRepository;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
@@ -111,7 +112,7 @@ public class LoadPricingGuard {
         }
     }
 
-    static RatingQuoteRequest quoteRequest(CreateLoadRequest r, java.time.LocalDate pricingDate) {
+    static RatingQuoteRequest quoteRequest(CreateLoadRequest r, LocalDate pricingDate) {
         if (pricingDate == null)
             throw new BadRequestException(
                     "LOAD_PRICING_DATE_REQUIRED", "pricing.pricingDate is required for a quoted price");

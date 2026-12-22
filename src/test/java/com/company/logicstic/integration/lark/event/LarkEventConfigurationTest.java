@@ -10,11 +10,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import com.company.logicstic.integration.lark.config.LarkProperties;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.task.TaskRejectedException;
 
 class LarkEventConfigurationTest {
     @Configuration(proxyBeanMethods = false)
@@ -56,23 +59,23 @@ class LarkEventConfigurationTest {
 
     @Test
     void boundedQueueRejectsInsteadOfRunningHandlerOnCaller() throws Exception {
-        var release = new java.util.concurrent.CountDownLatch(1);
-        var entered = new java.util.concurrent.CountDownLatch(2);
+        var release = new CountDownLatch(1);
+        var entered = new CountDownLatch(2);
         try (var executor = new LarkEventConfiguration().larkEventExecutor()) {
             executor.initialize();
             Runnable blocking = () -> {
                 entered.countDown();
                 try {
-                    release.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                    release.await(10, TimeUnit.SECONDS);
                 } catch (InterruptedException interrupted) {
                     Thread.currentThread().interrupt();
                 }
             };
             try {
                 for (int i = 0; i < 102; i++) executor.execute(blocking);
-                assertTrue(entered.await(3, java.util.concurrent.TimeUnit.SECONDS));
+                assertTrue(entered.await(3, TimeUnit.SECONDS));
                 assertThrows(
-                        org.springframework.core.task.TaskRejectedException.class,
+                        TaskRejectedException.class,
                         () -> executor.execute(() -> fail("Must not run on the submitting thread")));
             } finally {
                 release.countDown();

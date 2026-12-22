@@ -15,10 +15,12 @@ import static org.mockito.Mockito.when;
 import com.company.logicstic.ai.config.AiProperties;
 import com.company.logicstic.ai.gap.dto.AiGapRequests;
 import com.company.logicstic.entity.AiLoadGap;
+import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.Load;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.repository.AiLoadGapHistoryRepository;
 import com.company.logicstic.repository.AiLoadGapRepository;
+import com.company.logicstic.repository.AiRunRepository;
 import com.company.logicstic.repository.LoadRepository;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -31,6 +33,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 
 @ExtendWith(MockitoExtension.class)
 class AiGapServiceTest {
@@ -45,7 +49,7 @@ class AiGapServiceTest {
     private LoadRepository loadRepository;
 
     @Mock
-    private com.company.logicstic.repository.AiRunRepository runRepository;
+    private AiRunRepository runRepository;
 
     private GapRuleEngine ruleEngine;
     private GapQuestionTemplateService templateService;
@@ -74,10 +78,9 @@ class AiGapServiceTest {
         String tenantId = "test-tenant";
         Load load = new Load();
         load.setId(loadId);
-        var pageable = org.springframework.data.domain.PageRequest.of(0, 20);
+        var pageable = PageRequest.of(0, 20);
         when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
-        when(gapRepository.findGapPage(tenantId, loadId, null, null, pageable))
-                .thenReturn(org.springframework.data.domain.Page.empty(pageable));
+        when(gapRepository.findGapPage(tenantId, loadId, null, null, pageable)).thenReturn(Page.empty(pageable));
 
         service.getGapsSummary(loadId, null, null, tenantId, pageable);
 
@@ -91,10 +94,10 @@ class AiGapServiceTest {
         String tenantId = "test-tenant";
         Load load = new Load();
         load.setId(loadId);
-        var pageable = org.springframework.data.domain.PageRequest.of(0, 20);
+        var pageable = PageRequest.of(0, 20);
         when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
         when(gapRepository.findGapPage(tenantId, loadId, "BLOCKING", "OPEN", pageable))
-                .thenReturn(org.springframework.data.domain.Page.empty(pageable));
+                .thenReturn(Page.empty(pageable));
 
         service.getGapsSummary(loadId, " blocking ", " open ", tenantId, pageable);
 
@@ -313,7 +316,7 @@ class AiGapServiceTest {
         load.setDeliveryCostAmount(BigDecimal.valueOf(1500.00));
         load.setIsHazmat(false);
         load.setType("Dry Van");
-        load.setAssignedDispatcher(new com.company.logicstic.entity.Employee());
+        load.setAssignedDispatcher(new Employee());
         load.setDistance(500.0);
 
         AiLoadGap existing = new AiLoadGap();

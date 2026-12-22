@@ -11,6 +11,7 @@ import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.LoadItemRepository;
 import com.company.logicstic.repository.LoadRepository;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -138,9 +139,8 @@ public class LoadItemService {
     }
 
     private static LoadItemsView view(Load load, List<LoadItem> rows) {
-        List<LoadItem> sorted = rows.stream()
-                .sorted(java.util.Comparator.comparing(LoadItem::getLineNo))
-                .toList();
+        List<LoadItem> sorted =
+                rows.stream().sorted(Comparator.comparing(LoadItem::getLineNo)).toList();
         return new LoadItemsView(
                 load.getId(),
                 sorted.stream().map(LoadItemView::of).toList(),

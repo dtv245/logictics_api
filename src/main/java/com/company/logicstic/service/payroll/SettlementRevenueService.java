@@ -16,6 +16,9 @@ import com.company.logicstic.repository.SettlementLineRepository;
 import com.company.logicstic.service.calculation.CalculationSnapshotService;
 import com.company.logicstic.service.rating.RatingFingerprintService;
 import jakarta.persistence.EntityManager;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -31,6 +34,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -52,28 +57,22 @@ public class SettlementRevenueService {
     private final ObjectMapper json;
 
     public record Recalculate(
-            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 120)
-            String idempotencyKey,
+            @NotBlank @Size(max = 120) String idempotencyKey,
 
-            @jakarta.validation.constraints.NotNull UUID expectedSnapshotId,
+            @NotNull UUID expectedSnapshotId,
 
-            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 80)
-            String reasonCode,
+            @NotBlank @Size(max = 80) String reasonCode,
 
-            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 300)
-            String reason) {}
+            @NotBlank @Size(max = 300) String reason) {}
 
     public record Adjustment(
-            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 120)
-            String idempotencyKey,
+            @NotBlank @Size(max = 120) String idempotencyKey,
 
-            @jakarta.validation.constraints.NotNull UUID affectedDocumentId,
+            @NotNull UUID affectedDocumentId,
 
-            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 80)
-            String reasonCode,
+            @NotBlank @Size(max = 80) String reasonCode,
 
-            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 300)
-            String reason) {}
+            @NotBlank @Size(max = 300) String reason) {}
 
     public record Impact(
             UUID originalSettlementId,
@@ -145,19 +144,18 @@ public class SettlementRevenueService {
                         impact.affectedDocumentId())
                 : jdbc.queryForObject(
                         "select pay_policy_version::text from settlements where id=?", String.class, settlement);
-        org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
-                new org.springframework.transaction.support.TransactionSynchronization() {
-                    @Override
-                    public void afterCommit() {
-                        log.info(
-                                "settlement_revenue outcome=SUCCESS operation={} settlementId={} policyVersion={} correlationId={} durationMs={}",
-                                operation,
-                                settlement,
-                                version,
-                                id,
-                                (System.nanoTime() - started) / 1_000_000);
-                    }
-                });
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                log.info(
+                        "settlement_revenue outcome=SUCCESS operation={} settlementId={} policyVersion={} correlationId={} durationMs={}",
+                        operation,
+                        settlement,
+                        version,
+                        id,
+                        (System.nanoTime() - started) / 1_000_000);
+            }
+        });
     }
 
     @Transactional

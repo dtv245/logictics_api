@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.postgresql.ds.PGSimpleDataSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -63,7 +64,7 @@ class RemediationContextPostgresTest {
     @Test
     void fullContextMigratesAndValidatesPostgresSchema() {
         assertTrue(flyway.validateWithResult().validationSuccessful);
-        assertEquals("PostgreSQL", jdbc.execute((org.springframework.jdbc.core.ConnectionCallback<String>)
+        assertEquals("PostgreSQL", jdbc.execute((ConnectionCallback<String>)
                 connection -> connection.getMetaData().getDatabaseProductName()));
         assertTrue(
                 jdbc.queryForObject("select count(*) from flyway_schema_history where success", Integer.class) >= 37);

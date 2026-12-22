@@ -8,11 +8,13 @@ import com.company.logicstic.common.ApiEnumVocabulary;
 import com.company.logicstic.dto.PageInfo;
 import com.company.logicstic.entity.AiLoadGap;
 import com.company.logicstic.entity.AiLoadGapHistory;
+import com.company.logicstic.entity.AiRun;
 import com.company.logicstic.entity.Load;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.AiLoadGapHistoryRepository;
 import com.company.logicstic.repository.AiLoadGapRepository;
+import com.company.logicstic.repository.AiRunRepository;
 import com.company.logicstic.repository.LoadRepository;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -41,7 +43,7 @@ public class AiGapService {
     private final GapRuleEngine ruleEngine;
     private final GapQuestionTemplateService templateService;
     private final AiProperties properties;
-    private final com.company.logicstic.repository.AiRunRepository runRepository;
+    private final AiRunRepository runRepository;
 
     @EventListener
     @Transactional
@@ -137,7 +139,7 @@ public class AiGapService {
         }
 
         long latencyMs = System.currentTimeMillis() - startTime;
-        com.company.logicstic.entity.AiRun audit = new com.company.logicstic.entity.AiRun();
+        AiRun audit = new AiRun();
         audit.setTenantId(tenantId);
         audit.setRunType("GAP_EVALUATION");
         audit.setStatus("SUCCESS");

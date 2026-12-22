@@ -18,6 +18,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(
@@ -77,7 +78,7 @@ class LarkSyncOpenApiPostgresTest {
         Files.writeString(Path.of(target), json.writerWithDefaultPrettyPrinter().writeValueAsString(output) + "\n");
     }
 
-    static void collect(tools.jackson.databind.JsonNode node, Queue<String> queue) {
+    static void collect(JsonNode node, Queue<String> queue) {
         if (node.isObject())
             node.properties().forEach(e -> {
                 if (e.getKey().equals("$ref")) queue.add(e.getValue().asString().replace("#/components/schemas/", ""));

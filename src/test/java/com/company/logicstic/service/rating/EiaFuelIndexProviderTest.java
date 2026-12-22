@@ -12,6 +12,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
@@ -73,14 +74,14 @@ class EiaFuelIndexProviderTest {
                 "INVALID_RATE_POLICY",
                 assertThrows(BadRequestException.class, () -> p.observations("UNKNOWN", date))
                         .getCode());
-        for (String region : java.util.List.of(
-                "US", "PADD1", "PADD1A", "PADD1B", "PADD1C", "PADD2", "PADD3", "PADD4", "PADD5", "CALIFORNIA"))
+        for (String region :
+                List.of("US", "PADD1", "PADD1A", "PADD1B", "PADD1C", "PADD2", "PADD3", "PADD4", "PADD5", "CALIFORNIA"))
             assertTrue(EiaFuelIndexProvider.seriesFor(region).contains("EPD2DXL0"));
     }
 
     @Test
     void futureBadUnitWrongSeriesMalformedAndProviderErrorFailClosed() throws Exception {
-        for (String b : java.util.List.of(
+        for (String b : List.of(
                 body("2026-01-13", "$/GAL", EiaFuelIndexProvider.seriesFor("US")),
                 body("2026-01-12", "EUR/L", EiaFuelIndexProvider.seriesFor("US")),
                 body("2026-01-12", "$/GAL", EiaFuelIndexProvider.seriesFor("PADD1")),

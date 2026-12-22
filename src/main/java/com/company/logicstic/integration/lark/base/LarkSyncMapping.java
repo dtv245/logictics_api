@@ -1,8 +1,12 @@
 package com.company.logicstic.integration.lark.base;
 
 import com.company.logicstic.exception.ApiException;
+import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
+import java.time.DateTimeException;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.HashSet;
@@ -13,6 +17,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
+import org.springframework.beans.NullValueInNestedPathException;
 import org.springframework.beans.PropertyAccessorFactory;
 import org.springframework.core.env.Environment;
 import org.springframework.core.io.ClassPathResource;
@@ -45,7 +51,7 @@ public class LarkSyncMapping {
         this.env = env;
         try (var stream = new ClassPathResource("lark-base-mapping.json").getInputStream()) {
             catalog = JSON.readValue(stream, Catalog.class);
-        } catch (java.io.IOException failure) {
+        } catch (IOException failure) {
             throw new IllegalStateException("Cannot load Lark mapping");
         }
     }
@@ -96,7 +102,7 @@ public class LarkSyncMapping {
         if (!zone.isEmpty())
             try {
                 ZoneId.of(zone);
-            } catch (java.time.DateTimeException bad) {
+            } catch (DateTimeException bad) {
                 throw error("LARK_BASE_TIME_ZONE_INVALID");
             }
     }
@@ -131,7 +137,7 @@ public class LarkSyncMapping {
                 try {
                     value = PropertyAccessorFactory.forBeanPropertyAccess(entity)
                             .getPropertyValue(f.source());
-                } catch (org.springframework.beans.NullValueInNestedPathException missing) {
+                } catch (NullValueInNestedPathException missing) {
                     value = null;
                 }
             if (value != null)
@@ -163,9 +169,9 @@ public class LarkSyncMapping {
                         .map(x -> x instanceof Map<?, ?> m
                                 ? Objects.toString(m.get("text"), "")
                                 : Objects.toString(x, ""))
-                        .collect(java.util.stream.Collectors.joining());
+                        .collect(Collectors.joining());
             }
-            if (v instanceof Number n) v = new java.math.BigDecimal(n.toString()).stripTrailingZeros();
+            if (v instanceof Number n) v = new BigDecimal(n.toString()).stripTrailingZeros();
             if (v != null && !(v instanceof String && ((String) v).isBlank())) result.put(name, v);
         }
         return result;
@@ -194,7 +200,7 @@ public class LarkSyncMapping {
             return HexFormat.of()
                     .formatHex(MessageDigest.getInstance("SHA-256")
                             .digest(json(value).getBytes(StandardCharsets.UTF_8)));
-        } catch (java.security.GeneralSecurityException impossible) {
+        } catch (GeneralSecurityException impossible) {
             throw new IllegalStateException("SHA-256 unavailable");
         }
     }

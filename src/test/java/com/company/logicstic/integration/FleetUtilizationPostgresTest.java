@@ -29,6 +29,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -37,16 +38,20 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.postgresql.ds.PGSimpleDataSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationContext;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.ObjectMapper;
 
@@ -83,7 +88,7 @@ class FleetUtilizationPostgresTest {
     ObjectMapper json;
 
     @Autowired
-    org.springframework.context.ApplicationContext app;
+    ApplicationContext app;
 
     static final Source SOURCE = new Source("AUDITED_TEST_ONLY", "actual-test-feed", "test-v1");
 
@@ -546,9 +551,8 @@ class FleetUtilizationPostgresTest {
     void reportApiPreservesExistingRolesAndUnsupportedHealthIsNullUnavailable() throws Exception {
         var f = fixture();
         complete(f);
-        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(web)
-                .apply(springSecurity())
-                .build();
+        var mvc =
+                MockMvcBuilders.webAppContextSetup(web).apply(springSecurity()).build();
         mvc.perform(get("/api/reports/fleet/utilization-history")
                         .param("policyId", f.policy().id().toString())
                         .param("truckIds", f.truck().toString())
@@ -579,12 +583,12 @@ class FleetUtilizationPostgresTest {
         String database =
                 "codex_fleet_isolation_" + UUID.randomUUID().toString().replace("-", "");
         jdbc.execute("create database " + database);
-        var ds = new org.postgresql.ds.PGSimpleDataSource();
+        var ds = new PGSimpleDataSource();
         ds.setURL(System.getenv("TASK_DB_URL"));
         ds.setDatabaseName(database);
         ds.setUser(System.getenv("TASK_DB_USER"));
         ds.setPassword(System.getenv("TASK_DB_PASSWORD"));
-        var fw = org.flywaydb.core.Flyway.configure()
+        var fw = Flyway.configure()
                 .dataSource(ds)
                 .locations("classpath:db/migration/tenant")
                 .load();
@@ -659,7 +663,7 @@ class FleetUtilizationPostgresTest {
     @Test
     void futureActualActivityIsRejectedWhileExplicitFutureCapacityWindowIsAllowed() {
         var f = fixture();
-        var future = Instant.now().plusSeconds(3600).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+        var future = Instant.now().plusSeconds(3600).truncatedTo(ChronoUnit.MICROS);
         assertThrows(
                 ApiException.class, () -> event(f, Kind.ACTIVITY, "LOADED_TEST", future, future.plusSeconds(3600)));
         assertNotNull(event(f, Kind.CAPACITY, "READY_TEST", future, future.plusSeconds(3600)));

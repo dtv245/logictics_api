@@ -1,6 +1,7 @@
 package com.company.logicstic.dto.load;
 
 import com.company.logicstic.validation.DeliveryAfterPickup;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -82,13 +83,13 @@ public record CreateLoadRequest(
         Double destinationLocationLongitude,
 
         LocalDate requestedPickupBusinessDate,
-        @jakarta.validation.Valid PickupBusinessDateProvenance requestedPickupDateProvenance,
+        @Valid PickupBusinessDateProvenance requestedPickupDateProvenance,
         // Cargo
         @Positive(message = "Weight must be greater than 0") Double weightLbs,
         @Positive(message = "Volume must be greater than 0") Double volumeCuft,
         // Nguồn gốc giá khi tạo Load (báo giá máy chủ / nhập tay có lý do). Tùy chọn để giữ
         // tương thích với client cũ; bật app.loads.pricing.require-provenance để bắt buộc.
-        @jakarta.validation.Valid LoadPricingProvenance pricing)
+        @Valid LoadPricingProvenance pricing)
         implements LoadScheduleAware {
     /** Chữ ký cũ (không có pricing) — giữ cho mọi nơi đang dựng request trước khi có pricing. */
     public CreateLoadRequest(

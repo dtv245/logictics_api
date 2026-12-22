@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import com.company.logicstic.dto.driverprofile.ExpiryStatus;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
 
@@ -26,9 +27,7 @@ class DriverExpiryStatusCalculatorTest {
         var timestamp = OffsetDateTime.of(2026, 10, 29, 18, 0, 0, 0, ZoneOffset.UTC);
         assertEquals(
                 today,
-                timestamp
-                        .atZoneSameInstant(java.time.ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toLocalDate());
+                timestamp.atZoneSameInstant(ZoneId.of("Asia/Ho_Chi_Minh")).toLocalDate());
         assertEquals(ExpiryStatus.EXPIRING_SOON, calculator.status(timestamp, today));
         assertEquals(30, calculator.warningDays());
     }

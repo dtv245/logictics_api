@@ -1,6 +1,8 @@
 package com.company.logicstic.integration.lark.base;
 
 import com.company.logicstic.exception.ApiException;
+import com.company.logicstic.exception.ErrorLog;
+import com.company.logicstic.integration.lark.LarkFailurePolicy;
 import com.company.logicstic.integration.lark.config.LarkProperties;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -9,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -29,18 +32,18 @@ public class LarkBaseClient {
     private final LarkProperties properties;
     private final LarkBaseTokenProvider tokenProvider;
     private final RestTemplate restTemplate;
-    private final com.company.logicstic.integration.lark.LarkFailurePolicy failures;
+    private final LarkFailurePolicy failures;
 
     public LarkBaseClient(LarkProperties properties, LarkBaseTokenProvider tokenProvider, RestTemplate restTemplate) {
-        this(properties, tokenProvider, restTemplate, new com.company.logicstic.integration.lark.LarkFailurePolicy(30));
+        this(properties, tokenProvider, restTemplate, new LarkFailurePolicy(30));
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
+    @Autowired
     public LarkBaseClient(
             LarkProperties properties,
             LarkBaseTokenProvider tokenProvider,
             RestTemplate restTemplate,
-            com.company.logicstic.integration.lark.LarkFailurePolicy failures) {
+            LarkFailurePolicy failures) {
         this.properties = properties;
         this.tokenProvider = tokenProvider;
         this.restTemplate = restTemplate;
@@ -82,14 +85,10 @@ public class LarkBaseClient {
                 return body.data().items();
             }
             throw failures.body(
-                    body == null ? null : body.code(),
-                    com.company.logicstic.integration.lark.LarkFailurePolicy.Credential.BASE,
-                    response.getHeaders());
+                    body == null ? null : body.code(), LarkFailurePolicy.Credential.BASE, response.getHeaders());
         } catch (RestClientException ex) {
-            var failure =
-                    failures.transport(ex, com.company.logicstic.integration.lark.LarkFailurePolicy.Credential.BASE);
-            if (failure.getStatus().is5xxServerError())
-                log.error("Lark Base transport failed", com.company.logicstic.exception.ErrorLog.sanitized(ex));
+            var failure = failures.transport(ex, LarkFailurePolicy.Credential.BASE);
+            if (failure.getStatus().is5xxServerError()) log.error("Lark Base transport failed", ErrorLog.sanitized(ex));
             else log.info("Lark request rejected code={}", failure.getCode());
             throw failure;
         }

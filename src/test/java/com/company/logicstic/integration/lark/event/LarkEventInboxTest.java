@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -204,7 +205,7 @@ class LarkEventInboxTest {
                 inbox, executor, List.of(handler), LarkEventControllerTest.scope(), JSON, settings);
     }
 
-    static String state(javax.sql.DataSource source, String id) {
+    static String state(DataSource source, String id) {
         return new JdbcTemplate(source)
                 .queryForObject("SELECT status FROM lark_event_receipts WHERE event_id=?", String.class, id);
     }

@@ -20,10 +20,12 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -68,7 +70,7 @@ class DriverProfileCredentialsPostgresTest {
     JdbcTemplate jdbc;
 
     @Autowired
-    javax.sql.DataSource dataSource;
+    DataSource dataSource;
 
     @Autowired
     LarkAuthService tokens;
@@ -713,7 +715,7 @@ class DriverProfileCredentialsPostgresTest {
         assertFalse(jdbc.queryForObject(
                 "select is_primary from driver_bank_accounts where id = ?", Boolean.class, secondId));
         assertThrows(
-                org.springframework.dao.DataIntegrityViolationException.class,
+                DataIntegrityViolationException.class,
                 () -> jdbc.update("update driver_bank_accounts set is_primary = true where id = ?", secondId));
 
         mvc().perform(get(path).header("Authorization", token("PAYROLL_MANAGER", "payroll-manager@example.test")))
@@ -854,7 +856,7 @@ class DriverProfileCredentialsPostgresTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.licenseNumber").value("LEGACY-1234"));
         assertThrows(
-                org.springframework.dao.DataIntegrityViolationException.class,
+                DataIntegrityViolationException.class,
                 () -> jdbc.update("delete from employees where id = ?", driver.id()));
     }
 

@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.company.logicstic.service.load.LoadService;
 import com.company.logicstic.service.trip.TripService;
+import jakarta.persistence.EntityManagerFactory;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -58,7 +59,7 @@ class PersistenceReadPostgresTest {
     JdbcTemplate jdbc;
 
     @Autowired
-    jakarta.persistence.EntityManagerFactory factory;
+    EntityManagerFactory factory;
 
     @Autowired
     WebApplicationContext web;

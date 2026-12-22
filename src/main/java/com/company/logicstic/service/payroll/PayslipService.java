@@ -9,6 +9,7 @@ import com.company.logicstic.repository.PayrollRunItemRepository;
 import com.company.logicstic.repository.PayrollRunRepository;
 import com.company.logicstic.repository.PayslipRepository;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
@@ -84,7 +85,7 @@ public class PayslipService {
             try {
                 slip.setPdfSha256(HexFormat.of()
                         .formatHex(MessageDigest.getInstance("SHA-256").digest(pdf)));
-            } catch (java.security.NoSuchAlgorithmException e) {
+            } catch (NoSuchAlgorithmException e) {
                 throw new IllegalStateException(e);
             }
             payslips.saveAndFlush(slip);

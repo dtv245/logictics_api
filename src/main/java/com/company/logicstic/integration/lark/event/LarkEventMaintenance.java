@@ -1,6 +1,7 @@
 package com.company.logicstic.integration.lark.event;
 
 import com.company.logicstic.integration.lark.config.LarkProperties;
+import jakarta.annotation.PreDestroy;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -55,7 +56,7 @@ public class LarkEventMaintenance implements AutoCloseable {
                 TimeUnit.MILLISECONDS);
     }
 
-    @jakarta.annotation.PreDestroy
+    @PreDestroy
     @Override
     public synchronized void close() {
         if (scheduler != null) scheduler.shutdownNow();

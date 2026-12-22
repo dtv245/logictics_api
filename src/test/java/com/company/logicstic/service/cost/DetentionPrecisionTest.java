@@ -12,8 +12,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class DetentionPrecisionTest {
-    final com.company.logicstic.service.cost.DetentionCalculator calculator =
-            new com.company.logicstic.service.cost.DetentionCalculator(TestRoundingPolicies.standard());
+    final DetentionCalculator calculator = new DetentionCalculator(TestRoundingPolicies.standard());
     final OffsetDateTime arrival = OffsetDateTime.parse("2026-10-03T10:00:00Z");
 
     DetentionCalculationRequest policy(int free, int block, String currency) {

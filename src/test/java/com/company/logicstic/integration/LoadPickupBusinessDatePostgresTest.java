@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import com.company.logicstic.dto.load.CreateLoadRequest;
 import com.company.logicstic.dto.load.PickupBusinessDateProvenance;
 import com.company.logicstic.dto.load.SetPickupBusinessDateRequest;
+import com.company.logicstic.dto.load.UpdateLoadRequest;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ForbiddenException;
@@ -173,7 +174,7 @@ class LoadPickupBusinessDatePostgresTest {
         var capturedInput = rating.pricingDate(first.id());
         var next = loads.update(
                 first.id(),
-                com.company.logicstic.dto.load.UpdateLoadRequest.from(
+                UpdateLoadRequest.from(
                         request(f.customer(), "2026-01-01T00:00:00Z", LocalDate.of(2026, 1, 2)), first.version()));
         assertEquals(LocalDate.of(2026, 1, 2), next.requestedPickupBusinessDate());
         assertNotEquals(first.pickupBusinessDateChangeId(), next.pickupBusinessDateChangeId());
@@ -195,8 +196,7 @@ class LoadPickupBusinessDatePostgresTest {
         var first = loads.create(request(f.customer(), "2026-01-01T12:00:00Z", LocalDate.of(2026, 1, 1)));
         var next = loads.update(
                 first.id(),
-                com.company.logicstic.dto.load.UpdateLoadRequest.from(
-                        request(f.customer(), "2027-12-31T23:45:00-12:00", null), first.version()));
+                UpdateLoadRequest.from(request(f.customer(), "2027-12-31T23:45:00-12:00", null), first.version()));
         assertEquals(first.requestedPickupBusinessDate(), next.requestedPickupBusinessDate());
         assertEquals(first.pickupBusinessDateChangeId(), next.pickupBusinessDateChangeId());
         assertEquals(

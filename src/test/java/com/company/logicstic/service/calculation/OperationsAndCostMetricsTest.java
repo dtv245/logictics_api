@@ -21,6 +21,7 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -48,7 +49,7 @@ class OperationsAndCostMetricsTest {
     private OperationsMetricsService operationsMetricsService;
     private OperatingCostCalculator operatingCostCalculator;
 
-    @org.junit.jupiter.api.BeforeEach
+    @BeforeEach
     void setup() {
         var rounding = TestRoundingPolicies.standard();
         operationsMetricsService = new OperationsMetricsService(

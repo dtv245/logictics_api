@@ -1,6 +1,7 @@
 package com.company.logicstic.integration.lark.event;
 
 import java.util.List;
+import java.util.stream.Stream;
 import org.springframework.context.ApplicationEvent;
 
 /** Raw field_value strings are deliberately not interpreted as business data. */
@@ -46,7 +47,7 @@ public final class LarkBaseRecordChangedEvent extends ApplicationEvent {
         this.action = action;
         this.beforeValues = List.copyOf(beforeValues);
         this.afterValues = List.copyOf(afterValues);
-        this.fieldValues = java.util.stream.Stream.concat(beforeValues.stream(), afterValues.stream())
+        this.fieldValues = Stream.concat(beforeValues.stream(), afterValues.stream())
                 .map(FieldValue::fieldValue)
                 .toList();
         this.changeIndex = changeIndex;

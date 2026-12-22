@@ -11,13 +11,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.company.logicstic.integration.lark.auth.LarkAuthService;
 import com.company.logicstic.integration.lark.auth.LarkAuthenticationFilter;
+import java.util.List;
+import java.util.Map;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.MapPropertySource;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockServletContext;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,6 +33,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
+import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 class SecurityAccessControlTest {
@@ -38,9 +47,8 @@ class SecurityAccessControlTest {
         context.setServletContext(new MockServletContext());
         context.getEnvironment()
                 .getPropertySources()
-                .addFirst(new org.springframework.core.env.MapPropertySource(
-                        "cors-fixture",
-                        java.util.Map.of("app.security.allowed-origins", "https://client.example.test")));
+                .addFirst(new MapPropertySource(
+                        "cors-fixture", Map.of("app.security.allowed-origins", "https://client.example.test")));
         context.register(SecurityConfig.class, Fixtures.class);
         context.refresh();
         mvc = MockMvcBuilders.webAppContextSetup(context)
@@ -75,13 +83,10 @@ class SecurityAccessControlTest {
         for (String path : protectedPaths) {
             mvc.perform(get(path).header("X-Request-Id", "security-test"))
                     .andExpect(status().isUnauthorized())
-                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.code")
-                            .value("UNAUTHORIZED"))
-                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath(
-                                    "$.meta.requestId")
-                            .value("security-test"))
-                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
-                            .string("Cache-Control", "no-store"));
+                    .andExpect(MockMvcResultMatchers.jsonPath("$.code").value("UNAUTHORIZED"))
+                    .andExpect(
+                            MockMvcResultMatchers.jsonPath("$.meta.requestId").value("security-test"))
+                    .andExpect(MockMvcResultMatchers.header().string("Cache-Control", "no-store"));
         }
     }
 
@@ -113,16 +118,16 @@ class SecurityAccessControlTest {
 
     @Test
     void corsPreflightDoesNotAuthorizeTheActualBusinessRequest() throws Exception {
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options("/api/payments")
+        mvc.perform(MockMvcRequestBuilders.options("/api/payments")
                         .header("Origin", "https://client.example.test")
                         .header("Access-Control-Request-Method", "POST")
                         .header("Access-Control-Request-Headers", "Authorization,Content-Type,cache-control"))
                 .andExpect(status().isOk())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                .andExpect(MockMvcResultMatchers.header()
                         .string("Access-Control-Allow-Origin", "https://client.example.test"));
         mvc.perform(post("/api/payments").header("Origin", "https://client.example.test"))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options("/api/payments")
+        mvc.perform(MockMvcRequestBuilders.options("/api/payments")
                         .header("Origin", "https://untrusted.example.test")
                         .header("Access-Control-Request-Method", "POST"))
                 .andExpect(status().isForbidden());
@@ -130,21 +135,20 @@ class SecurityAccessControlTest {
 
     @Test
     void bug14_corsAllowsIdempotencyKeyAndExposesPaginationHeaders() throws Exception {
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options("/api/loads")
+        mvc.perform(MockMvcRequestBuilders.options("/api/loads")
                         .header("Origin", "https://client.example.test")
                         .header("Access-Control-Request-Method", "POST")
                         .header("Access-Control-Request-Headers", "Authorization,Content-Type,Idempotency-Key"))
                 .andExpect(status().isOk())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                .andExpect(MockMvcResultMatchers.header()
                         .string(
                                 "Access-Control-Allow-Headers",
-                                org.hamcrest.Matchers.containsStringIgnoringCase("Idempotency-Key")));
-        var exposed = context.getBean(
-                        "corsConfigurationSource", org.springframework.web.cors.CorsConfigurationSource.class)
-                .getCorsConfiguration(new org.springframework.mock.web.MockHttpServletRequest("GET", "/api/loads"))
+                                Matchers.containsStringIgnoringCase("Idempotency-Key")));
+        var exposed = context.getBean("corsConfigurationSource", CorsConfigurationSource.class)
+                .getCorsConfiguration(new MockHttpServletRequest("GET", "/api/loads"))
                 .getExposedHeaders();
-        org.junit.jupiter.api.Assertions.assertTrue(
-                exposed.containsAll(java.util.List.of(
+        Assertions.assertTrue(
+                exposed.containsAll(List.of(
                         "X-Request-Id",
                         "Retry-After",
                         "X-Pagination-Page",
@@ -159,8 +163,7 @@ class SecurityAccessControlTest {
     void driverCannotReadPaymentsAndReceivesNormalized403() throws Exception {
         mvc.perform(get("/api/payments").with(user("driver").roles("DRIVER")))
                 .andExpect(status().isForbidden())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.code")
-                        .value("FORBIDDEN"));
+                .andExpect(MockMvcResultMatchers.jsonPath("$.code").value("FORBIDDEN"));
     }
 
     @Test
@@ -196,8 +199,7 @@ class SecurityAccessControlTest {
     void enforcesSecurityHeadersIncludingFrameOptionsDeny() throws Exception {
         mvc.perform(get("/api/health"))
                 .andExpect(status().isOk())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
-                        .string("X-Frame-Options", "DENY"));
+                .andExpect(MockMvcResultMatchers.header().string("X-Frame-Options", "DENY"));
     }
 
     @Test

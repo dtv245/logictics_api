@@ -9,6 +9,7 @@ import com.company.logicstic.entity.AiDispatchSession;
 import com.company.logicstic.entity.Employee;
 import com.company.logicstic.integration.lark.config.LarkProperties;
 import com.company.logicstic.repository.EmployeeRepository;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -60,10 +61,8 @@ public class AiDispatchController {
 
     @GetMapping("/dispatch/sessions")
     public ResponseEntity<ApiResponse<PagedResponse<AiDispatchSession>>> listSessions(
-            @io.swagger.v3.oas.annotations.Parameter(description = ZERO_BASED_PAGE) @RequestParam(defaultValue = "0")
-                    int page,
-            @io.swagger.v3.oas.annotations.Parameter(description = ZERO_BASED_SIZE) @RequestParam(defaultValue = "20")
-                    int size,
+            @Parameter(description = ZERO_BASED_PAGE) @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = ZERO_BASED_SIZE) @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String status,
             HttpServletRequest httpRequest) {
         String tenantId = resolveTenantId();
@@ -76,10 +75,8 @@ public class AiDispatchController {
     @GetMapping("/dispatch/sessions/{id}")
     public ResponseEntity<ApiResponse<AiDispatchDtos.SessionDetail>> getSession(
             @PathVariable UUID id,
-            @io.swagger.v3.oas.annotations.Parameter(description = ZERO_BASED_PAGE) @RequestParam(defaultValue = "0")
-                    Integer page,
-            @io.swagger.v3.oas.annotations.Parameter(description = ZERO_BASED_SIZE) @RequestParam(defaultValue = "20")
-                    Integer size,
+            @Parameter(description = ZERO_BASED_PAGE) @RequestParam(defaultValue = "0") Integer page,
+            @Parameter(description = ZERO_BASED_SIZE) @RequestParam(defaultValue = "20") Integer size,
             HttpServletRequest httpRequest) {
         String tenantId = resolveTenantId();
         var pageable = PaginationValidator.zeroBasedPageRequest(
@@ -90,10 +87,8 @@ public class AiDispatchController {
 
     @GetMapping("/dispatch/pending")
     public ResponseEntity<ApiResponse<List<AiDispatchDtos.Suggestion>>> getPending(
-            @io.swagger.v3.oas.annotations.Parameter(description = ZERO_BASED_PAGE) @RequestParam(defaultValue = "0")
-                    Integer page,
-            @io.swagger.v3.oas.annotations.Parameter(description = ZERO_BASED_SIZE) @RequestParam(defaultValue = "20")
-                    Integer size,
+            @Parameter(description = ZERO_BASED_PAGE) @RequestParam(defaultValue = "0") Integer page,
+            @Parameter(description = ZERO_BASED_SIZE) @RequestParam(defaultValue = "20") Integer size,
             HttpServletRequest httpRequest) {
         String tenantId = resolveTenantId();
         var pageable = PaginationValidator.zeroBasedPageRequest(
@@ -200,10 +195,8 @@ public class AiDispatchController {
             @RequestParam(required = false) UUID loadId,
             @RequestParam(required = false) String type,
             @RequestParam(required = false) String status,
-            @io.swagger.v3.oas.annotations.Parameter(description = ZERO_BASED_PAGE) @RequestParam(defaultValue = "0")
-                    int page,
-            @io.swagger.v3.oas.annotations.Parameter(description = ZERO_BASED_SIZE) @RequestParam(defaultValue = "20")
-                    int size,
+            @Parameter(description = ZERO_BASED_PAGE) @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = ZERO_BASED_SIZE) @RequestParam(defaultValue = "20") int size,
             HttpServletRequest httpRequest) {
         String tenantId = resolveTenantId();
         var pageable = PaginationValidator.zeroBasedPageRequest(

@@ -7,9 +7,12 @@ import com.company.logicstic.domain.optimization.OptimizationAudit.PublishedPoli
 import com.company.logicstic.domain.optimization.OptimizationAudit.Run;
 import com.company.logicstic.domain.optimization.OptimizationAudit.RunRequest;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Policy;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Source;
 import com.company.logicstic.domain.optimization.OptimizationScoringPolicy;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 @Repository
 @RequiredArgsConstructor
@@ -158,12 +162,12 @@ public class OptimizationAuditRepository {
                 json.writeValueAsString(candidate.explanation()));
     }
 
-    private static OffsetDateTime at(java.time.Instant instant) {
+    private static OffsetDateTime at(Instant instant) {
         return instant.atOffset(ZoneOffset.UTC);
     }
 
     private String policyJson(Policy policy) {
-        var tree = (tools.jackson.databind.node.ObjectNode) json.valueToTree(policy);
+        var tree = (ObjectNode) json.valueToTree(policy);
         var statuses = json.createObjectNode();
         policy.statusAllowlists()
                 .forEach((kind, values) -> statuses.set(
@@ -173,15 +177,9 @@ public class OptimizationAuditRepository {
                 .forEach((kind, values) -> sources.set(
                         kind.name(),
                         json.valueToTree(values.stream()
-                                .sorted(java.util.Comparator.comparing(
-                                                com.company.logicstic.domain.optimization.OptimizationEvidence.Source
-                                                        ::type)
-                                        .thenComparing(
-                                                com.company.logicstic.domain.optimization.OptimizationEvidence.Source
-                                                        ::reference)
-                                        .thenComparing(
-                                                com.company.logicstic.domain.optimization.OptimizationEvidence.Source
-                                                        ::version)
+                                .sorted(Comparator.comparing(Source::type)
+                                        .thenComparing(Source::reference)
+                                        .thenComparing(Source::version)
                                         .thenComparing(s -> s.classification().name()))
                                 .toList())));
         tree.set("statusAllowlists", statuses);
@@ -190,7 +188,7 @@ public class OptimizationAuditRepository {
     }
 
     private String snapshotJson(PolicySnapshot snapshot) {
-        var tree = (tools.jackson.databind.node.ObjectNode) json.valueToTree(snapshot);
+        var tree = (ObjectNode) json.valueToTree(snapshot);
         tree.set("eligibilitySourcePolicy", json.readTree(policyJson(snapshot.eligibilitySourcePolicy())));
         return json.writeValueAsString(tree);
     }

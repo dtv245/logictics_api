@@ -15,10 +15,15 @@ import com.company.logicstic.dto.rating.RatingContractRequest;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.service.rating.RatePolicyService;
+import com.company.logicstic.service.rating.RateRuleResolver;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -26,9 +31,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(
         properties = {
@@ -54,7 +62,7 @@ class RatingPolicyPostgresTest {
     RatePolicyService policies;
 
     @Autowired
-    com.company.logicstic.service.rating.RateRuleResolver resolver;
+    RateRuleResolver resolver;
 
     @Autowired
     WebApplicationContext web;
@@ -127,9 +135,9 @@ class RatingPolicyPostgresTest {
     void concurrentAppendFromSameVersionHasOneWinnerAndOneConflict() throws Exception {
         var f = fixture();
         var r = policies.createRule(rule(f, null, null, "1"), f.actor());
-        var barrier = new java.util.concurrent.CyclicBarrier(2);
+        var barrier = new CyclicBarrier(2);
         try (var pool = Executors.newFixedThreadPool(2)) {
-            var tasks = new java.util.ArrayList<java.util.concurrent.Future<String>>();
+            var tasks = new ArrayList<Future<String>>();
             for (int i = 0; i < 2; i++)
                 tasks.add(pool.submit(() -> {
                     barrier.await(10, TimeUnit.SECONDS);
@@ -150,7 +158,7 @@ class RatingPolicyPostgresTest {
                     })
                     .sorted()
                     .toList();
-            assertEquals(java.util.List.of("APPENDED", "RATE_POLICY_VERSION_STALE"), results);
+            assertEquals(List.of("APPENDED", "RATE_POLICY_VERSION_STALE"), results);
         }
         assertEquals(
                 2,
@@ -191,8 +199,8 @@ class RatingPolicyPostgresTest {
     @Test
     void authoringApiRequiresRoleAndRecordsAuthenticatedActor() throws Exception {
         var f = fixture();
-        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(web)
-                .apply(org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity())
+        var mvc = MockMvcBuilders.webAppContextSetup(web)
+                .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
         var body = "{\"customerId\":\"" + f.customer() + "\",\"currency\":\"USD\",\"effectiveFrom\":\"2026-01-01\"}";
         mvc.perform(post("/api/rating/contracts")
@@ -212,10 +220,7 @@ class RatingPolicyPostgresTest {
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
-        var data = tools.jackson.databind.json.JsonMapper.builder()
-                .build()
-                .readTree(response)
-                .get("data");
+        var data = JsonMapper.builder().build().readTree(response).get("data");
         assertEquals(f.actor().toString(), data.get("createdBy").asText());
     }
 

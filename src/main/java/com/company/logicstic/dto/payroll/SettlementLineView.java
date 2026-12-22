@@ -1,5 +1,6 @@
 package com.company.logicstic.dto.payroll;
 
+import com.company.logicstic.common.MoneyRoundingPolicy;
 import com.company.logicstic.entity.SettlementLine;
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -38,7 +39,7 @@ public record SettlementLineView(
         return amount == null
                 ? null
                 : amount.setScale(Math.max(
-                        com.company.logicstic.common.MoneyRoundingPolicy.getScaleForCurrency(currency),
+                        MoneyRoundingPolicy.getScaleForCurrency(currency),
                         amount.stripTrailingZeros().scale()));
     }
 }

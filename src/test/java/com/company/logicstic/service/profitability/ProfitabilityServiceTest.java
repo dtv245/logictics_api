@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
 
+import com.company.logicstic.common.FinancialRoundingPolicy;
 import com.company.logicstic.common.MetricAvailability;
 import com.company.logicstic.entity.Invoice;
 import com.company.logicstic.entity.Load;
@@ -16,10 +17,13 @@ import com.company.logicstic.repository.ShipmentCostRepository;
 import com.company.logicstic.repository.TripStopRepository;
 import com.company.logicstic.service.calculation.InvoiceReconciliationService;
 import com.company.logicstic.service.calculation.TestRoundingPolicies;
+import com.company.logicstic.service.cost.AccessorialService;
+import com.company.logicstic.service.cost.ShipmentCostEngine;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -45,22 +49,20 @@ class ProfitabilityServiceTest {
     AccessorialChargeRepository accessorials;
 
     @Mock
-    com.company.logicstic.service.cost.ShipmentCostEngine engine;
+    ShipmentCostEngine engine;
 
     @Mock
-    com.company.logicstic.service.cost.AccessorialService accessorialService;
+    AccessorialService accessorialService;
 
     @Mock
     InvoiceReconciliationService reconciliation;
 
     @Spy
-    com.company.logicstic.common.FinancialRoundingPolicy rounding = TestRoundingPolicies.standard();
+    FinancialRoundingPolicy rounding = TestRoundingPolicies.standard();
 
     @Spy
-    com.company.logicstic.service.profitability.ProfitabilityCalculator calculator =
-            new com.company.logicstic.service.profitability.ProfitabilityCalculator(
-                    new com.company.logicstic.service.profitability.DefaultCostClassificationPolicyV1(),
-                    TestRoundingPolicies.standard());
+    ProfitabilityCalculator calculator =
+            new ProfitabilityCalculator(new DefaultCostClassificationPolicyV1(), TestRoundingPolicies.standard());
 
     @InjectMocks
     ProfitabilityService service;
@@ -93,7 +95,7 @@ class ProfitabilityServiceTest {
         var result = service.byLoad(loadId, "USD");
         assertEquals(new BigDecimal("100.00"), result.actualRevenue());
         assertEquals(new BigDecimal("40.00"), result.actualCost());
-        org.junit.jupiter.api.Assertions.assertNull(result.contributionMargin());
+        Assertions.assertNull(result.contributionMargin());
         assertEquals(
                 ProfitabilityService.CLASSIFICATION_MISSING,
                 result.contributionMarginMetric().reason());

@@ -12,6 +12,7 @@ import com.company.logicstic.repository.PayrollPaymentRepository;
 import com.company.logicstic.repository.PayrollRunItemRepository;
 import com.company.logicstic.service.calculation.TestRoundingPolicies;
 import com.company.logicstic.service.payroll.PayrollReconciliationService;
+import com.company.logicstic.service.payroll.PayrollRunCompletionService;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -46,7 +47,7 @@ class PayrollPaymentOutcomeTest {
                 mock(DriverSettlementRepository.class),
                 mock(PayrollPaymentEventRepository.class),
                 new PayrollReconciliationService(TestRoundingPolicies.standard()),
-                mock(com.company.logicstic.service.payroll.PayrollRunCompletionService.class));
+                mock(PayrollRunCompletionService.class));
     }
 
     @Test

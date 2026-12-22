@@ -8,6 +8,7 @@ import com.company.logicstic.repository.ExpenseRepository;
 import com.company.logicstic.repository.InvoiceRepository;
 import com.company.logicstic.repository.LoadExceptionRepository;
 import com.company.logicstic.repository.MaintenanceRecordRepository;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import org.junit.jupiter.api.DisplayName;
@@ -106,8 +107,8 @@ class OperationsDashboardReportPostgresTest {
         assertNotNull(monthlyResp.getBody());
         assertEquals("OK", monthlyResp.getBody().code());
 
-        java.time.LocalDate from = java.time.LocalDate.of(2026, 9, 16);
-        java.time.LocalDate to = java.time.LocalDate.of(2026, 10, 16);
+        LocalDate from = LocalDate.of(2026, 9, 16);
+        LocalDate to = LocalDate.of(2026, 10, 16);
 
         // 2. expenses
         var expResp = reportController.getExpensesReport(from, to, "USD", request);

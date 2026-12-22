@@ -1,8 +1,11 @@
 package com.company.logicstic.service.payroll;
 
+import com.company.logicstic.common.MoneyRoundingPolicy;
 import com.company.logicstic.exception.BadRequestException;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -98,10 +101,8 @@ public class PayslipPdfRenderer {
     }
 
     private String amount(JsonNode value, String currency) {
-        return new java.math.BigDecimal(value.asText())
-                .setScale(
-                        com.company.logicstic.common.MoneyRoundingPolicy.getScaleForCurrency(currency),
-                        java.math.RoundingMode.UNNECESSARY)
+        return new BigDecimal(value.asText())
+                .setScale(MoneyRoundingPolicy.getScaleForCurrency(currency), RoundingMode.UNNECESSARY)
                 .toPlainString();
     }
 }

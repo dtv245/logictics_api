@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 class OptimizationForecastResolverTest {
     final OptimizationEvidenceTest fixture = new OptimizationEvidenceTest();
@@ -50,7 +51,7 @@ class OptimizationForecastResolverTest {
         return resolver.resolve(fixture.context, revenue, costs, applicability, fixture.policy, fixture.now);
     }
 
-    void code(String expected, org.junit.jupiter.api.function.Executable op) {
+    void code(String expected, Executable op) {
         assertEquals(expected, assertThrows(ApiException.class, op).getCode());
     }
 

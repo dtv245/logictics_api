@@ -14,12 +14,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.company.logicstic.dto.payment.CreatePaymentRequest;
+import com.company.logicstic.entity.Payment;
 import com.company.logicstic.integration.lark.auth.LarkAuthService;
 import com.company.logicstic.service.billing.PaymentService;
 import com.company.logicstic.tenancy.TenantContext;
 import com.company.logicstic.tenancy.TenantRoutingDataSource;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.OptimisticLockException;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CyclicBarrier;
@@ -45,6 +51,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 @SpringBootTest(
         properties = {
@@ -72,7 +79,7 @@ class PaymentCommandPostgresTest {
     PlatformTransactionManager transactions;
 
     @Autowired
-    jakarta.persistence.EntityManagerFactory entityManagers;
+    EntityManagerFactory entityManagers;
 
     private final JsonMapper json = JsonMapper.builder().build();
 
@@ -185,7 +192,7 @@ class PaymentCommandPostgresTest {
                 "billingAddressState",
                 "billingAddressZipCode",
                 "billingAddressCountry")) {
-            var body = (tools.jackson.databind.node.ObjectNode) json.valueToTree(request);
+            var body = (ObjectNode) json.valueToTree(request);
             body.put(field, "Changed");
             mvc().perform(post("/api/payments")
                             .header("Authorization", bearer(f, "ACCOUNTANT"))
@@ -275,7 +282,7 @@ class PaymentCommandPostgresTest {
         var f = fixture("identity-a");
         var r = request(f, UUID.randomUUID().toString(), "10.00");
         for (String field : List.of("invoiceId", "idempotencyKey")) {
-            var body = (tools.jackson.databind.node.ObjectNode) json.valueToTree(r);
+            var body = (ObjectNode) json.valueToTree(r);
             body.remove(field);
             mvc().perform(post("/api/payments")
                             .header("Authorization", bearer(f, "ACCOUNTANT"))
@@ -288,14 +295,14 @@ class PaymentCommandPostgresTest {
             assertEquals(
                     400,
                     create(f, request(f, UUID.randomUUID().toString(), amount)).status());
-        var body = (tools.jackson.databind.node.ObjectNode) json.valueToTree(r);
+        var body = (ObjectNode) json.valueToTree(r);
         body.put("status", "PAID");
         mvc().perform(post("/api/payments")
                         .header("Authorization", bearer(f, "ACCOUNTANT"))
                         .contentType("application/json")
                         .content(json.writeValueAsString(body)))
                 .andExpect(status().isBadRequest());
-        body = (tools.jackson.databind.node.ObjectNode) json.valueToTree(r);
+        body = (ObjectNode) json.valueToTree(r);
         body.put("amountCurrency", "EUR");
         mvc().perform(post("/api/payments")
                         .header("Authorization", bearer(f, "ACCOUNTANT"))
@@ -447,7 +454,7 @@ class PaymentCommandPostgresTest {
         TenantContext.setTenantId(f.tenant());
         try (var em = entityManagers.createEntityManager()) {
             em.getTransaction().begin();
-            var stale = em.find(com.company.logicstic.entity.Payment.class, id);
+            var stale = em.find(Payment.class, id);
             mvc().perform(put("/api/payments/" + id)
                             .header("Authorization", bearer(f, "ACCOUNTANT"))
                             .contentType("application/json")
@@ -455,7 +462,7 @@ class PaymentCommandPostgresTest {
                     .andExpect(status().isOk());
             TenantContext.setTenantId(f.tenant());
             stale.setDescription("Stale");
-            assertThrows(jakarta.persistence.OptimisticLockException.class, em::flush);
+            assertThrows(OptimisticLockException.class, em::flush);
             em.getTransaction().rollback();
         }
         assertEquals(
@@ -483,10 +490,9 @@ class PaymentCommandPostgresTest {
         var f = fixture(tenant, jdbc);
         String key = UUID.randomUUID().toString(),
                 hash =
-                        java.util.HexFormat.of()
-                                .formatHex(java.security.MessageDigest.getInstance("SHA-256")
-                                        .digest((f.invoice() + "|10|USD")
-                                                .getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                        HexFormat.of()
+                                .formatHex(MessageDigest.getInstance("SHA-256")
+                                        .digest((f.invoice() + "|10|USD").getBytes(StandardCharsets.UTF_8)));
         UUID legacy = legacyPayment(jdbc, f, "PENDING", key, hash);
         var terminal = new ArrayList<UUID>();
         for (String state : List.of("PAID", "COMPLETED", "SUCCEEDED", "SETTLED"))

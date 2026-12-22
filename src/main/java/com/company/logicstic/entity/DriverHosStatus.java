@@ -14,7 +14,9 @@ import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UuidGenerator;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "driver_hos_statuses")
@@ -55,7 +57,7 @@ public class DriverHosStatus {
     private Integer cycleMinutesRemaining;
 
     @Column(name = "time_until_break_required", columnDefinition = "interval")
-    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.INTERVAL_SECOND)
+    @JdbcTypeCode(SqlTypes.INTERVAL_SECOND)
     private Duration timeUntilBreakRequired;
 
     @Column(name = "is_in_violation", nullable = false)

@@ -9,6 +9,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -81,7 +82,7 @@ public class SettlementLine {
     private UUID sourceId;
 
     @Column(name = "business_date")
-    private java.time.LocalDate businessDate;
+    private LocalDate businessDate;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "calculation_snapshot_id")

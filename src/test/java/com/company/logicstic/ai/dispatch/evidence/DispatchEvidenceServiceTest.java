@@ -22,8 +22,11 @@ import com.company.logicstic.repository.DriverHosStatusRepository;
 import com.company.logicstic.repository.DriverPayPolicyRepository;
 import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.repository.TruckRepository;
+import java.math.BigDecimal;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -94,7 +97,7 @@ class DispatchEvidenceServiceTest {
         var candidate = assessment.candidates().getFirst();
         assertEquals(3.0, candidate.totalRouteMiles(), 0.001);
         assertEquals(1800, candidate.driveTime().toSeconds());
-        assertEquals(new java.math.BigDecimal("1.50"), candidate.driverPayEstimate());
+        assertEquals(new BigDecimal("1.50"), candidate.driverPayEstimate());
         assertTrue(candidate.evidenceJson().contains("driver_hos_statuses"));
         assertTrue(assessment.missingEvidence().stream().anyMatch(s -> s.contains("nhiên liệu/tiêu hao xe")));
         lastServer.verify();
@@ -125,9 +128,9 @@ class DispatchEvidenceServiceTest {
         server.expect(requestTo(containsString("/-122.5,37.5;-122.0,37.0")))
                 .andRespond(withSuccess(
                         "{\"routes\":[{\"distance\":3218.688,\"duration\":900}]}", MediaType.APPLICATION_JSON));
-        List<Truck> fleet = new java.util.ArrayList<>();
-        List<DriverHosStatus> statuses = new java.util.ArrayList<>();
-        List<DriverPayPolicy> policies = new java.util.ArrayList<>();
+        List<Truck> fleet = new ArrayList<>();
+        List<DriverHosStatus> statuses = new ArrayList<>();
+        List<DriverPayPolicy> policies = new ArrayList<>();
         for (double[] at : new double[][] {{37.0, -122.0}, {37.5, -122.5}}) {
             Employee driver = new Employee();
             driver.setId(UUID.randomUUID());
@@ -153,11 +156,11 @@ class DispatchEvidenceServiceTest {
             policy.setId(UUID.randomUUID());
             policy.setPolicyCode("DRIVER-MILE");
             policy.setPayMethod("PER_MILE");
-            policy.setPerMileRate(new java.math.BigDecimal("0.50"));
+            policy.setPerMileRate(new BigDecimal("0.50"));
             policy.setMileageBasis("PLANNED_ALL_MILES");
             policy.setCurrency("USD");
             policy.setDriver(driver);
-            policy.setEffectiveFrom(java.time.LocalDate.now().minusDays(1));
+            policy.setEffectiveFrom(LocalDate.now().minusDays(1));
             fleet.add(truck);
             statuses.add(status);
             policies.add(policy);
@@ -249,11 +252,11 @@ class DispatchEvidenceServiceTest {
         policy.setId(UUID.randomUUID());
         policy.setPolicyCode("DRIVER-MILE");
         policy.setPayMethod("PER_MILE");
-        policy.setPerMileRate(new java.math.BigDecimal("0.50"));
+        policy.setPerMileRate(new BigDecimal("0.50"));
         policy.setMileageBasis("PLANNED_ALL_MILES");
         policy.setCurrency("USD");
         policy.setDriver(driver);
-        policy.setEffectiveFrom(java.time.LocalDate.now().minusDays(1));
+        policy.setEffectiveFrom(LocalDate.now().minusDays(1));
         return policy;
     }
 
@@ -293,7 +296,7 @@ class DispatchEvidenceServiceTest {
         policy.setId(UUID.randomUUID());
         policy.setPolicyCode("DRIVER-MILE");
         policy.setPayMethod("PER_MILE");
-        policy.setPerMileRate(new java.math.BigDecimal("0.50"));
+        policy.setPerMileRate(new BigDecimal("0.50"));
         policy.setMileageBasis("PLANNED_ALL_MILES");
         policy.setCurrency("USD");
         policy.setDriver(driver);

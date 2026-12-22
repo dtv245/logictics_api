@@ -47,9 +47,16 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
+import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest(
         properties = {
@@ -87,10 +94,10 @@ class RatingSnapshotPostgresTest {
     LoadPickupBusinessDateService dates;
 
     @Autowired
-    org.springframework.web.context.WebApplicationContext web;
+    WebApplicationContext web;
 
     @Autowired
-    tools.jackson.databind.ObjectMapper json;
+    ObjectMapper json;
 
     @MockitoBean
     FuelIndexProvider indexes;
@@ -450,47 +457,29 @@ class RatingSnapshotPostgresTest {
         var f = fixture(false);
         var command = accept(f, "api-" + UUID.randomUUID());
         String email = jdbc.queryForObject("select email from employees where id=?", String.class, f.actor());
-        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(web)
-                .apply(org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity())
+        var mvc = MockMvcBuilders.webAppContextSetup(web)
+                .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
-        var response = mvc.perform(
-                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
-                                        "/api/loads/" + f.load() + "/rating/accept")
-                                .with(org.springframework.security.test.web.servlet.request
-                                        .SecurityMockMvcRequestPostProcessors.user(email)
-                                        .roles("ACCOUNTANT"))
-                                .with(org.springframework.security.test.web.servlet.request
-                                        .SecurityMockMvcRequestPostProcessors.csrf())
-                                .contentType("application/json")
-                                .content(json.writeValueAsString(command)))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status()
-                        .isOk())
-                .andExpect(
-                        org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.acceptedBy")
-                                .value(f.actor().toString()))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath(
-                                "$.data.calculation.inputs.pricingDate.pricingDate")
+        var response = mvc.perform(MockMvcRequestBuilders.post("/api/loads/" + f.load() + "/rating/accept")
+                        .with(SecurityMockMvcRequestPostProcessors.user(email).roles("ACCOUNTANT"))
+                        .with(SecurityMockMvcRequestPostProcessors.csrf())
+                        .contentType("application/json")
+                        .content(json.writeValueAsString(command)))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.data.acceptedBy")
+                        .value(f.actor().toString()))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.data.calculation.inputs.pricingDate.pricingDate")
                         .value("2026-01-12"))
                 .andReturn();
         String id = json.readTree(response.getResponse().getContentAsString())
                 .path("data")
                 .path("snapshotId")
                 .asText();
-        mvc.perform(
-                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
-                                        "/api/rating/snapshots/" + id)
-                                .with(org.springframework.security.test.web.servlet.request
-                                        .SecurityMockMvcRequestPostProcessors.user(email)
-                                        .roles("DRIVER")))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status()
-                        .isForbidden());
-        mvc.perform(
-                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
-                                        "/api/rating/snapshots/" + id)
-                                .with(org.springframework.security.test.web.servlet.request
-                                        .SecurityMockMvcRequestPostProcessors.user(email)
-                                        .roles("ACCOUNTANT")))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status()
-                        .isOk());
+        mvc.perform(MockMvcRequestBuilders.get("/api/rating/snapshots/" + id)
+                        .with(SecurityMockMvcRequestPostProcessors.user(email).roles("DRIVER")))
+                .andExpect(MockMvcResultMatchers.status().isForbidden());
+        mvc.perform(MockMvcRequestBuilders.get("/api/rating/snapshots/" + id)
+                        .with(SecurityMockMvcRequestPostProcessors.user(email).roles("ACCOUNTANT")))
+                .andExpect(MockMvcResultMatchers.status().isOk());
     }
 }

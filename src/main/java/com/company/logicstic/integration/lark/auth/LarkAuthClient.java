@@ -1,6 +1,8 @@
 package com.company.logicstic.integration.lark.auth;
 
 import com.company.logicstic.exception.ApiException;
+import com.company.logicstic.exception.ErrorLog;
+import com.company.logicstic.integration.lark.LarkFailurePolicy;
 import com.company.logicstic.integration.lark.config.LarkProperties;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -9,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -27,17 +30,14 @@ public class LarkAuthClient {
 
     private final LarkProperties properties;
     private final RestTemplate restTemplate;
-    private final com.company.logicstic.integration.lark.LarkFailurePolicy failures;
+    private final LarkFailurePolicy failures;
 
     public LarkAuthClient(LarkProperties properties, RestTemplate restTemplate) {
-        this(properties, restTemplate, new com.company.logicstic.integration.lark.LarkFailurePolicy(30));
+        this(properties, restTemplate, new LarkFailurePolicy(30));
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
-    public LarkAuthClient(
-            LarkProperties properties,
-            RestTemplate restTemplate,
-            com.company.logicstic.integration.lark.LarkFailurePolicy failures) {
+    @Autowired
+    public LarkAuthClient(LarkProperties properties, RestTemplate restTemplate, LarkFailurePolicy failures) {
         this.properties = properties;
         this.restTemplate = restTemplate;
         this.failures = failures;
@@ -112,9 +112,7 @@ public class LarkAuthClient {
                 log.error(
                         "Lark app authentication response rejected providerCode={}", body == null ? null : body.code());
                 throw failures.body(
-                        body == null ? null : body.code(),
-                        com.company.logicstic.integration.lark.LarkFailurePolicy.Credential.APP,
-                        response.getHeaders());
+                        body == null ? null : body.code(), LarkFailurePolicy.Credential.APP, response.getHeaders());
             }
 
             this.cachedAppAccessToken = body.appAccessToken();
@@ -123,12 +121,9 @@ public class LarkAuthClient {
 
             log.info("Lark app_access_token refreshed successfully, expires in {}s", expireSeconds);
         } catch (RestClientException ex) {
-            var failure =
-                    failures.transport(ex, com.company.logicstic.integration.lark.LarkFailurePolicy.Credential.APP);
+            var failure = failures.transport(ex, LarkFailurePolicy.Credential.APP);
             if (failure.getStatus().is5xxServerError())
-                log.error(
-                        "Lark app authentication transport failed",
-                        com.company.logicstic.exception.ErrorLog.sanitized(ex));
+                log.error("Lark app authentication transport failed", ErrorLog.sanitized(ex));
             else log.info("Lark request rejected code={}", failure.getCode());
             throw failure;
         }
@@ -176,18 +171,14 @@ public class LarkAuthClient {
             if (tokenResponse.code() != 0) {
                 log.warn("Lark authorization response rejected providerCode={}", tokenResponse.code());
                 throw failures.body(
-                        tokenResponse.code(),
-                        com.company.logicstic.integration.lark.LarkFailurePolicy.Credential.CODE_EXCHANGE,
-                        response.getHeaders());
+                        tokenResponse.code(), LarkFailurePolicy.Credential.CODE_EXCHANGE, response.getHeaders());
             }
 
             return tokenResponse;
         } catch (RestClientException ex) {
-            var failure = failures.transport(
-                    ex, com.company.logicstic.integration.lark.LarkFailurePolicy.Credential.CODE_EXCHANGE);
+            var failure = failures.transport(ex, LarkFailurePolicy.Credential.CODE_EXCHANGE);
             if (failure.getStatus().is5xxServerError())
-                log.error(
-                        "Lark authorization transport failed", com.company.logicstic.exception.ErrorLog.sanitized(ex));
+                log.error("Lark authorization transport failed", ErrorLog.sanitized(ex));
             else log.info("Lark request rejected code={}", failure.getCode());
             throw failure;
         }
@@ -247,16 +238,11 @@ public class LarkAuthClient {
                         StringUtils.hasText(info.mobile()) ? info.mobile() : fallback.mobile());
             }
             throw failures.body(
-                    body == null ? null : body.code(),
-                    com.company.logicstic.integration.lark.LarkFailurePolicy.Credential.USER_TOKEN,
-                    response.getHeaders());
+                    body == null ? null : body.code(), LarkFailurePolicy.Credential.USER_TOKEN, response.getHeaders());
         } catch (RestClientException ex) {
-            var failure = failures.transport(
-                    ex, com.company.logicstic.integration.lark.LarkFailurePolicy.Credential.USER_TOKEN);
+            var failure = failures.transport(ex, LarkFailurePolicy.Credential.USER_TOKEN);
             if (failure.getStatus().is5xxServerError())
-                log.error(
-                        "Lark user information transport failed",
-                        com.company.logicstic.exception.ErrorLog.sanitized(ex));
+                log.error("Lark user information transport failed", ErrorLog.sanitized(ex));
             else log.info("Lark request rejected code={}", failure.getCode());
             throw failure;
         }

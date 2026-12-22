@@ -12,6 +12,7 @@ import com.company.logicstic.service.fleet.FleetHistoryService.Attribute;
 import com.company.logicstic.service.fleet.FleetHistoryService.Capture;
 import com.company.logicstic.service.fleet.FleetHistoryService.Publish;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -35,7 +36,7 @@ public class FleetHistoryController {
 
     @PostMapping("/policies")
     public ResponseEntity<ApiResponse<Policy>> publish(
-            @jakarta.validation.Valid @RequestBody Publish body, Authentication auth, HttpServletRequest request) {
+            @Valid @RequestBody Publish body, Authentication auth, HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(fleet.publish(body, actor(auth)), request));
     }
 
@@ -58,13 +59,13 @@ public class FleetHistoryController {
 
     @PostMapping("/status-events")
     public ResponseEntity<ApiResponse<Event>> capture(
-            @jakarta.validation.Valid @RequestBody Capture body, Authentication auth, HttpServletRequest request) {
+            @Valid @RequestBody Capture body, Authentication auth, HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(fleet.capture(body, actor(auth)), request));
     }
 
     @PostMapping("/mileage-attributions")
     public ResponseEntity<ApiResponse<Mileage>> attribute(
-            @jakarta.validation.Valid @RequestBody Attribute body, Authentication auth, HttpServletRequest request) {
+            @Valid @RequestBody Attribute body, Authentication auth, HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(fleet.attribute(body, actor(auth)), request));
     }
 

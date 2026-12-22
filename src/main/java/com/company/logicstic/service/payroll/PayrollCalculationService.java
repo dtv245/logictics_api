@@ -37,6 +37,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -126,7 +127,7 @@ public class PayrollCalculationService {
             settlementReconciliation.reconcile(source, lines.findBySettlementIdOrderById(source.getId()));
             selected.add(source);
         }
-        var driverIds = selected.stream().map(s -> s.getDriver().getId()).collect(java.util.stream.Collectors.toSet());
+        var driverIds = selected.stream().map(s -> s.getDriver().getId()).collect(Collectors.toSet());
         if (request.jurisdictionOverrides() != null
                         && !driverIds.containsAll(
                                 request.jurisdictionOverrides().keySet())

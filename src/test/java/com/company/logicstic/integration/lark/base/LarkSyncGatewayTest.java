@@ -12,6 +12,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.integration.lark.LarkFailurePolicy;
 import com.company.logicstic.integration.lark.config.LarkProperties;
 import java.util.Map;
@@ -65,7 +66,7 @@ class LarkSyncGatewayTest {
         var server = MockRestServiceServer.bindTo(http).build();
         var gateway =
                 new LarkSyncGateway(new LarkSyncMapping(env), tokens, properties(), new LarkFailurePolicy(1), http);
-        assertThrows(com.company.logicstic.exception.ApiException.class, () -> gateway.get("load", "rec-fixture"));
+        assertThrows(ApiException.class, () -> gateway.get("load", "rec-fixture"));
         verifyNoInteractions(tokens);
         server.verify();
     }
@@ -83,9 +84,7 @@ class LarkSyncGatewayTest {
                 new LarkFailurePolicy(1),
                 http);
         server.expect(anything()).andRespond(withSuccess("{\"code\":1254043}", MediaType.APPLICATION_JSON));
-        var error = assertThrows(
-                com.company.logicstic.exception.ApiException.class,
-                () -> gateway.retry(() -> gateway.get("load", "rec-fixture")));
+        var error = assertThrows(ApiException.class, () -> gateway.retry(() -> gateway.get("load", "rec-fixture")));
         assertEquals("LARK_BASE_RECORD_MISSING", error.getCode());
         server.verify();
     }

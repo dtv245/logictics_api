@@ -1,6 +1,8 @@
 package com.company.logicstic.service.customer;
 
 import com.company.logicstic.common.ApiEnumVocabulary;
+import com.company.logicstic.common.PaginationValidator;
+import com.company.logicstic.common.QuerySortPolicy;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.customer.CreateCustomerRequest;
 import com.company.logicstic.dto.customer.CustomerView;
@@ -11,6 +13,7 @@ import com.company.logicstic.mapper.CustomerMapper;
 import com.company.logicstic.repository.CustomerRepository;
 import com.company.logicstic.repository.InvoiceRepository;
 import com.company.logicstic.repository.LoadRepository;
+import java.util.Locale;
 import java.util.UUID;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -38,8 +41,8 @@ public class CustomerService {
 
     public PagedResponse<CustomerView> search(
             String search, String status, int page, int pageSize, String orderBy, boolean descending) {
-        Sort sort = com.company.logicstic.common.QuerySortPolicy.sort("customers", orderBy, descending);
-        var pageable = com.company.logicstic.common.PaginationValidator.pageRequest(page, pageSize, sort);
+        Sort sort = QuerySortPolicy.sort("customers", orderBy, descending);
+        var pageable = PaginationValidator.pageRequest(page, pageSize, sort);
         return PagedResponse.from(customerRepository
                 .search(search, ApiEnumVocabulary.filter(ApiEnumVocabulary.CUSTOMERS_STATUS, status), pageable)
                 .map(customerMapper::toView));
@@ -77,7 +80,7 @@ public class CustomerService {
      */
     private void applyContact(Customer customer, CreateCustomerRequest request, UUID currentId) {
         String code = blankToNull(request.code());
-        code = code == null ? null : code.toUpperCase(java.util.Locale.ROOT);
+        code = code == null ? null : code.toUpperCase(Locale.ROOT);
         if (code != null
                 && (currentId == null
                         ? customerRepository.existsByCode(code)

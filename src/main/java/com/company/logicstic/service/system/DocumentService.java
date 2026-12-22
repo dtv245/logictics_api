@@ -1,5 +1,7 @@
 package com.company.logicstic.service.system;
 
+import com.company.logicstic.common.PaginationValidator;
+import com.company.logicstic.common.QuerySortPolicy;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.document.DocumentView;
 import com.company.logicstic.exception.ResourceNotFoundException;
@@ -38,8 +40,8 @@ public class DocumentService {
             int pageSize,
             String orderBy,
             boolean descending) {
-        Sort sort = com.company.logicstic.common.QuerySortPolicy.sort("documents", orderBy, descending);
-        var pageable = com.company.logicstic.common.PaginationValidator.pageRequest(page, pageSize, sort);
+        Sort sort = QuerySortPolicy.sort("documents", orderBy, descending);
+        var pageable = PaginationValidator.pageRequest(page, pageSize, sort);
         return PagedResponse.from(documentRepository
                 .search(type, status, loadId, truckId, employeeId, pageable)
                 .map(document -> DocumentView.from(document, expiryCalculator)));

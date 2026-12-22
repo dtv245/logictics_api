@@ -13,6 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.company.logicstic.integration.lark.auth.LarkAuthService;
 import com.company.logicstic.tenancy.TenantContext;
 import com.company.logicstic.tenancy.TenantRoutingDataSource;
+import io.swagger.v3.oas.models.OpenAPI;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
@@ -213,9 +215,7 @@ class CurrentUserApiPostgresTest {
         assertTrue(operation.get("responses").has("403"));
         assertNotNull(
                 api.get("components"),
-                "OpenAPI components absent; beans="
-                        + java.util.Arrays.toString(
-                                context.getBeanNamesForType(io.swagger.v3.oas.models.OpenAPI.class)));
+                "OpenAPI components absent; beans=" + Arrays.toString(context.getBeanNamesForType(OpenAPI.class)));
         var schemas = api.get("components").get("schemas");
         assertNotNull(schemas, "OpenAPI schemas absent");
         assertNotNull(

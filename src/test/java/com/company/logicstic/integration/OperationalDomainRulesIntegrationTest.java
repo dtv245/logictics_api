@@ -28,6 +28,7 @@ import com.company.logicstic.ai.gap.AiGapService;
 import com.company.logicstic.ai.llm.DeterministicFakeLlmProvider;
 import com.company.logicstic.ai.llm.PromptBuilder;
 import com.company.logicstic.common.FinancialRoundingPolicy;
+import com.company.logicstic.dto.ApiProblemResponse;
 import com.company.logicstic.dto.accessorial.DetentionCalculationRequest;
 import com.company.logicstic.dto.trip.AssignDriverRequest;
 import com.company.logicstic.dto.trip.TripDriverAssignmentView;
@@ -65,9 +66,11 @@ import com.company.logicstic.repository.TripStopRepository;
 import com.company.logicstic.repository.TruckRepository;
 import com.company.logicstic.service.cost.DetentionCalculator;
 import com.company.logicstic.service.load.LoadService;
+import com.company.logicstic.service.rating.LoadPickupBusinessDateService;
 import com.company.logicstic.service.trip.TripExecutionService;
 import com.company.logicstic.service.trip.TripService;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -83,13 +86,18 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.client.RestClient;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Integration and behavioral rule verification across:
@@ -159,7 +167,7 @@ class OperationalDomainRulesIntegrationTest {
     private TripMapper tripMapper;
 
     @Mock
-    private com.company.logicstic.service.rating.LoadPickupBusinessDateService pickupDates;
+    private LoadPickupBusinessDateService pickupDates;
 
     @Mock
     private ApplicationEventPublisher eventPublisher;
@@ -201,10 +209,7 @@ class OperationalDomainRulesIntegrationTest {
                 new TripExecutionService(tripRepository, employeeRepository, assignmentRepository, tripStopRepository);
 
         detentionCalculator = new DetentionCalculator(new FinancialRoundingPolicy(
-                "TEST-V1",
-                java.math.RoundingMode.HALF_UP,
-                java.math.RoundingMode.HALF_UP,
-                java.math.RoundingMode.HALF_UP));
+                "TEST-V1", RoundingMode.HALF_UP, RoundingMode.HALF_UP, RoundingMode.HALF_UP));
 
         // Construct AI Dispatch Infrastructure
         aiProperties = new AiProperties(true, true, false, 30, 5, 3, "Anthropic", "claude-haiku-4-5", "", "", 4096, 15);
@@ -843,8 +848,8 @@ class OperationalDomainRulesIntegrationTest {
                     driverHosStatusRepository,
                     driverPayPolicyRepository,
                     loadRepository,
-                    tools.jackson.databind.json.JsonMapper.builder().build(),
-                    org.springframework.web.client.RestClient.builder(),
+                    JsonMapper.builder().build(),
+                    RestClient.builder(),
                     "http://localhost:8089/routing",
                     "PT2H" // max age 2 hours
                     );
@@ -1101,15 +1106,12 @@ class OperationalDomainRulesIntegrationTest {
                 "4.12 Concurrency lock exception mapping: GlobalExceptionHandler maps PessimisticLockingFailureException to 409 CONCURRENT_MODIFICATION")
         void concurrencyLockExceptionMapsTo409() {
             GlobalExceptionHandler handler = new GlobalExceptionHandler();
-            org.springframework.mock.web.MockHttpServletRequest request =
-                    new org.springframework.mock.web.MockHttpServletRequest();
+            MockHttpServletRequest request = new MockHttpServletRequest();
             request.setRequestURI("/api/ai/dispatch/decisions/test/approve");
 
-            org.springframework.dao.PessimisticLockingFailureException ex =
-                    new org.springframework.dao.PessimisticLockingFailureException("Lock timeout");
+            PessimisticLockingFailureException ex = new PessimisticLockingFailureException("Lock timeout");
 
-            org.springframework.http.ResponseEntity<com.company.logicstic.dto.ApiProblemResponse> response =
-                    handler.handlePessimisticLockException(ex, request);
+            ResponseEntity<ApiProblemResponse> response = handler.handlePessimisticLockException(ex, request);
 
             assertNotNull(response);
             assertEquals(409, response.getStatusCode().value());

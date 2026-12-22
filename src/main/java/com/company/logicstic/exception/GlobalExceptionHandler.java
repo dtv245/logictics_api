@@ -3,8 +3,18 @@ package com.company.logicstic.exception;
 import com.company.logicstic.config.RequestIds;
 import com.company.logicstic.dto.ApiError;
 import com.company.logicstic.dto.ApiProblemResponse;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import jakarta.persistence.LockTimeoutException;
+import jakarta.persistence.OptimisticLockException;
+import jakarta.persistence.PessimisticLockException;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.ElementKind;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -15,12 +25,22 @@ import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.event.Level;
+import org.springframework.beans.ConversionNotSupportedException;
 import org.springframework.beans.TypeMismatchException;
+import org.springframework.dao.CannotAcquireLockException;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
+import org.springframework.validation.method.MethodValidationException;
 import org.springframework.validation.method.MethodValidationResult;
 import org.springframework.validation.method.ParameterErrors;
 import org.springframework.web.ErrorResponse;
@@ -34,37 +54,34 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import tools.jackson.databind.exc.MismatchedInputException;
 
 /** Maps transport and domain failures without hiding server defects as client faults. */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(
+    @ExceptionHandler(AccessDeniedException.class)
+    @ApiResponse(
             responseCode = "403",
             description = "The authenticated principal is not authorized for this operation.",
             content =
-                    @io.swagger.v3.oas.annotations.media.Content(
+                    @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema =
-                                    @io.swagger.v3.oas.annotations.media.Schema(
-                                            implementation = ApiProblemResponse.class)))
+                            schema = @Schema(implementation = ApiProblemResponse.class)))
     public ResponseEntity<ApiProblemResponse> handleAccessDenied(Exception exception, HttpServletRequest request) {
         return failure(
                 403, "FORBIDDEN", "Access is forbidden", List.of(), Map.of(), new HttpHeaders(), exception, request);
     }
 
-    @ExceptionHandler(org.springframework.security.core.AuthenticationException.class)
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(
+    @ExceptionHandler(AuthenticationException.class)
+    @ApiResponse(
             responseCode = "401",
             description = "Authentication is missing or invalid.",
             content =
-                    @io.swagger.v3.oas.annotations.media.Content(
+                    @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema =
-                                    @io.swagger.v3.oas.annotations.media.Schema(
-                                            implementation = ApiProblemResponse.class)))
+                            schema = @Schema(implementation = ApiProblemResponse.class)))
     public ResponseEntity<ApiProblemResponse> handleAuthentication(Exception exception, HttpServletRequest request) {
         return failure(
                 401,
@@ -78,57 +95,47 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(ApiException.class)
-    @io.swagger.v3.oas.annotations.responses.ApiResponses({
-        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+    @ApiResponses({
+        @ApiResponse(
                 responseCode = "400",
                 description = "Malformed or invalid request.",
                 content =
-                        @io.swagger.v3.oas.annotations.media.Content(
+                        @Content(
                                 mediaType = MediaType.APPLICATION_JSON_VALUE,
-                                schema =
-                                        @io.swagger.v3.oas.annotations.media.Schema(
-                                                implementation = ApiProblemResponse.class),
+                                schema = @Schema(implementation = ApiProblemResponse.class),
                                 examples =
-                                        @io.swagger.v3.oas.annotations.media.ExampleObject(
+                                        @ExampleObject(
                                                 name = "validationError",
                                                 value =
                                                         "{\"type\":\"about:blank\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Request validation failed\",\"instance\":\"/api/pay-periods\",\"success\":false,\"code\":\"VALIDATION_FAILED\",\"message\":\"Request validation failed\",\"data\":null,\"errors\":[{\"field\":\"periodCode\",\"code\":\"NotBlank\",\"message\":\"must not be blank\"}],\"meta\":{\"timestamp\":\"2026-11-07T06:30:00Z\",\"path\":\"/api/pay-periods\",\"requestId\":\"93c9b64a-45db-4074-9f2f-7e84f4e6fb6d\"},\"params\":{}}"))),
-        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+        @ApiResponse(
                 responseCode = "404",
                 description = "The requested resource does not exist.",
                 content =
-                        @io.swagger.v3.oas.annotations.media.Content(
+                        @Content(
                                 mediaType = MediaType.APPLICATION_JSON_VALUE,
-                                schema =
-                                        @io.swagger.v3.oas.annotations.media.Schema(
-                                                implementation = ApiProblemResponse.class))),
-        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                                schema = @Schema(implementation = ApiProblemResponse.class))),
+        @ApiResponse(
                 responseCode = "409",
                 description = "The operation conflicts with current resource state or version.",
                 content =
-                        @io.swagger.v3.oas.annotations.media.Content(
+                        @Content(
                                 mediaType = MediaType.APPLICATION_JSON_VALUE,
-                                schema =
-                                        @io.swagger.v3.oas.annotations.media.Schema(
-                                                implementation = ApiProblemResponse.class))),
-        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                                schema = @Schema(implementation = ApiProblemResponse.class))),
+        @ApiResponse(
                 responseCode = "422",
                 description = "The request is syntactically valid but violates a domain rule.",
                 content =
-                        @io.swagger.v3.oas.annotations.media.Content(
+                        @Content(
                                 mediaType = MediaType.APPLICATION_JSON_VALUE,
-                                schema =
-                                        @io.swagger.v3.oas.annotations.media.Schema(
-                                                implementation = ApiProblemResponse.class))),
-        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                                schema = @Schema(implementation = ApiProblemResponse.class))),
+        @ApiResponse(
                 responseCode = "default",
                 description = "Other domain failures retain the actual HTTP status and use this error envelope.",
                 content =
-                        @io.swagger.v3.oas.annotations.media.Content(
+                        @Content(
                                 mediaType = MediaType.APPLICATION_JSON_VALUE,
-                                schema =
-                                        @io.swagger.v3.oas.annotations.media.Schema(
-                                                implementation = ApiProblemResponse.class)))
+                                schema = @Schema(implementation = ApiProblemResponse.class)))
     })
     public ResponseEntity<ApiProblemResponse> handleApiException(ApiException exception, HttpServletRequest request) {
         return failure(
@@ -148,8 +155,8 @@ public class GlobalExceptionHandler {
         var errors = exception.getBindingResult().getAllErrors().stream()
                 .map(error -> {
                     Map<String, Object> params = Map.of();
-                    if (error.contains(jakarta.validation.ConstraintViolation.class)) {
-                        var violation = error.unwrap(jakarta.validation.ConstraintViolation.class);
+                    if (error.contains(ConstraintViolation.class)) {
+                        var violation = error.unwrap(ConstraintViolation.class);
                         params = constraintParams(
                                 violation.getConstraintDescriptor().getAttributes());
                     }
@@ -168,8 +175,7 @@ public class GlobalExceptionHandler {
             ConstraintViolationException exception, HttpServletRequest request) {
         // A constraint on a service/controller return value indicates a server defect.
         if (exception.getConstraintViolations().stream().anyMatch(v -> {
-            for (var node : v.getPropertyPath())
-                if (node.getKind() == jakarta.validation.ElementKind.RETURN_VALUE) return true;
+            for (var node : v.getPropertyPath()) if (node.getKind() == ElementKind.RETURN_VALUE) return true;
             return false;
         })) return internal(exception, request);
         var errors = exception.getConstraintViolations().stream()
@@ -185,10 +191,7 @@ public class GlobalExceptionHandler {
         return validation(errors, exception, request);
     }
 
-    @ExceptionHandler({
-        HandlerMethodValidationException.class,
-        org.springframework.validation.method.MethodValidationException.class
-    })
+    @ExceptionHandler({HandlerMethodValidationException.class, MethodValidationException.class})
     public ResponseEntity<ApiProblemResponse> handleMethodValidation(Exception exception, HttpServletRequest request) {
         var result = (MethodValidationResult) exception;
         if (result.isForReturnValue()) return internal(exception, request);
@@ -211,7 +214,7 @@ public class GlobalExceptionHandler {
                 String code = codes == null || codes.length == 0 ? "INVALID_VALUE" : codes[codes.length - 1];
                 Map<String, Object> params = Map.of();
                 try {
-                    var violation = parameter.unwrap(error, jakarta.validation.ConstraintViolation.class);
+                    var violation = parameter.unwrap(error, ConstraintViolation.class);
                     params =
                             constraintParams(violation.getConstraintDescriptor().getAttributes());
                 } catch (IllegalArgumentException ignored) {
@@ -273,8 +276,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(TypeMismatchException.class)
     public ResponseEntity<ApiProblemResponse> handleTypeMismatch(
             TypeMismatchException exception, HttpServletRequest request) {
-        if (exception instanceof org.springframework.beans.ConversionNotSupportedException)
-            return internal(exception, request);
+        if (exception instanceof ConversionNotSupportedException) return internal(exception, request);
         String field = exception instanceof MethodArgumentTypeMismatchException argument
                 ? argument.getName()
                 : exception.getPropertyName();
@@ -300,7 +302,7 @@ public class GlobalExceptionHandler {
         String field = null;
         for (Throwable cause = exception.getCause(); cause != null && seen.add(cause); cause = cause.getCause()) {
             if (cause instanceof ApiException domain) return handleApiException(domain, request);
-            if (cause instanceof tools.jackson.databind.exc.MismatchedInputException mismatch
+            if (cause instanceof MismatchedInputException mismatch
                     && !mismatch.getPath().isEmpty()) {
                 StringBuilder path = new StringBuilder();
                 for (var reference : mismatch.getPath()) {
@@ -318,17 +320,17 @@ public class GlobalExceptionHandler {
         return failure(400, "MALFORMED_REQUEST", detail, errors, Map.of(), new HttpHeaders(), exception, request);
     }
 
-    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiProblemResponse> handleDataIntegrityViolation(
-            org.springframework.dao.DataIntegrityViolationException exception, HttpServletRequest request) {
+            DataIntegrityViolationException exception, HttpServletRequest request) {
         return handleDatabaseFailure(exception, request);
     }
 
-    @ExceptionHandler(org.springframework.dao.DataAccessException.class)
+    @ExceptionHandler(DataAccessException.class)
     public ResponseEntity<ApiProblemResponse> handleDatabaseFailure(Exception exception, HttpServletRequest request) {
         var result = DatabaseFailures.classify(exception, request);
         // Structured identifiers are internal diagnostics, never response fields or rejected row text.
-        log.atLevel(result.status() >= 500 ? org.slf4j.event.Level.ERROR : org.slf4j.event.Level.INFO)
+        log.atLevel(result.status() >= 500 ? Level.ERROR : Level.INFO)
                 .log(
                         "database_failure sqlState={} constraint={} requestId={}",
                         result.sqlState(),
@@ -345,19 +347,14 @@ public class GlobalExceptionHandler {
                 request);
     }
 
-    @ExceptionHandler({
-        jakarta.persistence.OptimisticLockException.class,
-        org.springframework.orm.ObjectOptimisticLockingFailureException.class
-    })
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(
+    @ExceptionHandler({OptimisticLockException.class, ObjectOptimisticLockingFailureException.class})
+    @ApiResponse(
             responseCode = "409",
             description = "The resource was concurrently modified.",
             content =
-                    @io.swagger.v3.oas.annotations.media.Content(
+                    @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema =
-                                    @io.swagger.v3.oas.annotations.media.Schema(
-                                            implementation = ApiProblemResponse.class)))
+                            schema = @Schema(implementation = ApiProblemResponse.class)))
     public ResponseEntity<ApiProblemResponse> handleOptimisticLockException(
             Exception exception, HttpServletRequest request) {
         return failure(
@@ -372,20 +369,18 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({
-        org.springframework.dao.PessimisticLockingFailureException.class,
-        jakarta.persistence.PessimisticLockException.class,
-        jakarta.persistence.LockTimeoutException.class,
-        org.springframework.dao.CannotAcquireLockException.class
+        PessimisticLockingFailureException.class,
+        PessimisticLockException.class,
+        LockTimeoutException.class,
+        CannotAcquireLockException.class
     })
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(
+    @ApiResponse(
             responseCode = "409",
             description = "The resource could not be locked due to concurrent modification.",
             content =
-                    @io.swagger.v3.oas.annotations.media.Content(
+                    @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema =
-                                    @io.swagger.v3.oas.annotations.media.Schema(
-                                            implementation = ApiProblemResponse.class)))
+                            schema = @Schema(implementation = ApiProblemResponse.class)))
     public ResponseEntity<ApiProblemResponse> handlePessimisticLockException(
             Exception exception, HttpServletRequest request) {
         return failure(
@@ -400,20 +395,18 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(
+    @ApiResponse(
             responseCode = "500",
             description = "An unexpected server error occurred.",
             content =
-                    @io.swagger.v3.oas.annotations.media.Content(
+                    @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema =
-                                    @io.swagger.v3.oas.annotations.media.Schema(
-                                            implementation = ApiProblemResponse.class)))
+                            schema = @Schema(implementation = ApiProblemResponse.class)))
     public ResponseEntity<ApiProblemResponse> handleUnexpectedException(
             Exception exception, HttpServletRequest request) {
         // Logged once by ErrorLog.write in failure(): ERROR with a sanitized trace for 5xx, INFO for 4xx,
         // never the raw message, which can carry SQL or rejected input.
-        if (exception instanceof org.springframework.dao.DataAccessException || DatabaseFailures.hasSqlCause(exception))
+        if (exception instanceof DataAccessException || DatabaseFailures.hasSqlCause(exception))
             return handleDatabaseFailure(exception, request);
         // ErrorResponse carries the actual HTTP status and protocol headers for built-in Spring faults.
         if (exception instanceof ErrorResponse error) {

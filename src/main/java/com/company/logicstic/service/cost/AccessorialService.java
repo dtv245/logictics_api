@@ -28,6 +28,9 @@ import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TripStopRepository;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -88,7 +91,7 @@ public class AccessorialService {
         }
 
         try {
-            charge.setType(AccessorialType.valueOf(req.type().trim().toUpperCase(java.util.Locale.ROOT))
+            charge.setType(AccessorialType.valueOf(req.type().trim().toUpperCase(Locale.ROOT))
                     .name());
         } catch (RuntimeException invalid) {
             throw new BadRequestException("ACCESSORIAL_TYPE_INVALID", "Unknown accessorial type");
@@ -139,8 +142,7 @@ public class AccessorialService {
                         "ACCESSORIAL_STATE_INVALID", "Only pending accessorial charges can be approved");
             }
             charge.setStatus(AccessorialStatus.APPROVED.name());
-            charge.setApprovedAt(
-                    OffsetDateTime.now(java.time.ZoneOffset.UTC).truncatedTo(java.time.temporal.ChronoUnit.MICROS));
+            charge.setApprovedAt(OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS));
             charge.setApprovedBy(actor.getId());
             accessorialChargeRepository.save(charge);
         }

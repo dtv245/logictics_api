@@ -11,6 +11,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.hibernate.exception.ConstraintViolationException;
 import org.postgresql.util.PSQLException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -89,8 +90,8 @@ public final class DatabaseFailures {
         while (!queue.isEmpty() && seen.size() < 64) {
             Throwable cause = queue.removeFirst();
             if (!seen.add(cause)) continue;
-            if (cause instanceof org.hibernate.exception.ConstraintViolationException hibernate
-                    && hibernate.getConstraintName() != null) constraint = hibernate.getConstraintName();
+            if (cause instanceof ConstraintViolationException hibernate && hibernate.getConstraintName() != null)
+                constraint = hibernate.getConstraintName();
             if (cause instanceof SQLException sql) {
                 if (sql.getSQLState() != null) state = sql.getSQLState();
                 if (sql.getNextException() != null) queue.add(sql.getNextException());

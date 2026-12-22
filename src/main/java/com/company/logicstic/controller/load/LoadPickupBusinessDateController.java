@@ -5,6 +5,7 @@ import com.company.logicstic.dto.load.LoadView;
 import com.company.logicstic.dto.load.SetPickupBusinessDateRequest;
 import com.company.logicstic.service.rating.LoadPickupBusinessDateService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -20,9 +21,7 @@ public class LoadPickupBusinessDateController {
 
     @PostMapping("/api/loads/{id}/requested-pickup-business-date")
     public ResponseEntity<ApiResponse<LoadView>> remediate(
-            @PathVariable UUID id,
-            @jakarta.validation.Valid @RequestBody SetPickupBusinessDateRequest body,
-            HttpServletRequest request) {
+            @PathVariable UUID id, @Valid @RequestBody SetPickupBusinessDateRequest body, HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(dates.remediate(id, body), request));
     }
 }

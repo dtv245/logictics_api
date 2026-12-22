@@ -14,11 +14,13 @@ import com.company.logicstic.dto.trip.AssignDriverRequest;
 import com.company.logicstic.dto.trip.TripDriverAssignmentView;
 import com.company.logicstic.dto.trip.TripStopView;
 import com.company.logicstic.entity.Employee;
+import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.entity.Trip;
 import com.company.logicstic.entity.TripDriverAssignment;
 import com.company.logicstic.entity.TripStop;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.BadRequestException;
+import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.TripDriverAssignmentRepository;
 import com.company.logicstic.repository.TripRepository;
@@ -35,6 +37,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
@@ -70,7 +73,7 @@ class TripExecutionServiceTest {
         trip.setId(tripId);
 
         driver = new Employee();
-        driver.setEmployeeType(com.company.logicstic.entity.EmployeeType.DRIVER);
+        driver.setEmployeeType(EmployeeType.DRIVER);
         driver.setId(driverId);
         driver.setFirstName("John");
         driver.setLastName("Doe");
@@ -112,11 +115,8 @@ class TripExecutionServiceTest {
         AssignDriverRequest request =
                 new AssignDriverRequest(driverId, "PRIMARY", OffsetDateTime.now(), BigDecimal.ONE);
 
-        assertThrows(
-                com.company.logicstic.exception.ResourceNotFoundException.class,
-                () -> tripExecutionService.assignDriver(tripId, request));
-        org.mockito.Mockito.verify(assignmentRepository, org.mockito.Mockito.never())
-                .save(any());
+        assertThrows(ResourceNotFoundException.class, () -> tripExecutionService.assignDriver(tripId, request));
+        Mockito.verify(assignmentRepository, Mockito.never()).save(any());
     }
 
     @Test

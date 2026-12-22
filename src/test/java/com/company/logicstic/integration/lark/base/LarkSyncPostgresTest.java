@@ -21,6 +21,7 @@ import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.entity.Load;
 import com.company.logicstic.entity.TenantRole;
+import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LoadRepository;
 import java.util.List;
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.postgresql.ds.PGSimpleDataSource;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
@@ -87,8 +89,7 @@ class LarkSyncPostgresTest {
         });
         when(gateway.get(anyString(), anyString())).thenAnswer(i -> {
             if (remote.get() == null)
-                throw new com.company.logicstic.exception.ApiException(
-                        org.springframework.http.HttpStatus.NOT_FOUND, "LARK_BASE_RECORD_MISSING", "missing");
+                throw new ApiException(HttpStatus.NOT_FOUND, "LARK_BASE_RECORD_MISSING", "missing");
             return remote.get();
         });
         when(gateway.update(anyString(), anyString(), anyMap())).thenAnswer(i -> {
@@ -124,8 +125,7 @@ class LarkSyncPostgresTest {
     void uncertainCreateRecoversWithoutAnotherCreateAndPersistsError() {
         doAnswer(i -> {
                     remote.set(LarkBaseRecord.of("record-fixture", i.getArgument(1)));
-                    throw new com.company.logicstic.exception.ApiException(
-                            org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "LARK_UNAVAILABLE", "unavailable");
+                    throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "LARK_UNAVAILABLE", "unavailable");
                 })
                 .when(gateway)
                 .create(anyString(), anyMap(), any());
@@ -193,7 +193,7 @@ class LarkSyncPostgresTest {
         var another = UUID.randomUUID();
         employee.setId(another);
         when(employees.findById(another)).thenReturn(Optional.of(employee));
-        assertThrows(com.company.logicstic.exception.ApiException.class, () -> service.sync("driver", another, false));
+        assertThrows(ApiException.class, () -> service.sync("driver", another, false));
     }
 
     @Test
@@ -206,8 +206,7 @@ class LarkSyncPostgresTest {
 
     @Test
     void changedPendingCreateIntentCannotReuseTokenWithNewPayload() {
-        doThrow(new com.company.logicstic.exception.ApiException(
-                        org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "LARK_UNAVAILABLE", "unavailable"))
+        doThrow(new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "LARK_UNAVAILABLE", "unavailable"))
                 .when(gateway)
                 .create(anyString(), anyMap(), any());
         service.sync("load", id, false);

@@ -1,6 +1,7 @@
 package com.company.logicstic.service.billing;
 
 import com.company.logicstic.common.CurrencyGuard;
+import com.company.logicstic.common.enums.InvoiceStatus;
 import com.company.logicstic.domain.billing.BillingInvoice;
 import com.company.logicstic.domain.rating.AcceptedRatingSnapshot;
 import com.company.logicstic.domain.rating.RatingLine;
@@ -14,6 +15,7 @@ import com.company.logicstic.repository.BillingRepository;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.RatingSnapshotRepository;
 import com.company.logicstic.repository.TaxAssessmentRepository;
+import com.company.logicstic.service.payroll.SettlementRevenueService;
 import com.company.logicstic.service.rating.CurrencyScaleProvider;
 import com.company.logicstic.service.rating.RatingFingerprintService;
 import java.math.BigDecimal;
@@ -47,7 +49,7 @@ public class BillingService {
     private final EmployeeRepository employees;
     private final RatingFingerprintService fingerprints;
     private final CurrencyScaleProvider scales;
-    private final com.company.logicstic.service.payroll.SettlementRevenueService settlementRevenue;
+    private final SettlementRevenueService settlementRevenue;
 
     private ApiException conflict(String code, String message) {
         return new ApiException(HttpStatus.CONFLICT, code, message);
@@ -333,9 +335,7 @@ public class BillingService {
         billing.lockLoad(preliminary.loadId());
         billing.current(preliminary.billingChainId(), true);
         var p = billing.current(id, true);
-        if (p.economicSign() != 1
-                || !com.company.logicstic.common.enums.InvoiceStatus.fromString(p.status())
-                        .countsAsRevenue())
+        if (p.economicSign() != 1 || !InvoiceStatus.fromString(p.status()).countsAsRevenue())
             throw new BadRequestException(
                     "INVOICE_CORRECTION_PARENT_REQUIRED", "Correction requires eligible issued positive document");
         return p;
@@ -536,8 +536,7 @@ public class BillingService {
             if (!"CREDIT".equals(credit.purpose())
                     || !originalId.equals(credit.parentInvoiceId())
                     || !p.billingChainId().equals(credit.billingChainId())
-                    || !com.company.logicstic.common.enums.InvoiceStatus.fromString(credit.status())
-                            .countsAsRevenue())
+                    || !InvoiceStatus.fromString(credit.status()).countsAsRevenue())
                 throw new BadRequestException(
                         "INVOICE_FULL_CREDIT_REQUIRED",
                         "Every evidence ID must be an eligible issued credit of this original");
