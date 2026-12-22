@@ -17,16 +17,16 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.company.logicstic.domain.optimization.OptimizationAudit.Accepted;
 import com.company.logicstic.domain.optimization.OptimizationAudit.Candidate;
 import com.company.logicstic.domain.optimization.OptimizationAudit.Outcome;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Assessment;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.CandidateContext;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Kind;
 import com.company.logicstic.domain.optimization.OptimizationQualifiedInput.Scope;
 import com.company.logicstic.exception.ApiException;
-import com.company.logicstic.integration.hos.HosFeasibilityService.Assessment;
 import com.company.logicstic.integration.optimization.TrustedOptimizationHttpAdapter;
 import com.company.logicstic.repository.OptimizationAcceptanceRepository;
-import com.company.logicstic.repository.OptimizationAcceptanceRepository.Accepted;
 import com.company.logicstic.repository.OptimizationAuditRepository;
 import com.company.logicstic.repository.OptimizationQualifiedInputRepository;
 import com.company.logicstic.repository.RatingSnapshotRepository;

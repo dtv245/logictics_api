@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Assessment;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Availability;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.CandidateContext;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Distance;
@@ -19,7 +20,6 @@ import com.company.logicstic.domain.optimization.OptimizationEvidence.Route;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Source;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.SourceClass;
 import com.company.logicstic.exception.ApiException;
-import com.company.logicstic.integration.hos.HosFeasibilityService.Assessment;
 import com.company.logicstic.integration.optimization.OptimizationInputProvider.DynamicEvidence;
 import com.company.logicstic.integration.optimization.OptimizationInputProvider.RoutingContext;
 import com.company.logicstic.integration.optimization.TrustedOptimizationHttpAdapter.DynamicRequest;
@@ -27,7 +27,7 @@ import com.company.logicstic.integration.optimization.TrustedOptimizationHttpAda
 import com.company.logicstic.integration.optimization.TrustedOptimizationHttpAdapter.HosRequest;
 import com.company.logicstic.integration.optimization.TrustedOptimizationHttpAdapter.HosResponse;
 import com.company.logicstic.service.optimization.OptimizationEvidenceValidator;
-import com.company.logicstic.service.optimization.OptimizationTenantScope;
+import com.company.logicstic.tenancy.OptimizationTenantScope;
 import com.company.logicstic.tenancy.TenantContext;
 import com.sun.net.httpserver.HttpServer;
 import java.math.BigDecimal;
@@ -126,7 +126,6 @@ class TrustedOptimizationHttpAdapterTest {
         return new TrustedOptimizationHttpAdapter(
                 json,
                 new OptimizationTenantScope(false, "TEST_TENANT"),
-                validator,
                 endpoint,
                 "FIXTURE_TOKEN_NOT_PRODUCTION",
                 endpoint,
@@ -294,7 +293,6 @@ class TrustedOptimizationHttpAdapterTest {
         var missing = new TrustedOptimizationHttpAdapter(
                 json,
                 new OptimizationTenantScope(false, "TEST_TENANT"),
-                validator,
                 "",
                 "",
                 "",
@@ -316,13 +314,7 @@ class TrustedOptimizationHttpAdapterTest {
     void productionTransportRequiresHttpsAndNeverFollowsRedirectToAnotherSource() {
         dynamic();
         var production = new TrustedOptimizationHttpAdapter(
-                json,
-                new OptimizationTenantScope(false, "TEST_TENANT"),
-                validator,
-                endpoint,
-                "token",
-                endpoint,
-                "token");
+                json, new OptimizationTenantScope(false, "TEST_TENANT"), endpoint, "token", endpoint, "token");
         assertEquals(
                 "OPTIMIZATION_SOURCE_UNAVAILABLE",
                 assertThrows(ApiException.class, () -> production.fetch(context, routing))

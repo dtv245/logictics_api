@@ -4,6 +4,7 @@ import com.company.logicstic.exception.BadRequestException;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
+import java.math.MathContext;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.EnumMap;
@@ -59,9 +60,29 @@ public final class OptimizationEvidence {
 
     public record Input<T>(T value, Provenance provenance) {}
 
-    public record Distance(BigDecimal originalValue, String originalUnit, BigDecimal normalizedMiles) {}
+    public record Distance(BigDecimal originalValue, String originalUnit, BigDecimal normalizedMiles) {
+        public static Distance of(BigDecimal originalValue, String originalUnit) {
+            nonnegative(originalValue, "RATE_MILEAGE_UNAVAILABLE");
+            BigDecimal miles = switch (originalUnit == null ? "" : originalUnit) {
+                case "MILE" -> originalValue;
+                case "KILOMETER" -> originalValue.divide(new BigDecimal("1.609344"), MathContext.DECIMAL128);
+                default -> throw fail("RATE_MILEAGE_UNAVAILABLE", "Explicit supported distance unit required");
+            };
+            return new Distance(originalValue, originalUnit, miles);
+        }
+    }
 
-    public record Weight(BigDecimal originalValue, String originalUnit, BigDecimal normalizedPounds) {}
+    public record Weight(BigDecimal originalValue, String originalUnit, BigDecimal normalizedPounds) {
+        public static Weight of(BigDecimal originalValue, String originalUnit) {
+            nonnegative(originalValue, "CAPACITY_EVIDENCE_UNAVAILABLE");
+            BigDecimal pounds = switch (originalUnit == null ? "" : originalUnit) {
+                case "POUND" -> originalValue;
+                case "KILOGRAM" -> originalValue.divide(new BigDecimal("0.45359237"), MathContext.DECIMAL128);
+                default -> throw fail("CAPACITY_EVIDENCE_UNAVAILABLE", "Explicit supported weight unit required");
+            };
+            return new Weight(originalValue, originalUnit, pounds);
+        }
+    }
 
     public record Location(BigDecimal latitude, BigDecimal longitude) {}
 
@@ -89,6 +110,20 @@ public final class OptimizationEvidence {
             boolean pickupReachable,
             String simulatedRoutePlanReference,
             String simulatedRoutePlanVersion) {}
+
+    /** Hours-of-service result for the simulated route. */
+    public record Assessment(
+            String ruleSetCode,
+            String ruleSetVersion,
+            String simulatedRoutePlanReference,
+            String simulatedRoutePlanVersion,
+            boolean driveFeasible,
+            boolean dutyFeasible,
+            boolean breakFeasible,
+            boolean cycleFeasible,
+            boolean serviceFeasible,
+            boolean nextAvailableFeasible,
+            BigDecimal minimumHosHeadroomRatio) {}
 
     public record Facts(
             Map<EntityKind, String> statuses,
@@ -164,6 +199,14 @@ public final class OptimizationEvidence {
 
     public static boolean blank(String value) {
         return value == null || value.isBlank();
+    }
+
+    private static void nonnegative(BigDecimal value, String code) {
+        if (value == null || value.signum() < 0) throw fail(code, "Nonnegative qualified value required");
+    }
+
+    private static BadRequestException fail(String code, String message) {
+        return new BadRequestException(code, message);
     }
 
     private static BadRequestException invalid(String message) {

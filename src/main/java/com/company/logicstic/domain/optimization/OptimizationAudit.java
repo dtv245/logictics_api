@@ -1,14 +1,14 @@
 package com.company.logicstic.domain.optimization;
 
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Assessment;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Bundle;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.CandidateContext;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Facts;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Input;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Policy;
+import com.company.logicstic.domain.optimization.OptimizationForecast.Result;
 import com.company.logicstic.domain.optimization.OptimizationQualifiedInput.Scope;
-import com.company.logicstic.integration.hos.HosFeasibilityService.Assessment;
-import com.company.logicstic.service.optimization.OptimizationForecastResolver.Result;
-import com.company.logicstic.service.optimization.OptimizationScoringEngine.Score;
+import com.company.logicstic.domain.optimization.OptimizationScoring.Score;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
@@ -128,6 +128,21 @@ public final class OptimizationAudit {
             rejectionCodes = List.copyOf(rejectionCodes);
         }
     }
+
+    /** A dispatcher's acceptance of one candidate, with the evidence checked again at that moment. */
+    public record Accepted(
+            UUID id,
+            UUID runId,
+            UUID candidateId,
+            UUID loadId,
+            UUID tripId,
+            UUID driverId,
+            UUID truckId,
+            UUID driverAssignmentId,
+            String originalInputFingerprint,
+            Explanation revalidationSnapshot,
+            UUID acceptedBy,
+            Instant acceptedAt) {}
 
     public record Outcome(Run run, List<Candidate> candidates) {
         public Outcome {

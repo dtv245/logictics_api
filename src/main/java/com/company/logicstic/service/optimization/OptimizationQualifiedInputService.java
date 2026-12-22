@@ -8,6 +8,10 @@ import com.company.logicstic.domain.optimization.OptimizationEvidence.Provenance
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Qualification;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Source;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.SourceClass;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Weight;
+import com.company.logicstic.domain.optimization.OptimizationForecast.Category;
+import com.company.logicstic.domain.optimization.OptimizationForecast.Cost;
+import com.company.logicstic.domain.optimization.OptimizationForecast.ZeroCostEvidence;
 import com.company.logicstic.domain.optimization.OptimizationQualifiedInput.Captured;
 import com.company.logicstic.domain.optimization.OptimizationQualifiedInput.Forecast;
 import com.company.logicstic.domain.optimization.OptimizationQualifiedInput.Payload;
@@ -20,9 +24,6 @@ import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.OptimizationAuditRepository;
 import com.company.logicstic.repository.OptimizationQualifiedInputRepository;
 import com.company.logicstic.repository.OptimizationQualifiedInputRepository.Ledger;
-import com.company.logicstic.service.optimization.OptimizationForecastResolver.Category;
-import com.company.logicstic.service.optimization.OptimizationForecastResolver.Cost;
-import com.company.logicstic.service.optimization.OptimizationForecastResolver.ZeroCostEvidence;
 import com.company.logicstic.service.rating.RatingFingerprintService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
@@ -245,10 +246,10 @@ public class OptimizationQualifiedInputService {
                             "CAPACITY_EVIDENCE_UNAVAILABLE", "Explicit cargo/truck values and original units required");
                 yield new Payload(
                         new Capacity(
-                                validator.weight(
+                                Weight.of(
                                         r.capacity().cargo().value(),
                                         r.capacity().cargo().unit()),
-                                validator.weight(
+                                Weight.of(
                                         r.capacity().truck().value(),
                                         r.capacity().truck().unit())),
                         null,

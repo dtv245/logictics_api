@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Assessment;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Availability;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Bundle;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.CandidateContext;
@@ -23,7 +24,6 @@ import com.company.logicstic.domain.optimization.OptimizationEvidence.Source;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.SourceClass;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Weight;
 import com.company.logicstic.exception.ApiException;
-import com.company.logicstic.integration.hos.HosFeasibilityService.Assessment;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -93,8 +93,8 @@ class OptimizationEvidenceTest {
 
     Route route() {
         return new Route(
-                validator.distance(d("10"), "MILE"),
-                validator.distance(d("100"), "MILE"),
+                Distance.of(d("10"), "MILE"),
+                Distance.of(d("100"), "MILE"),
                 now.plusSeconds(7200),
                 now.plusSeconds(3600),
                 true,
@@ -107,9 +107,7 @@ class OptimizationEvidenceTest {
                 input(new Location(d("10"), d("106")), "WGS84"),
                 input(new Availability(true, now, context.planningEnd()), "INTERVAL"),
                 input(new Availability(true, now, context.planningEnd()), "INTERVAL"),
-                input(
-                        new Capacity(validator.weight(d("1000"), "POUND"), validator.weight(d("2000"), "POUND")),
-                        "POUND"),
+                input(new Capacity(Weight.of(d("1000"), "POUND"), Weight.of(d("2000"), "POUND")), "POUND"),
                 input(qualification(), "QUALIFICATION"),
                 input(route(), "MILE"));
     }
@@ -259,9 +257,7 @@ class OptimizationEvidenceTest {
                 b.location(),
                 b.driverAvailability(),
                 b.truckAvailability(),
-                input(
-                        new Capacity(validator.weight(d("3000"), "POUND"), validator.weight(d("2000"), "POUND")),
-                        "POUND"),
+                input(new Capacity(Weight.of(d("3000"), "POUND"), Weight.of(d("2000"), "POUND")), "POUND"),
                 b.qualification(),
                 b.route());
         rejects("CAPACITY_INFEASIBLE", facts(), overload, hos());
@@ -269,15 +265,15 @@ class OptimizationEvidenceTest {
 
     @Test
     void unqualifiedBareNumericCapacityCannotBecomePounds() {
-        assertThrows(ApiException.class, () -> validator.weight(d("1000"), null));
+        assertThrows(ApiException.class, () -> Weight.of(d("1000"), null));
     }
 
     @Test
     void kilogramsAndKilometersConvertExplicitlyRetainingOriginalFacts() {
-        Distance distance = validator.distance(d("1.609344"), "KILOMETER");
+        Distance distance = Distance.of(d("1.609344"), "KILOMETER");
         assertEquals(d("1.609344"), distance.originalValue());
         assertEquals(0, BigDecimal.ONE.compareTo(distance.normalizedMiles()));
-        Weight weight = validator.weight(d(".45359237"), "KILOGRAM");
+        Weight weight = Weight.of(d(".45359237"), "KILOGRAM");
         assertEquals("KILOGRAM", weight.originalUnit());
         assertEquals(0, BigDecimal.ONE.compareTo(weight.normalizedPounds()));
         assertFalse(validator.valid(new Distance(d("1.609344"), "KILOMETER", d("2"))));

@@ -25,6 +25,7 @@ import com.company.logicstic.domain.optimization.OptimizationAudit.Outcome;
 import com.company.logicstic.domain.optimization.OptimizationAudit.PublishedPolicy;
 import com.company.logicstic.domain.optimization.OptimizationAudit.SourceSelection;
 import com.company.logicstic.domain.optimization.OptimizationAudit.Target;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Assessment;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Availability;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.CandidateContext;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Distance;
@@ -36,6 +37,7 @@ import com.company.logicstic.domain.optimization.OptimizationEvidence.Route;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Source;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.SourceClass;
 import com.company.logicstic.domain.optimization.OptimizationQualifiedInput.Scope;
+import com.company.logicstic.domain.optimization.OptimizationScoring.ComponentResult;
 import com.company.logicstic.domain.rating.RatingMethod;
 import com.company.logicstic.dto.load.PickupBusinessDateProvenance;
 import com.company.logicstic.dto.load.SetPickupBusinessDateRequest;
@@ -45,7 +47,6 @@ import com.company.logicstic.dto.rating.RatingContractRequest;
 import com.company.logicstic.dto.rating.RatingPreviewRequest;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.BadRequestException;
-import com.company.logicstic.integration.hos.HosFeasibilityService.Assessment;
 import com.company.logicstic.integration.optimization.OptimizationInputProvider.DynamicEvidence;
 import com.company.logicstic.integration.optimization.OptimizationInputProvider.RoutingContext;
 import com.company.logicstic.integration.optimization.TrustedOptimizationHttpAdapter;
@@ -60,7 +61,6 @@ import com.company.logicstic.service.optimization.OptimizationQualifiedInputServ
 import com.company.logicstic.service.optimization.OptimizationQualifiedInputService.ForecastRequest;
 import com.company.logicstic.service.optimization.OptimizationQualifiedInputService.QualificationRequest;
 import com.company.logicstic.service.optimization.OptimizationQualifiedInputService.WeightRequest;
-import com.company.logicstic.service.optimization.OptimizationScoringEngine;
 import com.company.logicstic.service.rating.LoadPickupBusinessDateService;
 import com.company.logicstic.service.rating.RatePolicyService;
 import com.company.logicstic.service.rating.RatingPreviewService;
@@ -442,7 +442,7 @@ class OptimizationRunPostgresTest {
         assertEquals(
                 c.finalScore(),
                 c.explanation().score().components().values().stream()
-                        .map(OptimizationScoringEngine.ComponentResult::contribution)
+                        .map(ComponentResult::contribution)
                         .reduce(BigDecimal.ZERO, BigDecimal::add));
         assertEquals("TEST_TENANT_ONLY", outcome.run().requestSnapshot().tenantScope());
         assertEquals(

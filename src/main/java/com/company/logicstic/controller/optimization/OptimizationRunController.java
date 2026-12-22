@@ -1,8 +1,8 @@
 package com.company.logicstic.controller.optimization;
 
+import com.company.logicstic.domain.optimization.OptimizationAudit.Accepted;
 import com.company.logicstic.domain.optimization.OptimizationAudit.Outcome;
 import com.company.logicstic.dto.ApiResponse;
-import com.company.logicstic.repository.OptimizationAcceptanceRepository.Accepted;
 import com.company.logicstic.service.optimization.OptimizationAcceptanceService;
 import com.company.logicstic.service.optimization.OptimizationAcceptanceService.AcceptRequest;
 import com.company.logicstic.service.optimization.OptimizationApplicationService;

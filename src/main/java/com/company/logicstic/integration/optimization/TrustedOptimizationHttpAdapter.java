@@ -1,5 +1,6 @@
 package com.company.logicstic.integration.optimization;
 
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Assessment;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.CandidateContext;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Distance;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Input;
@@ -7,8 +8,7 @@ import com.company.logicstic.domain.optimization.OptimizationEvidence.Route;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.SourceClass;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.integration.hos.HosFeasibilityService;
-import com.company.logicstic.service.optimization.OptimizationEvidenceValidator;
-import com.company.logicstic.service.optimization.OptimizationTenantScope;
+import com.company.logicstic.tenancy.OptimizationTenantScope;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -25,7 +25,6 @@ import tools.jackson.databind.ObjectMapper;
 public class TrustedOptimizationHttpAdapter implements OptimizationInputProvider, HosFeasibilityService {
     private final ObjectMapper json;
     private final OptimizationTenantScope tenants;
-    private final OptimizationEvidenceValidator units;
     private final String dynamicEndpoint, dynamicToken, hosEndpoint, hosToken;
     private final HttpClient http;
     private final boolean testOnlyLoopbackHttp;
@@ -42,7 +41,6 @@ public class TrustedOptimizationHttpAdapter implements OptimizationInputProvider
     public TrustedOptimizationHttpAdapter(
             ObjectMapper json,
             OptimizationTenantScope tenants,
-            OptimizationEvidenceValidator units,
             @Value("${app.optimization.providers.dynamic.endpoint:}") String dynamicEndpoint,
             @Value("${app.optimization.providers.dynamic.token:}") String dynamicToken,
             @Value("${app.optimization.providers.hos.endpoint:}") String hosEndpoint,
@@ -50,7 +48,6 @@ public class TrustedOptimizationHttpAdapter implements OptimizationInputProvider
         this(
                 json,
                 tenants,
-                units,
                 dynamicEndpoint,
                 dynamicToken,
                 hosEndpoint,
@@ -65,7 +62,6 @@ public class TrustedOptimizationHttpAdapter implements OptimizationInputProvider
     TrustedOptimizationHttpAdapter(
             ObjectMapper json,
             OptimizationTenantScope tenants,
-            OptimizationEvidenceValidator units,
             String dynamicEndpoint,
             String dynamicToken,
             String hosEndpoint,
@@ -74,7 +70,6 @@ public class TrustedOptimizationHttpAdapter implements OptimizationInputProvider
             boolean testOnlyLoopbackHttp) {
         this.json = json;
         this.tenants = tenants;
-        this.units = units;
         this.dynamicEndpoint = dynamicEndpoint;
         this.dynamicToken = dynamicToken;
         this.hosEndpoint = hosEndpoint;
@@ -142,7 +137,7 @@ public class TrustedOptimizationHttpAdapter implements OptimizationInputProvider
     }
 
     private Distance distance(Distance input) {
-        Distance normalized = units.distance(input.originalValue(), input.originalUnit());
+        Distance normalized = Distance.of(input.originalValue(), input.originalUnit());
         if (input.normalizedMiles() != null && input.normalizedMiles().compareTo(normalized.normalizedMiles()) != 0)
             throw invalid("OPTIMIZATION_ROUTE_EVIDENCE_INVALID");
         return normalized;

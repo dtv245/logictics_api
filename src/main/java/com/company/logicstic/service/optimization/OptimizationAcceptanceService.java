@@ -1,5 +1,6 @@
 package com.company.logicstic.service.optimization;
 
+import com.company.logicstic.domain.optimization.OptimizationAudit.Accepted;
 import com.company.logicstic.domain.optimization.OptimizationAudit.Candidate;
 import com.company.logicstic.domain.optimization.OptimizationAudit.Outcome;
 import com.company.logicstic.domain.optimization.OptimizationAudit.Run;
@@ -12,11 +13,11 @@ import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.OptimizationAcceptanceRepository;
-import com.company.logicstic.repository.OptimizationAcceptanceRepository.Accepted;
 import com.company.logicstic.repository.OptimizationAuditRepository;
 import com.company.logicstic.repository.OptimizationCandidateRepository;
 import com.company.logicstic.repository.OptimizationCandidateRepository.RequestCandidate;
 import com.company.logicstic.service.rating.RatingFingerprintService;
+import com.company.logicstic.tenancy.OptimizationTenantScope;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
