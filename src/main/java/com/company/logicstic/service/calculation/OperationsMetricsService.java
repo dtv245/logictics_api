@@ -25,10 +25,6 @@ public class OperationsMetricsService {
         return onTimeCalculator.calculate(start, endExclusive);
     }
 
-    private OtdReport calculateOtd(OffsetDateTime from, OffsetDateTime to) {
-        return onTimeCalculator.calculate(from, to);
-    }
-
     public DeliveryDelayReport calculateDelays(LocalDate from, LocalDate to) {
         OffsetDateTime start = from != null ? from.atStartOfDay(appZoneId).toOffsetDateTime() : null;
         OffsetDateTime endExclusive =
@@ -36,18 +32,10 @@ public class OperationsMetricsService {
         return delayCalculator.calculate(start, endExclusive);
     }
 
-    private DeliveryDelayReport calculateDelays(OffsetDateTime from, OffsetDateTime to) {
-        return delayCalculator.calculate(from, to);
-    }
-
     public ExceptionSummaryReport calculateExceptions(LocalDate from, LocalDate to) {
         OffsetDateTime start = from != null ? from.atStartOfDay(appZoneId).toOffsetDateTime() : null;
         OffsetDateTime endExclusive =
                 to != null ? to.plusDays(1).atStartOfDay(appZoneId).toOffsetDateTime() : null;
         return exceptionMetricsService.calculate(start, endExclusive);
-    }
-
-    private ExceptionSummaryReport calculateExceptions(OffsetDateTime from, OffsetDateTime to) {
-        return exceptionMetricsService.calculate(from, to);
     }
 }
