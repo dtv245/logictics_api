@@ -1,5 +1,6 @@
 package com.company.logicstic.service.driver;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -12,6 +13,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.company.logicstic.dto.driverprofile.CreateDriverAccidentRequest;
+import com.company.logicstic.dto.driverprofile.UpdateDriverAccidentRequest;
 import com.company.logicstic.entity.AccidentReport;
 import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.EmployeeType;
@@ -87,6 +89,47 @@ class DriverAccidentServiceTest {
         assertEquals("COLLISION", view.accidentType());
         assertEquals("REPORTED", view.status());
         assertTrue(view.documentIds().isEmpty());
+    }
+
+    @Test
+    void anUpdateStoresEveryDetailOfTheRequest() {
+        AccidentReport accident = new AccidentReport();
+        accident.setId(UUID.randomUUID());
+        when(accidents.findByIdAndDriver_Id(accident.getId(), driverId)).thenReturn(Optional.of(accident));
+        var request = new UpdateDriverAccidentRequest(
+                truckId,
+                null,
+                "COLLISION",
+                "MAJOR",
+                OffsetDateTime.parse("2026-10-01T09:00:00Z"),
+                10.762622,
+                106.660172,
+                "Address",
+                "Description",
+                "Weather",
+                "Road",
+                true,
+                2,
+                "Injury",
+                true,
+                "Damage",
+                new BigDecimal("100.00"),
+                false,
+                true,
+                "Police report",
+                true,
+                OffsetDateTime.parse("2026-10-02T09:00:00Z"),
+                "Claim",
+                "UNDER_REVIEW",
+                null);
+
+        service.update(driverId, accident.getId(), request);
+
+        assertThat(request)
+                .usingRecursiveComparison()
+                .ignoringFields("truckId", "tripId", "documentId")
+                .isEqualTo(accident);
+        assertThat(accident.getTruck().getId()).isEqualTo(truckId);
     }
 
     private CreateDriverAccidentRequest request(boolean injuries, Integer count, boolean damaged, BigDecimal cost) {

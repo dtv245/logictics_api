@@ -4,6 +4,7 @@ import com.company.logicstic.common.PaginationValidator;
 import com.company.logicstic.common.Texts;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverprofile.CreateDriverAccidentRequest;
+import com.company.logicstic.dto.driverprofile.DriverAccidentDetails;
 import com.company.logicstic.dto.driverprofile.DriverAccidentView;
 import com.company.logicstic.dto.driverprofile.UpdateDriverAccidentRequest;
 import com.company.logicstic.entity.AccidentReport;
@@ -19,7 +20,6 @@ import com.company.logicstic.repository.AccidentReportProfileRepository;
 import com.company.logicstic.repository.DocumentRepository;
 import com.company.logicstic.repository.TripDriverAssignmentRepository;
 import com.company.logicstic.repository.TruckRepository;
-import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -71,77 +71,15 @@ public class DriverAccidentService {
         Employee driver = drivers.requireForUpdate(driverId);
         AccidentReport accident = new AccidentReport();
         accident.setDriver(driver);
-        apply(
-                accident,
-                request.truckId(),
-                request.tripId(),
-                request.accidentType(),
-                request.severity(),
-                request.accidentDateTime(),
-                request.latitude(),
-                request.longitude(),
-                request.address(),
-                request.description(),
-                request.weatherConditions(),
-                request.roadConditions(),
-                request.anyInjuries(),
-                request.numberOfInjuries(),
-                request.injuryDescription(),
-                request.vehicleDamaged(),
-                request.vehicleDamageDescription(),
-                request.estimatedDamageCost(),
-                request.vehicleDrivable(),
-                request.policeReportFiled(),
-                request.policeReportNumber(),
-                request.insuranceNotified(),
-                request.insuranceNotifiedAt(),
-                request.insuranceClaimNumber(),
-                request.status() == null ? "REPORTED" : request.status(),
-                driverId);
-        accidents.saveAndFlush(accident);
-        attachDocument(accident, driverId, request.documentId());
-        documents.flush();
-        return mapper.toView(
-                accident, documentIds(List.of(accident.getId())).getOrDefault(accident.getId(), List.of()));
+        return save(accident, driverId, request, request.status() == null ? "REPORTED" : request.status());
     }
 
     @Transactional
     public DriverAccidentView update(UUID driverId, UUID accidentId, UpdateDriverAccidentRequest request) {
         Employee driver = drivers.requireForUpdate(driverId);
         AccidentReport accident = requireAccident(driverId, accidentId);
-        apply(
-                accident,
-                request.truckId(),
-                request.tripId(),
-                request.accidentType(),
-                request.severity(),
-                request.accidentDateTime(),
-                request.latitude(),
-                request.longitude(),
-                request.address(),
-                request.description(),
-                request.weatherConditions(),
-                request.roadConditions(),
-                request.anyInjuries(),
-                request.numberOfInjuries(),
-                request.injuryDescription(),
-                request.vehicleDamaged(),
-                request.vehicleDamageDescription(),
-                request.estimatedDamageCost(),
-                request.vehicleDrivable(),
-                request.policeReportFiled(),
-                request.policeReportNumber(),
-                request.insuranceNotified(),
-                request.insuranceNotifiedAt(),
-                request.insuranceClaimNumber(),
-                request.status(),
-                driverId);
         accident.setDriver(driver);
-        accidents.saveAndFlush(accident);
-        attachDocument(accident, driverId, request.documentId());
-        documents.flush();
-        return mapper.toView(
-                accident, documentIds(List.of(accident.getId())).getOrDefault(accident.getId(), List.of()));
+        return save(accident, driverId, request, request.status());
     }
 
     @Transactional
@@ -152,97 +90,69 @@ public class DriverAccidentService {
         accidents.saveAndFlush(accident);
     }
 
-    private void apply(
-            AccidentReport accident,
-            UUID truckId,
-            UUID tripId,
-            String accidentType,
-            String severity,
-            OffsetDateTime accidentDateTime,
-            Double latitude,
-            Double longitude,
-            String address,
-            String description,
-            String weatherConditions,
-            String roadConditions,
-            Boolean anyInjuries,
-            Integer numberOfInjuries,
-            String injuryDescription,
-            Boolean vehicleDamaged,
-            String vehicleDamageDescription,
-            BigDecimal estimatedDamageCost,
-            Boolean vehicleDrivable,
-            Boolean policeReportFiled,
-            String policeReportNumber,
-            Boolean insuranceNotified,
-            OffsetDateTime insuranceNotifiedAt,
-            String insuranceClaimNumber,
-            String status,
-            UUID driverId) {
-        validateCrossFields(
-                anyInjuries,
-                numberOfInjuries,
-                vehicleDamaged,
-                estimatedDamageCost,
-                policeReportFiled,
-                policeReportNumber,
-                insuranceNotified,
-                insuranceNotifiedAt);
-        Truck truck = trucks.findById(truckId)
-                .orElseThrow(() -> new ResourceNotFoundException("Truck not found: " + truckId));
-        Trip trip = resolveAssignedTrip(driverId, tripId, accidentDateTime);
-        if (trip != null && trip.getTruck() != null && !trip.getTruck().getId().equals(truckId)) {
+    private void apply(AccidentReport accident, UUID driverId, DriverAccidentDetails details, String status) {
+        validateCrossFields(details);
+        Truck truck = trucks.findById(details.truckId())
+                .orElseThrow(() -> new ResourceNotFoundException("Truck not found: " + details.truckId()));
+        Trip trip = resolveAssignedTrip(driverId, details.tripId(), details.accidentDateTime());
+        if (trip != null && trip.getTruck() != null && !trip.getTruck().getId().equals(details.truckId())) {
             throw new BadRequestException("ACCIDENT_TRUCK_MISMATCH", "The truck must match the linked trip");
         }
         accident.setTruck(truck);
         accident.setTrip(trip);
-        accident.setAccidentType(accidentType.trim().toUpperCase(Locale.ROOT));
-        accident.setSeverity(severity.trim().toUpperCase(Locale.ROOT));
-        accident.setAccidentDateTime(accidentDateTime);
-        accident.setLatitude(latitude);
-        accident.setLongitude(longitude);
-        accident.setAddress(Texts.blankToNull(address));
-        accident.setDescription(Texts.blankToNull(description));
-        accident.setWeatherConditions(Texts.blankToNull(weatherConditions));
-        accident.setRoadConditions(Texts.blankToNull(roadConditions));
-        accident.setAnyInjuries(anyInjuries);
-        accident.setNumberOfInjuries(numberOfInjuries);
-        accident.setInjuryDescription(Texts.blankToNull(injuryDescription));
-        accident.setVehicleDamaged(vehicleDamaged);
-        accident.setVehicleDamageDescription(Texts.blankToNull(vehicleDamageDescription));
-        accident.setEstimatedDamageCost(estimatedDamageCost);
-        accident.setVehicleDrivable(vehicleDrivable);
-        accident.setPoliceReportFiled(policeReportFiled);
-        accident.setPoliceReportNumber(Texts.blankToNull(policeReportNumber));
-        accident.setInsuranceNotified(insuranceNotified);
-        accident.setInsuranceNotifiedAt(insuranceNotifiedAt);
-        accident.setInsuranceClaimNumber(Texts.blankToNull(insuranceClaimNumber));
+        accident.setAccidentType(details.accidentType().trim().toUpperCase(Locale.ROOT));
+        accident.setSeverity(details.severity().trim().toUpperCase(Locale.ROOT));
+        accident.setAccidentDateTime(details.accidentDateTime());
+        accident.setLatitude(details.latitude());
+        accident.setLongitude(details.longitude());
+        accident.setAddress(Texts.blankToNull(details.address()));
+        accident.setDescription(Texts.blankToNull(details.description()));
+        accident.setWeatherConditions(Texts.blankToNull(details.weatherConditions()));
+        accident.setRoadConditions(Texts.blankToNull(details.roadConditions()));
+        accident.setAnyInjuries(details.anyInjuries());
+        accident.setNumberOfInjuries(details.numberOfInjuries());
+        accident.setInjuryDescription(Texts.blankToNull(details.injuryDescription()));
+        accident.setVehicleDamaged(details.vehicleDamaged());
+        accident.setVehicleDamageDescription(Texts.blankToNull(details.vehicleDamageDescription()));
+        accident.setEstimatedDamageCost(details.estimatedDamageCost());
+        accident.setVehicleDrivable(details.vehicleDrivable());
+        accident.setPoliceReportFiled(details.policeReportFiled());
+        accident.setPoliceReportNumber(Texts.blankToNull(details.policeReportNumber()));
+        accident.setInsuranceNotified(details.insuranceNotified());
+        accident.setInsuranceNotifiedAt(details.insuranceNotifiedAt());
+        accident.setInsuranceClaimNumber(Texts.blankToNull(details.insuranceClaimNumber()));
         accident.setStatus(status.trim().toUpperCase(Locale.ROOT));
     }
 
-    private static void validateCrossFields(
-            Boolean anyInjuries,
-            Integer numberOfInjuries,
-            Boolean vehicleDamaged,
-            BigDecimal damageCost,
-            Boolean policeReportFiled,
-            String policeReportNumber,
-            Boolean insuranceNotified,
-            OffsetDateTime insuranceNotifiedAt) {
-        if (!anyInjuries && numberOfInjuries != null && numberOfInjuries > 0) {
+    private static void validateCrossFields(DriverAccidentDetails details) {
+        if (!details.anyInjuries() && details.numberOfInjuries() != null && details.numberOfInjuries() > 0) {
             throw new BadRequestException("INVALID_INJURY_DETAILS", "Injury count requires anyInjuries to be true");
         }
-        if (!vehicleDamaged && damageCost != null && damageCost.signum() > 0) {
+        if (!details.vehicleDamaged()
+                && details.estimatedDamageCost() != null
+                && details.estimatedDamageCost().signum() > 0) {
             throw new BadRequestException("INVALID_DAMAGE_DETAILS", "Damage cost requires vehicleDamaged to be true");
         }
-        if (!policeReportFiled && policeReportNumber != null && !policeReportNumber.isBlank()) {
+        if (!details.policeReportFiled()
+                && details.policeReportNumber() != null
+                && !details.policeReportNumber().isBlank()) {
             throw new BadRequestException(
                     "INVALID_POLICE_REPORT_DETAILS", "Police report number requires a filed report");
         }
-        if (!insuranceNotified && insuranceNotifiedAt != null) {
+        if (!details.insuranceNotified() && details.insuranceNotifiedAt() != null) {
             throw new BadRequestException(
                     "INVALID_INSURANCE_DETAILS", "Insurance notification time requires insuranceNotified to be true");
         }
+    }
+
+    private DriverAccidentView save(
+            AccidentReport accident, UUID driverId, DriverAccidentDetails details, String status) {
+        apply(accident, driverId, details, status);
+        accidents.saveAndFlush(accident);
+        attachDocument(accident, driverId, details.documentId());
+        documents.flush();
+        return mapper.toView(
+                accident, documentIds(List.of(accident.getId())).getOrDefault(accident.getId(), List.of()));
     }
 
     private Trip resolveAssignedTrip(UUID driverId, UUID tripId, OffsetDateTime at) {
