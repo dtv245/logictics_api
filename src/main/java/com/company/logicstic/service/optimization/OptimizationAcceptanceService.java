@@ -20,6 +20,7 @@ import com.company.logicstic.service.rating.RatingFingerprintService;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -47,6 +48,7 @@ public class OptimizationAcceptanceService {
     private final EmployeeRepository employees;
     private final RatingFingerprintService fingerprints;
     private final PlatformTransactionManager transactions;
+    private final Clock clock;
 
     public record AcceptRequest(
             @NotBlank @Size(max = 200) String idempotencyKey,
@@ -190,8 +192,8 @@ public class OptimizationAcceptanceService {
         return new TransactionTemplate(transactions);
     }
 
-    private static Instant now() {
-        return Instant.now().truncatedTo(ChronoUnit.MICROS);
+    private Instant now() {
+        return Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
     }
 
     private static ConflictException stale() {

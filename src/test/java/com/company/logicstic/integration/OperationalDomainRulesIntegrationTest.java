@@ -73,6 +73,7 @@ import com.company.logicstic.service.trip.TripExecutionService;
 import com.company.logicstic.service.trip.TripService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -218,13 +219,18 @@ class OperationalDomainRulesIntegrationTest {
                 loadMapper,
                 pickupDates,
                 eventPublisher,
-                larkProperties);
+                larkProperties,
+                Clock.systemUTC());
 
         tripService =
                 new TripService(tripRepository, truckRepository, tripMapper, assignmentRepository, tripStopRepository);
 
         tripExecutionService = new TripExecutionService(
-                tripRepository, new DriverLookup(employeeRepository), assignmentRepository, tripStopRepository);
+                tripRepository,
+                new DriverLookup(employeeRepository),
+                assignmentRepository,
+                tripStopRepository,
+                Clock.systemUTC());
 
         detentionCalculator = new DetentionCalculator(new FinancialRoundingPolicy(
                 "TEST-V1", RoundingMode.HALF_UP, RoundingMode.HALF_UP, RoundingMode.HALF_UP));

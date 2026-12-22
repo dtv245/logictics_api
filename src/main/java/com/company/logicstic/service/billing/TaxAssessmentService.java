@@ -13,6 +13,7 @@ import com.company.logicstic.repository.TaxAssessmentRepository;
 import com.company.logicstic.service.rating.CurrencyScaleProvider;
 import com.company.logicstic.service.rating.RatingFingerprintService;
 import java.math.RoundingMode;
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
@@ -32,6 +33,7 @@ public class TaxAssessmentService {
     private final LoadRepository loads;
     private final CurrencyScaleProvider scales;
     private final RatingFingerprintService fingerprints;
+    private final Clock clock;
 
     public TaxAssessmentRequest validate(TaxAssessmentRequest a) {
         if (a == null
@@ -100,8 +102,7 @@ public class TaxAssessmentService {
         if (load.getCustomer() == null
                 || !a.customerId().equals(load.getCustomer().getId()))
             throw new BadRequestException("INVALID_TAX_ASSESSMENT", "Assessment must match Load customer");
-        var value =
-                new TaxAssessment(a, actor, OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS), hash);
+        var value = new TaxAssessment(a, actor, OffsetDateTime.now(clock).truncatedTo(ChronoUnit.MICROS), hash);
         assessments.insert(value);
         return assessments.find(a.assessmentId()).orElseThrow();
     }

@@ -36,6 +36,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.PlatformTransactionManager;
 
 class TripEtaServiceTest {
 
@@ -80,7 +81,13 @@ class TripEtaServiceTest {
         RoutingProperties properties = new RoutingProperties(
                 "http://osrm", "driving", null, Math.min(20, maxMatrixPoints - 1), maxMatrixPoints, 2, null);
         return new TripEtaService(
-                trips, stops, loads, matrices, properties, null, Clock.fixed(Instant.from(NOW), ZoneOffset.UTC));
+                trips,
+                stops,
+                loads,
+                matrices,
+                properties,
+                mock(PlatformTransactionManager.class),
+                Clock.fixed(Instant.from(NOW), ZoneOffset.UTC));
     }
 
     @Test

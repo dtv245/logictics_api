@@ -15,6 +15,7 @@ import com.company.logicstic.repository.TripDriverAssignmentRepository;
 import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TripStopRepository;
 import com.company.logicstic.service.driver.DriverLookup;
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Locale;
@@ -38,6 +39,7 @@ public class TripExecutionService {
     private final DriverLookup drivers;
     private final TripDriverAssignmentRepository assignmentRepository;
     private final TripStopRepository tripStopRepository;
+    private final Clock clock;
 
     @Transactional
     public TripDriverAssignmentView assignDriver(UUID tripId, AssignDriverRequest req) {
@@ -56,7 +58,7 @@ public class TripExecutionService {
 
         Employee driver = drivers.require(req.driverId());
 
-        OffsetDateTime effectiveFrom = req.effectiveFrom() != null ? req.effectiveFrom() : OffsetDateTime.now();
+        OffsetDateTime effectiveFrom = req.effectiveFrom() != null ? req.effectiveFrom() : OffsetDateTime.now(clock);
         List<TripDriverAssignment> activeAssignments =
                 assignmentRepository.findActiveAssignmentsForDriver(driver.getId(), effectiveFrom);
         if (activeAssignments != null && !activeAssignments.isEmpty()) {
@@ -85,7 +87,7 @@ public class TripExecutionService {
         assignment.setTrip(trip);
         assignment.setDriver(driver);
         assignment.setAssignmentType(assignmentType);
-        assignment.setAssignedAt(OffsetDateTime.now());
+        assignment.setAssignedAt(OffsetDateTime.now(clock));
         assignment.setEffectiveFrom(effectiveFrom);
         assignment.setPlannedMiles(req.plannedMiles());
 
@@ -107,7 +109,7 @@ public class TripExecutionService {
         }
 
         // Soft close: set effectiveTo, DO NOT delete historical record!
-        assignment.setEffectiveTo(OffsetDateTime.now());
+        assignment.setEffectiveTo(OffsetDateTime.now(clock));
         TripDriverAssignment saved = assignmentRepository.save(assignment);
         return toAssignmentView(saved);
     }
@@ -124,7 +126,7 @@ public class TripExecutionService {
     public TripStopView arriveStop(UUID stopId) {
         TripStop stop = findStop(stopId);
         requireStatus(stop, Set.of("PENDING", "EN_ROUTE"), "ARRIVED");
-        stop.setArrivedAt(OffsetDateTime.now());
+        stop.setArrivedAt(OffsetDateTime.now(clock));
         stop.setStatus("ARRIVED");
         return toStopView(tripStopRepository.save(stop));
     }
@@ -133,7 +135,7 @@ public class TripExecutionService {
     public TripStopView startStopService(UUID stopId) {
         TripStop stop = findStop(stopId);
         requireStatus(stop, Set.of("ARRIVED"), "SERVICE_STARTED");
-        stop.setServiceStartedAt(OffsetDateTime.now());
+        stop.setServiceStartedAt(OffsetDateTime.now(clock));
         stop.setStatus("SERVICE_STARTED");
         return toStopView(tripStopRepository.save(stop));
     }
@@ -142,7 +144,7 @@ public class TripExecutionService {
     public TripStopView completeStopService(UUID stopId) {
         TripStop stop = findStop(stopId);
         requireStatus(stop, Set.of("SERVICE_STARTED"), "SERVICE_COMPLETED");
-        stop.setServiceCompletedAt(OffsetDateTime.now());
+        stop.setServiceCompletedAt(OffsetDateTime.now(clock));
         stop.setStatus("SERVICE_COMPLETED");
         return toStopView(tripStopRepository.save(stop));
     }
@@ -151,7 +153,7 @@ public class TripExecutionService {
     public TripStopView departStop(UUID stopId) {
         TripStop stop = findStop(stopId);
         requireStatus(stop, Set.of("SERVICE_COMPLETED"), "DEPARTED");
-        stop.setDepartedAt(OffsetDateTime.now());
+        stop.setDepartedAt(OffsetDateTime.now(clock));
         stop.setStatus("DEPARTED");
         return toStopView(tripStopRepository.save(stop));
     }
@@ -191,7 +193,7 @@ public class TripExecutionService {
         String driverName = a.getDriver() != null
                 ? (a.getDriver().getFirstName() + " " + a.getDriver().getLastName()).trim()
                 : "Unknown";
-        boolean isActive = a.getEffectiveTo() == null || a.getEffectiveTo().isAfter(OffsetDateTime.now());
+        boolean isActive = a.getEffectiveTo() == null || a.getEffectiveTo().isAfter(OffsetDateTime.now(clock));
 
         return new TripDriverAssignmentView(
                 a.getId(),

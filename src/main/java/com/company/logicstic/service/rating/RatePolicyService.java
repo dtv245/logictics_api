@@ -9,8 +9,8 @@ import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.RatePolicyRepository;
+import java.time.Clock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class RatePolicyService {
     private final RatePolicyRepository policies;
+    private final Clock clock;
 
     @Transactional
     public RatingContract createContract(RatingContractRequest request, UUID actor) {
@@ -28,7 +29,7 @@ public class RatePolicyService {
         actor(actor);
         customer(request.customerId());
         UUID id = UUID.randomUUID();
-        var at = OffsetDateTime.now(ZoneOffset.UTC);
+        var at = OffsetDateTime.now(clock);
         policies.createContractIdentity(id, request.customerId(), actor, at);
         policies.appendContract(id, 1, request, CurrencyGuard.canonical(request.currency()), actor, at);
         return getContract(id, 1);
@@ -49,7 +50,7 @@ public class RatePolicyService {
                 request,
                 CurrencyGuard.canonical(request.currency()),
                 actor,
-                OffsetDateTime.now(ZoneOffset.UTC));
+                OffsetDateTime.now(clock));
         return getContract(id, expectedVersion + 1);
     }
 
@@ -57,7 +58,7 @@ public class RatePolicyService {
     public RateRule createRule(RateRuleRequest request, UUID actor) {
         validateRuleContext(request, actor);
         UUID id = UUID.randomUUID();
-        var at = OffsetDateTime.now(ZoneOffset.UTC);
+        var at = OffsetDateTime.now(clock);
         policies.createRuleIdentity(id, actor, at);
         policies.appendRule(id, 1, request, CurrencyGuard.canonical(request.currency()), actor, at);
         return getRule(id, 1);
@@ -74,7 +75,7 @@ public class RatePolicyService {
                 request,
                 CurrencyGuard.canonical(request.currency()),
                 actor,
-                OffsetDateTime.now(ZoneOffset.UTC));
+                OffsetDateTime.now(clock));
         return getRule(id, expectedVersion + 1);
     }
 

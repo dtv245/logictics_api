@@ -19,6 +19,7 @@ import com.company.logicstic.mapper.EmploymentContractMapper;
 import com.company.logicstic.repository.DocumentRepository;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.EmploymentContractRepository;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
@@ -38,7 +39,8 @@ class EmploymentContractServiceTest {
                 contracts,
                 new DriverLookup(employees),
                 mock(DocumentRepository.class),
-                new EmploymentContractMapper(new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh")));
+                new EmploymentContractMapper(
+                        new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh", Clock.systemUTC())));
         Employee driver = new Employee();
         driver.setId(driverId);
         TenantRole role = new TenantRole();

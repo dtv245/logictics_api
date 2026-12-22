@@ -19,6 +19,7 @@ import com.company.logicstic.repository.PayrollPaymentEventRepository;
 import com.company.logicstic.repository.PayrollPaymentRepository;
 import com.company.logicstic.repository.PayrollRunRepository;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -77,7 +78,12 @@ class PayrollPaymentDispatchTest {
             return new PayrollPaymentProvider.Submission("AVAILABLE", null, "fixture-reference");
         });
         var service = new PayrollPaymentDispatchService(
-                f.payments(), f.runs(), List.of(provider), f.manager(), mock(PayrollPaymentEventRepository.class));
+                f.payments(),
+                f.runs(),
+                List.of(provider),
+                f.manager(),
+                mock(PayrollPaymentEventRepository.class),
+                Clock.systemUTC());
         var result = service.dispatch(f.payment().getId());
         assertEquals("PROCESSING", result.status());
         assertNull(result.succeededAt());
@@ -88,7 +94,12 @@ class PayrollPaymentDispatchTest {
     void unconfiguredProviderDoesNotPersistSubmissionIntent() {
         var f = fixture();
         var service = new PayrollPaymentDispatchService(
-                f.payments(), f.runs(), List.of(), f.manager(), mock(PayrollPaymentEventRepository.class));
+                f.payments(),
+                f.runs(),
+                List.of(),
+                f.manager(),
+                mock(PayrollPaymentEventRepository.class),
+                Clock.systemUTC());
         assertEquals(
                 "PAYMENT_PROVIDER_NOT_CONFIGURED",
                 assertThrows(
@@ -108,7 +119,12 @@ class PayrollPaymentDispatchTest {
         when(provider.submit(any()))
                 .thenReturn(new PayrollPaymentProvider.Submission("UNAVAILABLE", "fixture-timeout", null));
         var service = new PayrollPaymentDispatchService(
-                f.payments(), f.runs(), List.of(provider), f.manager(), mock(PayrollPaymentEventRepository.class));
+                f.payments(),
+                f.runs(),
+                List.of(provider),
+                f.manager(),
+                mock(PayrollPaymentEventRepository.class),
+                Clock.systemUTC());
         assertEquals(
                 "PAYMENT_SUBMISSION_OUTCOME_UNKNOWN",
                 assertThrows(

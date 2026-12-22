@@ -9,8 +9,8 @@ import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverOperationalStatusMapper;
 import com.company.logicstic.repository.DriverOperationalStatusRepository;
 import com.company.logicstic.repository.TruckRepository;
+import java.time.Clock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
@@ -29,6 +29,7 @@ public class DriverOperationalStatusService {
     private final DriverLookup drivers;
     private final TruckRepository trucks;
     private final DriverOperationalStatusMapper mapper;
+    private final Clock clock;
 
     public DriverOperationalStatusView get(UUID driverId) {
         drivers.require(driverId);
@@ -77,7 +78,7 @@ public class DriverOperationalStatusService {
     }
 
     private DriverOperationalStatusView toView(DriverOperationalStatus status, UUID driverId) {
-        var currentTrips = statuses.findCurrentTripIds(driverId, OffsetDateTime.now(ZoneOffset.UTC));
+        var currentTrips = statuses.findCurrentTripIds(driverId, OffsetDateTime.now(clock));
         UUID currentTripId = currentTrips.size() == 1 ? currentTrips.getFirst() : null;
         return mapper.toView(status, currentTripId);
     }

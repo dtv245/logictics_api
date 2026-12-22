@@ -36,6 +36,7 @@ import com.company.logicstic.repository.TripDriverAssignmentRepository;
 import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.service.calculation.CalculationSnapshotService;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -85,6 +86,7 @@ public class DriverPayEngine {
     private final LoadRepository loadRepository;
     private final TripRepository tripRepository;
     private final ObjectMapper objectMapper;
+    private final Clock clock;
 
     @Transactional
     public DriverSettlementView calculate(UUID driverId, UUID payPeriodId) {
@@ -1008,7 +1010,7 @@ public class DriverPayEngine {
     }
 
     private OffsetDateTime now() {
-        return OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
+        return OffsetDateTime.now(clock).truncatedTo(ChronoUnit.MICROS);
     }
 
     private BigDecimal money(BigDecimal amount, String currency) {

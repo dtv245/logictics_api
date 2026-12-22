@@ -13,8 +13,8 @@ import com.company.logicstic.repository.PayrollRunItemRepository;
 import com.company.logicstic.repository.PayrollRunRepository;
 import com.company.logicstic.repository.PayslipRepository;
 import com.company.logicstic.service.payroll.PayrollReconciliationService;
+import java.time.Clock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,6 +41,7 @@ public class PayrollPaymentSchedulingService {
     private final PayrollReconciliationService reconciliation;
     private final ObjectMapper json;
     private final PayrollPaymentEventRepository events;
+    private final Clock clock;
 
     @Transactional
     public PayrollPaymentView schedule(UUID itemId, SchedulePayrollPaymentRequest request, UUID actor) {
@@ -107,7 +108,7 @@ public class PayrollPaymentSchedulingService {
         payment.setStatus("SCHEDULED");
         payment.setAmount(item.getNetAmount());
         payment.setCurrency(item.getCurrency());
-        payment.setScheduledAt(OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS));
+        payment.setScheduledAt(OffsetDateTime.now(clock).truncatedTo(ChronoUnit.MICROS));
         payment.setScheduledBy(actor);
         var snapshot = new LinkedHashMap<String, Object>();
         snapshot.put("request", request);

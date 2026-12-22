@@ -22,6 +22,7 @@ import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.repository.TruckRepository;
 import com.company.logicstic.service.rating.LoadPickupBusinessDateService;
 import jakarta.validation.Valid;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Map;
@@ -49,6 +50,7 @@ public class LoadService {
     private final LoadPickupBusinessDateService pickupDates;
     private final ApplicationEventPublisher eventPublisher;
     private final LarkProperties larkProperties;
+    private final Clock clock;
 
     public PagedResponse<LoadView> search(
             String search,
@@ -207,7 +209,7 @@ public class LoadService {
                 larkProperties.currentTenantOrDefault(),
                 "TMS",
                 fields,
-                Instant.now()));
+                Instant.now(clock)));
     }
 
     @Transactional

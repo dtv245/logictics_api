@@ -27,6 +27,7 @@ import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TripStopRepository;
 import com.company.logicstic.service.driver.DriverLookup;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -66,7 +67,11 @@ class TripExecutionServiceTest {
     @BeforeEach
     void setUp() {
         tripExecutionService = new TripExecutionService(
-                tripRepository, new DriverLookup(employeeRepository), assignmentRepository, tripStopRepository);
+                tripRepository,
+                new DriverLookup(employeeRepository),
+                assignmentRepository,
+                tripStopRepository,
+                Clock.systemUTC());
         tripId = UUID.randomUUID();
         driverId = UUID.randomUUID();
 

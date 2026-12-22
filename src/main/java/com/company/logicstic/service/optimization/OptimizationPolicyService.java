@@ -14,6 +14,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
@@ -27,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class OptimizationPolicyService {
     private final OptimizationAuditRepository audit;
     private final EmployeeRepository employees;
+    private final Clock clock;
 
     public record PublishRequest(
             @NotBlank @Size(max = 100) String code,
@@ -77,7 +79,7 @@ public class OptimizationPolicyService {
                 request.scoringPolicy(),
                 request.approvalReference(),
                 actor,
-                Instant.now().truncatedTo(ChronoUnit.MICROS));
+                Instant.now(clock).truncatedTo(ChronoUnit.MICROS));
         audit.insert(policy);
         return policy;
     }

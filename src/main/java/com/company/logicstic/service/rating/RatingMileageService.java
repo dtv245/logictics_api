@@ -13,9 +13,9 @@ import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.repository.RatingMileageRepository;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +30,7 @@ public class RatingMileageService {
     private final EmployeeRepository employees;
     private final RatePolicyService policies;
     private final LoadRatingContextService dates;
+    private final Clock clock;
 
     @Transactional
     public ContractMileageEvidence capture(UUID loadId, ContractMileageRequest r, UUID actor) {
@@ -52,7 +53,7 @@ public class RatingMileageService {
                 r.originalValue(),
                 r.provenance(),
                 actor,
-                OffsetDateTime.now(ZoneOffset.UTC));
+                OffsetDateTime.now(clock));
         mileages.capture(e);
         return mileages.evidence(e.id())
                 .orElseThrow(() -> new ResourceNotFoundException("Captured mileage evidence not found"));

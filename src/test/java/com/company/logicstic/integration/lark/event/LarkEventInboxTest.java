@@ -2,6 +2,7 @@ package com.company.logicstic.integration.lark.event;
 
 import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.JSON;
 import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.database;
+import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.inbox;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -17,6 +18,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -124,8 +126,8 @@ class LarkEventInboxTest {
     @Test
     void concurrentNodesCreateOneDurablePayloadAndOnlyOneDeliveryLease() throws Exception {
         var source = database();
-        var inbox = new LarkEventDeduplicator(source);
-        var other = new LarkEventDeduplicator(source);
+        var inbox = inbox(source, Clock.systemUTC());
+        var other = inbox(source, Clock.systemUTC());
         var accepts = new ArrayList<Callable<Boolean>>();
         for (int i = 0; i < 16; i++) {
             var node = i % 2 == 0 ? inbox : other;

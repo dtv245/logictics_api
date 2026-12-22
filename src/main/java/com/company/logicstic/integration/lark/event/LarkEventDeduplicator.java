@@ -7,13 +7,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import javax.sql.DataSource;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 
 @Component
 public class LarkEventDeduplicator {
@@ -22,20 +20,7 @@ public class LarkEventDeduplicator {
     private final ObjectMapper json;
     private final LarkEventProcessingProperties processing;
 
-    @Autowired
-    public LarkEventDeduplicator(DataSource dataSource, ObjectMapper json, LarkEventProcessingProperties processing) {
-        this(dataSource, json, processing, Clock.systemUTC());
-    }
-
-    public LarkEventDeduplicator(DataSource dataSource) {
-        this(dataSource, Clock.systemUTC());
-    }
-
-    LarkEventDeduplicator(DataSource dataSource, Clock clock) {
-        this(dataSource, JsonMapper.builder().build(), LarkEventProcessingProperties.defaults(), clock);
-    }
-
-    LarkEventDeduplicator(
+    public LarkEventDeduplicator(
             DataSource dataSource, ObjectMapper json, LarkEventProcessingProperties processing, Clock clock) {
         this.jdbc = new JdbcTemplate(dataSource);
         this.clock = clock;

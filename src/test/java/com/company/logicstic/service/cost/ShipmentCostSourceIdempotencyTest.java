@@ -19,6 +19,7 @@ import com.company.logicstic.repository.TripStopRepository;
 import com.company.logicstic.repository.TruckRepository;
 import com.company.logicstic.service.calculation.ApprovedExpenseProjector;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -61,7 +62,8 @@ class ShipmentCostSourceIdempotencyTest {
 
     @BeforeEach
     void setup() {
-        engine = new ShipmentCostEngine(costs, loads, trips, stops, trucks, expenses, employees, projector);
+        engine = new ShipmentCostEngine(
+                costs, loads, trips, stops, trucks, expenses, employees, projector, Clock.systemUTC());
         load = new Load();
         load.setId(UUID.randomUUID());
         sourceId = UUID.randomUUID();

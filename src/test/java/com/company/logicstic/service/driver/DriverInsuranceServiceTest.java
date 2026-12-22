@@ -20,6 +20,7 @@ import com.company.logicstic.mapper.DriverInsuranceMapper;
 import com.company.logicstic.repository.DriverInsuranceRepository;
 import com.company.logicstic.repository.EmployeeRepository;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
@@ -39,7 +40,7 @@ class DriverInsuranceServiceTest {
         service = new DriverInsuranceService(
                 insurances,
                 new DriverLookup(employees),
-                new DriverInsuranceMapper(new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh")));
+                new DriverInsuranceMapper(new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh", Clock.systemUTC())));
         Employee driver = new Employee();
         driver.setId(driverId);
         TenantRole role = new TenantRole();

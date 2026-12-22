@@ -10,8 +10,8 @@ import com.company.logicstic.repository.PayrollRunRepository;
 import com.company.logicstic.repository.PayslipRepository;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HexFormat;
@@ -34,6 +34,7 @@ public class PayslipService {
     private final PayrollReconciliationService reconciliation;
     private final PayslipPdfRenderer renderer;
     private final ObjectMapper json;
+    private final Clock clock;
 
     @Transactional
     public List<PayslipView> issue(UUID runId, UUID actor) {
@@ -51,7 +52,7 @@ public class PayslipService {
                 result.add(view(existing.get()));
                 continue;
             }
-            var issued = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
+            var issued = OffsetDateTime.now(clock).truncatedTo(ChronoUnit.MICROS);
             var snapshot = new LinkedHashMap<String, Object>();
             snapshot.put("driverId", item.getDriver().getId());
             snapshot.put(

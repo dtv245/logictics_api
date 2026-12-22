@@ -7,6 +7,7 @@ import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.
 import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.encrypted;
 import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.event;
 import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.properties;
+import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.security;
 import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.signed;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -36,7 +37,7 @@ class LarkEventSecurityTest {
 
     @Test
     void acceptsCorrectSignatureOnOriginalEncryptedBodyAndRoundTripsUtf8() throws Exception {
-        var security = new LarkEventSecurity(properties(TOKEN, KEY), JSON);
+        var security = security(properties(TOKEN, KEY));
         String raw = encrypted(challenge(TOKEN), KEY);
         var decoded = security.authenticate(raw, signed(raw, KEY));
         assertEquals("challenge-test-đúng", decoded.path("challenge").asString());
@@ -44,14 +45,14 @@ class LarkEventSecurityTest {
 
     @Test
     void signatureMustMatchExactRawBodyIncludingWhitespace() throws Exception {
-        var security = new LarkEventSecurity(properties(TOKEN, KEY), JSON);
+        var security = security(properties(TOKEN, KEY));
         String raw = encrypted(challenge(TOKEN), KEY);
         assertStatus(401, () -> security.authenticate(raw + " ", signed(raw, KEY)));
     }
 
     @Test
     void rejectsIncorrectSignatureBeforeParsingOrDecrypting() throws Exception {
-        var security = new LarkEventSecurity(properties(TOKEN, KEY), JSON);
+        var security = security(properties(TOKEN, KEY));
         var headers = signed("not-json", KEY);
         headers.set("X-Lark-Signature", "0".repeat(64));
         assertStatus(401, () -> security.authenticate("not-json", headers));
@@ -59,7 +60,7 @@ class LarkEventSecurityTest {
 
     @Test
     void rejectsEveryMissingSignatureHeader() throws Exception {
-        var security = new LarkEventSecurity(properties(TOKEN, KEY), JSON);
+        var security = security(properties(TOKEN, KEY));
         String raw = encrypted(challenge(TOKEN), KEY);
         for (String name : new String[] {"X-Lark-Signature", "X-Lark-Request-Timestamp", "X-Lark-Request-Nonce"}) {
             var headers = signed(raw, KEY);
@@ -70,7 +71,7 @@ class LarkEventSecurityTest {
 
     @Test
     void rejectsInvalidHexOrWrongEncryptionKey() throws Exception {
-        var security = new LarkEventSecurity(properties(TOKEN, KEY), JSON);
+        var security = security(properties(TOKEN, KEY));
         String raw = encrypted(challenge(TOKEN), TOKEN);
         assertStatus(401, () -> security.authenticate(raw, signed(raw, KEY)));
         var invalidHex = signed(raw, KEY);
@@ -80,7 +81,7 @@ class LarkEventSecurityTest {
 
     @Test
     void rejectsTruncatedOrInvalidBase64CiphertextWithValidSignature() throws Exception {
-        var security = new LarkEventSecurity(properties(TOKEN, KEY), JSON);
+        var security = security(properties(TOKEN, KEY));
         for (String value : new String[] {"not-base64!", "AA=="}) {
             String raw = JSON.createObjectNode().put("encrypt", value).toString();
             assertStatus(401, () -> security.authenticate(raw, signed(raw, KEY)));
@@ -89,7 +90,7 @@ class LarkEventSecurityTest {
 
     @Test
     void validatesChallengeTokenAndV2HeaderTokenInTokenOnlyMode() {
-        var security = new LarkEventSecurity(properties(TOKEN, ""), JSON);
+        var security = security(properties(TOKEN, ""));
         assertEquals(
                 "url_verification",
                 security.authenticate(challenge(TOKEN), new HttpHeaders())
@@ -107,14 +108,14 @@ class LarkEventSecurityTest {
 
     @Test
     void requiresBothCredentialsWhenBothConfigured() throws Exception {
-        var security = new LarkEventSecurity(properties(TOKEN, KEY), JSON);
+        var security = security(properties(TOKEN, KEY));
         String raw = encrypted(event("event-one", "incorrect"), KEY);
         assertStatus(401, () -> security.authenticate(raw, signed(raw, KEY)));
     }
 
     @Test
     void permitsEncryptKeyOnlyAndRejectsUnsignedPlaintext() throws Exception {
-        var security = new LarkEventSecurity(properties("", KEY), JSON);
+        var security = security(properties("", KEY));
         String raw = encrypted(event("event-one", ""), KEY);
         assertTrue(security.authenticate(raw, signed(raw, KEY)).path("event").isObject());
         assertStatus(401, () -> security.authenticate(event("event-one", ""), new HttpHeaders()));
@@ -122,13 +123,13 @@ class LarkEventSecurityTest {
 
     @Test
     void failsClosedWithMissingCredentialsAndDoesNotParseBody() {
-        var security = new LarkEventSecurity(properties("", ""), JSON);
+        var security = security(properties("", ""));
         assertStatus(503, () -> security.authenticate("not-json", new HttpHeaders()));
     }
 
     @Test
     void rejectsMalformedJsonAndEncryptedBodyWithoutKey() {
-        var security = new LarkEventSecurity(properties(TOKEN, ""), JSON);
+        var security = security(properties(TOKEN, ""));
         for (String raw : new String[] {"not-json", "[]", "null"})
             assertStatus(400, () -> security.authenticate(raw, new HttpHeaders()));
         assertStatus(401, () -> security.authenticate("{\"encrypt\":\"AA==\"}", new HttpHeaders()));

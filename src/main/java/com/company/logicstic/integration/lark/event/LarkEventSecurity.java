@@ -15,9 +15,9 @@ import java.util.HexFormat;
 import javax.crypto.Cipher;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -27,29 +27,13 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 @Component
+@RequiredArgsConstructor
 public class LarkEventSecurity {
     private static final Logger log = LoggerFactory.getLogger(LarkEventSecurity.class);
     private final LarkProperties properties;
     private final ObjectMapper json;
     private final LarkEventProcessingProperties processing;
     private final Clock clock;
-
-    public LarkEventSecurity(LarkProperties properties, ObjectMapper json) {
-        this(properties, json, LarkEventProcessingProperties.defaults(), Clock.systemUTC());
-    }
-
-    @Autowired
-    public LarkEventSecurity(LarkProperties properties, ObjectMapper json, LarkEventProcessingProperties processing) {
-        this(properties, json, processing, Clock.systemUTC());
-    }
-
-    LarkEventSecurity(
-            LarkProperties properties, ObjectMapper json, LarkEventProcessingProperties processing, Clock clock) {
-        this.properties = properties;
-        this.json = json;
-        this.processing = processing;
-        this.clock = clock;
-    }
 
     @PostConstruct
     void warnIfDisabled() {

@@ -13,6 +13,7 @@ import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.PayrollRunItemRepository;
 import com.company.logicstic.repository.PayrollRunRepository;
 import com.company.logicstic.repository.PayslipRepository;
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import tools.jackson.databind.ObjectMapper;
 
@@ -48,6 +50,9 @@ class PayslipServiceTest {
 
     @Mock
     private ObjectMapper json;
+
+    @Spy
+    private Clock clock = Clock.systemUTC();
 
     @InjectMocks
     private PayslipService payslipService;

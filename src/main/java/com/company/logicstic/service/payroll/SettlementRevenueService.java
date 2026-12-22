@@ -20,8 +20,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -55,6 +55,7 @@ public class SettlementRevenueService {
     private final JdbcTemplate jdbc;
     private final EntityManager em;
     private final ObjectMapper json;
+    private final Clock clock;
 
     public record Recalculate(
             @NotBlank @Size(max = 120) String idempotencyKey,
@@ -135,7 +136,7 @@ public class SettlementRevenueService {
                 json.writeValueAsString(outcome),
                 settlement,
                 actor,
-                OffsetDateTime.now(ZoneOffset.UTC));
+                OffsetDateTime.now(clock));
         String version = outcome instanceof Impact impact
                 ? jdbc.queryForObject(
                         "select policy_version::text from settlement_billing_adjustments where original_settlement_id=? and affected_document_id=?",
@@ -214,7 +215,7 @@ public class SettlementRevenueService {
                         "actor",
                         actor,
                         "capturedAt",
-                        OffsetDateTime.now(ZoneOffset.UTC))));
+                        OffsetDateTime.now(clock))));
         calculation.set(
                 "lines",
                 json.valueToTree(sourceLines.stream()
@@ -260,7 +261,7 @@ public class SettlementRevenueService {
         s.setGrossEarnings(gross);
         s.setSettlementNet(net);
         s.setCalculationSnapshot(snapshot);
-        s.setCalculatedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        s.setCalculatedAt(OffsetDateTime.now(clock));
         s.setStatus("CALCULATED");
         s.setValidationReason(null);
         s.setReviewedAt(null);
@@ -416,7 +417,7 @@ public class SettlementRevenueService {
                 r.reasonCode(),
                 r.reason(),
                 actor,
-                OffsetDateTime.now(ZoneOffset.UTC));
+                OffsetDateTime.now(clock));
         command(command, "REVENUE_ADJUSTMENT", r.idempotencyKey(), hash, input, outcome, id, actor, started);
         return outcome;
     }

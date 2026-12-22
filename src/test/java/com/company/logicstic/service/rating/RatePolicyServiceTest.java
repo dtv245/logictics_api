@@ -19,6 +19,7 @@ import com.company.logicstic.exception.CurrencyMismatchException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.RatePolicyRepository;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Optional;
@@ -28,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
@@ -36,6 +38,9 @@ class RatePolicyServiceTest {
 
     @Mock
     private RatePolicyRepository policies;
+
+    @Spy
+    private Clock clock = Clock.systemUTC();
 
     @InjectMocks
     private RatePolicyService ratePolicyService;

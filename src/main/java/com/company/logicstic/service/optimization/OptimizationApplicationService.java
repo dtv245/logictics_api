@@ -42,6 +42,7 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -83,6 +84,7 @@ public class OptimizationApplicationService {
     private final RatingFingerprintService fingerprints;
     private final ObjectMapper json;
     private final PlatformTransactionManager transactions;
+    private final Clock clock;
     private static final int MAX_CANDIDATES = 200; // Explicit API work bound; never silently truncate or sample.
 
     public record CreateRequest(
@@ -507,8 +509,8 @@ public class OptimizationApplicationService {
         return new TransactionTemplate(transactions);
     }
 
-    private static Instant now() {
-        return Instant.now().truncatedTo(ChronoUnit.MICROS);
+    private Instant now() {
+        return Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
     }
 
     private static String scopeKey(Scope s) {

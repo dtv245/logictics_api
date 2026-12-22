@@ -24,6 +24,7 @@ import com.company.logicstic.integration.routing.RoadRoutingProvider;
 import com.company.logicstic.integration.routing.RoutingUnavailableException;
 import com.company.logicstic.repository.CustomerRepository;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -37,8 +38,8 @@ class RatingQuoteServiceTest {
     private final RoadRoutingProvider routing = mock(RoadRoutingProvider.class);
     private final FuelIndexProvider indexes = mock(FuelIndexProvider.class);
     private final RatingV1Rounding rounding = new RatingV1Rounding(new CurrencyScaleProvider());
-    private final RatingEngine engine =
-            new RatingEngine(rounding, new FuelSurchargeCalculator(rounding, new FuelIndexSelector()));
+    private final RatingEngine engine = new RatingEngine(
+            rounding, new FuelSurchargeCalculator(rounding, new FuelIndexSelector()), Clock.systemUTC());
     private final RatingQuoteService service = new RatingQuoteService(
             customers,
             rules,

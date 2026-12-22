@@ -10,9 +10,9 @@ import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.service.system.CurrentUserService;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -29,6 +29,7 @@ public class LoadPickupBusinessDateService {
     private final JdbcTemplate jdbc;
     private final CurrentUserService currentUser;
     private final LoadRepository loads;
+    private final Clock clock;
 
     /** Called inside the create/update Load transaction; mapper deliberately ignores this field. */
     @Transactional
@@ -54,7 +55,7 @@ public class LoadPickupBusinessDateService {
                 load.getRequestedPickupBusinessDate(),
                 value,
                 actor,
-                OffsetDateTime.now(ZoneOffset.UTC),
+                OffsetDateTime.now(clock),
                 p.reasonCode(),
                 p.reason(),
                 p.source());

@@ -28,6 +28,7 @@ import com.company.logicstic.service.routing.RouteOptimizationSolver.Violation;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -67,6 +68,7 @@ public class RoutePreviewService {
     private final DistanceMatrixService matrices;
     private final RouteOptimizationSolver solver;
     private final RoutingProperties properties;
+    private final Clock clock;
 
     @Transactional(readOnly = true)
     public RoutePreviewView preview(UUID tripId, RoutePreviewRequest request) {
@@ -92,7 +94,7 @@ public class RoutePreviewService {
                 (request == null || request.serviceMinutesPerStop() == null ? 0 : request.serviceMinutesPerStop()) * 60;
         OffsetDateTime requestedStart = request != null && request.departureAt() != null
                 ? request.departureAt().toInstant().atOffset(ZoneOffset.UTC).truncatedTo(ChronoUnit.SECONDS)
-                : OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.SECONDS);
+                : OffsetDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
 
         List<TripStop> locked =
                 all.stream().filter(RoutePreviewService::isLocked).toList();

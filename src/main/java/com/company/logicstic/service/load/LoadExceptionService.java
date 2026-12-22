@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 /** Incidents on a load (delay, damage, breakdown, ...): report, list and resolve. */
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class LoadExceptionService {
 
     /** Device clocks drift; an occurredAt this far ahead of the server is still accepted. */
@@ -41,28 +42,6 @@ public class LoadExceptionService {
     private final EmployeeRepository employees;
     private final CurrentUserService currentUser;
     private final Clock clock;
-
-    @Autowired
-    public LoadExceptionService(
-            LoadExceptionRepository exceptions,
-            LoadRepository loads,
-            EmployeeRepository employees,
-            CurrentUserService currentUser) {
-        this(exceptions, loads, employees, currentUser, Clock.systemUTC());
-    }
-
-    LoadExceptionService(
-            LoadExceptionRepository exceptions,
-            LoadRepository loads,
-            EmployeeRepository employees,
-            CurrentUserService currentUser,
-            Clock clock) {
-        this.exceptions = exceptions;
-        this.loads = loads;
-        this.employees = employees;
-        this.currentUser = currentUser;
-        this.clock = clock;
-    }
 
     /** @param status OPEN, RESOLVED or null for all; newest first */
     public List<LoadExceptionView> list(UUID loadId, String status) {

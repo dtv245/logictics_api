@@ -14,6 +14,7 @@ import com.company.logicstic.dto.driverprofile.ExpiryStatus;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.repository.DriverExpiringItemRepository;
 import com.company.logicstic.repository.DriverExpiringItemRepository.DriverExpiringItemRow;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -27,12 +28,13 @@ class DriverExpiryServiceTest {
     @BeforeEach
     void setUp() {
         repository = mock(DriverExpiringItemRepository.class);
-        service = new DriverExpiryService(repository, new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh") {
-            @Override
-            public LocalDate currentDate() {
-                return LocalDate.of(2026, 10, 30);
-            }
-        });
+        service = new DriverExpiryService(
+                repository, new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh", Clock.systemUTC()) {
+                    @Override
+                    public LocalDate currentDate() {
+                        return LocalDate.of(2026, 10, 30);
+                    }
+                });
     }
 
     @Test

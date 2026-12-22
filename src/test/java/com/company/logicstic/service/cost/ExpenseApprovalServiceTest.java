@@ -19,6 +19,7 @@ import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.ExpenseRepository;
 import com.company.logicstic.service.calculation.ApprovedExpenseProjector;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,7 +30,8 @@ class ExpenseApprovalServiceTest {
     final ExpenseRepository expenses = mock(ExpenseRepository.class);
     final EmployeeRepository employees = mock(EmployeeRepository.class);
     final ApprovedExpenseProjector projector = mock(ApprovedExpenseProjector.class);
-    final ExpenseApprovalService service = new ExpenseApprovalService(expenses, employees, projector);
+    final ExpenseApprovalService service =
+            new ExpenseApprovalService(expenses, employees, projector, Clock.systemUTC());
     Expense expense;
     Employee actor;
 

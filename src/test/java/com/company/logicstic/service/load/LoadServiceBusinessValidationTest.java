@@ -27,6 +27,7 @@ import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.repository.TruckRepository;
 import com.company.logicstic.service.rating.LoadPickupBusinessDateService;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
@@ -88,7 +89,8 @@ class LoadServiceBusinessValidationTest {
                 loadMapper,
                 pickupDates,
                 eventPublisher,
-                lark);
+                lark,
+                Clock.systemUTC());
     }
 
     @Test
@@ -402,7 +404,8 @@ class LoadServiceBusinessValidationTest {
                 loadMapper,
                 pickupDates,
                 eventPublisher,
-                lark);
+                lark,
+                Clock.systemUTC());
         UUID loadId = UUID.randomUUID();
         Truck truck = new Truck();
         truck.setId(UUID.randomUUID());

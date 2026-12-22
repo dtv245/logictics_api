@@ -15,6 +15,7 @@ import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TruckRepository;
 import com.company.logicstic.service.calculation.OnTimeCalculator;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
@@ -37,6 +38,7 @@ public class ExecutiveSummaryService {
     private final OnTimeCalculator onTimeCalculator;
     private final MonthlyMileageService monthlyMileageService;
     private final FinancialRoundingPolicy rounding;
+    private final Clock clock;
 
     @Transactional(readOnly = true)
     public ExecutiveSummaryReport calculate(LocalDate from, LocalDate to, ZoneId zoneId) {
@@ -80,7 +82,7 @@ public class ExecutiveSummaryService {
 
         return new ExecutiveSummaryReport(
                 new ReportPeriodDto(from.toString(), to.toString()),
-                OffsetDateTime.now(ZoneOffset.UTC),
+                OffsetDateTime.now(clock),
                 fleetSize,
                 active,
                 onTime,

@@ -19,6 +19,7 @@ import com.company.logicstic.repository.DriverExpiringItemRepository.DriverExpir
 import com.company.logicstic.service.system.NotificationWriter;
 import com.company.logicstic.tenancy.TenantDataSourceService;
 import com.company.logicstic.tenancy.TenantRegistryService;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -43,7 +44,7 @@ class DriverProfileExpiryReminderJobTest {
         var repository = mock(DriverExpiringItemRepository.class);
         when(repository.findPage(any(), any(), isNull(), isNull(), anyString(), any(Pageable.class)))
                 .thenReturn(List.of());
-        var calculator = new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh") {
+        var calculator = new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh", Clock.systemUTC()) {
             @Override
             public LocalDate currentDate() {
                 return LocalDate.of(2026, 10, 30);
@@ -83,7 +84,7 @@ class DriverProfileExpiryReminderJobTest {
                 UUID.randomUUID(), UUID.randomUUID(), "Driver", "LICENSE", "GPLX", LocalDate.of(2026, 11, 29));
         when(repository.findPage(any(), any(), isNull(), isNull(), anyString(), any(Pageable.class)))
                 .thenReturn(List.of(item), List.of());
-        var calculator = new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh") {
+        var calculator = new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh", Clock.systemUTC()) {
             @Override
             public LocalDate currentDate() {
                 return LocalDate.of(2026, 10, 30);
@@ -119,7 +120,7 @@ class DriverProfileExpiryReminderJobTest {
         var repository = mock(DriverExpiringItemRepository.class);
         var job = new DriverProfileExpiryReminderJob(
                 repository,
-                new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh"),
+                new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh", Clock.systemUTC()),
                 false,
                 false,
                 "30,7",

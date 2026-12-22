@@ -5,7 +5,9 @@ import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.
 import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.challenge;
 import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.database;
 import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.event;
+import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.inbox;
 import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.properties;
+import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.security;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -29,6 +31,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.company.logicstic.tenancy.TenantDataSourceService;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -54,8 +57,7 @@ class LarkEventControllerTest {
     }
 
     private MockMvc mvc(LarkEventDispatcher dispatcher, String token) {
-        return MockMvcBuilders.standaloneSetup(
-                        new LarkEventController(new LarkEventSecurity(properties(token, ""), JSON), dispatcher))
+        return MockMvcBuilders.standaloneSetup(new LarkEventController(security(properties(token, "")), dispatcher))
                 .build();
     }
 
@@ -113,7 +115,7 @@ class LarkEventControllerTest {
         var handler = mock(LarkEventHandler.class);
         when(handler.eventType()).thenReturn(LarkBaseRecordChangedHandler.EVENT_TYPE);
         var dispatcher = new LarkEventDispatcher(
-                new LarkEventDeduplicator(database()),
+                inbox(database(), Clock.systemUTC()),
                 executor,
                 List.of(handler),
                 scope(),
@@ -139,7 +141,7 @@ class LarkEventControllerTest {
         doThrow(new RejectedExecutionException()).when(executor).execute(any());
         var source = database();
         var dispatcher = new LarkEventDispatcher(
-                new LarkEventDeduplicator(source),
+                inbox(source, Clock.systemUTC()),
                 executor,
                 List.of(),
                 scope(),
@@ -164,7 +166,7 @@ class LarkEventControllerTest {
                 .when(recoveredExecutor)
                 .execute(any());
         var recovered = new LarkEventDispatcher(
-                new LarkEventDeduplicator(source),
+                inbox(source, Clock.systemUTC()),
                 recoveredExecutor,
                 List.of(),
                 scope(),
@@ -209,7 +211,7 @@ class LarkEventControllerTest {
                 var http = Executors.newSingleThreadExecutor()) {
             executor.initialize();
             var dispatcher = new LarkEventDispatcher(
-                    new LarkEventDeduplicator(database()),
+                    inbox(database(), Clock.systemUTC()),
                     executor,
                     List.of(handler),
                     scope(),
@@ -249,7 +251,7 @@ class LarkEventControllerTest {
                 .when(handler)
                 .handle(anyString(), any());
         var dispatcher = new LarkEventDispatcher(
-                new LarkEventDeduplicator(database()),
+                inbox(database(), Clock.systemUTC()),
                 executor,
                 List.of(handler),
                 scope(),

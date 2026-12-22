@@ -25,8 +25,8 @@ import com.company.logicstic.service.payroll.tax.PayrollTaxCalculator;
 import com.company.logicstic.service.payroll.tax.PayrollTaxContext;
 import com.company.logicstic.service.payroll.tax.PayrollTaxResult;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -63,6 +63,7 @@ public class PayrollCalculationService {
     private final FinancialRoundingPolicy rounding;
     private final CalculationSnapshotService snapshots;
     private final ObjectMapper json;
+    private final Clock clock;
 
     @Transactional
     public PayrollRunView calculate(CalculatePayrollRequest request) {
@@ -485,6 +486,6 @@ public class PayrollCalculationService {
     }
 
     private OffsetDateTime now() {
-        return OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
+        return OffsetDateTime.now(clock).truncatedTo(ChronoUnit.MICROS);
     }
 }

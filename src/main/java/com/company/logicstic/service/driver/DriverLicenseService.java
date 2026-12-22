@@ -17,6 +17,7 @@ import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverLicenseMapper;
 import com.company.logicstic.repository.DocumentRepository;
 import com.company.logicstic.repository.DriverLicenseRepository;
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.Locale;
 import java.util.Set;
@@ -40,6 +41,7 @@ public class DriverLicenseService {
     private final DriverLookup drivers;
     private final DocumentRepository documents;
     private final DriverLicenseMapper mapper;
+    private final Clock clock;
 
     public PagedResponse<DriverLicenseView> list(
             UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
@@ -146,7 +148,7 @@ public class DriverLicenseService {
         if (!expiryDate.isAfter(issuedDate)) {
             throw new BadRequestException("INVALID_LICENSE_DATES", "Expiry date must be after the issue date");
         }
-        if (issuedDate.isAfter(OffsetDateTime.now())) {
+        if (issuedDate.isAfter(OffsetDateTime.now(clock))) {
             throw new BadRequestException("INVALID_LICENSE_DATES", "Issue date cannot be in the future");
         }
         if (remainingPoints != null && (remainingPoints < 0 || remainingPoints > 12)) {

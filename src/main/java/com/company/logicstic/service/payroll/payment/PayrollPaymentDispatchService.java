@@ -6,8 +6,8 @@ import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.repository.PayrollPaymentEventRepository;
 import com.company.logicstic.repository.PayrollPaymentRepository;
 import com.company.logicstic.repository.PayrollRunRepository;
+import java.time.Clock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
@@ -25,13 +25,15 @@ public class PayrollPaymentDispatchService {
     private final Map<String, PayrollPaymentProvider> providers;
     private final TransactionTemplate transactions;
     private final PayrollPaymentEventRepository events;
+    private final Clock clock;
 
     public PayrollPaymentDispatchService(
             PayrollPaymentRepository payments,
             PayrollRunRepository runs,
             List<PayrollPaymentProvider> registered,
             PlatformTransactionManager manager,
-            PayrollPaymentEventRepository events) {
+            PayrollPaymentEventRepository events,
+            Clock clock) {
         this.payments = payments;
         this.runs = runs;
         this.transactions = new TransactionTemplate(manager);
@@ -41,6 +43,7 @@ public class PayrollPaymentDispatchService {
             if (p.key() == null || map.putIfAbsent(p.key(), p) != null)
                 throw new IllegalStateException("Duplicate/missing payroll payment provider key");
         this.providers = Map.copyOf(map);
+        this.clock = clock;
     }
 
     private record Dispatch(
@@ -116,6 +119,6 @@ public class PayrollPaymentDispatchService {
     }
 
     private OffsetDateTime now() {
-        return OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
+        return OffsetDateTime.now(clock).truncatedTo(ChronoUnit.MICROS);
     }
 }

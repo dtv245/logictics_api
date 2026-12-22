@@ -15,6 +15,7 @@ import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.PayrollRunItemRepository;
 import com.company.logicstic.repository.PayrollRunRepository;
 import com.company.logicstic.service.calculation.TestRoundingPolicies;
+import java.time.Clock;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -48,7 +49,8 @@ class PayrollWorkflowTest {
                 new PayrollWorkflow(),
                 new PayrollReconciliationService(TestRoundingPolicies.standard()),
                 mock(PayrollCalculationService.class),
-                mock(PayslipService.class));
+                mock(PayslipService.class),
+                Clock.systemUTC());
         assertThrows(BadRequestException.class, () -> service.transition(run.getId(), "IN_REVIEW", actor));
         assertThrows(BadRequestException.class, () -> service.transition(run.getId(), "APPROVED", actor));
         verify(runs, never()).saveAndFlush(any());
@@ -64,7 +66,8 @@ class PayrollWorkflowTest {
                 new PayrollWorkflow(),
                 new PayrollReconciliationService(TestRoundingPolicies.standard()),
                 mock(PayrollCalculationService.class),
-                mock(PayslipService.class));
+                mock(PayslipService.class),
+                Clock.systemUTC());
         assertEquals(
                 "PAYROLL_ACTOR_REQUIRED",
                 assertThrows(BadRequestException.class, () -> service.transition(UUID.randomUUID(), "LOCKED", null))

@@ -9,8 +9,8 @@ import com.company.logicstic.entity.LoadException;
 import com.company.logicstic.mapper.LoadMapper;
 import com.company.logicstic.repository.LoadOperationalReadRepository;
 import com.company.logicstic.repository.OpenLoadExceptionReadRepository;
+import java.time.Clock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -37,9 +37,10 @@ public class LoadOperationalReadService {
     private final LoadOperationalReadRepository loads;
     private final OpenLoadExceptionReadRepository exceptions;
     private final LoadMapper mapper;
+    private final Clock clock;
 
     public PagedResponse<LoadOperationalRiskView> findAtRisk(int page, int pageSize) {
-        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        OffsetDateTime now = OffsetDateTime.now(clock);
         PageRequest pageable = PaginationValidator.lookupPageRequest(page, pageSize, RISK_SORT);
         var result = loads.findAtRisk(now, pageable);
         List<UUID> loadIds = result.getContent().stream().map(Load::getId).toList();

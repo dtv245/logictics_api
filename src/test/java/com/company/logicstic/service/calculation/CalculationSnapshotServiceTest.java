@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import com.company.logicstic.entity.CalculationSnapshot;
 import com.company.logicstic.repository.CalculationSnapshotRepository;
+import java.time.Clock;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
@@ -23,6 +25,9 @@ class CalculationSnapshotServiceTest {
 
     @Mock
     private CalculationSnapshotRepository snapshotRepository;
+
+    @Spy
+    private Clock clock = Clock.systemUTC();
 
     @InjectMocks
     private CalculationSnapshotService snapshotService;
