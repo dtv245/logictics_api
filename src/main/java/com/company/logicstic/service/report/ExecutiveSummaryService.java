@@ -9,7 +9,6 @@ import com.company.logicstic.dto.report.ExecutiveSummaryReport;
 import com.company.logicstic.dto.report.MonthlyMileageSummary;
 import com.company.logicstic.dto.report.OtdReport;
 import com.company.logicstic.dto.report.ReportCompleteness;
-import com.company.logicstic.dto.report.ReportPeriodDto;
 import com.company.logicstic.repository.CustomerRepository;
 import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TruckRepository;
@@ -19,7 +18,6 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -42,9 +40,9 @@ public class ExecutiveSummaryService {
 
     @Transactional(readOnly = true)
     public ExecutiveSummaryReport calculate(LocalDate from, LocalDate to, ZoneId zoneId) {
-        ZoneId zone = zoneId != null ? zoneId : ZoneOffset.UTC;
-        OffsetDateTime start = from.atStartOfDay(zone).toOffsetDateTime();
-        OffsetDateTime endExclusive = to.plusDays(1).atStartOfDay(zone).toOffsetDateTime();
+        ReportPeriod period = new ReportPeriod(from, to, zoneId);
+        OffsetDateTime start = period.start();
+        OffsetDateTime endExclusive = period.endExclusive();
 
         long trucks = truckRepository.count();
         long activeCustomers = customerRepository.countByStatusIgnoreCase("ACTIVE");
@@ -81,7 +79,7 @@ public class ExecutiveSummaryService {
         rows.put("completedTripsInPeriod", mileage.completedTripCount());
 
         return new ExecutiveSummaryReport(
-                new ReportPeriodDto(from.toString(), to.toString()),
+                period.view(),
                 OffsetDateTime.now(clock),
                 fleetSize,
                 active,
