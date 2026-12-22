@@ -11,7 +11,9 @@
 
 ## Onboard tenant
 
-Kiểm tra registry/control migration → provision DB qua TenantProvisioningService → migrate tenant → xác nhận active → request JWT tenant → pool được tạo lười. `src/main/java/com/company/logicstic/service/TenantProvisioningService.java`, `src/main/java/com/company/logicstic/service/TenantDataSourceService.java :: ensureTenantDataSource`.
+Chạy Flyway với `src/main/resources/db/migration/registry` trên database registry → tạo database cho tenant → thêm tenant vào `tenant_registry` với mật khẩu đã mã hóa → khởi động lại để migrate mọi tenant active → request JWT tenant → pool được tạo lười. `src/main/java/com/company/logicstic/service/TenantCredentialCipher.java :: encrypt`, `src/main/java/com/company/logicstic/config/TenantMigrationBootstrapConfiguration.java :: migrateActiveTenants`, `src/main/java/com/company/logicstic/service/TenantDataSourceService.java :: ensureTenantDataSource`.
+
+Chưa có lệnh hay endpoint tạo tenant, các bước trên làm tay. Ứng dụng chỉ tự tạo bảng `tenant_registry`; các bảng còn lại của registry, gồm `oauth_state_nonces` mà đăng nhập Lark cần, phải qua Flyway.
 
 ## Migration lỗi
 

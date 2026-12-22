@@ -1,7 +1,6 @@
 package com.company.logicstic.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -52,20 +51,6 @@ class TenantRegistryServiceTransactionTest {
 
         service.initializeRegistrySchema();
 
-        verifyNoInteractions(jdbcTemplate);
-    }
-
-    @Test
-    void legacyInitializerRejectsConcurrentControlFlywayOwnership() {
-        JdbcTemplate jdbcTemplate = mock(JdbcTemplate.class);
-        TenancyProperties properties = new TenancyProperties();
-        properties.getControlMigration().setExecutionEnabled(true);
-        properties.getRegistry().setAutoInitialize(true);
-        TenantRegistryService service = new TenantRegistryService(jdbcTemplate, properties, mock(TenantCredentialCipher.class));
-
-        assertThatThrownBy(service::initializeRegistrySchema)
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Disable app.tenancy.registry.auto-initialize");
         verifyNoInteractions(jdbcTemplate);
     }
 }

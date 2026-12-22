@@ -32,14 +32,6 @@ public class TenancyProperties {
     @NotNull
     private Migration migration = new Migration();
 
-    @Valid
-    @NotNull
-    private ControlMigration controlMigration = new ControlMigration();
-
-    @Valid
-    @NotNull
-    private Provisioning provisioning = new Provisioning();
-
     @Getter
     @Setter
     public static class Registry {
@@ -71,21 +63,5 @@ public class TenancyProperties {
     @Setter
     public static class Migration {
         private List<String> locations = new ArrayList<>(List.of("classpath:db/migration/tenant"));
-    }
-
-    @Getter
-    @Setter
-    public static class ControlMigration {
-        /** Control migrations require an explicit operator opt-in. */
-        private boolean executionEnabled;
-    }
-
-    @Getter
-    @Setter
-    public static class Provisioning {
-        private String adminUrl;
-        private String adminUsername;
-        private String adminPassword;
-        private String templateDatabase;
     }
 }
