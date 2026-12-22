@@ -1,5 +1,6 @@
 package com.company.logicstic.dto.invoice;
 
+import com.company.logicstic.domain.billing.TaxDecision;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
@@ -22,7 +23,7 @@ public final class BillingCorrectionRequests {
     public record Credit(
             @NotBlank @Size(max = 120) String idempotencyKey,
             @NotEmpty List<@NotNull @Valid CreditLine> lines,
-            @NotNull @Valid GenerateInvoiceRequest.TaxDecision taxDecision,
+            @NotNull @Valid TaxDecision taxDecision,
             @NotBlank @Size(max = 80) String reasonCode,
             @NotBlank @Size(max = 1000) String reason) {}
 

@@ -1,7 +1,7 @@
 package com.company.logicstic.repository;
 
 import com.company.logicstic.domain.billing.BillingInvoice;
-import com.company.logicstic.dto.invoice.GenerateInvoiceRequest;
+import com.company.logicstic.domain.billing.TaxDecision;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import java.math.BigDecimal;
@@ -137,7 +137,7 @@ public class BillingRepository {
                 value.capturedAt());
     }
 
-    public void insert(BillingInvoice i, GenerateInvoiceRequest request) {
+    public void insert(BillingInvoice i, TaxDecision decision) {
         jdbc.update(
                 """
             insert into invoices(id,type,status,tax_behavior,subtotal_amount,subtotal_currency,tax_total_amount,tax_total_currency,
@@ -164,9 +164,9 @@ public class BillingRepository {
                 i.parentInvoiceId(),
                 i.billingChainId(),
                 i.commandId(),
-                request.taxDecision().requirement(),
-                json.writeValueAsString(request.taxDecision()),
-                request.taxDecision().assessmentId());
+                decision.requirement(),
+                json.writeValueAsString(decision),
+                decision.assessmentId());
         lines(i);
     }
 
@@ -208,7 +208,7 @@ public class BillingRepository {
                 outcome.capturedAt());
     }
 
-    public void updateDraft(BillingInvoice i, GenerateInvoiceRequest request) {
+    public void updateDraft(BillingInvoice i, TaxDecision decision) {
         jdbc.update("delete from invoice_charge_claims where invoice_id=?", i.invoiceId());
         jdbc.update("delete from invoice_line_items where invoice_id=?", i.invoiceId());
         jdbc.update(
@@ -218,9 +218,9 @@ public class BillingRepository {
                 i.total(),
                 i.snapshotId(),
                 i.commandId(),
-                request.taxDecision().requirement(),
-                json.writeValueAsString(request.taxDecision()),
-                request.taxDecision().assessmentId(),
+                decision.requirement(),
+                json.writeValueAsString(decision),
+                decision.assessmentId(),
                 i.invoiceId());
         lines(i);
     }

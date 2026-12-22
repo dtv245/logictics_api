@@ -2,6 +2,7 @@ package com.company.logicstic.service.billing;
 
 import com.company.logicstic.common.CurrencyGuard;
 import com.company.logicstic.domain.billing.TaxAssessment;
+import com.company.logicstic.domain.billing.TaxEvidence;
 import com.company.logicstic.dto.invoice.TaxAssessmentRequest;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.BadRequestException;
@@ -35,7 +36,7 @@ public class TaxAssessmentService {
     private final RatingFingerprintService fingerprints;
     private final Clock clock;
 
-    public TaxAssessmentRequest validate(TaxAssessmentRequest a) {
+    public TaxEvidence validate(TaxAssessmentRequest a) {
         if (a == null
                 || a.assessmentId() == null
                 || a.loadId() == null
@@ -62,7 +63,7 @@ public class TaxAssessmentService {
             throw new BadRequestException(
                     "INVALID_TAX_ASSESSMENT", "Assessed tax must have exact currency precision; no silent rounding");
         }
-        return new TaxAssessmentRequest(
+        return new TaxEvidence(
                 a.assessmentId(),
                 a.loadId(),
                 a.customerId(),
