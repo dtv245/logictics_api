@@ -1,0 +1,9 @@
+# Commits that only change formatting or imports. GitHub skips them in blame; locally run:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: expand wildcard imports
+8452943b640775539864e1f9ae8186eda9ede065
+# style: format all Java files with Spotless
+d855d3582b934a9c2ea176d24e99ac46a37b7c30
+# style: import types instead of writing their full names
+fd241fe7dae869bea939658650b321c7df76a10d
