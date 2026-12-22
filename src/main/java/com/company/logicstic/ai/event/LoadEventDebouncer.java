@@ -87,11 +87,6 @@ public class LoadEventDebouncer {
         }
     }
 
-    /** Number of loads with a pending debounced event. */
-    int pendingCount() {
-        return activeTasks.size();
-    }
-
     /**
      * Timer callback. It dispatches only while its own task is still the pending one: a timer that
      * already started when a newer event replaced (and absorbed) its task, or when flush() claimed it,

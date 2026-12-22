@@ -40,7 +40,7 @@ public class DriverHealthCheck extends BaseAuditableEntity {
     @Column(name = "facility", nullable = false, length = 255)
     private String facility;
 
-    /** AES-GCM ciphertext at rest; the API exposes only the standardized conclusion code. */
+    /** Standardized conclusion code: FIT or UNFIT. */
     @Column(name = "conclusion", nullable = false, length = 256)
     private String conclusion;
 

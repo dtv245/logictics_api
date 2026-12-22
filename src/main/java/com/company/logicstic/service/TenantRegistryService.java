@@ -40,10 +40,6 @@ public class TenantRegistryService {
 
     @PostConstruct
     void initializeRegistrySchema() {
-        if (properties.getControlMigration().isExecutionEnabled() && properties.getRegistry().isAutoInitialize()) {
-            throw new IllegalStateException(
-                    "Disable app.tenancy.registry.auto-initialize when Control Flyway execution is enabled");
-        }
         if (!properties.getRegistry().isAutoInitialize()) {
             return;
         }

@@ -5,7 +5,6 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.OffsetDateTime;
 import java.util.HexFormat;
-import java.util.List;
 import java.util.UUID;
 
 import com.company.logicstic.entity.CalculationSnapshot;
@@ -54,11 +53,6 @@ public class CalculationSnapshotService {
         snapshot.setChecksum(computeChecksum(snapshot.getInputJson(), snapshot.getResultJson()));
 
         return snapshotRepository.save(snapshot);
-    }
-
-    @Transactional(readOnly = true)
-    public List<CalculationSnapshot> getSnapshotsForEntity(String entityType, UUID entityId) {
-        return snapshotRepository.findByEntityTypeAndEntityIdOrderByCalculatedAtDesc(entityType, entityId);
     }
 
     private String computeChecksum(String input, String result) {

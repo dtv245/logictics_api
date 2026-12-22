@@ -1,7 +1,5 @@
 package com.company.logicstic.integration.routing;
 
-import java.util.Arrays;
-
 /**
  * Immutable asymmetric road distance/duration matrix returned by a routing provider.
  *
@@ -64,15 +62,5 @@ public final class DistanceMatrix {
 
     public long durationSeconds(int from, int to) {
         return durations[from][to];
-    }
-
-    /** Defensive copy for diagnostics and tests; callers never receive the internal arrays. */
-    public double[][] copyDistances() {
-        return Arrays.stream(distances).map(double[]::clone).toArray(double[][]::new);
-    }
-
-    /** Defensive copy for diagnostics and tests; callers never receive the internal arrays. */
-    public long[][] copyDurations() {
-        return Arrays.stream(durations).map(long[]::clone).toArray(long[][]::new);
     }
 }

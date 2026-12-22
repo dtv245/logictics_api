@@ -19,10 +19,7 @@ public interface DriverPayPolicyRepository extends JpaRepository<DriverPayPolicy
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM DriverPayPolicy p WHERE p.id = :id")
     Optional<DriverPayPolicy> findByIdForUpdate(@Param("id") UUID id);
-    List<DriverPayPolicy> findAllByOrderByPolicyCodeAscPolicyVersionDesc();
     Optional<DriverPayPolicy> findTopByPolicyCodeOrderByPolicyVersionDesc(String policyCode);
-    Optional<DriverPayPolicy> findFirstByActiveTrueAndEffectiveFromLessThanEqualAndEffectiveToGreaterThanEqualOrderByPolicyVersionDesc(LocalDate from, LocalDate to);
-    Optional<DriverPayPolicy> findFirstByDriverIdAndActiveTrueAndEffectiveFromLessThanEqualAndEffectiveToGreaterThanEqualOrderByPolicyVersionDesc(UUID driverId, LocalDate from, LocalDate to);
 
     @Query("""
             SELECT p FROM DriverPayPolicy p

@@ -2,7 +2,6 @@ package com.company.logicstic.repository;
 
 import com.company.logicstic.entity.AttendanceShiftStatus;
 import com.company.logicstic.entity.DriverAttendanceShift;
-import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Collection;
@@ -11,22 +10,10 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface DriverAttendanceShiftRepository extends JpaRepository<DriverAttendanceShift, UUID> {
-
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("""
-            SELECT s FROM DriverAttendanceShift s
-            WHERE s.employee.id = :employeeId
-              AND s.status IN :statuses
-            ORDER BY s.checkInAt DESC
-            """)
-    List<DriverAttendanceShift> findActiveForUpdate(
-            @Param("employeeId") UUID employeeId,
-            @Param("statuses") Collection<AttendanceShiftStatus> statuses);
 
     Optional<DriverAttendanceShift> findFirstByEmployee_IdAndStatusInOrderByCheckInAtDesc(
             UUID employeeId, Collection<AttendanceShiftStatus> statuses);

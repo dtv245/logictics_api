@@ -2119,24 +2119,6 @@ pm.test("Content array returned", function () {
 });
 """))
 
-    items.append(make_req("14.15 Driver Portal - Get My Payslips", "GET", "/api/driver/me/payslips", "Driver self-service portal payslips list", test=TEST_BASE))
-    items.append(make_req("14.16 Driver Portal - Get My Licenses", "GET", "/api/driver/me/licenses", "Driver self-service licenses; skipped without driverAccessToken", noauth=True,
-        pre='const t = pm.environment.get("driverAccessToken"); if (!t || !t.trim()) pm.execution.skipRequest(); else pm.request.headers.upsert({key: "Authorization", value: "Bearer " + t});', test=TEST_BASE))
-    items.append(make_req("14.17 Driver Portal - Get My Profile", "GET", "/api/driver/me/profile", "Driver self-service masked profile; skipped without driverAccessToken", noauth=True,
-        pre='const t = pm.environment.get("driverAccessToken"); if (!t || !t.trim()) pm.execution.skipRequest(); else pm.request.headers.upsert({key: "Authorization", value: "Bearer " + t});', test=TEST_BASE))
-    items.append(make_req("14.18 Driver Portal - Get My Emergency Contacts", "GET", "/api/driver/me/emergency-contacts", "Driver self-service emergency contacts; skipped without driverAccessToken", noauth=True,
-        pre='const t = pm.environment.get("driverAccessToken"); if (!t || !t.trim()) pm.execution.skipRequest(); else pm.request.headers.upsert({key: "Authorization", value: "Bearer " + t});', test=TEST_BASE))
-    items.append(make_req("14.19 Driver Portal - Get My Contracts", "GET", "/api/driver/me/contracts", "Driver self-service contract history; skipped without driverAccessToken", noauth=True,
-        pre='const t = pm.environment.get("driverAccessToken"); if (!t || !t.trim()) pm.execution.skipRequest(); else pm.request.headers.upsert({key: "Authorization", value: "Bearer " + t});', test=TEST_BASE))
-    items.append(make_req("14.20 Driver Portal - Get My Insurances", "GET", "/api/driver/me/insurances", "Driver self-service masked insurance history; skipped without driverAccessToken", noauth=True,
-        pre='const t = pm.environment.get("driverAccessToken"); if (!t || !t.trim()) pm.execution.skipRequest(); else pm.request.headers.upsert({key: "Authorization", value: "Bearer " + t});', test=TEST_BASE))
-    items.append(make_req("14.21 Driver Portal - Get My Dependents", "GET", "/api/driver/me/dependents", "Driver self-service masked dependent history; skipped without driverAccessToken", noauth=True,
-        pre='const t = pm.environment.get("driverAccessToken"); if (!t || !t.trim()) pm.execution.skipRequest(); else pm.request.headers.upsert({key: "Authorization", value: "Bearer " + t});', test=TEST_BASE))
-    items.append(make_req("14.22 Driver Portal - Get My Bank Accounts", "GET", "/api/driver/me/bank-accounts", "Driver self-service masked bank-account history; skipped without driverAccessToken", noauth=True,
-        pre='const t = pm.environment.get("driverAccessToken"); if (!t || !t.trim()) pm.execution.skipRequest(); else pm.request.headers.upsert({key: "Authorization", value: "Bearer " + t});', test=TEST_BASE))
-    items.append(make_req("14.23 Driver Portal - Get My Operational Status", "GET", "/api/driver/me/operational-status", "Driver self-service operational status; skipped without driverAccessToken", noauth=True,
-        pre='const t = pm.environment.get("driverAccessToken"); if (!t || !t.trim()) pm.execution.skipRequest(); else pm.request.headers.upsert({key: "Authorization", value: "Bearer " + t});', test=TEST_BASE))
-
     return {"name": "14_PayrollRun", "item": items}
 
 def get_folder_15():
@@ -2440,7 +2422,6 @@ def build_environment():
         {"key": "dispatcherEmployeeId", "value": "", "enabled": True},
         {"key": "driverEmployeeId", "value": "", "enabled": True},
         {"key": "driverId", "value": "", "enabled": True},
-        {"key": "driverAccessToken", "value": "", "enabled": True},
         {"key": "driverLicenseId", "value": "", "enabled": True},
         {"key": "driverHealthCheckId", "value": "", "enabled": True},
         {"key": "driverCertificationId", "value": "", "enabled": True},

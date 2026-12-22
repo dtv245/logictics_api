@@ -11,12 +11,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.scheduling.annotation.EnableAsync;
-
 import org.springframework.util.StringUtils;
 
 @Configuration
-@EnableAsync
 @EnableConfigurationProperties(TenancyProperties.class)
 @ConditionalOnProperty(prefix = "app.tenancy", name = "enabled", havingValue = "true")
 public class TenantDataSourceConfiguration {

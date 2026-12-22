@@ -30,10 +30,6 @@ public final class IdempotencyKeyValidator {
         return Optional.of(key);
     }
 
-    static String validateRequired(String key) {
-        return validateOptional(key).orElseThrow(IdempotencyKeyValidator::invalidKey);
-    }
-
     private static ApiException invalidKey() {
         return new ApiException(
                 HttpStatus.BAD_REQUEST,

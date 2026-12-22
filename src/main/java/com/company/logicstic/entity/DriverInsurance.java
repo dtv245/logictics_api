@@ -37,14 +37,14 @@ public class DriverInsurance extends BaseAuditableEntity {
     @JoinColumn(name = "employee_id", nullable = false)
     private Employee employee;
 
-    /** AES-GCM ciphertext; clear value is exposed only through the ADMIN-sensitive view. */
+    /** Stored as entered; the full value is exposed only through the ADMIN-sensitive view. */
     @Column(name = "social_insurance_number", length = 512)
     private String socialInsuranceNumber;
 
     @Column(name = "social_insurance_number_hmac", length = 64)
     private String socialInsuranceNumberHmac;
 
-    /** AES-GCM ciphertext; clear value is exposed only through the ADMIN-sensitive view. */
+    /** Stored as entered; the full value is exposed only through the ADMIN-sensitive view. */
     @Column(name = "health_insurance_card_number", length = 512)
     private String healthInsuranceCardNumber;
 

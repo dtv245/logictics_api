@@ -124,7 +124,6 @@ class LarkEmployeeMappingPostgresTest {
         mapping(linked, open, null, "old@company.test"); mapping(other, null, union, email);
         profile(open, union, email, null);
         callback().andExpect(status().isOk()).andExpect(jsonPath("$.data.employeeId").value(linked.toString()));
-        verify(employees, never()).findAllByEmailForLarkLogin(anyString());
         verify(employees, never()).save(any());
     }
 
@@ -133,7 +132,6 @@ class LarkEmployeeMappingPostgresTest {
         mapping(linked, null, union, "old@company.test");
         profile(id(), union, null, null);
         callback().andExpect(status().isOk()).andExpect(jsonPath("$.data.employeeId").value(linked.toString()));
-        verify(employees, never()).findAllByEmailForLarkLogin(anyString());
     }
 
     @Test void missingEmployeeIsHttp403WithoutMapping() throws Exception {
@@ -177,7 +175,6 @@ class LarkEmployeeMappingPostgresTest {
     @ParameterizedTest @NullAndEmptySource @ValueSource(strings = {" ", "\t\r\n"})
     void absentEmailIsHttp403(String email) throws Exception {
         String open = id(); profile(open, null, email, null); forbiddenWithoutMapping(open);
-        verify(employees, never()).findAllByEmailForLarkLogin(anyString());
     }
 
     @Test void enterpriseEmailCanBindPrecreatedMappingWhenPersonalEmailIsBlank() throws Exception {

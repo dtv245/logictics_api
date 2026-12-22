@@ -308,11 +308,13 @@ class SecurityAccessControlTest {
     }
 
     @Test
-    void driverMeFallbackRequiresDriverRole() throws Exception {
-        mvc.perform(get("/api/driver/me/custom-check").with(user("dispatcher").roles("DISPATCHER")))
-                .andExpect(status().isForbidden());
-        mvc.perform(get("/api/driver/me/custom-check").with(user("driver").roles("DRIVER")))
-                .andExpect(status().isOk());
+    void removedDriverSelfServiceRoutesAreUnknownPathsForEveryRole() throws Exception {
+        for (String path : new String[]{"/api/driver/me/profile", "/api/driver/me/payslips", "/api/driver/me/attendance/current"}) {
+            mvc.perform(get(path)).andExpect(status().isUnauthorized());
+            for (String role : new String[]{"ADMIN", "DISPATCHER", "DRIVER"}) {
+                mvc.perform(get(path).with(user("someone").roles(role))).andExpect(status().isNotFound());
+            }
+        }
     }
 
     @Configuration
@@ -363,6 +365,5 @@ class SecurityAccessControlTest {
         @GetMapping("/api/invoices") String invoices() { return "ok"; }
         @GetMapping("/api/notifications") String notifications() { return "ok"; }
         @GetMapping("/api/expenses/test-expense") String testExpense() { return "ok"; }
-        @GetMapping("/api/driver/me/custom-check") String customCheck() { return "ok"; }
     }
 }

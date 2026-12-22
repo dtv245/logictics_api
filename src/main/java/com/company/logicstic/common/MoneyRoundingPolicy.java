@@ -6,8 +6,6 @@ import java.math.RoundingMode;
 public final class MoneyRoundingPolicy {
 
     public static final int DEFAULT_MONEY_SCALE = 2;
-    public static final int DETAILED_RATE_SCALE = 6;
-    public static final int DISTANCE_SCALE = 3;
 
     private MoneyRoundingPolicy() {
     }
@@ -30,21 +28,5 @@ public final class MoneyRoundingPolicy {
         }
         int scale = getScaleForCurrency(currency);
         return amount.setScale(scale, RoundingMode.HALF_UP);
-    }
-
-    public static BigDecimal round(BigDecimal amount, String currency) { return roundMoney(amount, currency); }
-
-    public static BigDecimal roundRate(BigDecimal rate) {
-        if (rate == null) {
-            return null;
-        }
-        return rate.setScale(DETAILED_RATE_SCALE, RoundingMode.HALF_UP);
-    }
-
-    public static BigDecimal roundDistance(BigDecimal distance) {
-        if (distance == null) {
-            return null;
-        }
-        return distance.setScale(DISTANCE_SCALE, RoundingMode.HALF_UP);
     }
 }

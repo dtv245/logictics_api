@@ -1,13 +1,11 @@
 package com.company.logicstic.service;
 
-import com.company.logicstic.dto.CurrentUserResponse;
 import com.company.logicstic.dto.driverprofile.DriverOperationalStatusView;
 import com.company.logicstic.dto.driverprofile.UpdateDriverOperationalStatusRequest;
 import com.company.logicstic.entity.DriverOperationalStatus;
 import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.exception.BadRequestException;
-import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverOperationalStatusMapper;
 import com.company.logicstic.repository.DriverOperationalStatusRepository;
@@ -24,22 +22,19 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 public class DriverOperationalStatusService {
-    private static final String DRIVER_ROLE = "DRIVER";
     private static final Set<String> AVAILABILITIES = Set.of("AVAILABLE", "ON_TRIP", "OFF_DUTY", "ON_LEAVE", "SUSPENDED");
 
     private final DriverOperationalStatusRepository statuses;
     private final EmployeeRepository employees;
     private final TruckRepository trucks;
     private final DriverOperationalStatusMapper mapper;
-    private final CurrentUserService currentUserService;
 
     public DriverOperationalStatusService(DriverOperationalStatusRepository statuses, EmployeeRepository employees,
-            TruckRepository trucks, DriverOperationalStatusMapper mapper, CurrentUserService currentUserService) {
+            TruckRepository trucks, DriverOperationalStatusMapper mapper) {
         this.statuses = statuses;
         this.employees = employees;
         this.trucks = trucks;
         this.mapper = mapper;
-        this.currentUserService = currentUserService;
     }
 
     public DriverOperationalStatusView get(UUID driverId) {
@@ -47,10 +42,6 @@ public class DriverOperationalStatusService {
         DriverOperationalStatus status = statuses.findByEmployee_Id(driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver operational status not found: " + driverId));
         return toView(status, driverId);
-    }
-
-    public DriverOperationalStatusView getMine() {
-        return get(requireDriverIdentity().employeeId());
     }
 
     @Transactional
@@ -106,13 +97,5 @@ public class DriverOperationalStatusService {
             throw new ResourceNotFoundException("Driver not found: " + id);
         }
         return driver;
-    }
-
-    private CurrentUserResponse requireDriverIdentity() {
-        CurrentUserResponse identity = currentUserService.requireMappedEmployee();
-        if (!identity.roles().contains(DRIVER_ROLE)) {
-            throw new ForbiddenException("Driver self-service is restricted to driver accounts");
-        }
-        return identity;
     }
 }

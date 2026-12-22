@@ -164,7 +164,7 @@ Kiểm tra sau seed: `scripts/demo/verify-demo.sql` (được gọi tự động
    có metadata tài liệu (blob path giả `demo-seed/...`, không upload).
 5. **Truck status 6 `in_use` / 2 `available`** thay vì 6 available, vì 6 chuyến
    ACTIVE đang dùng 6 xe; 2 xe còn lại là available.
-6. **`DRIVER_PAY` nằm ngoài enum ExpenseCategory** (enum có FUEL, TOLL, PARKING,
+6. **`DRIVER_PAY` nằm ngoài danh mục loại chi phí** (danh mục có FUEL, TOLL, PARKING,
    SCALE, REPAIR, MAINTENANCE, TIRE, LUMPER, HOTEL, PERMIT, OTHER). Báo cáo chi phí
    đọc chuỗi thô và chuẩn hoá uppercase nên vẫn hiển thị `DRIVER_PAY`.
 7. **Trip PLANNED cho load 1043/1044** (đang OPEN, chưa gán xe trên load) vẫn có

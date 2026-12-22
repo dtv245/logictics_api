@@ -29,8 +29,6 @@ public interface AiLoadGapRepository extends JpaRepository<AiLoadGap, UUID> {
                                 @Param("severity") String severity, @Param("status") String status,
                                 Pageable pageable);
 
-    List<AiLoadGap> findByTenantIdAndLoadIdAndStatus(String tenantId, UUID loadId, String status);
-
     Optional<AiLoadGap> findByTenantIdAndLoadIdAndRuleCode(String tenantId, UUID loadId, String ruleCode);
 
     long countByTenantIdAndLoadIdAndSeverityAndStatus(String tenantId, UUID loadId, String severity, String status);

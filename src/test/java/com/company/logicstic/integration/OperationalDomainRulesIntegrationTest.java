@@ -12,8 +12,6 @@ import com.company.logicstic.ai.llm.PromptBuilder;
 import com.company.logicstic.dto.trip.AssignDriverRequest;
 import com.company.logicstic.dto.trip.TripDriverAssignmentView;
 import com.company.logicstic.dto.trip.TripStopView;
-import com.company.logicstic.dto.load.RecordLoadEventRequest;
-import com.company.logicstic.dto.load.LoadEventView;
 import com.company.logicstic.entity.*;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.BadRequestException;
@@ -25,7 +23,6 @@ import com.company.logicstic.mapper.LoadMapper;
 import com.company.logicstic.mapper.TripMapper;
 import com.company.logicstic.repository.*;
 import com.company.logicstic.service.LoadService;
-import com.company.logicstic.service.LoadTimelineService;
 import com.company.logicstic.service.TripExecutionService;
 import com.company.logicstic.service.TripService;
 import com.company.logicstic.service.accessorial.DetentionCalculator;
@@ -68,13 +65,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * - LoadService
  * - TripService
  * - TripExecutionService
- * - LoadTimelineService
  * - AiDispatchService
  * - AiDispatchController
  *
  * Verifies the 4 operational rules requested:
  * 1) Load/Trip status transitions along valid paths only (e.g. no DELIVERED -> IN_TRANSIT, no deleting delivered load).
- * 2) Stop ordering (no arrive before previous departed), duplicate events idempotency (detention/timeline not doubled), trip with 0 stops.
+ * 2) Stop ordering (no arrive before previous departed), detention not doubled by a repeated calculation, trip with 0 stops.
  * 3) One Load cannot belong to two active Trips; driver/truck cannot have overlapping schedules.
  * 4) AI dispatch suggestions cannot be applied without dispatcher approval; stale suggestions rejected after Load change; HOS constraints checked.
  *
@@ -92,7 +88,6 @@ class OperationalDomainRulesIntegrationTest {
     @Mock private TripRepository tripRepository;
     @Mock private TripDriverAssignmentRepository assignmentRepository;
     @Mock private TripStopRepository tripStopRepository;
-    @Mock private LoadEventRepository loadEventRepository;
     @Mock private AiDispatchSessionRepository aiSessionRepository;
     @Mock private AiDispatchDecisionRepository aiDecisionRepository;
     @Mock private AiLoadGapRepository aiGapRepository;
@@ -112,7 +107,6 @@ class OperationalDomainRulesIntegrationTest {
     private LoadService loadService;
     private TripService tripService;
     private TripExecutionService tripExecutionService;
-    private LoadTimelineService loadTimelineService;
     private AiDispatchService aiDispatchService;
     private AiDispatchController aiDispatchController;
     private DetentionCalculator detentionCalculator;
@@ -135,10 +129,6 @@ class OperationalDomainRulesIntegrationTest {
 
         tripExecutionService = new TripExecutionService(
                 tripRepository, employeeRepository, assignmentRepository, tripStopRepository
-        );
-
-        loadTimelineService = new LoadTimelineService(
-                loadRepository, loadEventRepository, tripRepository, tripStopRepository
         );
 
         detentionCalculator = new DetentionCalculator(
@@ -278,30 +268,6 @@ class OperationalDomainRulesIntegrationTest {
         }
 
         @Test
-        @DisplayName("1.5 LoadTimelineService rejects a status rewind on a load in a final status (BUG-10)")
-        void loadTimelineStatusUpdateVerification() {
-            UUID loadId = UUID.randomUUID();
-            Load load = new Load();
-            load.setId(loadId);
-            load.setStatus("DELIVERED");
-
-            when(loadRepository.findByIdForUpdate(loadId)).thenReturn(Optional.of(load));
-
-            RecordLoadEventRequest req = new RecordLoadEventRequest(
-                    "STATUS_REGRESSION_ATTEMPT", "DELIVERED", "IN_TRANSIT",
-                    OffsetDateTime.now(), null, null, "TEST", null, null, null, null, "Attempting status rewind"
-            );
-
-            com.company.logicstic.exception.ApiException error = assertThrows(
-                    com.company.logicstic.exception.ApiException.class,
-                    () -> loadTimelineService.recordEvent(loadId, req));
-            assertEquals("LOAD_IMMUTABLE_STATUS", error.getCode());
-            assertEquals("DELIVERED", load.getStatus());
-            verify(loadRepository, never()).save(any());
-            verify(loadEventRepository, never()).save(any());
-        }
-
-        @Test
         @Disabled("NOT_RUN: Requires real PostgreSQL with SELECT FOR UPDATE row-level locking across concurrent worker threads to test serialized state transitions. us_logisticsx is strictly excluded per project isolation safety rules.")
         @DisplayName("1.6 [NOT_RUN] PostgreSQL concurrent load status transition race conditions under pessimistic lock")
         void postgresConcurrentLoadStatusTransitionLocking() {
@@ -357,35 +323,6 @@ class OperationalDomainRulesIntegrationTest {
             // Zero excess dwell (e.g. 90 minutes dwell with 120 free minutes) results in $0.00
             BigDecimal zeroDetention = detentionCalculator.calculate(stopId, arrived, arrived.plusMinutes(90), policy).customerAmount();
             assertEquals(new BigDecimal("0.00"), zeroDetention);
-        }
-
-        @Test
-        @DisplayName("2.3 Duplicate event timeline recording: LoadTimelineService appends events without deduplication key")
-        void duplicateEventRecordingInTimeline() {
-            UUID loadId = UUID.randomUUID();
-            Load load = new Load();
-            load.setId(loadId);
-            when(loadRepository.findByIdForUpdate(loadId)).thenReturn(Optional.of(load));
-            when(loadEventRepository.save(any(LoadEvent.class))).thenAnswer(inv -> {
-                LoadEvent e = inv.getArgument(0);
-                e.setId(UUID.randomUUID());
-                return e;
-            });
-
-            OffsetDateTime timestamp = OffsetDateTime.now();
-            RecordLoadEventRequest req = new RecordLoadEventRequest(
-                    "LOCATION_PING", null, null, timestamp, 30.5, -97.2, "GPS", null, null, null, null, "Ping"
-            );
-
-            // Record identical event twice
-            LoadEventView event1 = loadTimelineService.recordEvent(loadId, req);
-            LoadEventView event2 = loadTimelineService.recordEvent(loadId, req);
-
-            assertNotNull(event1.id());
-            assertNotNull(event2.id());
-            assertNotEquals(event1.id(), event2.id(),
-                    "Documents current behavior: without idempotency key, duplicate events create separate records in load_events");
-            verify(loadEventRepository, times(2)).save(any(LoadEvent.class));
         }
 
         @Test

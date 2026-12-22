@@ -1,7 +1,7 @@
 package com.company.logicstic.service;
 
+import com.company.logicstic.common.DriverIdentifierFingerprint;
 import com.company.logicstic.common.PaginationValidator;
-import com.company.logicstic.dto.CurrentUserResponse;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverlicense.CreateDriverLicenseRequest;
 import com.company.logicstic.dto.driverlicense.DriverLicenseSensitiveView;
@@ -13,7 +13,6 @@ import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ConflictException;
-import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverLicenseMapper;
 import com.company.logicstic.repository.DocumentRepository;
@@ -32,7 +31,6 @@ import org.springframework.util.StringUtils;
 @Service
 @Transactional(readOnly = true)
 public class DriverLicenseService {
-    private static final String DRIVER_ROLE = "DRIVER";
     private static final Set<String> LEGACY_LICENSE_DOCUMENT_TYPES = Set.of("GPLX", "DRIVER_LICENSE");
     private static final Set<String> IMAGE_DOCUMENT_TYPES = Set.of(
             "GPLX", "DRIVER_LICENSE", "DRIVER_LICENSE_FRONT", "DRIVER_LICENSE_BACK");
@@ -40,19 +38,14 @@ public class DriverLicenseService {
     private final DriverLicenseRepository licenses;
     private final EmployeeRepository employees;
     private final DocumentRepository documents;
-    private final DriverPiiCipher piiCipher;
     private final DriverLicenseMapper mapper;
-    private final CurrentUserService currentUserService;
 
     public DriverLicenseService(DriverLicenseRepository licenses, EmployeeRepository employees,
-            DocumentRepository documents, DriverPiiCipher piiCipher, DriverLicenseMapper mapper,
-            CurrentUserService currentUserService) {
+            DocumentRepository documents, DriverLicenseMapper mapper) {
         this.licenses = licenses;
         this.employees = employees;
         this.documents = documents;
-        this.piiCipher = piiCipher;
         this.mapper = mapper;
-        this.currentUserService = currentUserService;
     }
 
     public PagedResponse<DriverLicenseView> list(UUID driverId, int page, int pageSize,
@@ -73,18 +66,12 @@ public class DriverLicenseService {
         return mapper.toSensitiveView(requireLicense(driverId, licenseId));
     }
 
-    public PagedResponse<DriverLicenseView> listMine(int page, int pageSize, String orderBy, boolean descending) {
-        CurrentUserResponse identity = currentUserService.requireMappedEmployee();
-        if (!identity.roles().contains(DRIVER_ROLE)) throw new ForbiddenException("Driver self-service is restricted to driver accounts");
-        return list(identity.employeeId(), page, pageSize, orderBy, descending);
-    }
-
     @Transactional
     public DriverLicenseView create(UUID driverId, CreateDriverLicenseRequest request) {
         Employee driver = requireDriverForUpdate(driverId);
         String country = normalizeCountry(request.issuingCountry());
         String licenseNumber = request.licenseNumber().trim();
-        String hmac = piiCipher.licenseNumberHmac(licenseNumber, driverId, country);
+        String hmac = DriverIdentifierFingerprint.license(licenseNumber, driverId, country);
         ensureUnique(driverId, country, hmac, null);
 
         DriverLicense license = new DriverLicense();
@@ -93,7 +80,7 @@ public class DriverLicenseService {
                 request.issuedDate(), request.expiryDate(), request.issuedPlace(), request.remainingPoints(),
                 request.medicalCertificateExpiryDate(), request.documentId(), request.frontImageDocumentId(),
                 request.backImageDocumentId());
-        license.setLicenseNumber(piiCipher.encryptLicenseNumber(licenseNumber, driverId, country));
+        license.setLicenseNumber(licenseNumber);
         license.setLicenseNumberHmac(hmac);
         license.setStatus("active");
         return mapper.toView(save(license));
@@ -104,17 +91,17 @@ public class DriverLicenseService {
         Employee driver = requireDriverForUpdate(driverId);
         DriverLicense license = requireLicense(driverId, licenseId);
         String country = normalizeCountry(request.issuingCountry());
-        String clearNumber = StringUtils.hasText(request.licenseNumber())
+        String licenseNumber = StringUtils.hasText(request.licenseNumber())
                 ? request.licenseNumber().trim()
-                : piiCipher.decryptLicenseNumber(license.getLicenseNumber(), driverId, license.getIssuingCountry());
-        String hmac = piiCipher.licenseNumberHmac(clearNumber, driverId, country);
+                : license.getLicenseNumber();
+        String hmac = DriverIdentifierFingerprint.license(licenseNumber, driverId, country);
         ensureUnique(driverId, country, hmac, licenseId);
 
         apply(license, request.licenseClass(), request.endorsements(), country, request.issuingRegion(),
                 request.issuedDate(), request.expiryDate(), request.issuedPlace(), request.remainingPoints(),
                 request.medicalCertificateExpiryDate(), request.documentId(), request.frontImageDocumentId(),
                 request.backImageDocumentId());
-        license.setLicenseNumber(piiCipher.encryptLicenseNumber(clearNumber, driverId, country));
+        license.setLicenseNumber(licenseNumber);
         license.setLicenseNumberHmac(hmac);
         license.setStatus(Boolean.TRUE.equals(request.active()) ? "active" : "inactive");
         license.setEmployee(driver);

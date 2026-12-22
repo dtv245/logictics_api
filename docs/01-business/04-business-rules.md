@@ -12,8 +12,8 @@
 | ID | Quy tắc as-is | Bằng chứng | Trạng thái |
 |---|---|---|---|
 | BR-ACCESSORIAL-01 | Accessorial phải thuộc đúng load/trip/stop và amount không âm; chỉ pending được approve | `src/main/java/com/company/logicstic/service/accessorial/AccessorialService.java :: createAccessorial/approveAccessorial` | [Implemented] |
-| BR-CALC-01 | Scale tiền: VND/JPY/KRW=0, BHD/KWD/OMR=3, còn lại=2; rate=6; distance=3, HALF_UP trong MoneyRoundingPolicy | `src/main/java/com/company/logicstic/common/MoneyRoundingPolicy.java :: getScaleForCurrency/roundRate/roundDistance` | [Implemented] |
-| BR-CALC-02 | Rounding invoice/report/allocation đọc từ cấu hình, safeDivide trả null khi mẫu số 0 | `src/main/java/com/company/logicstic/common/FinancialRoundingPolicy.java :: mode/safeDivide` | [Implemented] |
+| BR-CALC-01 | Scale tiền: VND/JPY/KRW=0, BHD/KWD/OMR=3, còn lại=2 (MoneyRoundingPolicy); đơn giá phụ phí nhiên liệu=6 (RatingV1Rounding); dặm trong báo cáo tháng=3 (MonthlyMileageService); đều HALF_UP | `src/main/java/com/company/logicstic/common/MoneyRoundingPolicy.java :: getScaleForCurrency/roundMoney` | [Implemented] |
+| BR-CALC-02 | Rounding invoice/report/allocation đọc từ cấu hình | `src/main/java/com/company/logicstic/common/FinancialRoundingPolicy.java :: mode` | [Implemented] |
 | BR-COST-01 | Cost DRAFT → VERIFIED → APPROVED; void cần lý do tối đa 500 ký tự | `src/main/java/com/company/logicstic/service/cost/ShipmentCostEngine.java :: verifyCost/approveCost/voidCost` | [Implemented] |
 | BR-CUSTOMER-01 | Không xóa customer có business history | `src/main/java/com/company/logicstic/service/CustomerService.java :: delete` | [Implemented] |
 | BR-DRIVER-01 | Driver là hồ sơ do office quản lý; không đăng nhập và không có API self-service. | Q-17 [private] | [Partial – trái Q1] |

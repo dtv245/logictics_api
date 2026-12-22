@@ -3,7 +3,6 @@ package com.company.logicstic.validation;
 import com.company.logicstic.dto.driverprofile.CreateDriverInsuranceRequest;
 import com.company.logicstic.dto.driverprofile.UpdateDriverInsuranceRequest;
 import com.company.logicstic.dto.load.CreateLoadRequest;
-import com.company.logicstic.dto.load.RecordLoadEventRequest;
 import com.company.logicstic.dto.load.UpdateLoadRequest;
 import com.company.logicstic.dto.payroll.CalculatePayrollRequest;
 import com.company.logicstic.dto.payroll.DriverPayPolicyRequest;
@@ -149,13 +148,6 @@ class RequestBeanValidationTest {
             assertOptionalStringLimit(type, "externalSourceId", 100);
             assertOptionalStringLimit(type, "externalBrokerReference", 100);
         }
-
-        assertFieldValid(recordWith(RecordLoadEventRequest.class, "eventType", "x".repeat(60)), "eventType");
-        assertViolation(recordWith(RecordLoadEventRequest.class, "eventType", "x".repeat(61)), "eventType");
-        assertOptionalStringLimit(RecordLoadEventRequest.class, "previousStatus", 40);
-        assertOptionalStringLimit(RecordLoadEventRequest.class, "newStatus", 40);
-        assertOptionalStringLimit(RecordLoadEventRequest.class, "source", 30);
-        assertOptionalStringLimit(RecordLoadEventRequest.class, "note", 2000);
     }
 
     @Test void tripPlannedMilesMatchesNumeric12Scale3AndRemainsNullable() throws Exception {

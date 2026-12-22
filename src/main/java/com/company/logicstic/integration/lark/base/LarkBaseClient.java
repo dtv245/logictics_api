@@ -7,7 +7,6 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpEntity;
@@ -45,92 +44,6 @@ public class LarkBaseClient {
     this.tokenProvider = tokenProvider;
     this.restTemplate = restTemplate;
     this.failures = failures;
-  }
-
-  public LarkBaseRecord createRecord(String appToken, String tableId, LarkBaseRecord record) {
-    validateParams(appToken, tableId);
-    String base = properties.baseUrl().replaceAll("/+$", "");
-    String url = base + "/open-apis/bitable/v1/apps/" + appToken + "/tables/" + tableId + "/records";
-
-    HttpHeaders headers = createAuthorizedHeaders();
-    Map<String, Object> payload = Map.of("fields", record.fields());
-    HttpEntity<Map<String, Object>> entity = new HttpEntity<>(payload, headers);
-
-    try {
-      ResponseEntity<LarkRecordResponse> response =
-          restTemplate.exchange(url, HttpMethod.POST, entity, LarkRecordResponse.class);
-      LarkRecordResponse body = response.getBody();
-
-      if (body == null || body.code() != 0 || body.data() == null || body.data().record() == null) {
-        log.error("Lark Base response rejected providerCode={}", body == null ? null : body.code());
-        throw failures.body(body == null ? null : body.code(), com.company.logicstic.integration.lark.LarkFailurePolicy.Credential.BASE, response.getHeaders());
-      }
-
-      return body.data().record();
-    } catch (RestClientException ex) {
-      var failure = failures.transport(ex, com.company.logicstic.integration.lark.LarkFailurePolicy.Credential.BASE);
-      if (failure.getStatus().is5xxServerError()) log.error("Lark Base transport failed", com.company.logicstic.exception.ErrorLog.sanitized(ex));
-      else log.info("Lark request rejected code={}", failure.getCode());
-      throw failure;
-    }
-  }
-
-  public LarkBaseRecord updateRecord(String appToken, String tableId, String recordId, LarkBaseRecord record) {
-    validateParams(appToken, tableId);
-    if (!StringUtils.hasText(recordId)) {
-      throw new ApiException(HttpStatus.BAD_REQUEST, "BAD_REQUEST", "recordId must not be blank for update");
-    }
-
-    String base = properties.baseUrl().replaceAll("/+$", "");
-    String url = base + "/open-apis/bitable/v1/apps/" + appToken + "/tables/" + tableId + "/records/" + recordId.trim();
-
-    HttpHeaders headers = createAuthorizedHeaders();
-    Map<String, Object> payload = Map.of("fields", record.fields());
-    HttpEntity<Map<String, Object>> entity = new HttpEntity<>(payload, headers);
-
-    try {
-      ResponseEntity<LarkRecordResponse> response =
-          restTemplate.exchange(url, HttpMethod.PUT, entity, LarkRecordResponse.class);
-      LarkRecordResponse body = response.getBody();
-
-      if (body == null || body.code() != 0 || body.data() == null || body.data().record() == null) {
-        log.error("Lark Base response rejected providerCode={}", body == null ? null : body.code());
-        throw failures.body(body == null ? null : body.code(), com.company.logicstic.integration.lark.LarkFailurePolicy.Credential.BASE, response.getHeaders());
-      }
-
-      return body.data().record();
-    } catch (RestClientException ex) {
-      var failure = failures.transport(ex, com.company.logicstic.integration.lark.LarkFailurePolicy.Credential.BASE);
-      if (failure.getStatus().is5xxServerError()) log.error("Lark Base transport failed", com.company.logicstic.exception.ErrorLog.sanitized(ex));
-      else log.info("Lark request rejected code={}", failure.getCode());
-      throw failure;
-    }
-  }
-
-  public boolean deleteRecord(String appToken, String tableId, String recordId) {
-    validateParams(appToken, tableId);
-    if (!StringUtils.hasText(recordId)) {
-      throw new ApiException(HttpStatus.BAD_REQUEST, "BAD_REQUEST", "recordId must not be blank for delete");
-    }
-
-    String base = properties.baseUrl().replaceAll("/+$", "");
-    String url = base + "/open-apis/bitable/v1/apps/" + appToken + "/tables/" + tableId + "/records/" + recordId.trim();
-
-    HttpHeaders headers = createAuthorizedHeaders();
-    HttpEntity<Void> entity = new HttpEntity<>(headers);
-
-    try {
-      ResponseEntity<LarkDeleteResponse> response =
-          restTemplate.exchange(url, HttpMethod.DELETE, entity, LarkDeleteResponse.class);
-      LarkDeleteResponse body = response.getBody();
-      if (body == null || body.code() != 0) throw failures.body(body == null ? null : body.code(), com.company.logicstic.integration.lark.LarkFailurePolicy.Credential.BASE, response.getHeaders());
-      return true;
-    } catch (RestClientException ex) {
-      var failure = failures.transport(ex, com.company.logicstic.integration.lark.LarkFailurePolicy.Credential.BASE);
-      if (failure.getStatus().is5xxServerError()) log.error("Lark Base transport failed", com.company.logicstic.exception.ErrorLog.sanitized(ex));
-      else log.info("Lark request rejected code={}", failure.getCode());
-      throw failure;
-    }
   }
 
   public List<LarkBaseRecord> listRecords(String appToken, String tableId, Integer pageSize, String pageToken) {
@@ -190,12 +103,6 @@ public class LarkBaseClient {
   }
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  record LarkRecordResponse(int code, String msg, LarkRecordWrapper data) {}
-
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  record LarkRecordWrapper(LarkBaseRecord record) {}
-
-  @JsonIgnoreProperties(ignoreUnknown = true)
   record LarkRecordListResponse(int code, String msg, LarkRecordListWrapper data) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
@@ -204,7 +111,4 @@ public class LarkBaseClient {
       @JsonProperty("page_token") String pageToken,
       int total,
       List<LarkBaseRecord> items) {}
-
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  record LarkDeleteResponse(int code, String msg, Map<String, Object> data) {}
 }

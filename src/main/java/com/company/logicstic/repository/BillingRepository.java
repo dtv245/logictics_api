@@ -25,9 +25,6 @@ public class BillingRepository {
         if(jdbc.query("select id from loads where id=? for update",(rs,n)->rs.getObject(1,UUID.class),load).isEmpty())
             throw new ResourceNotFoundException("Billing Load not found");
     }
-    public boolean loadHasInvoice(UUID load) {
-        return Boolean.TRUE.equals(jdbc.queryForObject("select exists(select 1 from invoices where load_id=?)",Boolean.class,load));
-    }
     public boolean primaryExists(UUID load,UUID customer,String currency) {
         return Boolean.TRUE.equals(jdbc.queryForObject("""
                 select exists(select 1 from invoices where load_id=? and

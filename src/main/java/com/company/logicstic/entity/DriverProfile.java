@@ -46,7 +46,7 @@ public class DriverProfile extends BaseAuditableEntity {
     @Column(name = "education_level", length = 80)
     private String educationLevel;
 
-    /** AES-GCM ciphertext; clear national ID is exposed only by the ADMIN-sensitive view. */
+    /** Stored as entered; the full national ID is exposed only by the ADMIN-sensitive view. */
     @Column(name = "national_id_number", length = 512)
     private String nationalIdNumber;
 
@@ -59,7 +59,7 @@ public class DriverProfile extends BaseAuditableEntity {
     @Column(name = "national_id_issued_place", length = 255)
     private String nationalIdIssuedPlace;
 
-    /** AES-GCM ciphertext; clear tax code is exposed only by the ADMIN-sensitive view. */
+    /** Stored as entered; the full tax code is exposed only by the ADMIN-sensitive view. */
     @Column(name = "personal_tax_code", length = 512)
     private String personalTaxCode;
 

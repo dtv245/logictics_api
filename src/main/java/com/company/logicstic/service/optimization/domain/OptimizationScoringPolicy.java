@@ -65,12 +65,6 @@ public record OptimizationScoringPolicy(
         }
     }
 
-    public static OptimizationScoringPolicy confirmedV1() {
-        return new OptimizationScoringPolicy(new PolicyReference("OPT_UTILITY_V1", 1),
-                new PolicyReference("OPT_WEIGHT_V1", 1), new PolicyReference("OPT_NUMERIC_V1", 1),
-                approvedCurves(), approvedWeights(), approvedNumeric());
-    }
-
     private static NumericPolicy approvedNumeric() {
         return new NumericPolicy(MathContext.DECIMAL128.getPrecision(), RoundingMode.HALF_EVEN, 6, 6, 8, 8);
     }

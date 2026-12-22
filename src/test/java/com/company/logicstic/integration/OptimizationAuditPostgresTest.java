@@ -2,6 +2,7 @@ package com.company.logicstic.integration;
 
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.repository.OptimizationAuditRepository;
+import com.company.logicstic.service.optimization.ApprovedScoringPolicy;
 import com.company.logicstic.service.optimization.OptimizationPolicyService;
 import com.company.logicstic.service.optimization.OptimizationPolicyService.PublishRequest;
 import com.company.logicstic.service.optimization.domain.OptimizationAudit.*;
@@ -67,7 +68,7 @@ class OptimizationAuditPostgresTest {
         var sources=new EnumMap<Kind,Set<Source>>(Kind.class);
         for(Kind kind:Kind.values()) sources.put(kind,Set.of(new Source("QUALIFIED_TEST_ONLY",kind.name(),"test-v1",
                 kind==Kind.QUALIFICATION?SourceClass.AUTHORITATIVE_DB:SourceClass.TRUSTED_ADAPTER)));
-        return new PublishRequest(code,1,new Policy("OPT_ELIGIBILITY_V1",1,72,"OPT_SOURCE_V1",1,statuses,sources),OptimizationScoringPolicy.confirmedV1(),"TEST_ONLY_BUSINESS_APPROVAL");
+        return new PublishRequest(code,1,new Policy("OPT_ELIGIBILITY_V1",1,72,"OPT_SOURCE_V1",1,statuses,sources),ApprovedScoringPolicy.v1(),"TEST_ONLY_BUSINESS_APPROVAL");
     }
     PublishedPolicy publish(Fixture f) { return policies.publish(request("test-"+UUID.randomUUID()),f.actor()); }
     Run run(Fixture f,PublishedPolicy p,String key) {

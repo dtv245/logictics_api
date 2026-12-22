@@ -26,9 +26,7 @@ class DriverBankAccountServiceTest {
     void setUp() {
         accounts = mock(DriverBankAccountRepository.class);
         var employees = mock(EmployeeRepository.class);
-        var cipher = new DriverPiiCipher();
-        service = new DriverBankAccountService(accounts, employees, cipher, new DriverBankAccountMapper(cipher),
-                mock(CurrentUserService.class));
+        service = new DriverBankAccountService(accounts, employees, new DriverBankAccountMapper());
         Employee driver = new Employee();
         driver.setId(driverId);
         TenantRole role = new TenantRole();
@@ -40,7 +38,7 @@ class DriverBankAccountServiceTest {
         oldPrimary.setEmployee(driver);
         oldPrimary.setPrimary(true);
         oldPrimary.setActive(true);
-        oldPrimary.setAccountNumber(cipher.encryptSensitiveValue("12345678", driverId, "driver-bank-account-number"));
+        oldPrimary.setAccountNumber("12345678");
         when(employees.findByIdForUpdate(driverId)).thenReturn(Optional.of(driver));
         when(accounts.findFirstByEmployee_IdAndPrimaryTrueAndActiveTrue(driverId)).thenReturn(Optional.of(oldPrimary));
         when(accounts.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));

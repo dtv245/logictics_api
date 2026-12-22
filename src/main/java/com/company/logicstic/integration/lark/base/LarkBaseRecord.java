@@ -23,10 +23,4 @@ public record LarkBaseRecord(
   public static LarkBaseRecord of(String recordId, Map<String, Object> fields) {
     return new LarkBaseRecord(recordId, fields);
   }
-
-  public LarkBaseRecord withField(String key, Object value) {
-    Map<String, Object> updated = new HashMap<>(this.fields);
-    updated.put(key, value);
-    return new LarkBaseRecord(this.recordId, updated);
-  }
 }

@@ -6,7 +6,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.company.logicstic.entity.DriverLicense;
-import com.company.logicstic.service.DriverPiiCipher;
 import com.company.logicstic.integration.lark.auth.LarkAuthService;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -54,7 +53,6 @@ class DriverProfileCredentialsPostgresTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired javax.sql.DataSource dataSource;
     @Autowired LarkAuthService tokens;
-    @Autowired DriverPiiCipher piiCipher;
     @Autowired Flyway flyway;
     private final JsonMapper json = JsonMapper.builder().build();
 
@@ -106,9 +104,8 @@ class DriverProfileCredentialsPostgresTest {
                         .contentType("application/json").content(updateLicenseBody(null, false)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.licenseNumber").value("****4567"))
                 .andExpect(jsonPath("$.data.active").value(false));
-        assertEquals(licenseNumber, piiCipher.decryptLicenseNumber(
-                jdbc.queryForObject("select license_number from driver_licenses where id = ?", String.class, licenseId),
-                driver.id(), "VN"));
+        assertEquals(licenseNumber,
+                jdbc.queryForObject("select license_number from driver_licenses where id = ?", String.class, licenseId));
 
         mvc().perform(delete(path + "/" + licenseId)
                         .header("Authorization", token("ADMIN", "admin@example.test")))
@@ -143,26 +140,36 @@ class DriverProfileCredentialsPostgresTest {
     }
 
     @Test
-    void selfRoutesUseOnlyPrincipalEmployeeAndASecondDriverCannotReadTheirRoute() throws Exception {
-        Fixture driverA = employee("DRIVER");
-        Fixture driverB = employee("DRIVER");
-        createLicense(driverA, "SELF-A-0001");
-        createLicense(driverB, "SELF-B-0002");
+    void removedSelfServiceAndReviewRoutesAnswerNotFoundAndDriversStillCannotReadDriverRecords() throws Exception {
+        Fixture driver = employee("DRIVER");
+        createLicense(driver, "SELF-A-0001");
+        String driverToken = tokenFor(driver, "DRIVER");
+        String admin = token("ADMIN", "admin@example.test");
 
-        mvc().perform(get("/api/driver/me/licenses").param("driverId", driverB.id().toString())
-                        .header("Authorization", tokenFor(driverA, "DRIVER")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalItems").value(1))
-                .andExpect(jsonPath("$.data.items[0].driverId").value(driverA.id().toString()))
-                .andExpect(jsonPath("$.data.items[0].licenseNumber").value("****0001"));
-        mvc().perform(get("/api/drivers/" + driverB.id() + "/licenses")
-                        .header("Authorization", tokenFor(driverA, "DRIVER")))
+        for (String path : List.of("payslips", "profile", "emergency-contacts", "licenses", "health-checks",
+                "certifications", "contracts", "insurances", "dependents", "bank-accounts", "operational-status",
+                "attendance/current", "attendance/timeline", "attendance/adjustments")) {
+            String removed = "/api/driver/me/" + path;
+            mvc().perform(get(removed)).andExpect(status().isUnauthorized());
+            mvc().perform(get(removed).header("Authorization", driverToken)).andExpect(status().isNotFound());
+            mvc().perform(get(removed).header("Authorization", admin)).andExpect(status().isNotFound());
+        }
+        mvc().perform(post("/api/driver/me/attendance/check-in").header("Authorization", driverToken))
+                .andExpect(status().isNotFound());
+        mvc().perform(get("/api/drivers/attendance/adjustments").header("Authorization", admin))
+                .andExpect(status().isNotFound());
+        for (String action : List.of("approve", "reject")) {
+            mvc().perform(post("/api/drivers/attendance/adjustments/" + UUID.randomUUID() + "/" + action)
+                            .header("Authorization", admin).contentType("application/json").content("{}"))
+                    .andExpect(status().isNotFound());
+        }
+
+        mvc().perform(get("/api/drivers/" + driver.id() + "/licenses").header("Authorization", driverToken))
                 .andExpect(status().isForbidden());
-        mvc().perform(get("/api/driver/me/licenses"))
-                .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void healthChecksAndCertificationsValidateDatesEncryptHealthConclusionAndKeepHistory() throws Exception {
+    void healthChecksAndCertificationsValidateDatesAndKeepHistory() throws Exception {
         Fixture driver = employee("DRIVER");
         String base = "/api/drivers/" + driver.id();
         String admin = token("ADMIN", "admin@example.test");
@@ -180,8 +187,6 @@ class DriverProfileCredentialsPostgresTest {
                 "select conclusion from driver_health_checks where id = ?", String.class, healthId);
         assertEquals("FIT", storedConclusion);
 
-        mvc().perform(get("/api/driver/me/health-checks").header("Authorization", tokenFor(driver, "DRIVER")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.data.items[0].conclusion").value("FIT"));
         mvc().perform(post(base + "/health-checks").header("Authorization", admin).contentType("application/json")
                         .content("{\"checkedDate\":\"2025-01-02\",\"expiryDate\":\"2025-01-02\",\"facility\":\"Clinic\",\"conclusion\":\"FIT\"}"))
                 .andExpect(status().isBadRequest());
@@ -266,11 +271,6 @@ class DriverProfileCredentialsPostgresTest {
                 "select count(*) from driver_profiles where employee_id = ?", Integer.class, driverA.id()));
         assertEquals(profileId, jdbc.queryForObject(
                 "select id from driver_profiles where employee_id = ?", UUID.class, driverA.id()));
-        mvc().perform(get("/api/driver/me/profile").header("Authorization", tokenFor(driverA, "DRIVER")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.data.driverId").value(driverA.id().toString()))
-                .andExpect(jsonPath("$.data.nationalIdNumber").value("****6789"));
-        mvc().perform(get("/api/driver/me/profile").header("Authorization", tokenFor(driverB, "DRIVER")))
-                .andExpect(status().isNotFound());
         mvc().perform(get("/api/drivers/" + driverB.id() + "/profile")
                         .header("Authorization", tokenFor(driverA, "DRIVER")))
                 .andExpect(status().isForbidden());
@@ -290,7 +290,7 @@ class DriverProfileCredentialsPostgresTest {
     }
 
     @Test
-    void emergencyContactsPageEnforceSinglePrimaryAndAreDriverSelfReadOnly() throws Exception {
+    void emergencyContactsPageEnforceSinglePrimaryAndAreHiddenFromDrivers() throws Exception {
         Fixture driverA = employee("DRIVER");
         Fixture driverB = employee("DRIVER");
         String pathA = "/api/drivers/" + driverA.id() + "/emergency-contacts";
@@ -321,9 +321,6 @@ class DriverProfileCredentialsPostgresTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.primary").value(true));
         assertFalse(jdbc.queryForObject("select is_primary from driver_emergency_contacts where id = ?", Boolean.class, secondId));
 
-        mvc().perform(get("/api/driver/me/emergency-contacts").header("Authorization", tokenFor(driverA, "DRIVER")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalItems").value(2))
-                .andExpect(jsonPath("$.data.items[0].driverId").value(driverA.id().toString()));
         mvc().perform(get(pathB).header("Authorization", tokenFor(driverA, "DRIVER"))).andExpect(status().isForbidden());
         mvc().perform(post(pathB).header("Authorization", tokenFor(driverA, "DRIVER")).contentType("application/json")
                         .content(emergencyContactBody("Unauthorized", false)))
@@ -368,9 +365,6 @@ class DriverProfileCredentialsPostgresTest {
                         .content(contractBody("hd-2026-001")))
                 .andExpect(status().isConflict());
 
-        mvc().perform(get("/api/driver/me/contracts").header("Authorization", tokenFor(driver, "DRIVER")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalItems").value(1))
-                .andExpect(jsonPath("$.data.items[0].driverId").value(driver.id().toString()));
         mvc().perform(delete(path + "/" + contractId).header("Authorization", admin)).andExpect(status().isNoContent());
         assertFalse(jdbc.queryForObject("select active from employment_contracts where id = ?", Boolean.class, contractId));
         mvc().perform(delete("/api/drivers/" + driver.id()).header("Authorization", admin))
@@ -378,7 +372,7 @@ class DriverProfileCredentialsPostgresTest {
     }
 
     @Test
-    void insuranceIdentifiersAreEncryptedMaskedAndVisibleToDriverOnlyThroughSelfRoute() throws Exception {
+    void insuranceIdentifiersAreMaskedAndHiddenFromDrivers() throws Exception {
         Fixture driver = employee("DRIVER");
         Fixture otherDriver = employee("DRIVER");
         String path = "/api/drivers/" + driver.id() + "/insurances";
@@ -412,11 +406,6 @@ class DriverProfileCredentialsPostgresTest {
         mvc().perform(put(path + "/" + insuranceId).header("Authorization", admin).contentType("application/json")
                         .content(insuranceUpdateBody("****6789", "****4567", true)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.socialInsuranceNumber").value("****6789"));
-        mvc().perform(get("/api/driver/me/insurances").header("Authorization", tokenFor(driver, "DRIVER")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.data.items[0].driverId").value(driver.id().toString()))
-                .andExpect(jsonPath("$.data.items[0].healthInsuranceCardNumber").value("****4567"));
-        mvc().perform(get("/api/driver/me/insurances").header("Authorization", tokenFor(otherDriver, "DRIVER")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalItems").value(0));
         mvc().perform(get(path).header("Authorization", tokenFor(otherDriver, "DRIVER"))).andExpect(status().isForbidden());
         mvc().perform(post(path).header("Authorization", tokenFor(otherDriver, "DRIVER")).contentType("application/json")
                         .content(insuranceBody(null, null, "2024-01-02", null)))
@@ -474,9 +463,6 @@ class DriverProfileCredentialsPostgresTest {
                 .andExpect(status().isBadRequest());
         mvc().perform(get(path).header("Authorization", token("DISPATCHER", "dispatcher@example.test")))
                 .andExpect(status().isForbidden());
-        mvc().perform(get("/api/driver/me/dependents").header("Authorization", tokenFor(driver, "DRIVER")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.data.items[0].driverId").value(driver.id().toString()))
-                .andExpect(jsonPath("$.data.items[0].taxCode").value("****7890"));
         mvc().perform(get(path).header("Authorization", tokenFor(otherDriver, "DRIVER")))
                 .andExpect(status().isForbidden());
         mvc().perform(delete(path + "/" + dependentId).header("Authorization", admin)).andExpect(status().isNoContent());
@@ -486,7 +472,7 @@ class DriverProfileCredentialsPostgresTest {
     }
 
     @Test
-    void bankAccountsKeepNumbersEncryptedAndEnforceOneActivePrimary() throws Exception {
+    void bankAccountsMaskNumbersAndEnforceOneActivePrimary() throws Exception {
         Fixture driver = employee("DRIVER");
         Fixture otherDriver = employee("DRIVER");
         String path = "/api/drivers/" + driver.id() + "/bank-accounts";
@@ -530,9 +516,6 @@ class DriverProfileCredentialsPostgresTest {
                 .andExpect(jsonPath("$.data.accountNumber").value(firstNumber));
         mvc().perform(get(path + "/" + UUID.randomUUID()).header("Authorization", admin))
                 .andExpect(status().isNotFound());
-        mvc().perform(get("/api/driver/me/bank-accounts").header("Authorization", tokenFor(driver, "DRIVER")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalItems").value(2))
-                .andExpect(jsonPath("$.data.items[0].accountNumber").value("****2222"));
         mvc().perform(get(path).header("Authorization", tokenFor(otherDriver, "DRIVER")))
                 .andExpect(status().isForbidden());
         mvc().perform(post(path).header("Authorization", admin).contentType("application/json")
@@ -579,9 +562,6 @@ class DriverProfileCredentialsPostgresTest {
 
         mvc().perform(get(path).header("Authorization", token("ADMIN", "admin@example.test")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.driverId").value(driver.id().toString()));
-        mvc().perform(get("/api/driver/me/operational-status").param("driverId", otherDriver.id().toString())
-                        .header("Authorization", tokenFor(driver, "DRIVER")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.data.driverId").value(driver.id().toString()));
         mvc().perform(get(path).header("Authorization", token("PAYROLL", "payroll@example.test")))
                 .andExpect(status().isForbidden());
         mvc().perform(get(path).header("Authorization", tokenFor(otherDriver, "DRIVER")))
@@ -618,7 +598,7 @@ class DriverProfileCredentialsPostgresTest {
     }
 
     @Test
-    void cleartextLicenseRowsStayReadableAndTenantForeignKeyRestrictsDeletion() {
+    void licenseRowsWithoutAFingerprintStayReadableAndTenantForeignKeyRestrictsDeletion() throws Exception {
         Fixture driver = employee("DRIVER");
         UUID id = UUID.randomUUID();
         jdbc.update("""
@@ -627,8 +607,9 @@ class DriverProfileCredentialsPostgresTest {
                 values (?,?,?,'C','', 'VN', now(), now() + interval '3 years', 'active')
                 """, id, driver.id(), "LEGACY-1234");
 
-        String stored = jdbc.queryForObject("select license_number from driver_licenses where id = ?", String.class, id);
-        assertEquals("LEGACY-1234", piiCipher.decryptLicenseNumber(stored, driver.id(), "VN"));
+        mvc().perform(get("/api/drivers/" + driver.id() + "/licenses/" + id + "/sensitive")
+                        .header("Authorization", token("ADMIN", "admin@example.test")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.licenseNumber").value("LEGACY-1234"));
         assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
                 () -> jdbc.update("delete from employees where id = ?", driver.id()));
     }

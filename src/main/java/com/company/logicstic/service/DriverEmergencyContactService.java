@@ -1,7 +1,6 @@
 package com.company.logicstic.service;
 
 import com.company.logicstic.common.PaginationValidator;
-import com.company.logicstic.dto.CurrentUserResponse;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverprofile.CreateDriverEmergencyContactRequest;
 import com.company.logicstic.dto.driverprofile.DriverEmergencyContactView;
@@ -11,7 +10,6 @@ import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ConflictException;
-import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverEmergencyContactMapper;
 import com.company.logicstic.repository.DriverEmergencyContactRepository;
@@ -26,18 +24,15 @@ import org.springframework.util.StringUtils;
 @Service
 @Transactional(readOnly = true)
 public class DriverEmergencyContactService {
-    private static final String DRIVER_ROLE = "DRIVER";
     private final DriverEmergencyContactRepository contacts;
     private final EmployeeRepository employees;
     private final DriverEmergencyContactMapper mapper;
-    private final CurrentUserService currentUserService;
 
     public DriverEmergencyContactService(DriverEmergencyContactRepository contacts, EmployeeRepository employees,
-            DriverEmergencyContactMapper mapper, CurrentUserService currentUserService) {
+            DriverEmergencyContactMapper mapper) {
         this.contacts = contacts;
         this.employees = employees;
         this.mapper = mapper;
-        this.currentUserService = currentUserService;
     }
 
     public PagedResponse<DriverEmergencyContactView> list(UUID driverId, int page, int pageSize,
@@ -51,11 +46,6 @@ public class DriverEmergencyContactService {
         };
         var pageable = PaginationValidator.pageRequest(page, pageSize, Sort.by(direction, property));
         return PagedResponse.from(contacts.findByEmployee_IdAndActiveTrue(driverId, pageable).map(mapper::toView));
-    }
-
-    public PagedResponse<DriverEmergencyContactView> listMine(int page, int pageSize,
-            String orderBy, boolean descending) {
-        return list(requireDriverIdentity().employeeId(), page, pageSize, orderBy, descending);
     }
 
     public DriverEmergencyContactView get(UUID driverId, UUID contactId) {
@@ -146,13 +136,5 @@ public class DriverEmergencyContactService {
             throw new ResourceNotFoundException("Driver not found: " + id);
         }
         return driver;
-    }
-
-    private CurrentUserResponse requireDriverIdentity() {
-        CurrentUserResponse identity = currentUserService.requireMappedEmployee();
-        if (!identity.roles().contains(DRIVER_ROLE)) {
-            throw new ForbiddenException("Driver self-service is restricted to driver accounts");
-        }
-        return identity;
     }
 }

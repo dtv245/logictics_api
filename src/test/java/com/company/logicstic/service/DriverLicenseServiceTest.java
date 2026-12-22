@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+import com.company.logicstic.common.DriverIdentifierFingerprint;
 import com.company.logicstic.dto.driverlicense.CreateDriverLicenseRequest;
 import com.company.logicstic.entity.DriverLicense;
 import com.company.logicstic.entity.Employee;
@@ -24,16 +25,13 @@ class DriverLicenseServiceTest {
     private DriverLicenseRepository licenses;
     private EmployeeRepository employees;
     private DriverLicenseService service;
-    private DriverPiiCipher cipher;
 
     @BeforeEach
     void setUp() {
         licenses = mock(DriverLicenseRepository.class);
         employees = mock(EmployeeRepository.class);
         var documents = mock(DocumentRepository.class);
-        cipher = new DriverPiiCipher();
-        service = new DriverLicenseService(licenses, employees, documents, cipher,
-                new DriverLicenseMapper(cipher), mock(CurrentUserService.class));
+        service = new DriverLicenseService(licenses, employees, documents, new DriverLicenseMapper());
         Employee driver = new Employee();
         driver.setId(driverId);
         var role = new TenantRole();
@@ -45,7 +43,7 @@ class DriverLicenseServiceTest {
     }
 
     @Test
-    void createEncryptsLicenseAndReturnsOnlyMaskedNumber() {
+    void createStoresLicenseAndReturnsOnlyMaskedNumber() {
         var view = service.create(driverId, request("VN1234567", OffsetDateTime.parse("2024-01-01T00:00:00Z"),
                 OffsetDateTime.parse("2030-01-01T00:00:00Z"), 12));
 
@@ -53,9 +51,8 @@ class DriverLicenseServiceTest {
         var stored = org.mockito.ArgumentCaptor.forClass(DriverLicense.class);
         verify(licenses).saveAndFlush(stored.capture());
         assertEquals("VN1234567", stored.getValue().getLicenseNumber());
-        assertEquals(64, stored.getValue().getLicenseNumberHmac().length());
-        assertEquals("VN1234567", cipher.decryptLicenseNumber(
-                stored.getValue().getLicenseNumber(), driverId, stored.getValue().getIssuingCountry()));
+        assertEquals(DriverIdentifierFingerprint.license("VN1234567", driverId, "VN"),
+                stored.getValue().getLicenseNumberHmac());
     }
 
     @Test
@@ -69,7 +66,7 @@ class DriverLicenseServiceTest {
 
     @Test
     void rejectsDuplicateLicenseWithoutLoggingOrEchoingInput() {
-        String hmac = cipher.licenseNumberHmac("VN1234567", driverId, "VN");
+        String hmac = DriverIdentifierFingerprint.license("VN1234567", driverId, "VN");
         when(licenses.existsByEmployee_IdAndLicenseNumberHmacAndIssuingCountry(driverId, hmac, "VN"))
                 .thenReturn(true);
 

@@ -1,7 +1,6 @@
 package com.company.logicstic.service;
 
 import com.company.logicstic.common.PaginationValidator;
-import com.company.logicstic.dto.CurrentUserResponse;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverprofile.CreateEmploymentContractRequest;
 import com.company.logicstic.dto.driverprofile.EmploymentContractView;
@@ -12,7 +11,6 @@ import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.entity.EmploymentContract;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ConflictException;
-import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.EmploymentContractMapper;
 import com.company.logicstic.repository.DocumentRepository;
@@ -31,22 +29,19 @@ import org.springframework.util.StringUtils;
 @Service
 @Transactional(readOnly = true)
 public class EmploymentContractService {
-    private static final String DRIVER_ROLE = "DRIVER";
     private static final Set<String> CONTRACT_DOCUMENT_TYPES = Set.of("CONTRACT", "EMPLOYMENT_CONTRACT");
 
     private final EmploymentContractRepository contracts;
     private final EmployeeRepository employees;
     private final DocumentRepository documents;
     private final EmploymentContractMapper mapper;
-    private final CurrentUserService currentUserService;
 
     public EmploymentContractService(EmploymentContractRepository contracts, EmployeeRepository employees,
-            DocumentRepository documents, EmploymentContractMapper mapper, CurrentUserService currentUserService) {
+            DocumentRepository documents, EmploymentContractMapper mapper) {
         this.contracts = contracts;
         this.employees = employees;
         this.documents = documents;
         this.mapper = mapper;
-        this.currentUserService = currentUserService;
     }
 
     public PagedResponse<EmploymentContractView> list(UUID driverId, int page, int pageSize,
@@ -55,11 +50,6 @@ public class EmploymentContractService {
         var pageable = PaginationValidator.pageRequest(page, pageSize,
                 Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, sortProperty(orderBy)));
         return PagedResponse.from(contracts.findByEmployee_Id(driverId, pageable).map(mapper::toView));
-    }
-
-    public PagedResponse<EmploymentContractView> listMine(int page, int pageSize,
-            String orderBy, boolean descending) {
-        return list(requireDriverIdentity().employeeId(), page, pageSize, orderBy, descending);
     }
 
     public EmploymentContractView get(UUID driverId, UUID contractId) {
@@ -174,14 +164,6 @@ public class EmploymentContractService {
             throw new ResourceNotFoundException("Driver not found: " + id);
         }
         return driver;
-    }
-
-    private CurrentUserResponse requireDriverIdentity() {
-        CurrentUserResponse identity = currentUserService.requireMappedEmployee();
-        if (!identity.roles().contains(DRIVER_ROLE)) {
-            throw new ForbiddenException("Driver self-service is restricted to driver accounts");
-        }
-        return identity;
     }
 
     private static String sortProperty(String field) {

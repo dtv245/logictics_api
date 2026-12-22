@@ -34,8 +34,6 @@ class RegistryV2MigrationContractTest {
         assertThat(RegistryV2MigrationContractTest.class.getResource(V1_PATH)).isNotNull();
         assertThat(RegistryV2MigrationContractTest.class.getResource(V2_PATH)).isNotNull();
         assertThat(version(V1_PATH)).isLessThan(version(V2_PATH));
-        assertThat(ControlFlywayMigrationService.REGISTRY_LOCATION)
-                .isEqualTo("classpath:db/migration/registry");
         assertThat(RegistryV2MigrationContractTest.class.getResource(
                 "/db/migration/tenant/V2__create_control_identity_membership_schema.sql")).isNull();
     }

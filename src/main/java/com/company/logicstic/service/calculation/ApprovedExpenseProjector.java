@@ -75,13 +75,6 @@ public class ApprovedExpenseProjector {
         return shipmentCostRepository.save(cost);
     }
 
-    public BigDecimal allocateMaintenance(BigDecimal loadEligibleMiles, BigDecimal truckMaintenanceCpm, String currency) {
-        if (loadEligibleMiles == null || truckMaintenanceCpm == null || loadEligibleMiles.signum() < 0 || truckMaintenanceCpm.signum() < 0) {
-            throw new BadRequestException("COST_ALLOCATION_INPUT_INVALID", "Non-negative eligible miles and maintenance CPM are required");
-        }
-        return rounding.money(loadEligibleMiles.multiply(truckMaintenanceCpm), currency, FinancialRoundingPolicy.Boundary.ALLOCATION);
-    }
-
     private BigDecimal requireAmount(Expense expense) {
         if (expense.getAmountAmount() == null || expense.getAmountAmount().signum() < 0 || expense.getAmountCurrency() == null) {
             throw new BadRequestException("SHIPMENT_COST_SOURCE_INVALID", "Expense amount and currency are required");

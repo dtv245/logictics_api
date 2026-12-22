@@ -17,9 +17,4 @@ public class RatingV1Rounding {
         return raw.setScale(currencies.scale(currency), RoundingMode.HALF_UP);
     }
     public BigDecimal fuelUnitRate(BigDecimal raw) { return raw.setScale(6, RoundingMode.HALF_UP); }
-    public BigDecimal boundedMoney(BigDecimal raw, BigDecimal minimum, BigDecimal maximum, String currency) {
-        BigDecimal bounded = minimum == null ? raw : raw.max(minimum);
-        if (maximum != null) bounded = bounded.min(maximum);
-        return money(bounded, currency);
-    }
 }

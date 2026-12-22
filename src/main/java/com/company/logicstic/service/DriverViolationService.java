@@ -29,7 +29,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 public class DriverViolationService {
-    private static final String DRIVER_ROLE = "DRIVER";
     private static final Set<String> DOCUMENT_TYPES = Set.of("DRIVER_VIOLATION", "VIOLATION_REPORT");
 
     private final DriverViolationRepository violations;

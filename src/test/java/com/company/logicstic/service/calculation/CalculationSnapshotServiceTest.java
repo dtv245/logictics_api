@@ -1,6 +1,5 @@
 package com.company.logicstic.service.calculation;
 
-import java.util.List;
 import java.util.UUID;
 
 import com.company.logicstic.entity.CalculationSnapshot;
@@ -79,23 +78,5 @@ class CalculationSnapshotServiceTest {
         CalculationSnapshot captured = captor.getValue();
         assertEquals(inputJson, captured.getInputJson());
         assertEquals(resultJson, captured.getResultJson());
-    }
-
-    @Test
-    @DisplayName("getSnapshotsForEntity retrieves history of snapshots for an entity")
-    void testGetSnapshotsForEntity() {
-        CalculationSnapshot s1 = new CalculationSnapshot();
-        s1.setId(UUID.randomUUID());
-        s1.setEntityType("LOAD");
-        s1.setEntityId(entityId);
-        s1.setCalculationType("ESTIMATE");
-
-        when(snapshotRepository.findByEntityTypeAndEntityIdOrderByCalculatedAtDesc("LOAD", entityId))
-                .thenReturn(List.of(s1));
-
-        List<CalculationSnapshot> results = snapshotService.getSnapshotsForEntity("LOAD", entityId);
-
-        assertEquals(1, results.size());
-        assertEquals("ESTIMATE", results.getFirst().getCalculationType());
     }
 }

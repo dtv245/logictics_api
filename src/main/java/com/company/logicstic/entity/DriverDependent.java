@@ -45,14 +45,14 @@ public class DriverDependent extends BaseAuditableEntity {
     @Column(name = "date_of_birth")
     private LocalDate dateOfBirth;
 
-    /** AES-GCM ciphertext; clear national ID is exposed only by the ADMIN-sensitive view. */
+    /** Stored as entered; the full national ID is exposed only by the ADMIN-sensitive view. */
     @Column(name = "national_id_number", length = 512)
     private String nationalIdNumber;
 
     @Column(name = "national_id_number_hmac", length = 64)
     private String nationalIdNumberHmac;
 
-    /** AES-GCM ciphertext; clear tax code is exposed only by the ADMIN-sensitive view. */
+    /** Stored as entered; the full tax code is exposed only by the ADMIN-sensitive view. */
     @Column(name = "tax_code", length = 512)
     private String taxCode;
 

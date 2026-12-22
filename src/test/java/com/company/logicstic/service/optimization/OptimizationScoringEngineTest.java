@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class OptimizationScoringEngineTest {
     private final OptimizationScoringEngine engine = new OptimizationScoringEngine();
-    private final OptimizationScoringPolicy policy = OptimizationScoringPolicy.confirmedV1();
+    private final OptimizationScoringPolicy policy = ApprovedScoringPolicy.v1();
     private final Instant appointment = Instant.parse("2026-10-05T10:00:00Z");
     private static BigDecimal d(String value) { return new BigDecimal(value); }
     private Inputs input(String deadhead, String miles, String revenue, String cost, long slackSeconds, String hos) {

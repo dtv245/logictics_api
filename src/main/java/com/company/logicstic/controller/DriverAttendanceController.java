@@ -2,14 +2,11 @@ package com.company.logicstic.controller;
 
 import com.company.logicstic.dto.ApiResponse;
 import com.company.logicstic.dto.PagedResponse;
-import com.company.logicstic.dto.driverattendance.ApproveAdjustmentRequest;
-import com.company.logicstic.dto.driverattendance.AttendanceAdjustmentView;
 import com.company.logicstic.dto.driverattendance.AttendanceShiftView;
 import com.company.logicstic.dto.driverattendance.AttendanceSummaryView;
 import com.company.logicstic.dto.driverattendance.DriverAttendanceOverviewRowView;
 import com.company.logicstic.dto.driverattendance.DriverAttendanceTimelineView;
 import com.company.logicstic.dto.driverattendance.ManualShiftRequest;
-import com.company.logicstic.dto.driverattendance.RejectAdjustmentRequest;
 import com.company.logicstic.dto.driverattendance.UpdateShiftRequest;
 import com.company.logicstic.dto.driverattendance.VoidShiftRequest;
 import com.company.logicstic.service.DriverAttendanceService;
@@ -102,34 +99,5 @@ public class DriverAttendanceController {
             HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(
                 service.getOverview(from, to, driverId, status, page, pageSize, timezone), request));
-    }
-
-    @GetMapping("/attendance/adjustments")
-    public ResponseEntity<ApiResponse<PagedResponse<AttendanceAdjustmentView>>> adjustments(
-            @RequestParam(required = false) String status,
-            @RequestParam(required = false) UUID driverId,
-            @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "20") int pageSize,
-            HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(
-                service.listAdjustments(status, driverId, page, pageSize), request));
-    }
-
-    @PostMapping("/attendance/adjustments/{adjustmentId}/approve")
-    public ResponseEntity<ApiResponse<AttendanceAdjustmentView>> approveAdjustment(
-            @PathVariable UUID adjustmentId,
-            @Valid @RequestBody(required = false) ApproveAdjustmentRequest body,
-            HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(
-                service.approveAdjustment(adjustmentId, body), request));
-    }
-
-    @PostMapping("/attendance/adjustments/{adjustmentId}/reject")
-    public ResponseEntity<ApiResponse<AttendanceAdjustmentView>> rejectAdjustment(
-            @PathVariable UUID adjustmentId,
-            @Valid @RequestBody RejectAdjustmentRequest body,
-            HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(
-                service.rejectAdjustment(adjustmentId, body), request));
     }
 }

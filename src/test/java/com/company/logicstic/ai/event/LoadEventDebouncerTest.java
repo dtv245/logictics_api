@@ -4,9 +4,11 @@ import com.company.logicstic.ai.config.AiProperties;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ScheduledExecutorService;
@@ -33,11 +35,11 @@ class LoadEventDebouncerTest {
         for (int i = 0; i < 50; i++) {
             debouncer.onEvent(UUID.randomUUID(), "acme", "TMS", Set.of("status"));
         }
-        assertEquals(50, debouncer.pendingCount());
+        assertEquals(50, pendingLoads());
 
         timers.forEach(Runnable::run);
 
-        assertEquals(0, debouncer.pendingCount());
+        assertEquals(0, pendingLoads());
         verify(publisher, times(50)).publishEvent(any(LoadChangedInternalEvent.class));
     }
 
@@ -49,13 +51,13 @@ class LoadEventDebouncerTest {
 
         timers.get(0).run(); // the first timer was cancelled too late and runs anyway
         verify(publisher, never()).publishEvent(any());
-        assertEquals(1, debouncer.pendingCount());
+        assertEquals(1, pendingLoads());
 
         timers.get(1).run();
         ArgumentCaptor<LoadChangedInternalEvent> event = ArgumentCaptor.forClass(LoadChangedInternalEvent.class);
         verify(publisher).publishEvent(event.capture());
         assertEquals(Set.of("status", "dates"), event.getValue().changedFields());
-        assertEquals(0, debouncer.pendingCount());
+        assertEquals(0, pendingLoads());
     }
 
     @Test
@@ -67,7 +69,11 @@ class LoadEventDebouncerTest {
         timers.get(0).run();
 
         verify(publisher, times(1)).publishEvent(any(LoadChangedInternalEvent.class));
-        assertEquals(0, debouncer.pendingCount());
+        assertEquals(0, pendingLoads());
+    }
+
+    private int pendingLoads() {
+        return ((Map<?, ?>) ReflectionTestUtils.getField(debouncer, "activeTasks")).size();
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
