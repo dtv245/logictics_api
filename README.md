@@ -32,6 +32,8 @@ database**.
   `ai.dispatch.approval-enabled`).
 - Tích hợp Lark: OAuth đăng nhập, đồng bộ Bitable (Lark Base) và nhận sự kiện
   webhook. Lark mặc định tắt; Lark Base chỉ cho phép môi trường sandbox.
+- Cảnh báo vận hành: lô quá hạn giao, lô quá hạn lấy hàng, sự cố chưa xử lý và
+  hóa đơn nháp để lâu. Bot Lark (mặc định tắt) gửi các thông báo này vào Lark.
 - Thông báo trong ứng dụng, có phân quyền theo người nhận và trạng thái đã đọc
   riêng cho từng người dùng.
 - Nhắc hạn hồ sơ tài xế theo lịch (mốc ngày cấu hình được), chống gửi trùng.
@@ -63,6 +65,25 @@ Lark mặc định **tắt** trong `.env.example`. Nếu bật (`LARK_ENABLED=tr
 ứng dụng yêu cầu `LARK_APP_ID`, `LARK_APP_SECRET` và `LARK_JWT_SECRET` mạnh
 (tối thiểu 32 byte UTF-8, không dùng giá trị mặc định). Lark Base còn yêu cầu
 `LARK_BASE_ENABLED=true`, app token và table ID.
+
+### Bật bot Lark
+
+Bot gửi thông báo trong ứng dụng sang Lark theo thứ tự: tài khoản đã liên kết,
+email nhân viên, rồi nhóm điều phối. Thông báo lương và báo cáo không bao giờ gửi
+vào nhóm. Khi bật tenancy, chỉ tenant `LARK_DEFAULT_TENANT_ID` được gửi.
+
+1. Trong [Lark Developer Console](https://open.larksuite.com/app), mở ứng dụng
+   đang dùng để đăng nhập và bật tính năng **Bot**.
+2. Cấp quyền `im:message:send_as_bot` và `im:chat:readonly`. Đặt phạm vi sử dụng
+   gồm những người cần nhận tin, rồi phát hành phiên bản mới.
+3. Thêm bot vào nhóm điều phối.
+4. Chạy `python3 scripts/lark_bot_check.py` để kiểm tra và lấy mã nhóm (`oc_...`).
+   Thêm `--send` để gửi một tin thử vào nhóm.
+5. Đặt `LARK_BOT_ENABLED=true`, `LARK_BOT_GROUP_CHAT_ID` và `LARK_BOT_APP_URL`
+   (địa chỉ web, dùng cho nút mở), rồi khởi động lại.
+
+Khi mới bật, bot chỉ gửi thông báo tạo trong 24 giờ gần nhất. Kết quả từng tin nằm
+ở bảng `lark_notification_deliveries`.
 
 ## Chạy test
 
@@ -105,6 +126,8 @@ trực tiếp), `docker compose` (container postgres và api), script và Render
 | `LARK_EVENT_VERIFICATION_TOKEN`, `LARK_EVENT_ENCRYPT_KEY` | Xác thực webhook Lark |
 | `LARK_BASE_ENABLED`, `LARK_BASE_APP_TOKEN`, `LARK_BASE_*_TABLE_ID` | Đồng bộ Lark Base |
 | `LARK_HTTP_CONNECT_TIMEOUT`, `LARK_HTTP_READ_TIMEOUT` | Timeout gọi HTTP Lark |
+| `LARK_BOT_ENABLED`, `LARK_BOT_GROUP_CHAT_ID`, `LARK_BOT_APP_URL` | Bot gửi thông báo |
+| `ALERTS_ENABLED`, `ALERTS_SCAN_INTERVAL`, `ALERTS_LOOKBACK` | Quét cảnh báo vận hành |
 | `DRIVER_PROFILE_EXPIRY_THRESHOLDS` | Các mốc nhắc hạn, mặc định `30,7` |
 | `CORS_ALLOWED_ORIGINS` | Danh sách origin được phép, không dùng `*` |
 

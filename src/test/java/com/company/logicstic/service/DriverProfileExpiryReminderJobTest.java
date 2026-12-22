@@ -65,8 +65,8 @@ class DriverProfileExpiryReminderJobTest {
 
         job.scanDaily();
 
-        verify(writer).create(eq(jdbc), eq(item.driverId()), eq("Driver document expiry reminder"),
-                contains("GPLX"), eq("driver-expiry:LICENSE:" + item.itemId() + ":2026-11-29:30"),
+        verify(writer).create(eq(jdbc), eq(item.driverId()), eq("Giấy tờ tài xế sắp hết hạn"),
+                eq("GPLX hết hạn ngày 29/11/2026 (còn 30 ngày)."), eq("driver-expiry:LICENSE:" + item.itemId() + ":2026-11-29:30"),
                 eq(com.company.logicstic.common.enums.NotificationSeverity.MEDIUM),
                 eq(com.company.logicstic.common.enums.NotificationEventType.DRIVER_DOCUMENT_EXPIRY));
     }
