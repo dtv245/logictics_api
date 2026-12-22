@@ -7,9 +7,9 @@ import com.company.logicstic.integration.lark.config.LarkProperties;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -22,6 +22,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 @Component
+@RequiredArgsConstructor
 public class LarkBaseTokenProvider {
 
     private static final Logger log = LoggerFactory.getLogger(LarkBaseTokenProvider.class);
@@ -33,17 +34,6 @@ public class LarkBaseTokenProvider {
     private final Object lock = new Object();
     private volatile String cachedToken;
     private volatile long expiresAtEpochMs;
-
-    public LarkBaseTokenProvider(LarkProperties properties, RestTemplate restTemplate) {
-        this(properties, restTemplate, new LarkFailurePolicy(30));
-    }
-
-    @Autowired
-    public LarkBaseTokenProvider(LarkProperties properties, RestTemplate restTemplate, LarkFailurePolicy failures) {
-        this.properties = properties;
-        this.restTemplate = restTemplate;
-        this.failures = failures;
-    }
 
     public String getTenantAccessToken() {
         long now = System.currentTimeMillis();

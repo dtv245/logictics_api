@@ -98,6 +98,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -195,6 +196,20 @@ class OperationalDomainRulesIntegrationTest {
     @BeforeEach
     void setUp() {
         // Construct Domain Services
+        LarkProperties larkProperties = new LarkProperties(
+                false,
+                null,
+                null,
+                null,
+                "https://open.larksuite.com",
+                null,
+                "https://open.larksuite.com",
+                null,
+                null,
+                "default",
+                "",
+                "");
+
         loadService = new LoadService(
                 loadRepository,
                 customerRepository,
@@ -202,7 +217,8 @@ class OperationalDomainRulesIntegrationTest {
                 employeeRepository,
                 loadMapper,
                 pickupDates,
-                eventPublisher);
+                eventPublisher,
+                larkProperties);
 
         tripService =
                 new TripService(tripRepository, truckRepository, tripMapper, assignmentRepository, tripStopRepository);
@@ -246,21 +262,9 @@ class OperationalDomainRulesIntegrationTest {
                 aiGapRepository,
                 aiRunRepository,
                 dispatchEvidenceService,
-                assignmentRepository);
-
-        LarkProperties larkProperties = new LarkProperties(
-                false,
-                null,
-                null,
-                null,
-                "https://open.larksuite.com",
-                null,
-                "https://open.larksuite.com",
-                null,
-                null,
-                "default",
-                "",
-                "");
+                assignmentRepository,
+                JsonMapper.builder().build(),
+                mock(PlatformTransactionManager.class));
 
         aiDispatchController = new AiDispatchController(
                 aiDispatchService, mock(CurrentUserService.class), larkProperties, aiProperties);

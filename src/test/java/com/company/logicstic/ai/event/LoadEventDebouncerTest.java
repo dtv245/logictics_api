@@ -35,7 +35,9 @@ class LoadEventDebouncerTest {
     private final LoadEventDebouncer debouncer = new LoadEventDebouncer(
             new AiProperties(true, true, false, 30, 5, 3, "None", "", "", "", 4096, 15),
             publisher,
-            capturingScheduler());
+            capturingScheduler(),
+            false,
+            null);
 
     @Test
     void nothingIsRetainedAfterDispatchOrFlush() {

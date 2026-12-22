@@ -8,6 +8,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.company.logicstic.integration.lark.LarkFailurePolicy;
 import com.company.logicstic.integration.lark.config.LarkProperties;
 import java.net.URI;
 import java.time.Duration;
@@ -48,7 +49,7 @@ class LarkBaseClientTest {
                         new LarkBaseClient.LarkRecordListResponse(
                                 0, "ok", new LarkBaseClient.LarkRecordListWrapper(false, null, 0, List.of())),
                         HttpStatus.OK));
-        var client = new LarkBaseClient(properties, tokens, http);
+        var client = new LarkBaseClient(properties, tokens, http, new LarkFailurePolicy(30));
         var token = "a+b/c=d&e?f#g h";
 
         client.listRecords("app token", "table/id", 50, token);

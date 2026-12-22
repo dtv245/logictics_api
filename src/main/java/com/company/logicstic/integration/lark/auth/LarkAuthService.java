@@ -56,50 +56,18 @@ public class LarkAuthService {
     private final OAuthStateStore stateStore;
 
     public LarkAuthService(
-            LarkProperties properties, LarkAuthClient authClient, EmployeeRepository employeeRepository) {
-        this(properties, authClient, employeeRepository, null, null, null);
-    }
-
-    public LarkAuthService(
-            LarkProperties properties,
-            LarkAuthClient authClient,
-            EmployeeRepository employeeRepository,
-            LarkUserMappingRepository larkUserMappingRepository) {
-        this(properties, authClient, employeeRepository, larkUserMappingRepository, null, null);
-    }
-
-    public LarkAuthService(
-            LarkProperties properties,
-            LarkAuthClient authClient,
-            EmployeeRepository employeeRepository,
-            ObjectProvider<TenantDataSourceService> tenantDataSources) {
-        this(properties, authClient, employeeRepository, null, tenantDataSources, null);
-    }
-
-    public LarkAuthService(
-            LarkProperties properties,
-            LarkAuthClient authClient,
-            EmployeeRepository employeeRepository,
-            LarkUserMappingRepository larkUserMappingRepository,
-            ObjectProvider<TenantDataSourceService> tenantDataSources) {
-        this(properties, authClient, employeeRepository, larkUserMappingRepository, tenantDataSources, null);
-    }
-
-    @Autowired
-    public LarkAuthService(
             LarkProperties properties,
             LarkAuthClient authClient,
             @Autowired(required = false) EmployeeRepository employeeRepository,
             @Autowired(required = false) LarkUserMappingRepository larkUserMappingRepository,
             ObjectProvider<TenantDataSourceService> tenantDataSources,
-            ObjectProvider<OAuthStateStore> stateStoreProvider) {
+            OAuthStateStore stateStore) {
         this.properties = properties;
         this.authClient = authClient;
         this.employeeRepository = employeeRepository;
         this.larkUserMappingRepository = larkUserMappingRepository;
         this.tenantDataSources = tenantDataSources;
-        OAuthStateStore configuredStore = stateStoreProvider == null ? null : stateStoreProvider.getIfAvailable();
-        this.stateStore = configuredStore == null ? new InMemoryOAuthStateStore() : configuredStore;
+        this.stateStore = stateStore;
         this.secretKeyBytes = properties.enabled() ? deriveKeyBytes(properties.jwtSecret()) : null;
         this.jwtSecretKey = properties.enabled() ? Keys.hmacShaKeyFor(this.secretKeyBytes) : null;
     }
@@ -436,7 +404,7 @@ public class LarkAuthService {
                     "IDENTITY_TENANT_MISMATCH",
                     "Authenticated tenant does not match the configured login tenant");
         }
-        TenantDataSourceService dataSources = tenantDataSources == null ? null : tenantDataSources.getIfAvailable();
+        TenantDataSourceService dataSources = tenantDataSources.getIfAvailable();
         if (dataSources != null) {
             try {
                 dataSources.ensureTenantDataSource(tenant);

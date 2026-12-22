@@ -68,11 +68,17 @@ class LarkSigningConfigurationTest {
         var one = new LarkAuthService(
                 properties(true, "fixture-key-one-with-more-than-32-bytes"),
                 mock(LarkAuthClient.class),
-                mock(EmployeeRepository.class));
+                mock(EmployeeRepository.class),
+                null,
+                null,
+                new InMemoryOAuthStateStore());
         var two = new LarkAuthService(
                 properties(true, "fixture-key-two-with-more-than-32-bytes"),
                 mock(LarkAuthClient.class),
-                mock(EmployeeRepository.class));
+                mock(EmployeeRepository.class),
+                null,
+                null,
+                new InMemoryOAuthStateStore());
         String token =
                 one.createInternalToken("subject", "fixture@example.test", "tenant", List.of("ADMIN"), "Fixture", null);
         assertEquals("subject", one.validateInternalToken(token).getSubject());
@@ -82,7 +88,12 @@ class LarkSigningConfigurationTest {
     @Test
     void disabledAuthenticationNeedsNoSigningKeyAndCannotIssueOrVerifyTokens() {
         var service = new LarkAuthService(
-                properties(false, null), mock(LarkAuthClient.class), mock(EmployeeRepository.class));
+                properties(false, null),
+                mock(LarkAuthClient.class),
+                mock(EmployeeRepository.class),
+                null,
+                null,
+                new InMemoryOAuthStateStore());
         assertThrows(
                 ApiException.class,
                 () -> service.createInternalToken(

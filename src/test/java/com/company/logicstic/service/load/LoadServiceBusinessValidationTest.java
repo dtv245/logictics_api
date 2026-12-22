@@ -66,6 +66,18 @@ class LoadServiceBusinessValidationTest {
 
     private LoadService loadService;
 
+    private final LarkProperties lark = new LarkProperties(
+            false,
+            "",
+            "",
+            "",
+            "https://open.larksuite.com",
+            null,
+            "https://open.larksuite.com",
+            Duration.ofHours(8),
+            Duration.ofMinutes(15),
+            "acme");
+
     @BeforeEach
     void setUp() {
         loadService = new LoadService(
@@ -75,7 +87,8 @@ class LoadServiceBusinessValidationTest {
                 employeeRepository,
                 loadMapper,
                 pickupDates,
-                eventPublisher);
+                eventPublisher,
+                lark);
     }
 
     @Test
@@ -381,17 +394,6 @@ class LoadServiceBusinessValidationTest {
     @Test
     @DisplayName("BUG-02: load-changed events use the configured default tenant, not \"default\"")
     void loadChangedEvent_usesConfiguredDefaultTenant() {
-        var lark = new LarkProperties(
-                false,
-                "",
-                "",
-                "",
-                "https://open.larksuite.com",
-                null,
-                "https://open.larksuite.com",
-                Duration.ofHours(8),
-                Duration.ofMinutes(15),
-                "acme");
         LoadService service = new LoadService(
                 loadRepository,
                 customerRepository,

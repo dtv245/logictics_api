@@ -73,7 +73,7 @@ class LarkSyncPostgresTest {
         gateway = mock(LarkSyncGateway.class);
         loads = mock(LoadRepository.class);
         employees = mock(EmployeeRepository.class);
-        service = new LarkSyncService(mapping, store, gateway, loads, employees);
+        service = new LarkSyncService(mapping, store, gateway, loads, employees, 120);
         id = UUID.randomUUID();
         load = LarkSyncMappingTest.load(id);
         remote = new AtomicReference<>();

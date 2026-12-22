@@ -3,21 +3,13 @@ package com.company.logicstic.mapper;
 import com.company.logicstic.dto.driverprofile.EmploymentContractView;
 import com.company.logicstic.entity.EmploymentContract;
 import com.company.logicstic.service.driver.DriverExpiryStatusCalculator;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class EmploymentContractMapper {
     private final DriverExpiryStatusCalculator expiryCalculator;
-
-    @Autowired
-    public EmploymentContractMapper(DriverExpiryStatusCalculator expiryCalculator) {
-        this.expiryCalculator = expiryCalculator;
-    }
-
-    public EmploymentContractMapper() {
-        this(new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh"));
-    }
 
     public EmploymentContractView toView(EmploymentContract contract) {
         return new EmploymentContractView(

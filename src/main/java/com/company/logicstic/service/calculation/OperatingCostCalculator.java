@@ -17,15 +17,15 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class OperatingCostCalculator {
 
     private final ExpenseRepository expenseRepository;
@@ -34,37 +34,6 @@ public class OperatingCostCalculator {
     private final MaintenanceReportService maintenanceReportService;
     private final FinancialRoundingPolicy rounding;
     private final ZoneId appZoneId;
-
-    @Autowired
-    public OperatingCostCalculator(
-            ExpenseRepository expenseRepository,
-            TripRepository tripRepository,
-            ExpenseReportService expenseReportService,
-            MaintenanceReportService maintenanceReportService,
-            FinancialRoundingPolicy rounding,
-            ZoneId appZoneId) {
-        this.expenseRepository = expenseRepository;
-        this.tripRepository = tripRepository;
-        this.expenseReportService = expenseReportService;
-        this.maintenanceReportService = maintenanceReportService;
-        this.rounding = rounding;
-        this.appZoneId = appZoneId != null ? appZoneId : ZoneOffset.UTC;
-    }
-
-    public OperatingCostCalculator(
-            ExpenseRepository expenseRepository,
-            TripRepository tripRepository,
-            ExpenseReportService expenseReportService,
-            MaintenanceReportService maintenanceReportService,
-            FinancialRoundingPolicy rounding) {
-        this(
-                expenseRepository,
-                tripRepository,
-                expenseReportService,
-                maintenanceReportService,
-                rounding,
-                ZoneOffset.UTC);
-    }
 
     @Transactional(readOnly = true)
     public ExpenseSummaryReport calculateApprovedExpenses(LocalDate from, LocalDate to, String reportCurrency) {

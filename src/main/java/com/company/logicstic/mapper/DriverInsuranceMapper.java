@@ -5,22 +5,14 @@ import com.company.logicstic.dto.driverprofile.DriverInsuranceSensitiveView;
 import com.company.logicstic.dto.driverprofile.DriverInsuranceView;
 import com.company.logicstic.entity.DriverInsurance;
 import com.company.logicstic.service.driver.DriverExpiryStatusCalculator;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class DriverInsuranceMapper {
 
     private final DriverExpiryStatusCalculator expiryCalculator;
-
-    @Autowired
-    public DriverInsuranceMapper(DriverExpiryStatusCalculator expiryCalculator) {
-        this.expiryCalculator = expiryCalculator;
-    }
-
-    public DriverInsuranceMapper() {
-        this(new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh"));
-    }
 
     public DriverInsuranceView toView(DriverInsurance insurance) {
         var employeeId = insurance.getEmployee().getId();

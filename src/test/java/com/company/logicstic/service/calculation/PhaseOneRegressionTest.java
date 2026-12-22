@@ -20,6 +20,7 @@ import com.company.logicstic.repository.TripRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -64,8 +65,9 @@ class PhaseOneRegressionTest {
     void emptyOperationsPopulationDoesNotFabricateZeroPerformance() {
         when(loads.findAll()).thenReturn(List.of());
         assertNull(new OnTimeCalculator(loads, rounding).calculate(null, null).otdPercentage());
-        assertNull(
-                new TransitTimeCalculator(loads, rounding).calculate(null, null).averageTransitMinutes());
+        assertNull(new TransitTimeCalculator(loads, rounding, ZoneOffset.UTC)
+                .calculate(null, null)
+                .averageTransitMinutes());
         assertNull(new DelayCalculator(loads, rounding).calculate(null, null).lateDeliveryPercentage());
     }
 
@@ -78,7 +80,7 @@ class PhaseOneRegressionTest {
         invalid.setPickedUpAt(valid.getDeliveredAt());
         invalid.setDeliveredAt(valid.getPickedUpAt());
         when(loads.findAll()).thenReturn(List.of(valid, invalid));
-        var report = new TransitTimeCalculator(loads, rounding).calculate(null, null);
+        var report = new TransitTimeCalculator(loads, rounding, ZoneOffset.UTC).calculate(null, null);
         assertEquals(1, report.eligibleLoadCount());
         assertEquals(new BigDecimal("120.00"), report.averageTransitMinutes());
     }
@@ -174,7 +176,8 @@ class PhaseOneRegressionTest {
                 trips,
                 new ExpenseReportService(expenses, rounding),
                 new MaintenanceReportService(maintenance),
-                rounding);
+                rounding,
+                ZoneOffset.UTC);
     }
 
     private Expense fuel() {

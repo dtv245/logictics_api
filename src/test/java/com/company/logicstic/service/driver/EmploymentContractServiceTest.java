@@ -35,7 +35,10 @@ class EmploymentContractServiceTest {
         contracts = mock(EmploymentContractRepository.class);
         var employees = mock(EmployeeRepository.class);
         service = new EmploymentContractService(
-                contracts, new DriverLookup(employees), mock(DocumentRepository.class), new EmploymentContractMapper());
+                contracts,
+                new DriverLookup(employees),
+                mock(DocumentRepository.class),
+                new EmploymentContractMapper(new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh")));
         Employee driver = new Employee();
         driver.setId(driverId);
         TenantRole role = new TenantRole();

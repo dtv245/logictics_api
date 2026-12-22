@@ -52,6 +52,7 @@ import com.company.logicstic.service.employee.RoleService;
 import com.company.logicstic.service.fleet.FleetHistoryService;
 import com.company.logicstic.service.fleet.TruckService;
 import com.company.logicstic.service.load.ContainerService;
+import com.company.logicstic.service.load.LoadCreationService;
 import com.company.logicstic.service.load.LoadService;
 import com.company.logicstic.service.load.LoadTimelineService;
 import com.company.logicstic.service.load.TerminalService;
@@ -60,6 +61,7 @@ import com.company.logicstic.service.payroll.PayrollNoPaymentDispositionService;
 import com.company.logicstic.service.payroll.payment.PayrollManualBankReconciliationService;
 import com.company.logicstic.service.payroll.payment.PayrollPaymentDispatchService;
 import com.company.logicstic.service.payroll.payment.PayrollPaymentSchedulingService;
+import com.company.logicstic.service.rating.LoadPricingGuard;
 import com.company.logicstic.service.system.CurrentUserService;
 import com.company.logicstic.service.system.DocumentService;
 import com.company.logicstic.service.trip.TripExecutionService;
@@ -131,7 +133,7 @@ class NewestFirstDefaultSortContractTest {
                         new EmployeeController(employees),
                         new DriverController(drivers),
                         new TruckController(trucks),
-                        new LoadController(loads),
+                        new LoadController(loads, mock(LoadPricingGuard.class), mock(LoadCreationService.class)),
                         new TripController(trips),
                         new InvoiceController(invoices),
                         new DocumentController(documents),

@@ -8,21 +8,13 @@ import com.company.logicstic.entity.DriverLicense;
 import com.company.logicstic.service.driver.DriverExpiryStatusCalculator;
 import java.util.Objects;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class DriverLicenseMapper {
     private final DriverExpiryStatusCalculator expiryCalculator;
-
-    @Autowired
-    public DriverLicenseMapper(DriverExpiryStatusCalculator expiryCalculator) {
-        this.expiryCalculator = expiryCalculator;
-    }
-
-    public DriverLicenseMapper() {
-        this(new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh"));
-    }
 
     public DriverLicenseView toView(DriverLicense license) {
         return new DriverLicenseView(

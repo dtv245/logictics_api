@@ -35,10 +35,6 @@ public class LoadEventDebouncer {
     private final boolean tenancyEnabled;
     private final ObjectProvider<TenantDataSourceService> tenants;
 
-    public LoadEventDebouncer(AiProperties properties, ApplicationEventPublisher publisher) {
-        this(properties, publisher, false, null);
-    }
-
     @Autowired
     public LoadEventDebouncer(
             AiProperties properties,
@@ -48,11 +44,7 @@ public class LoadEventDebouncer {
         this(properties, publisher, defaultScheduler(), tenancyEnabled, tenants);
     }
 
-    LoadEventDebouncer(
-            AiProperties properties, ApplicationEventPublisher publisher, ScheduledExecutorService scheduler) {
-        this(properties, publisher, scheduler, false, null);
-    }
-
+    /** Lets a test drive the timer. */
     LoadEventDebouncer(
             AiProperties properties,
             ApplicationEventPublisher publisher,
@@ -147,7 +139,7 @@ public class LoadEventDebouncer {
         try {
             TenantContext.setTenantId(tenantId);
             if (tenancyEnabled) {
-                TenantDataSourceService service = tenants == null ? null : tenants.getIfAvailable();
+                TenantDataSourceService service = tenants.getIfAvailable();
                 if (service == null) {
                     throw new IllegalStateException("Tenant datasource service is unavailable");
                 }

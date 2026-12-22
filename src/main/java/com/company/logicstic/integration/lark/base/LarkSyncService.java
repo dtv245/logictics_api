@@ -18,7 +18,6 @@ import java.util.TreeMap;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -33,16 +32,6 @@ public class LarkSyncService {
     private final EmployeeRepository employees;
     private final int leaseSeconds;
 
-    public LarkSyncService(
-            LarkSyncMapping mapping,
-            LarkSyncStore store,
-            LarkSyncGateway gateway,
-            LoadRepository loads,
-            EmployeeRepository employees) {
-        this(mapping, store, gateway, loads, employees, 120);
-    }
-
-    @Autowired
     public LarkSyncService(
             LarkSyncMapping mapping,
             LarkSyncStore store,

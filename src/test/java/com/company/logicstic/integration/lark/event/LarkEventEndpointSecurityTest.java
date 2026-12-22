@@ -37,7 +37,7 @@ class LarkEventEndpointSecurityTest {
 
         @Bean
         LarkAuthenticationFilter authenticationFilter(LarkAuthService service) {
-            return new LarkAuthenticationFilter(service);
+            return new LarkAuthenticationFilter(service, false, null);
         }
 
         @Bean

@@ -45,7 +45,7 @@ class LarkFailureContractTest {
                             eq(LarkAuthClient.LarkAppTokenResponse.class)))
                     .thenReturn(ResponseEntity.ok(
                             new LarkAuthClient.LarkAppTokenResponse(code, "private-provider-detail", null, null)));
-            var client = new LarkAuthClient(properties(), http);
+            var client = new LarkAuthClient(properties(), http, new LarkFailurePolicy(30));
             assertThatThrownBy(client::getAppAccessToken).isInstanceOfSatisfying(ApiException.class, e -> {
                 assertThat(e.getStatus().value()).isEqualTo(code == 10014 ? 502 : 503);
                 assertThat(e.getMessage()).doesNotContain("private-provider-detail");
@@ -77,7 +77,7 @@ class LarkFailureContractTest {
                             any(HttpEntity.class),
                             eq(LarkAuthClient.LarkAppTokenResponse.class)))
                     .thenThrow(failures[i]);
-            var client = new LarkAuthClient(properties(), http);
+            var client = new LarkAuthClient(properties(), http, new LarkFailurePolicy(30));
             int expected = i == 0 ? 504 : 503;
             assertThatThrownBy(client::getAppAccessToken).isInstanceOfSatisfying(ApiException.class, e -> {
                 assertThat(e.getStatus().value()).isEqualTo(expected);
@@ -97,7 +97,7 @@ class LarkFailureContractTest {
                         any(HttpEntity.class),
                         eq(LarkAuthClient.LarkAppTokenResponse.class)))
                 .thenReturn(ResponseEntity.ok(null));
-        assertThatThrownBy(new LarkAuthClient(properties(), http)::getAppAccessToken)
+        assertThatThrownBy(new LarkAuthClient(properties(), http, new LarkFailurePolicy(30))::getAppAccessToken)
                 .isInstanceOfSatisfying(
                         ApiException.class, e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.BAD_GATEWAY));
     }

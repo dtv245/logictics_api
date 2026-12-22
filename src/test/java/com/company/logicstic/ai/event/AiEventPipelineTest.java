@@ -34,7 +34,7 @@ class AiEventPipelineTest {
         var properties =
                 new AiProperties(true, true, false, 1, 5, 3, "Anthropic", "claude-haiku-4-5", "", "", 4096, 15);
         var publisher = mock(ApplicationEventPublisher.class);
-        var debouncer = new LoadEventDebouncer(properties, publisher);
+        var debouncer = new LoadEventDebouncer(properties, publisher, false, null);
 
         UUID loadId = UUID.randomUUID();
         debouncer.onEvent(loadId, "tenant-1", "LARK_BASE", Set.of("field1"));

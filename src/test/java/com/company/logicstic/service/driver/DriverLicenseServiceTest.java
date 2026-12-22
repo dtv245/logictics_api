@@ -38,7 +38,11 @@ class DriverLicenseServiceTest {
         licenses = mock(DriverLicenseRepository.class);
         employees = mock(EmployeeRepository.class);
         var documents = mock(DocumentRepository.class);
-        service = new DriverLicenseService(licenses, new DriverLookup(employees), documents, new DriverLicenseMapper());
+        service = new DriverLicenseService(
+                licenses,
+                new DriverLookup(employees),
+                documents,
+                new DriverLicenseMapper(new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh")));
         Employee driver = new Employee();
         driver.setId(driverId);
         var role = new TenantRole();

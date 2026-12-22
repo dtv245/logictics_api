@@ -3,6 +3,7 @@ package com.company.logicstic.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -29,8 +30,10 @@ import com.company.logicstic.entity.Terminal;
 import com.company.logicstic.entity.Trip;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.GlobalExceptionHandler;
+import com.company.logicstic.service.load.LoadCreationService;
 import com.company.logicstic.service.load.LoadService;
 import com.company.logicstic.service.load.TerminalService;
+import com.company.logicstic.service.rating.LoadPricingGuard;
 import com.company.logicstic.service.trip.TripService;
 import java.util.List;
 import java.util.Map;
@@ -55,6 +58,9 @@ class RestApiStandardizationContractTest {
     private LoadService loadService;
 
     @Mock
+    private LoadCreationService loadCreation;
+
+    @Mock
     private TripService tripService;
 
     @Mock
@@ -65,7 +71,7 @@ class RestApiStandardizationContractTest {
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(
-                        new LoadController(loadService),
+                        new LoadController(loadService, mock(LoadPricingGuard.class), loadCreation),
                         new TripController(tripService),
                         new TerminalController(terminalService))
                 .setControllerAdvice(new GlobalExceptionHandler())
@@ -76,7 +82,7 @@ class RestApiStandardizationContractTest {
     void createEndpointsKeep201AndExistingBodyWithoutChangingHeaders() throws Exception {
         Load load = new Load();
         load.setId(ID);
-        when(loadService.create(any(CreateLoadRequest.class))).thenReturn(LoadView.from(load));
+        when(loadCreation.create(any(CreateLoadRequest.class), any())).thenReturn(LoadView.from(load));
 
         Trip trip = new Trip();
         trip.setId(ID);

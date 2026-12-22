@@ -11,7 +11,7 @@ import com.company.logicstic.service.rating.LoadPricingGuard;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -26,23 +26,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/loads")
+@RequiredArgsConstructor
 public class LoadController {
 
     private final LoadService loadService;
     private final LoadPricingGuard pricingGuard;
     private final LoadCreationService creation;
-
-    /** Không kiểm giá (dùng trong test controller độc lập). */
-    public LoadController(LoadService loadService) {
-        this(loadService, null, null);
-    }
-
-    @Autowired
-    public LoadController(LoadService loadService, LoadPricingGuard pricingGuard, LoadCreationService creation) {
-        this.loadService = loadService;
-        this.pricingGuard = pricingGuard;
-        this.creation = creation;
-    }
 
     @GetMapping
     public ResponseEntity<ApiResponse<PagedResponse<LoadView>>> search(
@@ -70,16 +59,11 @@ public class LoadController {
     @PostMapping
     public ResponseEntity<ApiResponse<LoadView>> create(
             @Valid @RequestBody CreateLoadRequest body, HttpServletRequest request) {
-        LoadView data;
-        if (pricingGuard == null || creation == null) {
-            data = loadService.create(body);
-        } else {
-            String correlation = (String) request.getAttribute("correlationId");
-            if (correlation == null) correlation = UUID.randomUUID().toString();
-            // Kiểm giá (có gọi tuyến đường) xong rồi mới mở transaction tạo Load + ghi audit giá.
-            var decision = pricingGuard.verify(body, correlation);
-            data = creation.create(body, decision);
-        }
+        String correlation = (String) request.getAttribute("correlationId");
+        if (correlation == null) correlation = UUID.randomUUID().toString();
+        // Kiểm giá (có gọi tuyến đường) xong rồi mới mở transaction tạo Load + ghi audit giá.
+        var decision = pricingGuard.verify(body, correlation);
+        LoadView data = creation.create(body, decision);
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(data, request));
     }
 

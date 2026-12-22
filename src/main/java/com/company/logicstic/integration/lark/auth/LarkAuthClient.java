@@ -9,9 +9,9 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -24,6 +24,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 @Component
+@RequiredArgsConstructor
 public class LarkAuthClient {
 
     private static final Logger log = LoggerFactory.getLogger(LarkAuthClient.class);
@@ -31,17 +32,6 @@ public class LarkAuthClient {
     private final LarkProperties properties;
     private final RestTemplate restTemplate;
     private final LarkFailurePolicy failures;
-
-    public LarkAuthClient(LarkProperties properties, RestTemplate restTemplate) {
-        this(properties, restTemplate, new LarkFailurePolicy(30));
-    }
-
-    @Autowired
-    public LarkAuthClient(LarkProperties properties, RestTemplate restTemplate, LarkFailurePolicy failures) {
-        this.properties = properties;
-        this.restTemplate = restTemplate;
-        this.failures = failures;
-    }
 
     private final Object tokenLock = new Object();
     private volatile String cachedAppAccessToken;
