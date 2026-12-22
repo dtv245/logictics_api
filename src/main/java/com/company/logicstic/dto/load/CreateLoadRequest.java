@@ -70,5 +70,32 @@ public record CreateLoadRequest(
         @jakarta.validation.Valid PickupBusinessDateProvenance requestedPickupDateProvenance,
         // Cargo
         @Positive(message = "Weight must be greater than 0") Double weightLbs,
-        @Positive(message = "Volume must be greater than 0") Double volumeCuft
-) implements LoadScheduleAware {}
+        @Positive(message = "Volume must be greater than 0") Double volumeCuft,
+        // Nguồn gốc giá khi tạo Load (báo giá máy chủ / nhập tay có lý do). Tùy chọn để giữ
+        // tương thích với client cũ; bật app.loads.pricing.require-provenance để bắt buộc.
+        @jakarta.validation.Valid LoadPricingProvenance pricing
+) implements LoadScheduleAware {
+    /** Chữ ký cũ (không có pricing) — giữ cho mọi nơi đang dựng request trước khi có pricing. */
+    public CreateLoadRequest(String name, String type, String status, Double distance, Boolean isInProximity,
+            UUID customerId, UUID assignedTruckId, UUID assignedDispatcherId, String source,
+            OffsetDateTime requestedPickupDate, OffsetDateTime requestedDeliveryDate, String notes, Boolean isHazmat,
+            String hazmatClass, String unNumber, UUID containerId, UUID originTerminalId, UUID destinationTerminalId,
+            String externalSourceProvider, String externalSourceId, String externalBrokerReference,
+            BigDecimal deliveryCostAmount, String deliveryCostCurrency,
+            String originAddressLine1, String originAddressLine2, String originAddressCity, String originAddressState,
+            String originAddressZipCode, String originAddressCountry, Double originLocationLatitude, Double originLocationLongitude,
+            String destinationAddressLine1, String destinationAddressLine2, String destinationAddressCity,
+            String destinationAddressState, String destinationAddressZipCode, String destinationAddressCountry,
+            Double destinationLocationLatitude, Double destinationLocationLongitude,
+            LocalDate requestedPickupBusinessDate, PickupBusinessDateProvenance requestedPickupDateProvenance,
+            Double weightLbs, Double volumeCuft) {
+        this(name, type, status, distance, isInProximity, customerId, assignedTruckId, assignedDispatcherId, source,
+                requestedPickupDate, requestedDeliveryDate, notes, isHazmat, hazmatClass, unNumber, containerId,
+                originTerminalId, destinationTerminalId, externalSourceProvider, externalSourceId, externalBrokerReference,
+                deliveryCostAmount, deliveryCostCurrency, originAddressLine1, originAddressLine2, originAddressCity,
+                originAddressState, originAddressZipCode, originAddressCountry, originLocationLatitude, originLocationLongitude,
+                destinationAddressLine1, destinationAddressLine2, destinationAddressCity, destinationAddressState,
+                destinationAddressZipCode, destinationAddressCountry, destinationLocationLatitude, destinationLocationLongitude,
+                requestedPickupBusinessDate, requestedPickupDateProvenance, weightLbs, volumeCuft, null);
+    }
+}

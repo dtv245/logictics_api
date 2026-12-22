@@ -17,7 +17,9 @@ public interface CustomerRepository extends JpaRepository<Customer, UUID> {
                    OR LOWER(c.name) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
                    OR LOWER(c.email) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
                    OR LOWER(c.phone) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
-                   OR LOWER(c.taxId) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
+                   OR LOWER(c.taxId) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                   OR LOWER(c.code) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                   OR LOWER(c.contactName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
               AND (:status IS NULL OR c.status = :status)
             """)
     Page<Customer> search(
@@ -27,4 +29,8 @@ public interface CustomerRepository extends JpaRepository<Customer, UUID> {
     );
 
     long countByStatusIgnoreCase(String status);
+
+    boolean existsByCode(String code);
+
+    boolean existsByCodeAndIdNot(String code, UUID id);
 }

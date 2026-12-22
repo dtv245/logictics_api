@@ -108,6 +108,10 @@ public class SecurityConfig {
                         .hasAnyRole("ADMIN", "ACCOUNTANT")
 
                         // Rating & Rates
+                        // Báo giá tạm tính khi tạo Load: cùng nhóm quyền được tạo Load. Chỉ POST đúng
+                        // đường dẫn này được mở rộng; bảng giá, hợp đồng, snapshot vẫn chỉ ADMIN/ACCOUNTANT.
+                        .requestMatchers(HttpMethod.POST, "/api/rating/quote")
+                        .hasAnyRole("ADMIN", "ACCOUNTANT", "DISPATCHER")
                         .requestMatchers("/api/rating/contracts/**", "/api/rating/rules/**", "/api/rating/snapshots/**", "/api/rating/**")
                         .hasAnyRole("ADMIN", "ACCOUNTANT")
                         .requestMatchers("/api/loads/*/requested-pickup-business-date")

@@ -22,7 +22,10 @@ public record CustomerView(
         String addressCountry,
         Integer paymentTermsDays,
         String defaultCurrency,
-        OffsetDateTime createdAt
+        OffsetDateTime createdAt,
+        String code,
+        String contactName,
+        String contactPhone
 ) {
     public static CustomerView from(Customer c) {
         return new CustomerView(
@@ -30,7 +33,8 @@ public record CustomerView(
                 c.getStatus(), c.getNotes(), c.getTaxId(), c.getIsVatExempt(),
                 c.getAddressLine1(), c.getAddressLine2(), c.getAddressCity(),
                 c.getAddressState(), c.getAddressZipCode(), c.getAddressCountry(),
-                c.getPaymentTermsDays(), c.getDefaultCurrency(), c.getCreatedAt()
+                c.getPaymentTermsDays(), c.getDefaultCurrency(), c.getCreatedAt(),
+                c.getCode(), c.getContactName(), c.getContactPhone()
         );
     }
 }

@@ -18,6 +18,8 @@ public final class DatabaseFailures {
     }
     private static final Map<String,FieldMapping> FIELDS=Map.ofEntries(
             Map.entry("ix_trucks_number",new FieldMapping("trucks","number",null)),
+            Map.entry("ux_customers_code",new FieldMapping("customers","code",null)),
+            Map.entry("ux_load_items_line",new FieldMapping("loads","items",null)),
             Map.entry("ix_loads_number",new FieldMapping("loads","number",null)),
             Map.entry("ix_trips_number",new FieldMapping("trips","number",null)),
             Map.entry("ix_invoices_number",new FieldMapping("invoices","number",null)),
