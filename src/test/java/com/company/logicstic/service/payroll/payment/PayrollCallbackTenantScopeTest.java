@@ -4,8 +4,13 @@ import com.company.logicstic.tenancy.TenantDataSourceService;
 import com.company.logicstic.exception.ForbiddenException;
 import org.springframework.beans.factory.ObjectProvider;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 class PayrollCallbackTenantScopeTest {
  @SuppressWarnings("unchecked") private ObjectProvider<TenantDataSourceService> provider() {return mock(ObjectProvider.class);}
  @Test void anonymousCallbackCannotInferDefaultTenant() {

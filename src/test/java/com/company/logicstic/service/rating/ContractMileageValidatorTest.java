@@ -6,7 +6,9 @@ import com.company.logicstic.domain.rating.RatingMileageComponent;
 import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.util.UUID;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ContractMileageValidatorTest {
     private ContractMileageRequest request(String value, String unit, String source) {

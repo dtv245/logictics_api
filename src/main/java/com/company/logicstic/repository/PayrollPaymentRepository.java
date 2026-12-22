@@ -3,10 +3,14 @@ import com.company.logicstic.entity.PayrollPayment;
 import com.company.logicstic.dto.payroll.PayrollPaymentView;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.*;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import jakarta.persistence.LockModeType;
-import java.util.*;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 public interface PayrollPaymentRepository extends JpaRepository<PayrollPayment,UUID> {
  @Query("SELECT p.item.payrollRun.id FROM PayrollPayment p WHERE p.id=:id")
  Optional<UUID> findPayrollRunId(@Param("id") UUID id);

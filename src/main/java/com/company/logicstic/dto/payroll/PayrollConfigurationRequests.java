@@ -3,7 +3,9 @@ package com.company.logicstic.dto.payroll;
 import com.company.logicstic.domain.payroll.PayrollJurisdiction;
 import com.company.logicstic.domain.payroll.WorkerClassification;
 
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.util.UUID;
 public final class PayrollConfigurationRequests {

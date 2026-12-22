@@ -6,8 +6,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
-import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.*;
-import static org.junit.jupiter.api.Assertions.*;
+import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.KEY;
+import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.TOKEN;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 class LarkEventConfigurationTest {
   @Configuration(proxyBeanMethods = false)

@@ -12,10 +12,15 @@ import com.company.logicstic.domain.rating.ResolvedRatingMileage;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.CurrencyMismatchException;
 import java.math.BigDecimal;
-import java.time.*;
-import java.util.*;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class RatingEngineTest {
     private final RatingV1Rounding rounding=new RatingV1Rounding(new CurrencyScaleProvider());

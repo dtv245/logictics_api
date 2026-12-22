@@ -1,6 +1,11 @@
 package com.company.logicstic.repository;
 
-import com.company.logicstic.domain.optimization.OptimizationAudit.*;
+import com.company.logicstic.domain.optimization.OptimizationAudit.Candidate;
+import com.company.logicstic.domain.optimization.OptimizationAudit.Explanation;
+import com.company.logicstic.domain.optimization.OptimizationAudit.PolicySnapshot;
+import com.company.logicstic.domain.optimization.OptimizationAudit.PublishedPolicy;
+import com.company.logicstic.domain.optimization.OptimizationAudit.Run;
+import com.company.logicstic.domain.optimization.OptimizationAudit.RunRequest;
 import com.company.logicstic.domain.optimization.OptimizationEvidence.Policy;
 import com.company.logicstic.domain.optimization.OptimizationScoringPolicy;
 import java.time.OffsetDateTime;

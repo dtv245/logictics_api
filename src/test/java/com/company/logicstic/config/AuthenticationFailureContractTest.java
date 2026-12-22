@@ -1,13 +1,18 @@
 package com.company.logicstic.config;
 
-import com.company.logicstic.integration.lark.auth.*;
+import com.company.logicstic.integration.lark.auth.LarkAuthService;
+import com.company.logicstic.integration.lark.auth.LarkAuthenticationFilter;
 import com.company.logicstic.tenancy.TenantContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.*;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.context.SecurityContextHolder;
-import static org.assertj.core.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 /** Unexpected token processing errors must remain 5xx and stop the filter chain. */
 class AuthenticationFailureContractTest {

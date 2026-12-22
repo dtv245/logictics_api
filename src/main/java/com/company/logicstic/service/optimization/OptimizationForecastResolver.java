@@ -1,7 +1,10 @@
 package com.company.logicstic.service.optimization;
 
 import com.company.logicstic.exception.BadRequestException;
-import com.company.logicstic.domain.optimization.OptimizationEvidence.*;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.CandidateContext;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Input;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Kind;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Policy;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;

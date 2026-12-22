@@ -1,7 +1,14 @@
 package com.company.logicstic.service.optimization;
 
 import com.company.logicstic.exception.BadRequestException;
-import com.company.logicstic.domain.optimization.OptimizationEvidence.*;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.CandidateContext;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Distance;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Input;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Kind;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Policy;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Provenance;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.SourceClass;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Weight;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.time.Duration;

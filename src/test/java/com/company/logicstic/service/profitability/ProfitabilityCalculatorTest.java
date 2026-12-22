@@ -9,7 +9,10 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ProfitabilityCalculatorTest {
     final ProfitabilityCalculator calculator = new ProfitabilityCalculator(new DefaultCostClassificationPolicyV1(), TestRoundingPolicies.standard());

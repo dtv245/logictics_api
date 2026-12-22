@@ -1,7 +1,23 @@
 package com.company.logicstic.service.optimization;
 
 import com.company.logicstic.integration.hos.HosFeasibilityService.Assessment;
-import com.company.logicstic.domain.optimization.OptimizationEvidence.*;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Availability;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Bundle;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.CandidateContext;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Capacity;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Distance;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.EntityKind;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Facts;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Input;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Kind;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Location;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Policy;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Provenance;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Qualification;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Route;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Source;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.SourceClass;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Weight;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -11,7 +27,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OptimizationEvidenceTest {
     final OptimizationEvidenceValidator validator = new OptimizationEvidenceValidator();

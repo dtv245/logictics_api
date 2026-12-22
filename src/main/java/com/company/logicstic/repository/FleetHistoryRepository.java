@@ -1,10 +1,21 @@
 package com.company.logicstic.repository;
 
-import com.company.logicstic.domain.fleet.FleetHistory.*;
+import com.company.logicstic.domain.fleet.FleetHistory.Activity;
+import com.company.logicstic.domain.fleet.FleetHistory.Durations;
+import com.company.logicstic.domain.fleet.FleetHistory.Event;
+import com.company.logicstic.domain.fleet.FleetHistory.Kind;
+import com.company.logicstic.domain.fleet.FleetHistory.Mileage;
+import com.company.logicstic.domain.fleet.FleetHistory.Policy;
+import com.company.logicstic.domain.fleet.FleetHistory.Source;
 import com.company.logicstic.domain.fleet.FleetHistory.Period;
 import java.math.BigDecimal;
-import java.time.*;
-import java.util.*;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;

@@ -2,14 +2,19 @@ package com.company.logicstic.service.billing;
 
 import com.company.logicstic.dto.invoice.TaxAssessmentRequest;
 import com.company.logicstic.exception.ApiException;
-import com.company.logicstic.repository.*;
-import com.company.logicstic.service.rating.*;
+import com.company.logicstic.repository.EmployeeRepository;
+import com.company.logicstic.repository.LoadRepository;
+import com.company.logicstic.repository.TaxAssessmentRepository;
+import com.company.logicstic.service.rating.CurrencyScaleProvider;
+import com.company.logicstic.service.rating.RatingFingerprintService;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
 
 class TaxAssessmentServiceTest {
     private final TaxAssessmentService service=new TaxAssessmentService(mock(TaxAssessmentRepository.class),

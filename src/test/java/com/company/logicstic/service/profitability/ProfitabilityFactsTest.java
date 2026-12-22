@@ -1,17 +1,34 @@
 package com.company.logicstic.service.profitability;
 
 import com.company.logicstic.common.MetricAvailability;
-import com.company.logicstic.entity.*;
+import com.company.logicstic.entity.Invoice;
+import com.company.logicstic.entity.InvoiceLineItem;
+import com.company.logicstic.entity.Load;
+import com.company.logicstic.entity.ShipmentCost;
+import com.company.logicstic.entity.Trip;
+import com.company.logicstic.entity.TripStop;
+import com.company.logicstic.entity.Truck;
 import com.company.logicstic.exception.CurrencyMismatchException;
 import com.company.logicstic.exception.InvoiceReconciliationException;
-import com.company.logicstic.repository.*;
+import com.company.logicstic.repository.AccessorialChargeRepository;
+import com.company.logicstic.repository.InvoiceRepository;
+import com.company.logicstic.repository.LoadRepository;
+import com.company.logicstic.repository.ShipmentCostRepository;
+import com.company.logicstic.repository.TripStopRepository;
 import com.company.logicstic.service.calculation.InvoiceReconciliationService;
 import com.company.logicstic.service.calculation.TestRoundingPolicies;
 import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
-import java.util.*;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class ProfitabilityFactsTest {
     final LoadRepository loads = mock(LoadRepository.class);

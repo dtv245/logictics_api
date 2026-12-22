@@ -6,10 +6,15 @@ import com.company.logicstic.domain.rating.RatingContract;
 import com.company.logicstic.domain.rating.RatingMethod;
 import com.company.logicstic.domain.rating.RatingMileageBasis;
 import com.company.logicstic.domain.rating.RatingMileageComponent;
-import com.company.logicstic.dto.load.*;
-import com.company.logicstic.dto.rating.*;
+import com.company.logicstic.dto.load.PickupBusinessDateProvenance;
+import com.company.logicstic.dto.load.SetPickupBusinessDateRequest;
+import com.company.logicstic.dto.rating.ContractMileageRequest;
+import com.company.logicstic.dto.rating.RateRuleRequest;
+import com.company.logicstic.dto.rating.RatingContractRequest;
 import com.company.logicstic.exception.BadRequestException;
-import com.company.logicstic.service.rating.*;
+import com.company.logicstic.service.rating.LoadPickupBusinessDateService;
+import com.company.logicstic.service.rating.RatePolicyService;
+import com.company.logicstic.service.rating.RatingMileageService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -27,7 +32,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @SpringBootTest(properties = {"spring.config.import=", "spring.flyway.enabled=true", "spring.flyway.locations=classpath:db/migration/tenant",
         "app.tenancy.enabled=false", "app.lark.base.enabled=false"})

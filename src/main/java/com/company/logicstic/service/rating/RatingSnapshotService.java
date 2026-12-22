@@ -1,7 +1,8 @@
 package com.company.logicstic.service.rating;
 
 import com.company.logicstic.dto.rating.RatingAcceptRequest;
-import com.company.logicstic.exception.*;
+import com.company.logicstic.exception.BadRequestException;
+import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.RatingSnapshotRepository;
 import com.company.logicstic.domain.rating.AcceptedRatingSnapshot;
 import java.util.UUID;

@@ -7,13 +7,20 @@ import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LoadRepository;
 import java.time.Duration;
-import java.util.*;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.TreeMap;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import static com.company.logicstic.integration.lark.base.LarkSyncMapping.*;
+import static com.company.logicstic.integration.lark.base.LarkSyncMapping.error;
+import static com.company.logicstic.integration.lark.base.LarkSyncMapping.hash;
+import static com.company.logicstic.integration.lark.base.LarkSyncMapping.json;
+import static com.company.logicstic.integration.lark.base.LarkSyncMapping.read;
 
 @Service
 public class LarkSyncService {

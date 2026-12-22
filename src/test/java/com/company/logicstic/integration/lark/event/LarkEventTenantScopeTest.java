@@ -6,9 +6,13 @@ import com.company.logicstic.tenancy.TenantDataSourceService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
-import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.*;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.TOKEN;
+import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.properties;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 class LarkEventTenantScopeTest {
   @AfterEach void clearTenant() { TenantContext.clear(); }

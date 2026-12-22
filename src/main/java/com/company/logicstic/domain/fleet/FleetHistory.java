@@ -2,8 +2,10 @@ package com.company.logicstic.domain.fleet;
 
 import com.company.logicstic.common.MetricDto;
 import java.math.BigDecimal;
-import java.time.*;
-import java.util.*;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /** Explicit authored history; never a projection of current truck status. */
 public final class FleetHistory {

@@ -1,11 +1,16 @@
 package com.company.logicstic.service.rating;
 
-import com.company.logicstic.dto.rating.*;
+import com.company.logicstic.dto.rating.RatingAcceptRequest;
+import com.company.logicstic.dto.rating.RatingPreviewRequest;
 import java.math.BigDecimal;
-import java.util.*;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 class RatingFingerprintServiceTest {
     private final RatingFingerprintService hashes=new RatingFingerprintService(JsonMapper.builder().build());

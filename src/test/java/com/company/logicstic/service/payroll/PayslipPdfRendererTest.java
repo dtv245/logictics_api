@@ -4,8 +4,11 @@ import org.junit.jupiter.api.Test;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.text.PDFTextStripper;
 import tools.jackson.databind.json.JsonMapper;
-import java.util.*;
-import static org.junit.jupiter.api.Assertions.*;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 class PayslipPdfRendererTest {
  private tools.jackson.databind.JsonNode snapshot(int count) {
   var calculation=new LinkedHashMap<String,Object>();

@@ -2,7 +2,11 @@ package com.company.logicstic.service.fleet;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.company.logicstic.dto.truck.CreateTruckRequest;
 import com.company.logicstic.entity.Employee;

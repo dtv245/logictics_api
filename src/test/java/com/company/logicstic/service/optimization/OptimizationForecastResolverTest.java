@@ -1,14 +1,21 @@
 package com.company.logicstic.service.optimization;
 
 import com.company.logicstic.exception.ApiException;
-import com.company.logicstic.service.optimization.OptimizationForecastResolver.*;
-import com.company.logicstic.domain.optimization.OptimizationEvidence.*;
+import com.company.logicstic.service.optimization.OptimizationForecastResolver.Category;
+import com.company.logicstic.service.optimization.OptimizationForecastResolver.Cost;
+import com.company.logicstic.service.optimization.OptimizationForecastResolver.Result;
+import com.company.logicstic.service.optimization.OptimizationForecastResolver.Revenue;
+import com.company.logicstic.service.optimization.OptimizationForecastResolver.ZeroCostEvidence;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.CandidateContext;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Input;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Provenance;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class OptimizationForecastResolverTest {
     final OptimizationEvidenceTest fixture = new OptimizationEvidenceTest();

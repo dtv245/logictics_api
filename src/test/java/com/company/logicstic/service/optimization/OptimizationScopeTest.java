@@ -2,11 +2,18 @@ package com.company.logicstic.service.optimization;
 
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.service.optimization.OptimizationApplicationService.CreateRequest;
-import com.company.logicstic.domain.optimization.OptimizationAudit.*;
+import com.company.logicstic.domain.optimization.OptimizationAudit.RunRequest;
+import com.company.logicstic.domain.optimization.OptimizationAudit.SourceSelection;
+import com.company.logicstic.domain.optimization.OptimizationAudit.Target;
 import com.company.logicstic.domain.optimization.OptimizationQualifiedInput.Scope;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OptimizationScopeTest {
     final UUID policy=UUID.randomUUID();

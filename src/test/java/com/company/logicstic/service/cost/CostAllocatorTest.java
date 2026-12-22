@@ -1,8 +1,15 @@
 package com.company.logicstic.service.cost;
 
-import com.company.logicstic.entity.*;
+import com.company.logicstic.entity.CalculationSnapshot;
+import com.company.logicstic.entity.Load;
+import com.company.logicstic.entity.ShipmentCost;
+import com.company.logicstic.entity.Trip;
+import com.company.logicstic.entity.TripStop;
+import com.company.logicstic.entity.Truck;
 import com.company.logicstic.exception.BadRequestException;
-import com.company.logicstic.repository.*;
+import com.company.logicstic.repository.LoadRepository;
+import com.company.logicstic.repository.ShipmentCostRepository;
+import com.company.logicstic.repository.TripStopRepository;
 import com.company.logicstic.service.calculation.CalculationSnapshotService;
 import com.company.logicstic.service.calculation.TestRoundingPolicies;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,9 +18,17 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 class CostAllocatorTest {
     final LoadRepository loads = mock(LoadRepository.class);

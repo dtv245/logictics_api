@@ -1,13 +1,23 @@
 package com.company.logicstic.repository;
 
-import com.company.logicstic.service.optimization.OptimizationForecastResolver.*;
-import com.company.logicstic.domain.optimization.OptimizationEvidence.*;
-import com.company.logicstic.domain.optimization.OptimizationQualifiedInput.*;
+import com.company.logicstic.service.optimization.OptimizationForecastResolver.Cost;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Kind;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Source;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.SourceClass;
+import com.company.logicstic.domain.optimization.OptimizationQualifiedInput.Captured;
+import com.company.logicstic.domain.optimization.OptimizationQualifiedInput.Payload;
+import com.company.logicstic.domain.optimization.OptimizationQualifiedInput.Scope;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.*;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;

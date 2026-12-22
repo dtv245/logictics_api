@@ -1,7 +1,8 @@
 package com.company.logicstic.service.payroll.policy;
 import com.company.logicstic.domain.payroll.PayrollJurisdiction;
 import com.company.logicstic.domain.payroll.WorkerClassification;
-import com.company.logicstic.repository.*;
+import com.company.logicstic.repository.EmployeePayrollProfileRepository;
+import com.company.logicstic.repository.TenantPayrollSettingsRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import java.time.LocalDate;

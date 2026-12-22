@@ -1,7 +1,7 @@
 package com.company.logicstic.exception;
 
 import org.junit.jupiter.api.Test;
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /** Diagnostic stack locations survive while raw SQL/provider messages do not. */
 class ErrorLogTest {

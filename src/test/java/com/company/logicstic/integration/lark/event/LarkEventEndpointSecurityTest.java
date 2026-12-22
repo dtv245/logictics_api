@@ -12,11 +12,17 @@ import org.springframework.mock.web.MockServletContext;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
-import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.*;
-import static org.mockito.Mockito.*;
+import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.JSON;
+import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.TOKEN;
+import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.challenge;
+import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.properties;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class LarkEventEndpointSecurityTest {
   @Configuration(proxyBeanMethods = false)

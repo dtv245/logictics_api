@@ -1,13 +1,30 @@
 package com.company.logicstic.service.profitability;
 
-import com.company.logicstic.common.*;
+import com.company.logicstic.common.CurrencyGuard;
+import com.company.logicstic.common.FinancialRoundingPolicy;
+import com.company.logicstic.common.MetricAvailability;
+import com.company.logicstic.common.MetricDto;
+import com.company.logicstic.common.PaginationValidator;
 import com.company.logicstic.common.enums.InvoiceStatus;
-import com.company.logicstic.dto.profitability.*;
+import com.company.logicstic.dto.profitability.CostClassificationSummary;
+import com.company.logicstic.dto.profitability.LaneProfitabilityReport;
+import com.company.logicstic.dto.profitability.LoadFinancialSummary;
+import com.company.logicstic.dto.profitability.ProfitabilityMileageMetrics;
+import com.company.logicstic.dto.profitability.TruckProfitabilityReport;
 import com.company.logicstic.dto.report.LoadProfitabilityReport;
-import com.company.logicstic.entity.*;
+import com.company.logicstic.entity.Invoice;
+import com.company.logicstic.entity.Load;
+import com.company.logicstic.entity.ShipmentCost;
+import com.company.logicstic.entity.Trip;
+import com.company.logicstic.entity.TripStop;
+import com.company.logicstic.entity.Truck;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ResourceNotFoundException;
-import com.company.logicstic.repository.*;
+import com.company.logicstic.repository.AccessorialChargeRepository;
+import com.company.logicstic.repository.InvoiceRepository;
+import com.company.logicstic.repository.LoadRepository;
+import com.company.logicstic.repository.ShipmentCostRepository;
+import com.company.logicstic.repository.TripStopRepository;
 import com.company.logicstic.service.cost.AccessorialService;
 import com.company.logicstic.service.calculation.InvoiceReconciliationService;
 import com.company.logicstic.service.cost.ShipmentCostEngine;
@@ -18,7 +35,15 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 /** Read-only financial facts. Unknown classification is never silently treated as variable cost. */
 @Service @RequiredArgsConstructor @Transactional(readOnly = true)

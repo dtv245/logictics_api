@@ -1,6 +1,10 @@
 package com.company.logicstic.integration.optimization;
 
-import com.company.logicstic.domain.optimization.OptimizationEvidence.*;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Availability;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.CandidateContext;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Input;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Location;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Route;
 import java.time.Instant;
 import java.util.UUID;
 

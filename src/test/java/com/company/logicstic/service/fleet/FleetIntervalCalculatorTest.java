@@ -2,12 +2,18 @@ package com.company.logicstic.service.fleet;
 
 import com.company.logicstic.common.MetricAvailability;
 import com.company.logicstic.exception.ApiException;
-import com.company.logicstic.domain.fleet.FleetHistory.*;
+import com.company.logicstic.domain.fleet.FleetHistory.Durations;
 import java.math.BigDecimal;
-import java.time.*;
-import java.util.*;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FleetIntervalCalculatorTest {
     final FleetIntervalCalculator c=new FleetIntervalCalculator();

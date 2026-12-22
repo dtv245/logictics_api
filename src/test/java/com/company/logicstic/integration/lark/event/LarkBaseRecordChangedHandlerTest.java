@@ -4,8 +4,12 @@ import com.company.logicstic.integration.lark.base.LarkBaseProperties;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.*;
-import static org.junit.jupiter.api.Assertions.*;
+import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.JSON;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LarkBaseRecordChangedHandlerTest {
   @Test void publishesEachSupportedChangeAndKeepsFieldValueJsonStringsUnparsed() {

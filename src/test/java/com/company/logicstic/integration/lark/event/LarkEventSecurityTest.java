@@ -3,8 +3,17 @@ package com.company.logicstic.integration.lark.event;
 import com.company.logicstic.exception.ApiException;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
-import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.*;
-import static org.junit.jupiter.api.Assertions.*;
+import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.JSON;
+import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.KEY;
+import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.TOKEN;
+import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.challenge;
+import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.encrypted;
+import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.event;
+import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.properties;
+import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.signed;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LarkEventSecurityTest {
   @Test void rejectsStaleFutureMalformedAndMillisecondRequestTimestamps() throws Exception {

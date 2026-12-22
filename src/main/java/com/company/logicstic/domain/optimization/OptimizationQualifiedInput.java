@@ -1,7 +1,13 @@
 package com.company.logicstic.domain.optimization;
 
 import com.company.logicstic.service.optimization.OptimizationForecastResolver.Cost;
-import com.company.logicstic.domain.optimization.OptimizationEvidence.*;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.CandidateContext;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Capacity;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Input;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Kind;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Provenance;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Qualification;
+import com.company.logicstic.domain.optimization.OptimizationEvidence.Source;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

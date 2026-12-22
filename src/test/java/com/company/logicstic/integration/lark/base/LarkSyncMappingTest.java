@@ -1,11 +1,18 @@
 package com.company.logicstic.integration.lark.base;
 
-import com.company.logicstic.entity.*;
+import com.company.logicstic.entity.Customer;
+import com.company.logicstic.entity.Load;
 import java.time.OffsetDateTime;
-import java.util.*;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LarkSyncMappingTest {
   static MockEnvironment environment() {

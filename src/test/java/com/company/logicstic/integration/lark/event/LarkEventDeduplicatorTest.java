@@ -8,8 +8,9 @@ import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Test;
-import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.*;
-import static org.junit.jupiter.api.Assertions.*;
+import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.database;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LarkEventDeduplicatorTest {
   @Test void databaseConstraintDeduplicatesAcrossInstancesAndThreads() throws Exception {

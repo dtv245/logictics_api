@@ -4,10 +4,22 @@ import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.integration.lark.config.LarkProperties;
 import java.net.SocketTimeoutException;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.*;
-import org.springframework.web.client.*;
-import static org.assertj.core.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestTemplate;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyString;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /** Distinguishes app credentials and upstream outages from end-user authentication. */
 class LarkFailureContractTest {

@@ -1,12 +1,15 @@
 package com.company.logicstic.service.payroll;
 
-import com.company.logicstic.entity.*;
+import com.company.logicstic.entity.DriverPayPolicy;
+import com.company.logicstic.entity.TimeEntry;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.service.calculation.TestRoundingPolicies;
 import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.util.UUID;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class WorkPayCalculatorTest {
     final WorkPayCalculator calculator = new WorkPayCalculator(TestRoundingPolicies.standard());

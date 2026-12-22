@@ -1,12 +1,20 @@
 package com.company.logicstic.service.fleet;
 
-import com.company.logicstic.common.*;
+import com.company.logicstic.common.MetricAvailability;
+import com.company.logicstic.common.MetricDto;
 import com.company.logicstic.exception.BadRequestException;
-import com.company.logicstic.domain.fleet.FleetHistory.*;
+import com.company.logicstic.domain.fleet.FleetHistory.Durations;
 import com.company.logicstic.domain.fleet.FleetHistory.Period;
-import java.math.*;
-import java.time.*;
-import java.util.*;
+import java.math.BigDecimal;
+import java.math.MathContext;
+import java.math.RoundingMode;
+import java.time.DateTimeException;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TreeSet;
 import org.springframework.stereotype.Component;
 
 /** FLEET_REPORTING_V1 v1: approved independently of Rating and Optimization. */

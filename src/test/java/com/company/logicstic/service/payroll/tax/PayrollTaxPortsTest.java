@@ -2,13 +2,20 @@ package com.company.logicstic.service.payroll.tax;
 import com.company.logicstic.domain.payroll.PayrollJurisdiction;
 import com.company.logicstic.domain.payroll.PayrollPolicy;
 import com.company.logicstic.domain.payroll.WorkerClassification;
-import com.company.logicstic.service.payroll.tax.*;
+import com.company.logicstic.service.payroll.tax.ConfiguredPayrollTaxCalculator;
+import com.company.logicstic.service.payroll.tax.PayrollTaxAdapter;
+import com.company.logicstic.service.payroll.tax.PayrollTaxContext;
+import com.company.logicstic.service.payroll.tax.PayrollTaxResult;
 import com.company.logicstic.exception.BadRequestException;
 import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.*;
-import static org.junit.jupiter.api.Assertions.*;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 class PayrollTaxPortsTest {
  private PayrollPolicy policy(String key) {return new PayrollPolicy(UUID.randomUUID(),"fixture",new PayrollJurisdiction("VN",null,"LOCAL"),
  WorkerClassification.CONTRACTOR,LocalDate.of(2026,1,1),null,1,true,"USD",key,"fixture://source","{}");}

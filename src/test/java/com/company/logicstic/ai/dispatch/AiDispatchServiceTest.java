@@ -8,9 +8,19 @@ import com.company.logicstic.ai.gap.AiGapService;
 import com.company.logicstic.ai.llm.DeterministicFakeLlmProvider;
 import com.company.logicstic.ai.llm.LlmClient;
 import com.company.logicstic.ai.llm.PromptBuilder;
-import com.company.logicstic.entity.*;
+import com.company.logicstic.entity.AiDispatchDecision;
+import com.company.logicstic.entity.AiDispatchSession;
+import com.company.logicstic.entity.AiLoadGap;
+import com.company.logicstic.entity.AiRun;
+import com.company.logicstic.entity.Employee;
+import com.company.logicstic.entity.Load;
+import com.company.logicstic.entity.Truck;
 import com.company.logicstic.exception.ApiException;
-import com.company.logicstic.repository.*;
+import com.company.logicstic.repository.AiDispatchDecisionRepository;
+import com.company.logicstic.repository.AiDispatchSessionRepository;
+import com.company.logicstic.repository.EmployeeRepository;
+import com.company.logicstic.repository.LoadRepository;
+import com.company.logicstic.repository.TruckRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,9 +33,23 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.argThat;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.isNull;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class AiDispatchServiceTest {
