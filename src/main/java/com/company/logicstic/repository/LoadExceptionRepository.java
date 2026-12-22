@@ -13,6 +13,8 @@ public interface LoadExceptionRepository extends JpaRepository<LoadException, UU
 
     List<LoadException> findByLoadId(UUID loadId);
 
+    List<LoadException> findByLoadIdOrderByOccurredAtDescIdAsc(UUID loadId);
+
     @Query("""
             SELECT e FROM LoadException e
             WHERE (CAST(:from AS string) IS NULL OR e.occurredAt >= :from)

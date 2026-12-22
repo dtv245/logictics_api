@@ -13,10 +13,11 @@ import org.springframework.http.HttpStatus;
 class ApiEnumVocabularyTest {
 
     @Test
-    void publishesTheFourteenContractFieldsInUpperSnakeCase() {
+    void publishesTheFifteenContractFieldsInUpperSnakeCase() {
         assertEquals(List.of("trucks.status", "trucks.type", "loads.status", "loads.type", "loads.source",
                 "trips.status", "customers.status", "employees.status", "employees.salaryType",
-                "invoices.status", "invoices.type", "invoices.taxBehavior", "payments.status", "terminals.type"),
+                "invoices.status", "invoices.type", "invoices.taxBehavior", "payments.status", "terminals.type",
+                "loadExceptions.type"),
                 List.copyOf(ApiEnumVocabulary.all().keySet()));
         ApiEnumVocabulary.all().forEach((field, values) -> {
             assertTrue(!values.isEmpty(), field);

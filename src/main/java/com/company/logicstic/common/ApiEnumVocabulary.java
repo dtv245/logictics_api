@@ -37,6 +37,7 @@ public final class ApiEnumVocabulary {
     public static final String INVOICES_TAX_BEHAVIOR = "invoices.taxBehavior";
     public static final String PAYMENTS_STATUS = "payments.status";
     public static final String TERMINALS_TYPE = "terminals.type";
+    public static final String LOAD_EXCEPTIONS_TYPE = "loadExceptions.type";
 
     private static final Map<String, List<String>> VALUES = build();
 
@@ -61,6 +62,8 @@ public final class ApiEnumVocabulary {
         // Server-controlled: published for display, never accepted from clients.
         map.put(PAYMENTS_STATUS, List.of("PENDING", "COMPLETED", "PAID", "SUCCEEDED", "SETTLED", "CANCELLED", "VOID"));
         map.put(TERMINALS_TYPE, List.of("SEA_PORT", "RAIL_TERMINAL", "INLAND_DEPOT", "AIR_CARGO", "BORDER_CROSSING"));
+        map.put(LOAD_EXCEPTIONS_TYPE, List.of("DELAY", "DAMAGE", "SHORTAGE", "OVERAGE", "REFUSED", "ACCIDENT",
+                "BREAKDOWN", "WEATHER", "DOCUMENTATION", "OTHER"));
         return Collections.unmodifiableMap(map);
     }
 

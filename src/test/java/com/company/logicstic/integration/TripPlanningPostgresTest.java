@@ -1,0 +1,192 @@
+package com.company.logicstic.integration;
+
+import com.company.logicstic.config.TenantContext;
+import com.company.logicstic.config.TenantRoutingDataSource;
+import com.company.logicstic.integration.lark.auth.LarkAuthService;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Trip stop planning, load ETA and load exceptions over HTTP against PostgreSQL. */
+@SpringBootTest(properties = {"spring.config.import=", "spring.flyway.enabled=false", "app.tenancy.enabled=false",
+        "app.lark.base.enabled=false", "app.routing.base-url="})
+@Import(CurrentUserApiPostgresTest.Tenants.class)
+@EnabledIfEnvironmentVariable(named = "TASK_DB_URL", matches = "jdbc:postgresql:.*codex_.*")
+class TripPlanningPostgresTest {
+
+    @Autowired WebApplicationContext context;
+    @Autowired TenantRoutingDataSource routing;
+    @Autowired LarkAuthService tokens;
+    private final JsonMapper json = JsonMapper.builder().build();
+    private UUID actor;
+    private String email;
+
+    private MockMvc mvc() {
+        return MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+    }
+
+    private JdbcTemplate db() {
+        return new JdbcTemplate(routing.getRegisteredDataSource("identity-a").orElseThrow());
+    }
+
+    private String token() {
+        if (actor == null) {
+            actor = UUID.randomUUID();
+            email = actor + "@plan.test";
+            db().update("insert into employees(id,email,first_name,last_name,salary_type,status,joined_date,salary_amount,salary_currency)"
+                    + " values (?,?,'Plan','Dispatcher','HOURLY','ACTIVE',now(),0,'USD')", actor, email);
+        }
+        return "Bearer " + tokens.createInternalToken("fixture", email, "identity-a", List.of("ADMIN"), "Plan fixture", actor);
+    }
+
+    private ResultActions send(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request,
+                               Object body) throws Exception {
+        request.header("Authorization", token());
+        if (body != null) request.contentType("application/json").content(json.writeValueAsString(body));
+        return mvc().perform(request);
+    }
+
+    private JsonNode data(ResultActions result) throws Exception {
+        return json.readTree(result.andReturn().getResponse().getContentAsString()).get("data");
+    }
+
+    private UUID createLoad(String name) throws Exception {
+        UUID customer = UUID.randomUUID();
+        db().update("insert into customers(id,name,status,is_vat_exempt) values (?,'Plan customer','ACTIVE',false)", customer);
+        ObjectNode body = json.createObjectNode()
+                .put("name", name).put("type", "FTL").put("status", "OPEN").put("distance", 240.0)
+                .put("isInProximity", false).put("customerId", customer.toString()).put("source", "MANUAL")
+                .put("isHazmat", false).put("deliveryCostAmount", 0).put("deliveryCostCurrency", "USD")
+                .put("requestedPickupDate", "2027-01-05T08:00:00Z").put("requestedDeliveryDate", "2027-01-06T18:00:00Z")
+                .put("originAddressLine1", "1 Origin St").put("originAddressCity", "Dallas").put("originAddressState", "TX")
+                .put("originAddressZipCode", "75001").put("originAddressCountry", "US")
+                .put("originLocationLatitude", 32.9).put("originLocationLongitude", -96.8)
+                .put("destinationAddressLine1", "9 Dest Ave").put("destinationAddressCity", "Houston")
+                .put("destinationAddressState", "TX").put("destinationAddressZipCode", "77001")
+                .put("destinationAddressCountry", "US")
+                .put("destinationLocationLatitude", 29.7).put("destinationLocationLongitude", -95.3);
+        return UUID.fromString(data(send(post("/api/loads"), body).andExpect(status().isCreated())).get("id").asString());
+    }
+
+    private JsonNode createTrip() throws Exception {
+        ObjectNode body = json.createObjectNode().put("name", "Plan trip").put("totalDistance", 0.0).put("status", "PLANNED");
+        return data(send(post("/api/trips"), body).andExpect(status().isCreated()));
+    }
+
+    private static List<String> ids(JsonNode plan) {
+        List<String> ids = new ArrayList<>();
+        plan.get("stops").forEach(stop -> ids.add(stop.get("id").asString()));
+        return ids;
+    }
+
+    @AfterEach
+    void clear() {
+        TenantContext.clear();
+    }
+
+    @Test
+    void attachReorderAndDetachKeepStopsAndTheTripVersionConsistent() throws Exception {
+        UUID first = createLoad("Plan load A"), second = createLoad("Plan load B");
+        JsonNode trip = createTrip();
+        String tripId = trip.get("id").asString();
+        long version = trip.get("version").asLong();
+
+        JsonNode plan = data(send(post("/api/trips/" + tripId + "/loads"),
+                json.createObjectNode().put("loadId", first.toString()).put("expectedVersion", version))
+                .andExpect(status().isCreated()));
+        assertEquals(version + 1, plan.get("tripVersion").asLong());
+        assertEquals(List.of("PICKUP", "DELIVERY"), List.of(plan.get("stops").get(0).get("type").asString(),
+                plan.get("stops").get(1).get("type").asString()));
+        assertEquals("Houston", plan.get("stops").get(1).get("addressCity").asString());
+        assertEquals(version + 1, db().queryForObject("select version from trips where id=?::uuid", Long.class, tripId));
+
+        send(post("/api/trips/" + tripId + "/loads"),
+                json.createObjectNode().put("loadId", second.toString()).put("expectedVersion", version))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("VERSION_CONFLICT"));
+        send(post("/api/trips/" + tripId + "/loads"),
+                json.createObjectNode().put("loadId", first.toString()).put("expectedVersion", version + 1))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("LOAD_ALREADY_ON_TRIP"));
+        plan = data(send(post("/api/trips/" + tripId + "/loads"),
+                json.createObjectNode().put("loadId", second.toString()).put("expectedVersion", version + 1))
+                .andExpect(status().isCreated()));
+        List<String> stops = ids(plan);
+        assertEquals(4, stops.size());
+
+        List<String> reordered = List.of(stops.get(2), stops.get(0), stops.get(1), stops.get(3));
+        ObjectNode order = json.createObjectNode().put("expectedVersion", plan.get("tripVersion").asLong());
+        reordered.forEach(order.putArray("stopIds")::add);
+        plan = data(send(put("/api/trips/" + tripId + "/stops/order"), order).andExpect(status().isOk()));
+        assertEquals(reordered, ids(plan));
+        assertEquals(version + 3, plan.get("tripVersion").asLong());
+        assertEquals(reordered, db().queryForList(
+                "select id::text from trip_stops where trip_id=?::uuid order by \"order\"", String.class, tripId));
+        send(put("/api/trips/" + tripId + "/stops/order"), order)
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("VERSION_CONFLICT"));
+
+        plan = data(send(delete("/api/trips/" + tripId + "/loads/" + second + "?expectedVersion=" + (version + 3)), null)
+                .andExpect(status().isOk()));
+        assertEquals(List.of(stops.get(0), stops.get(1)), ids(plan));
+        assertEquals(List.of(1, 2), db().queryForList(
+                "select \"order\" from trip_stops where trip_id=?::uuid order by \"order\"", Integer.class, tripId));
+        assertEquals(0, db().queryForObject("select count(*) from trip_stops where load_id=?", Integer.class, second));
+
+        JsonNode eta = data(send(get("/api/loads/" + first + "/eta"), null).andExpect(status().isOk()));
+        assertFalse(eta.get("available").asBoolean());
+        assertEquals("ROUTE_PROVIDER_NOT_CONFIGURED", eta.get("unavailableReason").asString());
+        assertEquals(tripId, eta.get("tripId").asString());
+        JsonNode offTrip = data(send(get("/api/loads/" + second + "/eta"), null).andExpect(status().isOk()));
+        assertEquals("LOAD_NOT_ON_TRIP", offTrip.get("unavailableReason").asString());
+        send(get("/api/trips/" + tripId + "/eta"), null).andExpect(status().isServiceUnavailable());
+    }
+
+    @Test
+    void exceptionsAreReportedByTheCallerAndResolvedOnce() throws Exception {
+        UUID load = createLoad("Plan load C");
+
+        JsonNode reported = data(send(post("/api/loads/" + load + "/exceptions"),
+                json.createObjectNode().put("type", "breakdown").put("reason", "Flat tyre on I-45"))
+                .andExpect(status().isCreated()));
+        assertEquals("BREAKDOWN", reported.get("type").asString());
+        assertEquals("Plan Dispatcher", reported.get("reportedByName").asString());
+        assertEquals(actor.toString(), reported.get("reportedById").asString());
+        String id = reported.get("id").asString();
+
+        send(post("/api/loads/" + load + "/exceptions"),
+                json.createObjectNode().put("type", "ALIEN").put("reason", "x"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ENUM_VALUE_INVALID"));
+
+        JsonNode resolved = data(send(post("/api/loads/" + load + "/exceptions/" + id + "/resolve"),
+                json.createObjectNode().put("resolution", "Tyre replaced")).andExpect(status().isOk()));
+        assertTrue(resolved.get("resolved").asBoolean());
+        send(post("/api/loads/" + load + "/exceptions/" + id + "/resolve"),
+                json.createObjectNode().put("resolution", "again"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EXCEPTION_ALREADY_RESOLVED"));
+
+        JsonNode open = data(send(get("/api/loads/" + load + "/exceptions?status=OPEN"), null).andExpect(status().isOk()));
+        assertEquals(0, open.size());
+        JsonNode all = data(send(get("/api/loads/" + load + "/exceptions"), null).andExpect(status().isOk()));
+        assertEquals(1, all.size());
+        assertEquals("Tyre replaced", all.get(0).get("resolution").asString());
+    }
+}
