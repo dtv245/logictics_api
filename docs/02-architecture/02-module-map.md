@@ -21,10 +21,10 @@ Code chia theo tầng. `controller`, `service` và `domain` có thêm một cấ
 | dto | 175 | Dữ liệu vào và ra của API | `src/main/java/com/company/logicstic/dto/PageInfo.java` |
 | entity | 77 | Bảng dữ liệu (JPA) | `src/main/java/com/company/logicstic/entity/PayrollPolicyVersion.java` |
 | exception | 12 | Lỗi nghiệp vụ và cách trả lỗi | `src/main/java/com/company/logicstic/exception/ApiException.java` |
-| integration | 49 | Gọi hệ thống ngoài: Lark, HOS, định tuyến, optimization | `src/main/java/com/company/logicstic/integration/hos/HosFeasibilityService.java` |
+| integration | 57 | Gọi hệ thống ngoài: Lark, HOS, định tuyến, optimization | `src/main/java/com/company/logicstic/integration/hos/HosFeasibilityService.java` |
 | mapper | 18 | Đổi entity sang DTO | `src/main/java/com/company/logicstic/mapper/DriverAccidentMapper.java` |
 | repository | 77 | Truy vấn dữ liệu | `src/main/java/com/company/logicstic/repository/AiRunRepository.java` |
-| service | 161 | Xử lý nghiệp vụ, chia theo nghiệp vụ | `src/main/java/com/company/logicstic/service/driver/DriverProfileSummaryService.java` |
+| service | 165 | Xử lý nghiệp vụ, chia theo nghiệp vụ | `src/main/java/com/company/logicstic/service/driver/DriverProfileSummaryService.java` |
 | tenancy | 15 | Đa công ty: chọn DB theo công ty, danh bạ công ty, migration từng DB | `src/main/java/com/company/logicstic/tenancy/TenantRegistryService.java` |
 | validation | 5 | Ràng buộc kiểm tra dữ liệu vào dùng annotation | `src/main/java/com/company/logicstic/validation/DeliveryAfterPickupValidator.java` |
 
@@ -33,7 +33,7 @@ Số file theo nghiệp vụ:
 | Tầng | Nghiệp vụ |
 |---|---|
 | controller | billing 5, cost 3, customer 1, driver 15, employee 2, fleet 2, load 9, optimization 3, payroll 8, rating 4, report 1, system 6, trip 4 |
-| service | billing 4, calculation 14, cost 5, customer 1, driver 21, employee 2, fleet 3, load 10, optimization 9, payroll 44, profitability 4, rating 21, report 9, routing 7, system 4, trip 3 |
+| service | alert 4, billing 4, calculation 14, cost 5, customer 1, driver 21, employee 2, fleet 3, load 10, optimization 9, payroll 44, profitability 4, rating 21, report 9, routing 7, system 4, trip 3 |
 | domain | billing 4, cost 1, fleet 1, optimization 6, payroll 4, rating 18 |
 
 ## Tầng nào được dùng tầng nào
