@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import com.company.logicstic.entity.Employee;
 import com.company.logicstic.exception.ApiException;
+import com.company.logicstic.exception.ForbiddenException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.tenancy.TenantContext;
 import java.util.List;
@@ -21,6 +22,7 @@ import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
@@ -30,6 +32,7 @@ class CurrentUserServiceTest {
 
     @AfterEach
     void clear() {
+        SecurityContextHolder.clearContext();
         TenantContext.clear();
     }
 
@@ -130,6 +133,20 @@ class CurrentUserServiceTest {
                                 ApiException.class,
                                 () -> service.current(principal("subject", "duplicate@example.test", "tenant-a")))
                         .getCode());
+    }
+
+    @Test
+    void requiredEmployeeIsTheSignedInOneAndAMissingProfileIs403() {
+        TenantContext.setTenantId("tenant-a");
+        SecurityContextHolder.getContext()
+                .setAuthentication(principal("oidc-subject", "person@example.test", "tenant-a"));
+        var employee = new Employee();
+        employee.setId(UUID.randomUUID());
+        when(employees.findByEmail("person@example.test"))
+                .thenReturn(Optional.of(employee))
+                .thenReturn(Optional.empty());
+        assertEquals(employee.getId(), service.requireEmployeeId());
+        assertThrows(ForbiddenException.class, service::requireEmployeeId);
     }
 
     @Test

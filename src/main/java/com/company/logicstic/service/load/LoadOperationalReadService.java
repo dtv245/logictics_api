@@ -9,13 +9,14 @@ import com.company.logicstic.entity.LoadException;
 import com.company.logicstic.mapper.LoadMapper;
 import com.company.logicstic.repository.LoadOperationalReadRepository;
 import com.company.logicstic.repository.OpenLoadExceptionReadRepository;
+import java.time.Clock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class LoadOperationalReadService {
 
     private static final Sort RISK_SORT = Sort.by(
@@ -35,16 +37,10 @@ public class LoadOperationalReadService {
     private final LoadOperationalReadRepository loads;
     private final OpenLoadExceptionReadRepository exceptions;
     private final LoadMapper mapper;
-
-    public LoadOperationalReadService(
-            LoadOperationalReadRepository loads, OpenLoadExceptionReadRepository exceptions, LoadMapper mapper) {
-        this.loads = loads;
-        this.exceptions = exceptions;
-        this.mapper = mapper;
-    }
+    private final Clock clock;
 
     public PagedResponse<LoadOperationalRiskView> findAtRisk(int page, int pageSize) {
-        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        OffsetDateTime now = OffsetDateTime.now(clock);
         PageRequest pageable = PaginationValidator.lookupPageRequest(page, pageSize, RISK_SORT);
         var result = loads.findAtRisk(now, pageable);
         List<UUID> loadIds = result.getContent().stream().map(Load::getId).toList();

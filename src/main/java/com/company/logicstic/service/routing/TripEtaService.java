@@ -28,7 +28,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -57,18 +56,7 @@ public class TripEtaService {
     private final TransactionTemplate readTransaction;
     private final Clock clock;
 
-    @Autowired
     public TripEtaService(
-            TripRepository trips,
-            TripStopRepository stops,
-            LoadRepository loads,
-            DistanceMatrixService matrices,
-            RoutingProperties properties,
-            PlatformTransactionManager transactionManager) {
-        this(trips, stops, loads, matrices, properties, transactionManager, Clock.systemUTC());
-    }
-
-    TripEtaService(
             TripRepository trips,
             TripStopRepository stops,
             LoadRepository loads,
@@ -81,9 +69,8 @@ public class TripEtaService {
         this.loads = loads;
         this.matrices = matrices;
         this.properties = properties;
-        TransactionTemplate template = transactionManager == null ? null : new TransactionTemplate(transactionManager);
-        if (template != null) template.setReadOnly(true);
-        this.readTransaction = template;
+        this.readTransaction = new TransactionTemplate(transactionManager);
+        this.readTransaction.setReadOnly(true);
         this.clock = clock;
     }
 
@@ -314,7 +301,7 @@ public class TripEtaService {
     }
 
     private <T> T read(Supplier<T> work) {
-        return readTransaction == null ? work.get() : readTransaction.execute(status -> work.get());
+        return readTransaction.execute(status -> work.get());
     }
 
     private OffsetDateTime now() {

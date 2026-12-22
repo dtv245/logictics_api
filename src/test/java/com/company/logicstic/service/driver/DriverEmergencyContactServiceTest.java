@@ -37,7 +37,8 @@ class DriverEmergencyContactServiceTest {
     void setUp() {
         contacts = mock(DriverEmergencyContactRepository.class);
         var employees = mock(EmployeeRepository.class);
-        service = new DriverEmergencyContactService(contacts, employees, new DriverEmergencyContactMapper());
+        service = new DriverEmergencyContactService(
+                contacts, new DriverLookup(employees), new DriverEmergencyContactMapper());
         Employee driver = new Employee();
         driver.setId(driverId);
         TenantRole role = new TenantRole();

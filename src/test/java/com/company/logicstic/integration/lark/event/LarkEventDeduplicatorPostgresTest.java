@@ -1,9 +1,11 @@
 package com.company.logicstic.integration.lark.event;
 
+import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.inbox;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Optional;
 import java.util.UUID;
@@ -34,8 +36,8 @@ class LarkEventDeduplicatorPostgresTest {
                         new ClassPathResource("db/migration/tenant/V41__create_lark_event_receipts.sql"),
                         new ClassPathResource("db/migration/tenant/V42__persist_lark_event_inbox.sql"))
                 .execute(source);
-        var one = new LarkEventDeduplicator(source);
-        var two = new LarkEventDeduplicator(source);
+        var one = inbox(source, Clock.systemUTC());
+        var two = inbox(source, Clock.systemUTC());
         var calls = new ArrayList<Callable<Optional<LarkEventDeduplicator.Claim>>>();
         for (int i = 0; i < 16; i++) {
             var instance = i % 2 == 0 ? one : two;

@@ -1,5 +1,6 @@
 package com.company.logicstic.integration.lark.auth;
 
+import com.company.logicstic.common.Texts;
 import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.entity.LarkUserMapping;
@@ -55,50 +56,18 @@ public class LarkAuthService {
     private final OAuthStateStore stateStore;
 
     public LarkAuthService(
-            LarkProperties properties, LarkAuthClient authClient, EmployeeRepository employeeRepository) {
-        this(properties, authClient, employeeRepository, null, null, null);
-    }
-
-    public LarkAuthService(
-            LarkProperties properties,
-            LarkAuthClient authClient,
-            EmployeeRepository employeeRepository,
-            LarkUserMappingRepository larkUserMappingRepository) {
-        this(properties, authClient, employeeRepository, larkUserMappingRepository, null, null);
-    }
-
-    public LarkAuthService(
-            LarkProperties properties,
-            LarkAuthClient authClient,
-            EmployeeRepository employeeRepository,
-            ObjectProvider<TenantDataSourceService> tenantDataSources) {
-        this(properties, authClient, employeeRepository, null, tenantDataSources, null);
-    }
-
-    public LarkAuthService(
-            LarkProperties properties,
-            LarkAuthClient authClient,
-            EmployeeRepository employeeRepository,
-            LarkUserMappingRepository larkUserMappingRepository,
-            ObjectProvider<TenantDataSourceService> tenantDataSources) {
-        this(properties, authClient, employeeRepository, larkUserMappingRepository, tenantDataSources, null);
-    }
-
-    @Autowired
-    public LarkAuthService(
             LarkProperties properties,
             LarkAuthClient authClient,
             @Autowired(required = false) EmployeeRepository employeeRepository,
             @Autowired(required = false) LarkUserMappingRepository larkUserMappingRepository,
             ObjectProvider<TenantDataSourceService> tenantDataSources,
-            ObjectProvider<OAuthStateStore> stateStoreProvider) {
+            OAuthStateStore stateStore) {
         this.properties = properties;
         this.authClient = authClient;
         this.employeeRepository = employeeRepository;
         this.larkUserMappingRepository = larkUserMappingRepository;
         this.tenantDataSources = tenantDataSources;
-        OAuthStateStore configuredStore = stateStoreProvider == null ? null : stateStoreProvider.getIfAvailable();
-        this.stateStore = configuredStore == null ? new InMemoryOAuthStateStore() : configuredStore;
+        this.stateStore = stateStore;
         this.secretKeyBytes = properties.enabled() ? deriveKeyBytes(properties.jwtSecret()) : null;
         this.jwtSecretKey = properties.enabled() ? Keys.hmacShaKeyFor(this.secretKeyBytes) : null;
     }
@@ -335,9 +304,9 @@ public class LarkAuthService {
 
     private Employee bindFirstOpenId(
             LarkUserMapping mapping, LarkUserResponse larkUser, Employee employee, String email) {
-        String openId = normalizeIdentifier(larkUser.openId());
-        String unionId = normalizeIdentifier(larkUser.unionId());
-        String larkUserId = normalizeIdentifier(larkUser.userId());
+        String openId = Texts.blankToNull(larkUser.openId());
+        String unionId = Texts.blankToNull(larkUser.unionId());
+        String larkUserId = Texts.blankToNull(larkUser.userId());
         if (!StringUtils.hasText(openId)) {
             throw employeeNotLinked();
         }
@@ -403,10 +372,6 @@ public class LarkAuthService {
         return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
     }
 
-    private String normalizeIdentifier(String value) {
-        return StringUtils.hasText(value) ? value.trim() : null;
-    }
-
     private Optional<LarkUserMapping> findExistingMapping(LarkUserResponse larkUser) {
         if (larkUserMappingRepository == null || larkUser == null) {
             return Optional.empty();
@@ -439,7 +404,7 @@ public class LarkAuthService {
                     "IDENTITY_TENANT_MISMATCH",
                     "Authenticated tenant does not match the configured login tenant");
         }
-        TenantDataSourceService dataSources = tenantDataSources == null ? null : tenantDataSources.getIfAvailable();
+        TenantDataSourceService dataSources = tenantDataSources.getIfAvailable();
         if (dataSources != null) {
             try {
                 dataSources.ensureTenantDataSource(tenant);

@@ -9,7 +9,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.company.logicstic.exception.GlobalExceptionHandler;
+import com.company.logicstic.service.load.LoadCreationService;
 import com.company.logicstic.service.load.LoadService;
+import com.company.logicstic.service.rating.LoadPricingGuard;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -21,7 +23,9 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class LoadRequestValidationTest {
     private final LoadService loadService = mock(LoadService.class);
-    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new LoadController(loadService))
+    private final LoadPricingGuard pricingGuard = mock(LoadPricingGuard.class);
+    private final LoadCreationService creation = mock(LoadCreationService.class);
+    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new LoadController(loadService, pricingGuard, creation))
             .setControllerAdvice(new GlobalExceptionHandler())
             .build();
 
@@ -37,7 +41,7 @@ class LoadRequestValidationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
                 .andExpect(jsonPath("$.errors[*].field", hasItem(field)));
-        verifyNoInteractions(loadService);
+        verifyNoInteractions(loadService, pricingGuard, creation);
     }
 
     private static Stream<Arguments> invalidBodies() {

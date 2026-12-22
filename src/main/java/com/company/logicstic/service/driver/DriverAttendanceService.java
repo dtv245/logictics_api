@@ -1,6 +1,7 @@
 package com.company.logicstic.service.driver;
 
 import com.company.logicstic.common.PaginationValidator;
+import com.company.logicstic.common.Texts;
 import com.company.logicstic.dto.CurrentUserResponse;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverattendance.AttendanceShiftView;
@@ -33,11 +34,11 @@ import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TruckRepository;
 import com.company.logicstic.service.system.CurrentUserService;
+import java.time.Clock;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -73,6 +74,7 @@ public class DriverAttendanceService {
     private final CurrentUserService currentUserService;
     private final String defaultTimeZone;
     private final int standardShiftMinutes;
+    private final Clock clock;
 
     public DriverAttendanceService(
             DriverAttendanceShiftRepository shifts,
@@ -84,7 +86,8 @@ public class DriverAttendanceService {
             DriverAttendanceMapper mapper,
             CurrentUserService currentUserService,
             @Value("${app.attendance.time-zone:Asia/Ho_Chi_Minh}") String defaultTimeZone,
-            @Value("${app.attendance.standard-shift-minutes:480}") int standardShiftMinutes) {
+            @Value("${app.attendance.standard-shift-minutes:480}") int standardShiftMinutes,
+            Clock clock) {
         this.shifts = shifts;
         this.breaks = breaks;
         this.adjustments = adjustments;
@@ -96,11 +99,11 @@ public class DriverAttendanceService {
         this.defaultTimeZone = defaultTimeZone;
         this.standardShiftMinutes =
                 standardShiftMinutes > 0 ? standardShiftMinutes : DriverAttendanceMapper.DEFAULT_STANDARD_SHIFT_MINUTES;
+        this.clock = clock;
     }
 
-    /** Overridable in tests to make time-dependent shift calculations deterministic. */
-    OffsetDateTime now() {
-        return OffsetDateTime.now(ZoneOffset.UTC);
+    private OffsetDateTime now() {
+        return OffsetDateTime.now(clock);
     }
 
     // ---------------------------------------------------------------------
@@ -137,9 +140,9 @@ public class DriverAttendanceService {
         shift.setSource(AttendanceShiftSource.ADMIN_MANUAL);
         shift.setCheckInAt(request.checkInAt());
         shift.setCheckOutAt(request.checkOutAt());
-        shift.setCheckInLocation(blankToNull(request.checkInLocation()));
-        shift.setCheckOutLocation(blankToNull(request.checkOutLocation()));
-        shift.setCheckOutNote(blankToNull(request.note()));
+        shift.setCheckInLocation(Texts.blankToNull(request.checkInLocation()));
+        shift.setCheckOutLocation(Texts.blankToNull(request.checkOutLocation()));
+        shift.setCheckOutNote(Texts.blankToNull(request.note()));
         shift.setTruck(truck);
         shift.setTrip(trip);
         shift.setStandardShiftMinutes(standardShiftMinutes);
@@ -196,9 +199,9 @@ public class DriverAttendanceService {
         shift.setCheckInAt(request.checkInAt());
         shift.setCheckOutAt(request.checkOutAt());
         shift.setWorkDate(request.checkInAt().atZoneSameInstant(zone).toLocalDate());
-        shift.setCheckInLocation(blankToNull(request.checkInLocation()));
-        shift.setCheckOutLocation(blankToNull(request.checkOutLocation()));
-        shift.setCheckOutNote(blankToNull(request.note()));
+        shift.setCheckInLocation(Texts.blankToNull(request.checkInLocation()));
+        shift.setCheckOutLocation(Texts.blankToNull(request.checkOutLocation()));
+        shift.setCheckOutNote(Texts.blankToNull(request.note()));
         shift.setTruck(truck);
         shift.setTrip(trip);
         recalculate(shift, breakMinutes);
@@ -550,7 +553,7 @@ public class DriverAttendanceService {
     }
 
     private DateRange resolveRange(LocalDate from, LocalDate to, ZoneId zone) {
-        LocalDate today = LocalDate.now(zone);
+        LocalDate today = LocalDate.now(clock.withZone(zone));
         LocalDate effectiveTo = to;
         LocalDate effectiveFrom = from;
         if (effectiveFrom == null && effectiveTo == null) {
@@ -579,10 +582,6 @@ public class DriverAttendanceService {
         } catch (RuntimeException invalid) {
             throw new BadRequestException("INVALID_ATTENDANCE_STATUS", "Choose a supported attendance shift status");
         }
-    }
-
-    private static String blankToNull(String value) {
-        return StringUtils.hasText(value) ? value.trim() : null;
     }
 
     private static int valueOrZero(Integer value) {

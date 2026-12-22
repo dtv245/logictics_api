@@ -4,6 +4,7 @@ import com.company.logicstic.integration.lark.base.LarkBaseProperties;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
@@ -12,17 +13,13 @@ import org.springframework.util.StringUtils;
 import tools.jackson.databind.JsonNode;
 
 @Component
+@RequiredArgsConstructor
 public class LarkBaseRecordChangedHandler implements LarkEventHandler {
     public static final String EVENT_TYPE = "drive.file.bitable_record_changed_v1";
     private static final Logger log = LoggerFactory.getLogger(LarkBaseRecordChangedHandler.class);
     private static final Set<String> ACTIONS = Set.of("record_added", "record_deleted", "record_edited");
     private final LarkBaseProperties properties;
     private final ApplicationEventPublisher publisher;
-
-    public LarkBaseRecordChangedHandler(LarkBaseProperties properties, ApplicationEventPublisher publisher) {
-        this.properties = properties;
-        this.publisher = publisher;
-    }
 
     @Override
     public String eventType() {

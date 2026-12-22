@@ -21,6 +21,7 @@ import com.company.logicstic.repository.DriverOperationalStatusRepository;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.TruckRepository;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -40,7 +41,8 @@ class DriverOperationalStatusServiceTest {
         statuses = mock(DriverOperationalStatusRepository.class);
         employees = mock(EmployeeRepository.class);
         trucks = mock(TruckRepository.class);
-        service = new DriverOperationalStatusService(statuses, employees, trucks, new DriverOperationalStatusMapper());
+        service = new DriverOperationalStatusService(
+                statuses, new DriverLookup(employees), trucks, new DriverOperationalStatusMapper(), Clock.systemUTC());
         Employee driver = new Employee();
         driver.setId(driverId);
         TenantRole role = new TenantRole();

@@ -35,7 +35,7 @@ class DriverBankAccountServiceTest {
     void setUp() {
         accounts = mock(DriverBankAccountRepository.class);
         var employees = mock(EmployeeRepository.class);
-        service = new DriverBankAccountService(accounts, employees, new DriverBankAccountMapper());
+        service = new DriverBankAccountService(accounts, new DriverLookup(employees), new DriverBankAccountMapper());
         Employee driver = new Employee();
         driver.setId(driverId);
         TenantRole role = new TenantRole();

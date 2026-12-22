@@ -9,9 +9,9 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -25,6 +25,7 @@ import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriUtils;
 
 @Component
+@RequiredArgsConstructor
 public class LarkBaseClient {
 
     private static final Logger log = LoggerFactory.getLogger(LarkBaseClient.class);
@@ -33,22 +34,6 @@ public class LarkBaseClient {
     private final LarkBaseTokenProvider tokenProvider;
     private final RestTemplate restTemplate;
     private final LarkFailurePolicy failures;
-
-    public LarkBaseClient(LarkProperties properties, LarkBaseTokenProvider tokenProvider, RestTemplate restTemplate) {
-        this(properties, tokenProvider, restTemplate, new LarkFailurePolicy(30));
-    }
-
-    @Autowired
-    public LarkBaseClient(
-            LarkProperties properties,
-            LarkBaseTokenProvider tokenProvider,
-            RestTemplate restTemplate,
-            LarkFailurePolicy failures) {
-        this.properties = properties;
-        this.tokenProvider = tokenProvider;
-        this.restTemplate = restTemplate;
-        this.failures = failures;
-    }
 
     public List<LarkBaseRecord> listRecords(String appToken, String tableId, Integer pageSize, String pageToken) {
         validateParams(appToken, tableId);

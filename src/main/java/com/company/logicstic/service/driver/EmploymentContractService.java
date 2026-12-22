@@ -1,25 +1,25 @@
 package com.company.logicstic.service.driver;
 
 import com.company.logicstic.common.PaginationValidator;
+import com.company.logicstic.common.Texts;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverprofile.CreateEmploymentContractRequest;
 import com.company.logicstic.dto.driverprofile.EmploymentContractView;
 import com.company.logicstic.dto.driverprofile.UpdateEmploymentContractRequest;
 import com.company.logicstic.entity.Document;
 import com.company.logicstic.entity.Employee;
-import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.entity.EmploymentContract;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ConflictException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.EmploymentContractMapper;
 import com.company.logicstic.repository.DocumentRepository;
-import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.EmploymentContractRepository;
 import java.time.LocalDate;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -28,28 +28,18 @@ import org.springframework.util.StringUtils;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class EmploymentContractService {
     private static final Set<String> CONTRACT_DOCUMENT_TYPES = Set.of("CONTRACT", "EMPLOYMENT_CONTRACT");
 
     private final EmploymentContractRepository contracts;
-    private final EmployeeRepository employees;
+    private final DriverLookup drivers;
     private final DocumentRepository documents;
     private final EmploymentContractMapper mapper;
 
-    public EmploymentContractService(
-            EmploymentContractRepository contracts,
-            EmployeeRepository employees,
-            DocumentRepository documents,
-            EmploymentContractMapper mapper) {
-        this.contracts = contracts;
-        this.employees = employees;
-        this.documents = documents;
-        this.mapper = mapper;
-    }
-
     public PagedResponse<EmploymentContractView> list(
             UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         var pageable = PaginationValidator.pageRequest(
                 page, pageSize, Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, sortProperty(orderBy)));
         return PagedResponse.from(
@@ -57,13 +47,13 @@ public class EmploymentContractService {
     }
 
     public EmploymentContractView get(UUID driverId, UUID contractId) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         return mapper.toView(requireContract(driverId, contractId));
     }
 
     @Transactional
     public EmploymentContractView create(UUID driverId, CreateEmploymentContractRequest request) {
-        Employee driver = requireDriverForUpdate(driverId);
+        Employee driver = drivers.requireForUpdate(driverId);
         EmploymentContract contract = new EmploymentContract();
         contract.setEmployee(driver);
         apply(
@@ -83,7 +73,7 @@ public class EmploymentContractService {
 
     @Transactional
     public EmploymentContractView update(UUID driverId, UUID contractId, UpdateEmploymentContractRequest request) {
-        Employee driver = requireDriverForUpdate(driverId);
+        Employee driver = drivers.requireForUpdate(driverId);
         EmploymentContract contract = requireContract(driverId, contractId);
         apply(
                 contract,
@@ -103,7 +93,7 @@ public class EmploymentContractService {
 
     @Transactional
     public void deactivate(UUID driverId, UUID contractId) {
-        requireDriverForUpdate(driverId);
+        drivers.requireForUpdate(driverId);
         EmploymentContract contract = requireContract(driverId, contractId);
         contract.setActive(false);
         save(contract);
@@ -157,7 +147,7 @@ public class EmploymentContractService {
         contract.setExpiryDate(expiryDate);
         contract.setDocument(requireDocument(documentId, driverId));
         contract.setTerminationDate(terminationDate);
-        contract.setTerminationReason(blankToNull(terminationReason));
+        contract.setTerminationReason(Texts.blankToNull(terminationReason));
     }
 
     private Document requireDocument(UUID documentId, UUID driverId) {
@@ -188,25 +178,6 @@ public class EmploymentContractService {
                 .orElseThrow(() -> new ResourceNotFoundException("Employment contract not found: " + contractId));
     }
 
-    private Employee requireDriver(UUID id) {
-        Employee driver =
-                employees.findById(id).orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (driver.getEmployeeType() != EmployeeType.DRIVER) {
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        }
-        return driver;
-    }
-
-    private Employee requireDriverForUpdate(UUID id) {
-        Employee driver = employees
-                .findByIdForUpdate(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (driver.getEmployeeType() != EmployeeType.DRIVER) {
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        }
-        return driver;
-    }
-
     private static String sortProperty(String field) {
         return switch (field == null ? "effectiveDate" : field) {
             case "contractNumber" -> "contractNumber";
@@ -215,9 +186,5 @@ public class EmploymentContractService {
             case "createdAt" -> "createdAt";
             default -> throw new BadRequestException("INVALID_SORT_FIELD", "Choose a supported contract sort field");
         };
-    }
-
-    private static String blankToNull(String value) {
-        return StringUtils.hasText(value) ? value.trim() : null;
     }
 }

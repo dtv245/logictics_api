@@ -20,6 +20,7 @@ import com.company.logicstic.mapper.DriverLicenseMapper;
 import com.company.logicstic.repository.DocumentRepository;
 import com.company.logicstic.repository.DriverLicenseRepository;
 import com.company.logicstic.repository.EmployeeRepository;
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
@@ -38,7 +39,12 @@ class DriverLicenseServiceTest {
         licenses = mock(DriverLicenseRepository.class);
         employees = mock(EmployeeRepository.class);
         var documents = mock(DocumentRepository.class);
-        service = new DriverLicenseService(licenses, employees, documents, new DriverLicenseMapper());
+        service = new DriverLicenseService(
+                licenses,
+                new DriverLookup(employees),
+                documents,
+                new DriverLicenseMapper(new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh", Clock.systemUTC())),
+                Clock.systemUTC());
         Employee driver = new Employee();
         driver.setId(driverId);
         var role = new TenantRole();

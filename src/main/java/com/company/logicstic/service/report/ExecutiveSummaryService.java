@@ -15,6 +15,7 @@ import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TruckRepository;
 import com.company.logicstic.service.calculation.OnTimeCalculator;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
@@ -23,11 +24,12 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class ExecutiveSummaryService {
 
     private final TruckRepository truckRepository;
@@ -36,22 +38,7 @@ public class ExecutiveSummaryService {
     private final OnTimeCalculator onTimeCalculator;
     private final MonthlyMileageService monthlyMileageService;
     private final FinancialRoundingPolicy rounding;
-
-    @Autowired
-    public ExecutiveSummaryService(
-            TruckRepository truckRepository,
-            CustomerRepository customerRepository,
-            TripRepository tripRepository,
-            OnTimeCalculator onTimeCalculator,
-            MonthlyMileageService monthlyMileageService,
-            FinancialRoundingPolicy rounding) {
-        this.truckRepository = truckRepository;
-        this.customerRepository = customerRepository;
-        this.tripRepository = tripRepository;
-        this.onTimeCalculator = onTimeCalculator;
-        this.monthlyMileageService = monthlyMileageService;
-        this.rounding = rounding;
-    }
+    private final Clock clock;
 
     @Transactional(readOnly = true)
     public ExecutiveSummaryReport calculate(LocalDate from, LocalDate to, ZoneId zoneId) {
@@ -95,7 +82,7 @@ public class ExecutiveSummaryService {
 
         return new ExecutiveSummaryReport(
                 new ReportPeriodDto(from.toString(), to.toString()),
-                OffsetDateTime.now(ZoneOffset.UTC),
+                OffsetDateTime.now(clock),
                 fleetSize,
                 active,
                 onTime,

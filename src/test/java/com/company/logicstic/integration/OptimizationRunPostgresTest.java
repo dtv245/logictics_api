@@ -1,5 +1,8 @@
 package com.company.logicstic.integration;
 
+import static com.company.logicstic.integration.TestIdentity.employee;
+import static com.company.logicstic.integration.TestIdentity.signIn;
+import static com.company.logicstic.integration.TestIdentity.signOut;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -12,7 +15,6 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -85,9 +87,6 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -216,7 +215,7 @@ class OptimizationRunPostgresTest {
 
     @AfterEach
     void clear() {
-        SecurityContextHolder.clearContext();
+        signOut();
     }
 
     <T> Input<T> input(T value, String unit, Kind kind, CandidateContext c) {
@@ -239,9 +238,7 @@ class OptimizationRunPostgresTest {
         support.policies = policies;
         var entities = support.fixture();
         var policy = support.publish(entities);
-        SecurityContextHolder.getContext()
-                .setAuthentication(new UsernamePasswordAuthenticationToken(
-                        entities.email(), "test", List.of(new SimpleGrantedAuthority("ROLE_ACCOUNTANT"))));
+        signIn(entities.email(), "ACCOUNTANT");
         LocalDate date = LocalDate.of(2026, 10, 5);
         dates.remediate(
                 entities.load(),
@@ -718,12 +715,12 @@ class OptimizationRunPostgresTest {
                 MockMvcBuilders.webAppContextSetup(web).apply(springSecurity()).build();
         var r = command(f);
         mvc.perform(post("/api/optimization/runs")
-                        .with(user(f.entities().email()).roles("ACCOUNTANT"))
+                        .with(employee(f.entities().email(), "ACCOUNTANT"))
                         .contentType("application/json")
                         .content(json.writeValueAsString(r)))
                 .andExpect(status().isForbidden());
         var response = mvc.perform(post("/api/optimization/runs")
-                        .with(user(f.entities().email()).roles("DISPATCHER"))
+                        .with(employee(f.entities().email(), "DISPATCHER"))
                         .contentType("application/json")
                         .content(json.writeValueAsString(r)))
                 .andExpect(status().isCreated())
@@ -734,10 +731,10 @@ class OptimizationRunPostgresTest {
                 .path("id")
                 .asText());
         mvc.perform(get("/api/optimization/runs/" + id)
-                        .with(user(f.entities().email()).roles("DISPATCHER")))
+                        .with(employee(f.entities().email(), "DISPATCHER")))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/optimization/runs/" + id)
-                        .with(user(f.entities().email()).roles("DRIVER")))
+                        .with(employee(f.entities().email(), "DRIVER")))
                 .andExpect(status().isForbidden());
         assertEquals(
                 1,

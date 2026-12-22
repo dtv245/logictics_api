@@ -1,10 +1,10 @@
 package com.company.logicstic.integration;
 
+import static com.company.logicstic.integration.TestIdentity.employee;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -377,12 +377,12 @@ class OptimizationAuditPostgresTest {
                 MockMvcBuilders.webAppContextSetup(web).apply(springSecurity()).build();
         for (String role : List.of("DISPATCHER", "ACCOUNTANT", "DRIVER"))
             mvc.perform(post("/api/optimization/policies")
-                            .with(user(f.email()).roles(role))
+                            .with(employee(f.email(), role))
                             .contentType("application/json")
                             .content(json.writeValueAsString(request)))
                     .andExpect(status().isForbidden());
         var response = mvc.perform(post("/api/optimization/policies")
-                        .with(user(f.email()).roles("ADMIN"))
+                        .with(employee(f.email(), "ADMIN"))
                         .contentType("application/json")
                         .content(json.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -391,12 +391,11 @@ class OptimizationAuditPostgresTest {
                 .path("data")
                 .path("id")
                 .asText());
-        mvc.perform(get("/api/optimization/policies/" + id).with(user(f.email()).roles("DISPATCHER")))
+        mvc.perform(get("/api/optimization/policies/" + id).with(employee(f.email(), "DISPATCHER")))
                 .andExpect(status().isOk());
-        mvc.perform(get("/api/optimization/policies/" + id).with(user(f.email()).roles("DRIVER")))
+        mvc.perform(get("/api/optimization/policies/" + id).with(employee(f.email(), "DRIVER")))
                 .andExpect(status().isForbidden());
-        mvc.perform(get("/api/optimization/policies/" + UUID.randomUUID())
-                        .with(user(f.email()).roles("ADMIN")))
+        mvc.perform(get("/api/optimization/policies/" + UUID.randomUUID()).with(employee(f.email(), "ADMIN")))
                 .andExpect(status().isNotFound());
     }
 }

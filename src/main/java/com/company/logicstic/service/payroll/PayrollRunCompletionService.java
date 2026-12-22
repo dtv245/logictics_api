@@ -4,8 +4,8 @@ import com.company.logicstic.entity.PayrollRun;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.repository.PayrollRunItemRepository;
 import com.company.logicstic.repository.PayrollRunRepository;
+import java.time.Clock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.Set;
 import java.util.UUID;
@@ -20,6 +20,7 @@ public class PayrollRunCompletionService {
     private static final Set<String> TERMINAL_ITEM_STATES = Set.of("PAID", "NO_PAYMENT_REQUIRED");
     private final PayrollRunItemRepository items;
     private final PayrollRunRepository runs;
+    private final Clock clock;
 
     /** Marks a run complete exactly once after every item reaches its own terminal outcome. */
     @Transactional(propagation = Propagation.MANDATORY)
@@ -40,7 +41,7 @@ public class PayrollRunCompletionService {
                     "PAYROLL_RUN_COMPLETION_SOURCE_INVALID", "An explicit completion source is required");
         }
         run.setStatus("COMPLETED");
-        run.setCompletedAt(OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS));
+        run.setCompletedAt(OffsetDateTime.now(clock).truncatedTo(ChronoUnit.MICROS));
         run.setCompletedBy(actor);
         run.setCompletionSource(source);
         runs.saveAndFlush(run);

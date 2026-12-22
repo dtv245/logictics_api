@@ -22,6 +22,7 @@ import com.company.logicstic.repository.TripStopRepository;
 import com.company.logicstic.repository.TruckRepository;
 import com.company.logicstic.service.calculation.ApprovedExpenseProjector;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -65,7 +66,8 @@ class ShipmentCostWorkflowTest {
 
     @BeforeEach
     void setup() {
-        engine = new ShipmentCostEngine(costs, loads, trips, stops, trucks, expenses, employees, projector);
+        engine = new ShipmentCostEngine(
+                costs, loads, trips, stops, trucks, expenses, employees, projector, Clock.systemUTC());
         loadId = UUID.randomUUID();
         load = new Load();
         load.setId(loadId);

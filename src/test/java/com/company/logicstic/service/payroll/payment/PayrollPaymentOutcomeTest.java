@@ -14,6 +14,7 @@ import com.company.logicstic.service.calculation.TestRoundingPolicies;
 import com.company.logicstic.service.payroll.PayrollReconciliationService;
 import com.company.logicstic.service.payroll.PayrollRunCompletionService;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -47,7 +48,8 @@ class PayrollPaymentOutcomeTest {
                 mock(DriverSettlementRepository.class),
                 mock(PayrollPaymentEventRepository.class),
                 new PayrollReconciliationService(TestRoundingPolicies.standard()),
-                mock(PayrollRunCompletionService.class));
+                mock(PayrollRunCompletionService.class),
+                Clock.systemUTC());
     }
 
     @Test

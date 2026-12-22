@@ -10,6 +10,7 @@ import com.company.logicstic.service.driver.DriverBankAccountService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,12 +27,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/drivers/{driverId}/bank-accounts")
+@RequiredArgsConstructor
 public class DriverBankAccountController {
     private final DriverBankAccountService service;
-
-    public DriverBankAccountController(DriverBankAccountService service) {
-        this.service = service;
-    }
 
     @GetMapping
     public ResponseEntity<ApiResponse<PagedResponse<DriverBankAccountView>>> list(

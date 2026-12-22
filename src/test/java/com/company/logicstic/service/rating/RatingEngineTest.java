@@ -17,6 +17,7 @@ import com.company.logicstic.domain.rating.ResolvedRatingMileage;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.CurrencyMismatchException;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -25,8 +26,8 @@ import org.junit.jupiter.api.Test;
 
 class RatingEngineTest {
     private final RatingV1Rounding rounding = new RatingV1Rounding(new CurrencyScaleProvider());
-    private final RatingEngine engine =
-            new RatingEngine(rounding, new FuelSurchargeCalculator(rounding, new FuelIndexSelector()));
+    private final RatingEngine engine = new RatingEngine(
+            rounding, new FuelSurchargeCalculator(rounding, new FuelIndexSelector()), Clock.systemUTC());
     private final UUID load = UUID.randomUUID(), customer = UUID.randomUUID();
     private final LocalDate date = LocalDate.of(2026, 1, 12);
 

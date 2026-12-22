@@ -1,9 +1,9 @@
 package com.company.logicstic.integration.lark.event;
 
-import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.JSON;
 import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.TOKEN;
 import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.challenge;
 import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.properties;
+import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.security;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -37,7 +37,7 @@ class LarkEventEndpointSecurityTest {
 
         @Bean
         LarkAuthenticationFilter authenticationFilter(LarkAuthService service) {
-            return new LarkAuthenticationFilter(service);
+            return new LarkAuthenticationFilter(service, false, null);
         }
 
         @Bean
@@ -47,7 +47,7 @@ class LarkEventEndpointSecurityTest {
 
         @Bean
         LarkEventSecurity eventSecurity() {
-            return new LarkEventSecurity(properties(TOKEN, ""), JSON);
+            return security(properties(TOKEN, ""));
         }
 
         @Bean

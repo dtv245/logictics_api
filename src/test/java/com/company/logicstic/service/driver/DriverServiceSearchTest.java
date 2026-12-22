@@ -40,7 +40,7 @@ class DriverServiceSearchTest {
         employeeService = mock(EmployeeService.class);
         service = new DriverService(
                 employeeService,
-                mock(EmployeeRepository.class),
+                new DriverLookup(mock(EmployeeRepository.class)),
                 mock(DriverLicenseRepository.class),
                 mock(DriverHealthCheckRepository.class),
                 mock(DriverCertificationRepository.class),

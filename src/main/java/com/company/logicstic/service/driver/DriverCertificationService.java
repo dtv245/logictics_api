@@ -1,6 +1,7 @@
 package com.company.logicstic.service.driver;
 
 import com.company.logicstic.common.PaginationValidator;
+import com.company.logicstic.common.Texts;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverlicense.CreateDriverCertificationRequest;
 import com.company.logicstic.dto.driverlicense.DriverCertificationView;
@@ -8,42 +9,31 @@ import com.company.logicstic.dto.driverlicense.UpdateDriverCertificationRequest;
 import com.company.logicstic.entity.Document;
 import com.company.logicstic.entity.DriverCertification;
 import com.company.logicstic.entity.Employee;
-import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverCertificationMapper;
 import com.company.logicstic.repository.DocumentRepository;
 import com.company.logicstic.repository.DriverCertificationRepository;
-import com.company.logicstic.repository.EmployeeRepository;
 import java.time.LocalDate;
 import java.util.Locale;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class DriverCertificationService {
     private final DriverCertificationRepository certifications;
-    private final EmployeeRepository employees;
+    private final DriverLookup drivers;
     private final DocumentRepository documents;
     private final DriverCertificationMapper mapper;
 
-    public DriverCertificationService(
-            DriverCertificationRepository certifications,
-            EmployeeRepository employees,
-            DocumentRepository documents,
-            DriverCertificationMapper mapper) {
-        this.certifications = certifications;
-        this.employees = employees;
-        this.documents = documents;
-        this.mapper = mapper;
-    }
-
     public PagedResponse<DriverCertificationView> list(
             UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         var pageable = PaginationValidator.pageRequest(
                 page, pageSize, Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, sortProperty(orderBy)));
         return PagedResponse.from(
@@ -51,13 +41,13 @@ public class DriverCertificationService {
     }
 
     public DriverCertificationView get(UUID driverId, UUID certificationId) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         return mapper.toView(requireCertification(driverId, certificationId));
     }
 
     @Transactional
     public DriverCertificationView create(UUID driverId, CreateDriverCertificationRequest request) {
-        Employee driver = requireDriverForUpdate(driverId);
+        Employee driver = drivers.requireForUpdate(driverId);
         validateDates(request.issuedDate(), request.expiryDate());
         DriverCertification certification = new DriverCertification();
         certification.setEmployee(driver);
@@ -76,7 +66,7 @@ public class DriverCertificationService {
     @Transactional
     public DriverCertificationView update(
             UUID driverId, UUID certificationId, UpdateDriverCertificationRequest request) {
-        Employee driver = requireDriverForUpdate(driverId);
+        Employee driver = drivers.requireForUpdate(driverId);
         DriverCertification certification = requireCertification(driverId, certificationId);
         validateDates(request.issuedDate(), request.expiryDate());
         certification.setEmployee(driver);
@@ -94,7 +84,7 @@ public class DriverCertificationService {
 
     @Transactional
     public void deactivate(UUID driverId, UUID certificationId) {
-        requireDriverForUpdate(driverId);
+        drivers.requireForUpdate(driverId);
         DriverCertification certification = requireCertification(driverId, certificationId);
         certification.setStatus("inactive");
         certifications.saveAndFlush(certification);
@@ -111,7 +101,7 @@ public class DriverCertificationService {
         certification.setName(name.trim());
         certification.setIssuedDate(issuedDate);
         certification.setExpiryDate(expiryDate);
-        certification.setIssuer(issuer == null || issuer.isBlank() ? null : issuer.trim());
+        certification.setIssuer(Texts.blankToNull(issuer));
     }
 
     private Document requireDocument(UUID id, UUID driverId) {
@@ -131,23 +121,6 @@ public class DriverCertificationService {
         return certifications
                 .findByIdAndEmployee_Id(certificationId, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver certification not found: " + certificationId));
-    }
-
-    private Employee requireDriver(UUID id) {
-        Employee driver =
-                employees.findById(id).orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (driver.getEmployeeType() != EmployeeType.DRIVER)
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        return driver;
-    }
-
-    private Employee requireDriverForUpdate(UUID id) {
-        Employee driver = employees
-                .findByIdForUpdate(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (driver.getEmployeeType() != EmployeeType.DRIVER)
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        return driver;
     }
 
     private static void validateDates(LocalDate issuedDate, LocalDate expiryDate) {

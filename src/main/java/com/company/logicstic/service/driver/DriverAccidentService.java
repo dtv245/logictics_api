@@ -1,6 +1,7 @@
 package com.company.logicstic.service.driver;
 
 import com.company.logicstic.common.PaginationValidator;
+import com.company.logicstic.common.Texts;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverprofile.CreateDriverAccidentRequest;
 import com.company.logicstic.dto.driverprofile.DriverAccidentView;
@@ -8,7 +9,6 @@ import com.company.logicstic.dto.driverprofile.UpdateDriverAccidentRequest;
 import com.company.logicstic.entity.AccidentReport;
 import com.company.logicstic.entity.Document;
 import com.company.logicstic.entity.Employee;
-import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.entity.Trip;
 import com.company.logicstic.entity.Truck;
 import com.company.logicstic.exception.BadRequestException;
@@ -17,7 +17,6 @@ import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverAccidentMapper;
 import com.company.logicstic.repository.AccidentReportProfileRepository;
 import com.company.logicstic.repository.DocumentRepository;
-import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.TripDriverAssignmentRepository;
 import com.company.logicstic.repository.TruckRepository;
 import java.math.BigDecimal;
@@ -30,41 +29,28 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class DriverAccidentService {
     private static final String CANCELLED = "CANCELLED";
     private static final Set<String> DOCUMENT_TYPES = Set.of("ACCIDENT_REPORT", "ACCIDENT_PHOTO", "POLICE_REPORT");
 
     private final AccidentReportProfileRepository accidents;
-    private final EmployeeRepository employees;
+    private final DriverLookup drivers;
     private final TruckRepository trucks;
     private final DocumentRepository documents;
     private final TripDriverAssignmentRepository assignments;
     private final DriverAccidentMapper mapper;
 
-    public DriverAccidentService(
-            AccidentReportProfileRepository accidents,
-            EmployeeRepository employees,
-            TruckRepository trucks,
-            DocumentRepository documents,
-            TripDriverAssignmentRepository assignments,
-            DriverAccidentMapper mapper) {
-        this.accidents = accidents;
-        this.employees = employees;
-        this.trucks = trucks;
-        this.documents = documents;
-        this.assignments = assignments;
-        this.mapper = mapper;
-    }
-
     public PagedResponse<DriverAccidentView> list(
             UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         Sort sort = Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, sortProperty(orderBy));
         var result = accidents.findByDriver_IdAndStatusNot(
                 driverId, CANCELLED, PaginationValidator.pageRequest(page, pageSize, sort));
@@ -75,14 +61,14 @@ public class DriverAccidentService {
     }
 
     public DriverAccidentView get(UUID driverId, UUID accidentId) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         AccidentReport accident = requireAccident(driverId, accidentId);
         return mapper.toView(accident, documentIds(List.of(accidentId)).getOrDefault(accidentId, List.of()));
     }
 
     @Transactional
     public DriverAccidentView create(UUID driverId, CreateDriverAccidentRequest request) {
-        Employee driver = requireDriverForUpdate(driverId);
+        Employee driver = drivers.requireForUpdate(driverId);
         AccidentReport accident = new AccidentReport();
         accident.setDriver(driver);
         apply(
@@ -121,7 +107,7 @@ public class DriverAccidentService {
 
     @Transactional
     public DriverAccidentView update(UUID driverId, UUID accidentId, UpdateDriverAccidentRequest request) {
-        Employee driver = requireDriverForUpdate(driverId);
+        Employee driver = drivers.requireForUpdate(driverId);
         AccidentReport accident = requireAccident(driverId, accidentId);
         apply(
                 accident,
@@ -160,7 +146,7 @@ public class DriverAccidentService {
 
     @Transactional
     public void cancel(UUID driverId, UUID accidentId) {
-        requireDriverForUpdate(driverId);
+        drivers.requireForUpdate(driverId);
         AccidentReport accident = requireAccident(driverId, accidentId);
         accident.setStatus(CANCELLED);
         accidents.saveAndFlush(accident);
@@ -215,22 +201,22 @@ public class DriverAccidentService {
         accident.setAccidentDateTime(accidentDateTime);
         accident.setLatitude(latitude);
         accident.setLongitude(longitude);
-        accident.setAddress(blankToNull(address));
-        accident.setDescription(blankToNull(description));
-        accident.setWeatherConditions(blankToNull(weatherConditions));
-        accident.setRoadConditions(blankToNull(roadConditions));
+        accident.setAddress(Texts.blankToNull(address));
+        accident.setDescription(Texts.blankToNull(description));
+        accident.setWeatherConditions(Texts.blankToNull(weatherConditions));
+        accident.setRoadConditions(Texts.blankToNull(roadConditions));
         accident.setAnyInjuries(anyInjuries);
         accident.setNumberOfInjuries(numberOfInjuries);
-        accident.setInjuryDescription(blankToNull(injuryDescription));
+        accident.setInjuryDescription(Texts.blankToNull(injuryDescription));
         accident.setVehicleDamaged(vehicleDamaged);
-        accident.setVehicleDamageDescription(blankToNull(vehicleDamageDescription));
+        accident.setVehicleDamageDescription(Texts.blankToNull(vehicleDamageDescription));
         accident.setEstimatedDamageCost(estimatedDamageCost);
         accident.setVehicleDrivable(vehicleDrivable);
         accident.setPoliceReportFiled(policeReportFiled);
-        accident.setPoliceReportNumber(blankToNull(policeReportNumber));
+        accident.setPoliceReportNumber(Texts.blankToNull(policeReportNumber));
         accident.setInsuranceNotified(insuranceNotified);
         accident.setInsuranceNotifiedAt(insuranceNotifiedAt);
-        accident.setInsuranceClaimNumber(blankToNull(insuranceClaimNumber));
+        accident.setInsuranceClaimNumber(Texts.blankToNull(insuranceClaimNumber));
         accident.setStatus(status.trim().toUpperCase(Locale.ROOT));
     }
 
@@ -307,25 +293,6 @@ public class DriverAccidentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Driver accident not found: " + accidentId));
     }
 
-    private Employee requireDriver(UUID id) {
-        Employee employee =
-                employees.findById(id).orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (employee.getEmployeeType() != EmployeeType.DRIVER) {
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        }
-        return employee;
-    }
-
-    private Employee requireDriverForUpdate(UUID id) {
-        Employee employee = employees
-                .findByIdForUpdate(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (employee.getEmployeeType() != EmployeeType.DRIVER) {
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        }
-        return employee;
-    }
-
     private static String sortProperty(String field) {
         return switch (field == null ? "accidentDateTime" : field) {
             case "id" -> "id";
@@ -336,9 +303,5 @@ public class DriverAccidentService {
             case "createdAt" -> "createdAt";
             default -> throw new BadRequestException("INVALID_SORT_FIELD", "Choose a supported accident sort field");
         };
-    }
-
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
     }
 }

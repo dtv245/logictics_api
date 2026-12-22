@@ -2,6 +2,7 @@ package com.company.logicstic.service.driver;
 
 import com.company.logicstic.common.DriverIdentifierFingerprint;
 import com.company.logicstic.common.PaginationValidator;
+import com.company.logicstic.common.Texts;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverprofile.CreateDriverInsuranceRequest;
 import com.company.logicstic.dto.driverprofile.DriverInsuranceSensitiveView;
@@ -9,17 +10,16 @@ import com.company.logicstic.dto.driverprofile.DriverInsuranceView;
 import com.company.logicstic.dto.driverprofile.UpdateDriverInsuranceRequest;
 import com.company.logicstic.entity.DriverInsurance;
 import com.company.logicstic.entity.Employee;
-import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ConflictException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverInsuranceMapper;
 import com.company.logicstic.repository.DriverInsuranceRepository;
-import com.company.logicstic.repository.EmployeeRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Locale;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -28,24 +28,18 @@ import org.springframework.util.StringUtils;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class DriverInsuranceService {
     private static final String SOCIAL_INSURANCE_KIND = "driver-social-insurance-number";
     private static final String HEALTH_CARD_KIND = "driver-health-insurance-card";
 
     private final DriverInsuranceRepository insurances;
-    private final EmployeeRepository employees;
+    private final DriverLookup drivers;
     private final DriverInsuranceMapper mapper;
-
-    public DriverInsuranceService(
-            DriverInsuranceRepository insurances, EmployeeRepository employees, DriverInsuranceMapper mapper) {
-        this.insurances = insurances;
-        this.employees = employees;
-        this.mapper = mapper;
-    }
 
     public PagedResponse<DriverInsuranceView> list(
             UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         String property = switch (orderBy == null ? "participationStartDate" : orderBy) {
             case "participationStartDate" -> "participationStartDate";
             case "healthInsuranceExpiryDate" -> "healthInsuranceExpiryDate";
@@ -60,18 +54,18 @@ public class DriverInsuranceService {
     }
 
     public DriverInsuranceView get(UUID driverId, UUID insuranceId) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         return mapper.toView(requireInsurance(driverId, insuranceId));
     }
 
     public DriverInsuranceSensitiveView getSensitive(UUID driverId, UUID insuranceId) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         return mapper.toSensitiveView(requireInsurance(driverId, insuranceId));
     }
 
     @Transactional
     public DriverInsuranceView create(UUID driverId, CreateDriverInsuranceRequest request) {
-        Employee driver = requireDriverForUpdate(driverId);
+        Employee driver = drivers.requireForUpdate(driverId);
         DriverInsurance insurance = new DriverInsurance();
         insurance.setEmployee(driver);
         apply(
@@ -93,7 +87,7 @@ public class DriverInsuranceService {
 
     @Transactional
     public DriverInsuranceView update(UUID driverId, UUID insuranceId, UpdateDriverInsuranceRequest request) {
-        Employee driver = requireDriverForUpdate(driverId);
+        Employee driver = drivers.requireForUpdate(driverId);
         DriverInsurance insurance = requireInsurance(driverId, insuranceId);
         apply(
                 insurance,
@@ -115,7 +109,7 @@ public class DriverInsuranceService {
 
     @Transactional
     public void deactivate(UUID driverId, UUID insuranceId) {
-        requireDriverForUpdate(driverId);
+        drivers.requireForUpdate(driverId);
         DriverInsurance insurance = requireInsurance(driverId, insuranceId);
         insurance.setActive(false);
         save(insurance);
@@ -141,15 +135,15 @@ public class DriverInsuranceService {
         if (insuredSalary != null && insuredSalary.signum() < 0) {
             throw new BadRequestException("INVALID_INSURED_SALARY", "Insured salary cannot be negative");
         }
-        insurance.setRegisteredClinic(blankToNull(registeredClinic));
+        insurance.setRegisteredClinic(Texts.blankToNull(registeredClinic));
         insurance.setParticipationStartDate(startDate);
         insurance.setParticipationEndDate(endDate);
-        insurance.setSocialInsuranceStatus(blankToNull(socialStatus));
-        insurance.setHealthInsuranceStatus(blankToNull(healthStatus));
-        insurance.setUnemploymentInsuranceStatus(blankToNull(unemploymentStatus));
+        insurance.setSocialInsuranceStatus(Texts.blankToNull(socialStatus));
+        insurance.setHealthInsuranceStatus(Texts.blankToNull(healthStatus));
+        insurance.setUnemploymentInsuranceStatus(Texts.blankToNull(unemploymentStatus));
         insurance.setInsuredSalary(insuredSalary);
         insurance.setHealthInsuranceExpiryDate(healthExpiry);
-        insurance.setNote(blankToNull(note));
+        insurance.setNote(Texts.blankToNull(note));
         applyIdentifier(insurance, socialInsuranceNumber, true);
         applyIdentifier(insurance, healthInsuranceCardNumber, false);
     }
@@ -159,7 +153,7 @@ public class DriverInsuranceService {
         String normalized = submitted.trim();
         if (normalized.matches("\\*{4}[A-Za-z0-9]{4}")) {
             String current = social ? insurance.getSocialInsuranceNumber() : insurance.getHealthInsuranceCardNumber();
-            if (!StringUtils.hasText(current) || !mask(current).equals(normalized.toUpperCase(Locale.ROOT))) {
+            if (!StringUtils.hasText(current) || !Texts.mask(current).equals(normalized.toUpperCase(Locale.ROOT))) {
                 throw new BadRequestException(
                         "MASKED_IDENTIFIER_CANNOT_BE_CHANGED",
                         "A masked insurance identifier can only be sent back unchanged");
@@ -194,32 +188,5 @@ public class DriverInsuranceService {
         return insurances
                 .findByIdAndEmployee_Id(insuranceId, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver insurance record not found: " + insuranceId));
-    }
-
-    private Employee requireDriver(UUID id) {
-        Employee driver =
-                employees.findById(id).orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (driver.getEmployeeType() != EmployeeType.DRIVER) {
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        }
-        return driver;
-    }
-
-    private Employee requireDriverForUpdate(UUID id) {
-        Employee driver = employees
-                .findByIdForUpdate(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (driver.getEmployeeType() != EmployeeType.DRIVER) {
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        }
-        return driver;
-    }
-
-    private static String mask(String value) {
-        return value.length() <= 4 ? "****" : "****" + value.substring(value.length() - 4);
-    }
-
-    private static String blankToNull(String value) {
-        return StringUtils.hasText(value) ? value.trim() : null;
     }
 }

@@ -8,6 +8,7 @@ import com.company.logicstic.service.driver.DriverProfileService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -20,12 +21,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/drivers/{driverId}/profile")
+@RequiredArgsConstructor
 public class DriverProfileController {
     private final DriverProfileService service;
-
-    public DriverProfileController(DriverProfileService service) {
-        this.service = service;
-    }
 
     @GetMapping
     public ResponseEntity<ApiResponse<DriverProfileView>> get(@PathVariable UUID driverId, HttpServletRequest request) {

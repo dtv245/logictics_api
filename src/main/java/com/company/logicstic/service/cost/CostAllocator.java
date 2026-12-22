@@ -19,6 +19,7 @@ import com.company.logicstic.repository.ShipmentCostRepository;
 import com.company.logicstic.repository.TripStopRepository;
 import com.company.logicstic.service.calculation.CalculationSnapshotService;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,6 +42,7 @@ public class CostAllocator {
     private final TripStopRepository tripStopRepository;
     private final FinancialRoundingPolicy rounding;
     private final CalculationSnapshotService snapshots;
+    private final Clock clock;
 
     @Transactional
     public ShipmentCostView allocateMaintenanceCost(UUID loadId, BigDecimal truckMaintenanceCpm, String currency) {
@@ -107,7 +109,7 @@ public class CostAllocator {
         cost.setUnitRate(truckMaintenanceCpm);
         cost.setAmount(allocatedAmount);
         cost.setCurrency(safeCurrency);
-        cost.setIncurredAt(OffsetDateTime.now());
+        cost.setIncurredAt(OffsetDateTime.now(clock));
         cost.setNote("Maintenance allocation: " + eligibleMiles + " miles @ " + truckMaintenanceCpm + "/mi");
 
         ShipmentCost saved = shipmentCostRepository.saveAndFlush(cost);

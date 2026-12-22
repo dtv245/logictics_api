@@ -14,6 +14,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -28,13 +29,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/drivers")
+@RequiredArgsConstructor
 public class DriverAttendanceController {
 
     private final DriverAttendanceService service;
-
-    public DriverAttendanceController(DriverAttendanceService service) {
-        this.service = service;
-    }
 
     @GetMapping("/{driverId}/attendance/timeline")
     public ResponseEntity<ApiResponse<DriverAttendanceTimelineView>> timeline(

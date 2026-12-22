@@ -11,6 +11,7 @@ import com.company.logicstic.repository.PayrollPaymentRepository;
 import com.company.logicstic.repository.PayrollRunItemRepository;
 import com.company.logicstic.service.payroll.PayrollReconciliationService;
 import com.company.logicstic.service.payroll.PayrollRunCompletionService;
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
@@ -29,6 +30,7 @@ public class PayrollPaymentOutcomeService {
     private final PayrollPaymentEventRepository events;
     private final PayrollReconciliationService reconciliation;
     private final PayrollRunCompletionService completion;
+    private final Clock clock;
 
     public record Decision(String status, String reason, boolean apply) {}
 
@@ -116,6 +118,6 @@ public class PayrollPaymentOutcomeService {
     }
 
     private OffsetDateTime now() {
-        return OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
+        return OffsetDateTime.now(clock).truncatedTo(ChronoUnit.MICROS);
     }
 }

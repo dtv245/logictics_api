@@ -29,7 +29,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +39,7 @@ import org.springframework.transaction.annotation.Transactional;
  * and a status/payment disagreement is counted on the response.
  */
 @Service
+@RequiredArgsConstructor
 public class ReceivablesAgingService {
 
     private static final Set<String> SETTLED = Set.of("COMPLETED", "PAID", "SUCCEEDED", "SETTLED");
@@ -50,18 +51,6 @@ public class ReceivablesAgingService {
     private final PaymentRepository paymentRepository;
     private final RevenueCalculator revenueCalculator;
     private final FinancialRoundingPolicy rounding;
-
-    @Autowired
-    public ReceivablesAgingService(
-            InvoiceRepository invoiceRepository,
-            PaymentRepository paymentRepository,
-            RevenueCalculator revenueCalculator,
-            FinancialRoundingPolicy rounding) {
-        this.invoiceRepository = invoiceRepository;
-        this.paymentRepository = paymentRepository;
-        this.revenueCalculator = revenueCalculator;
-        this.rounding = rounding;
-    }
 
     @Transactional(readOnly = true)
     public ReceivablesAgingReport calculate(

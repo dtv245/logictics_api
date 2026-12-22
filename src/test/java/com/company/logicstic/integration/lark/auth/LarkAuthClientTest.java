@@ -10,6 +10,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import com.company.logicstic.exception.ApiException;
+import com.company.logicstic.integration.lark.LarkFailurePolicy;
 import com.company.logicstic.integration.lark.config.LarkProperties;
 import java.time.Duration;
 import java.util.Map;
@@ -48,7 +49,7 @@ class LarkAuthClientTest {
                 Duration.ofMinutes(15),
                 "test-tenant");
 
-        authClient = new LarkAuthClient(properties, restTemplate);
+        authClient = new LarkAuthClient(properties, restTemplate, new LarkFailurePolicy(30));
     }
 
     @Test

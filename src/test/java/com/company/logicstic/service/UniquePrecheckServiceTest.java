@@ -25,6 +25,7 @@ import com.company.logicstic.exception.GlobalExceptionHandler;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.TenantRoleRepository;
 import com.company.logicstic.repository.TruckRepository;
+import com.company.logicstic.service.driver.DriverLookup;
 import com.company.logicstic.service.employee.EmployeeService;
 import com.company.logicstic.service.employee.RoleService;
 import com.company.logicstic.service.fleet.TruckService;
@@ -53,7 +54,8 @@ class UniquePrecheckServiceTest {
         var trucks = mock(TruckRepository.class);
         var employees = mock(EmployeeRepository.class);
         when(trucks.existsByNumber("TRUCK-EXISTING")).thenReturn(true);
-        var mvc = MockMvcBuilders.standaloneSetup(new TruckController(new TruckService(trucks, employees)))
+        var mvc = MockMvcBuilders.standaloneSetup(
+                        new TruckController(new TruckService(trucks, new DriverLookup(employees))))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
 
@@ -78,7 +80,8 @@ class UniquePrecheckServiceTest {
         existing.setVersion(0L);
         when(trucks.findById(id)).thenReturn(Optional.of(existing));
         when(trucks.existsByNumber("TRUCK-EXISTING")).thenReturn(true);
-        var mvc = MockMvcBuilders.standaloneSetup(new TruckController(new TruckService(trucks, employees)))
+        var mvc = MockMvcBuilders.standaloneSetup(
+                        new TruckController(new TruckService(trucks, new DriverLookup(employees))))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
 

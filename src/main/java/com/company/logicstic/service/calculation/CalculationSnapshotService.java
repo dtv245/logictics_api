@@ -5,6 +5,7 @@ import com.company.logicstic.repository.CalculationSnapshotRepository;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.HexFormat;
 import java.util.UUID;
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class CalculationSnapshotService {
 
     private final CalculationSnapshotRepository snapshotRepository;
+    private final Clock clock;
 
     @Transactional
     public CalculationSnapshot recordSnapshot(
@@ -47,7 +49,7 @@ public class CalculationSnapshotService {
         snapshot.setCurrency(currency);
         snapshot.setCalculatedBy(calculatedBy);
         snapshot.setCorrelationId(correlationId);
-        snapshot.setCalculatedAt(OffsetDateTime.now());
+        snapshot.setCalculatedAt(OffsetDateTime.now(clock));
         snapshot.setChecksum(computeChecksum(snapshot.getInputJson(), snapshot.getResultJson()));
 
         return snapshotRepository.save(snapshot);

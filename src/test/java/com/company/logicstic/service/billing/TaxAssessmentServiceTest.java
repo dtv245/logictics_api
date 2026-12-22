@@ -13,6 +13,7 @@ import com.company.logicstic.repository.TaxAssessmentRepository;
 import com.company.logicstic.service.rating.CurrencyScaleProvider;
 import com.company.logicstic.service.rating.RatingFingerprintService;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -24,7 +25,8 @@ class TaxAssessmentServiceTest {
             mock(EmployeeRepository.class),
             mock(LoadRepository.class),
             new CurrencyScaleProvider(),
-            new RatingFingerprintService(new ObjectMapper()));
+            new RatingFingerprintService(new ObjectMapper()),
+            Clock.systemUTC());
 
     private TaxAssessmentRequest request(String currency, String tax, String source) {
         return new TaxAssessmentRequest(

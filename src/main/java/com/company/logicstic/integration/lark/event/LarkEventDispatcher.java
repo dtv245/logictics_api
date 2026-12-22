@@ -8,12 +8,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.RejectedExecutionException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 
 @Component
 public class LarkEventDispatcher {
@@ -27,7 +25,6 @@ public class LarkEventDispatcher {
     private final Set<String> scheduled = ConcurrentHashMap.newKeySet();
     private final Map<String, LarkEventDeduplicator.Delivery> active = new ConcurrentHashMap<>();
 
-    @Autowired
     public LarkEventDispatcher(
             LarkEventDeduplicator deduplicator,
             @Qualifier("larkEventExecutor") LarkEventExecutor executor,
@@ -41,20 +38,6 @@ public class LarkEventDispatcher {
         this.tenantScope = tenantScope;
         this.json = json;
         this.processing = processing;
-    }
-
-    public LarkEventDispatcher(
-            LarkEventDeduplicator deduplicator,
-            LarkEventExecutor executor,
-            List<LarkEventHandler> handlers,
-            LarkEventTenantScope tenantScope) {
-        this(
-                deduplicator,
-                executor,
-                handlers,
-                tenantScope,
-                JsonMapper.builder().build(),
-                LarkEventProcessingProperties.defaults());
     }
 
     public void accept(String eventId, String eventType, JsonNode event) {

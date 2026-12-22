@@ -20,17 +20,17 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class DriverRankingService {
 
     private final EmployeeRepository employeeRepository;
@@ -39,37 +39,6 @@ public class DriverRankingService {
     private final LoadRepository loadRepository;
     private final InvoiceRepository invoiceRepository;
     private final ZoneId appZoneId;
-
-    @Autowired
-    public DriverRankingService(
-            EmployeeRepository employeeRepository,
-            TripRepository tripRepository,
-            TripDriverAssignmentRepository tripDriverAssignmentRepository,
-            LoadRepository loadRepository,
-            InvoiceRepository invoiceRepository,
-            ZoneId appZoneId) {
-        this.employeeRepository = employeeRepository;
-        this.tripRepository = tripRepository;
-        this.tripDriverAssignmentRepository = tripDriverAssignmentRepository;
-        this.loadRepository = loadRepository;
-        this.invoiceRepository = invoiceRepository;
-        this.appZoneId = appZoneId != null ? appZoneId : ZoneOffset.UTC;
-    }
-
-    public DriverRankingService(
-            EmployeeRepository employeeRepository,
-            TripRepository tripRepository,
-            TripDriverAssignmentRepository tripDriverAssignmentRepository,
-            LoadRepository loadRepository,
-            InvoiceRepository invoiceRepository) {
-        this(
-                employeeRepository,
-                tripRepository,
-                tripDriverAssignmentRepository,
-                loadRepository,
-                invoiceRepository,
-                ZoneOffset.UTC);
-    }
 
     @Transactional(readOnly = true)
     public DriverRankingReport getRanking(LocalDate from, LocalDate to, String currency, String sortBy, int limit) {

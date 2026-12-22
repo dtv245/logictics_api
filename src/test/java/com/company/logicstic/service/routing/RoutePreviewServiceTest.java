@@ -25,6 +25,7 @@ import com.company.logicstic.integration.routing.RoutingProperties;
 import com.company.logicstic.integration.routing.RoutingUnavailableException;
 import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TripStopRepository;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -58,7 +59,8 @@ class RoutePreviewServiceTest {
         tripStops = mock(TripStopRepository.class);
         matrices = mock(DistanceMatrixService.class);
         properties = new RoutingProperties("", "driving", Duration.ofSeconds(1), 20, 25, 8, 2_000L);
-        service = new RoutePreviewService(trips, tripStops, matrices, new RouteOptimizationSolver(), properties);
+        service = new RoutePreviewService(
+                trips, tripStops, matrices, new RouteOptimizationSolver(), properties, Clock.systemUTC());
 
         truck = new Truck();
         truck.setVehicleCapacity(100);
@@ -186,7 +188,8 @@ class RoutePreviewServiceTest {
     @Test
     void stopLimitIsEnforcedInsteadOfTruncatingTheTrip() {
         properties = new RoutingProperties("", "driving", Duration.ofSeconds(1), 2, 3, 2, 2_000L);
-        service = new RoutePreviewService(trips, tripStops, matrices, new RouteOptimizationSolver(), properties);
+        service = new RoutePreviewService(
+                trips, tripStops, matrices, new RouteOptimizationSolver(), properties, Clock.systemUTC());
         givenStops(
                 stop("PICKUP", "PENDING", 1, load(UUID.randomUUID(), 10, false), 10.1, 106.1),
                 stop("PICKUP", "PENDING", 2, load(UUID.randomUUID(), 10, false), 10.2, 106.2),

@@ -1,6 +1,7 @@
 package com.company.logicstic.integration.lark.event;
 
 import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.database;
+import static com.company.logicstic.integration.lark.event.LarkEventTestSupport.inbox;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -17,8 +18,8 @@ class LarkEventDeduplicatorTest {
     @Test
     void databaseConstraintDeduplicatesAcrossInstancesAndThreads() throws Exception {
         var source = database();
-        var one = new LarkEventDeduplicator(source);
-        var two = new LarkEventDeduplicator(source);
+        var one = inbox(source, Clock.systemUTC());
+        var two = inbox(source, Clock.systemUTC());
         var calls = new ArrayList<Callable<Optional<LarkEventDeduplicator.Claim>>>();
         for (int i = 0; i < 16; i++) {
             var instance = i % 2 == 0 ? one : two;
@@ -35,11 +36,11 @@ class LarkEventDeduplicatorTest {
     void expiresAfter24HoursAndOldReleaseCannotDeleteNewClaim() {
         var source = database();
         var start = Instant.parse("2026-01-01T00:00:00Z");
-        var one = new LarkEventDeduplicator(source, Clock.fixed(start, ZoneOffset.UTC));
+        var one = inbox(source, Clock.fixed(start, ZoneOffset.UTC));
         var old = one.claim("event-one").orElseThrow();
-        var beforeExpiry = new LarkEventDeduplicator(source, Clock.fixed(start.plusSeconds(86399), ZoneOffset.UTC));
+        var beforeExpiry = inbox(source, Clock.fixed(start.plusSeconds(86399), ZoneOffset.UTC));
         assertTrue(beforeExpiry.claim("event-one").isEmpty());
-        var afterExpiry = new LarkEventDeduplicator(source, Clock.fixed(start.plusSeconds(86400), ZoneOffset.UTC));
+        var afterExpiry = inbox(source, Clock.fixed(start.plusSeconds(86400), ZoneOffset.UTC));
         assertTrue(afterExpiry.claim("event-one").isPresent());
         one.release(old);
         assertTrue(afterExpiry.claim("event-one").isEmpty());
@@ -47,7 +48,7 @@ class LarkEventDeduplicatorTest {
 
     @Test
     void releaseAllowsRetryAfterRejectedSubmission() {
-        var dedupe = new LarkEventDeduplicator(database());
+        var dedupe = inbox(database(), Clock.systemUTC());
         var claim = dedupe.claim("event-one").orElseThrow();
         dedupe.release(claim);
         assertTrue(dedupe.claim("event-one").isPresent());

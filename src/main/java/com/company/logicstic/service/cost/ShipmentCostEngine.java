@@ -24,8 +24,8 @@ import com.company.logicstic.repository.TripStopRepository;
 import com.company.logicstic.repository.TruckRepository;
 import com.company.logicstic.service.calculation.ApprovedExpenseProjector;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -47,6 +47,7 @@ public class ShipmentCostEngine {
     private final ExpenseRepository expenseRepository;
     private final EmployeeRepository employeeRepository;
     private final ApprovedExpenseProjector approvedExpenseProjector;
+    private final Clock clock;
 
     @Transactional
     public ShipmentCostView createCost(UUID loadId, CreateShipmentCostRequest req) {
@@ -124,7 +125,7 @@ public class ShipmentCostEngine {
         cost.setUnitRate(req.unitRate());
         cost.setAmount(req.amount());
         cost.setCurrency(CurrencyGuard.canonical(req.currency()));
-        cost.setIncurredAt(req.incurredAt() != null ? req.incurredAt() : OffsetDateTime.now(ZoneOffset.UTC));
+        cost.setIncurredAt(req.incurredAt() != null ? req.incurredAt() : OffsetDateTime.now(clock));
         cost.setNote(req.note());
 
         ShipmentCost saved = shipmentCostRepository.save(cost);
@@ -186,7 +187,7 @@ public class ShipmentCostEngine {
                     "Only DRAFT costs can be verified; current status is " + cost.getStatus());
         }
         cost.setStatus(ShipmentCostStatus.VERIFIED.name());
-        cost.setVerifiedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        cost.setVerifiedAt(OffsetDateTime.now(clock));
         cost.setVerifiedBy(actorId);
         return toView(shipmentCostRepository.save(cost));
     }
@@ -204,7 +205,7 @@ public class ShipmentCostEngine {
                     "Only VERIFIED costs can be approved; current status is " + cost.getStatus());
         }
         cost.setStatus(ShipmentCostStatus.APPROVED.name());
-        cost.setApprovedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        cost.setApprovedAt(OffsetDateTime.now(clock));
         cost.setApprovedBy(actorId);
         return toView(shipmentCostRepository.save(cost));
     }
@@ -225,7 +226,7 @@ public class ShipmentCostEngine {
             return toView(cost);
         }
         cost.setStatus(ShipmentCostStatus.VOIDED.name());
-        cost.setVoidedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        cost.setVoidedAt(OffsetDateTime.now(clock));
         cost.setVoidedBy(actorId);
         cost.setVoidReason(trimmedReason);
         return toView(shipmentCostRepository.save(cost));

@@ -8,27 +8,18 @@ import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.DocumentRepository;
 import com.company.logicstic.service.driver.DriverExpiryStatusCalculator;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class DocumentService {
 
     private final DocumentRepository documentRepository;
     private final DriverExpiryStatusCalculator expiryCalculator;
-
-    @Autowired
-    public DocumentService(DocumentRepository documentRepository, DriverExpiryStatusCalculator expiryCalculator) {
-        this.documentRepository = documentRepository;
-        this.expiryCalculator = expiryCalculator;
-    }
-
-    public DocumentService(DocumentRepository documentRepository) {
-        this(documentRepository, new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh"));
-    }
 
     public PagedResponse<DocumentView> search(
             String type,

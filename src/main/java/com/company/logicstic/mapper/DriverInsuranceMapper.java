@@ -1,33 +1,26 @@
 package com.company.logicstic.mapper;
 
+import com.company.logicstic.common.Texts;
 import com.company.logicstic.dto.driverprofile.DriverInsuranceSensitiveView;
 import com.company.logicstic.dto.driverprofile.DriverInsuranceView;
 import com.company.logicstic.entity.DriverInsurance;
 import com.company.logicstic.service.driver.DriverExpiryStatusCalculator;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class DriverInsuranceMapper {
 
     private final DriverExpiryStatusCalculator expiryCalculator;
-
-    @Autowired
-    public DriverInsuranceMapper(DriverExpiryStatusCalculator expiryCalculator) {
-        this.expiryCalculator = expiryCalculator;
-    }
-
-    public DriverInsuranceMapper() {
-        this(new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh"));
-    }
 
     public DriverInsuranceView toView(DriverInsurance insurance) {
         var employeeId = insurance.getEmployee().getId();
         return new DriverInsuranceView(
                 insurance.getId(),
                 employeeId,
-                mask(insurance.getSocialInsuranceNumber()),
-                mask(insurance.getHealthInsuranceCardNumber()),
+                Texts.mask(insurance.getSocialInsuranceNumber()),
+                Texts.mask(insurance.getHealthInsuranceCardNumber()),
                 insurance.getRegisteredClinic(),
                 insurance.getParticipationStartDate(),
                 insurance.getParticipationEndDate(),
@@ -63,10 +56,5 @@ public class DriverInsuranceMapper {
                 insurance.getCreatedAt(),
                 insurance.getLastModifiedAt(),
                 expiryCalculator.status(insurance.getHealthInsuranceExpiryDate()));
-    }
-
-    private static String mask(String value) {
-        if (value == null || value.isBlank()) return null;
-        return value.length() <= 4 ? "****" : "****" + value.substring(value.length() - 4);
     }
 }

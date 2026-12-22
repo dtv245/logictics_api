@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 
+import com.company.logicstic.integration.lark.LarkFailurePolicy;
 import com.company.logicstic.integration.lark.config.LarkProperties;
 import java.time.Duration;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,7 +42,7 @@ class LarkBaseTokenProviderTest {
                 Duration.ofMinutes(15),
                 "test-tenant");
 
-        tokenProvider = new LarkBaseTokenProvider(properties, restTemplate);
+        tokenProvider = new LarkBaseTokenProvider(properties, restTemplate, new LarkFailurePolicy(30));
     }
 
     @Test

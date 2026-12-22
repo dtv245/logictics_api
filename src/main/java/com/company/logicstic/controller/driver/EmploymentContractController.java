@@ -9,6 +9,7 @@ import com.company.logicstic.service.driver.EmploymentContractService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -23,12 +24,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/drivers/{driverId}/contracts")
+@RequiredArgsConstructor
 public class EmploymentContractController {
     private final EmploymentContractService service;
-
-    public EmploymentContractController(EmploymentContractService service) {
-        this.service = service;
-    }
 
     @GetMapping
     public ResponseEntity<ApiResponse<PagedResponse<EmploymentContractView>>> list(

@@ -5,6 +5,7 @@ import jakarta.annotation.PreDestroy;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -14,19 +15,13 @@ import org.springframework.util.StringUtils;
 
 /** Dedicated lifecycle; does not enable scheduling or replace other @Async pools. */
 @Component
+@RequiredArgsConstructor
 public class LarkEventMaintenance implements AutoCloseable {
     private static final Logger log = LoggerFactory.getLogger(LarkEventMaintenance.class);
     private final LarkEventDispatcher dispatcher;
     private final LarkEventProcessingProperties processing;
     private final LarkProperties lark;
     private ScheduledExecutorService scheduler;
-
-    public LarkEventMaintenance(
-            LarkEventDispatcher dispatcher, LarkEventProcessingProperties processing, LarkProperties lark) {
-        this.dispatcher = dispatcher;
-        this.processing = processing;
-        this.lark = lark;
-    }
 
     @EventListener(ApplicationReadyEvent.class)
     public synchronized void start() {

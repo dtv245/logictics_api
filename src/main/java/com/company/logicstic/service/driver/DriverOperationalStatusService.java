@@ -4,45 +4,35 @@ import com.company.logicstic.dto.driverprofile.DriverOperationalStatusView;
 import com.company.logicstic.dto.driverprofile.UpdateDriverOperationalStatusRequest;
 import com.company.logicstic.entity.DriverOperationalStatus;
 import com.company.logicstic.entity.Employee;
-import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverOperationalStatusMapper;
 import com.company.logicstic.repository.DriverOperationalStatusRepository;
-import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.TruckRepository;
+import java.time.Clock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class DriverOperationalStatusService {
     private static final Set<String> AVAILABILITIES =
             Set.of("AVAILABLE", "ON_TRIP", "OFF_DUTY", "ON_LEAVE", "SUSPENDED");
 
     private final DriverOperationalStatusRepository statuses;
-    private final EmployeeRepository employees;
+    private final DriverLookup drivers;
     private final TruckRepository trucks;
     private final DriverOperationalStatusMapper mapper;
-
-    public DriverOperationalStatusService(
-            DriverOperationalStatusRepository statuses,
-            EmployeeRepository employees,
-            TruckRepository trucks,
-            DriverOperationalStatusMapper mapper) {
-        this.statuses = statuses;
-        this.employees = employees;
-        this.trucks = trucks;
-        this.mapper = mapper;
-    }
+    private final Clock clock;
 
     public DriverOperationalStatusView get(UUID driverId) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         DriverOperationalStatus status = statuses.findByEmployee_Id(driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver operational status not found: " + driverId));
         return toView(status, driverId);
@@ -50,12 +40,7 @@ public class DriverOperationalStatusService {
 
     @Transactional
     public DriverOperationalStatusView update(UUID driverId, UpdateDriverOperationalStatusRequest request) {
-        Employee driver = employees
-                .findByIdForUpdate(driverId)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + driverId));
-        if (driver.getEmployeeType() != EmployeeType.DRIVER) {
-            throw new ResourceNotFoundException("Driver not found: " + driverId);
-        }
+        Employee driver = drivers.requireForUpdate(driverId);
 
         if (request == null
                 || request.availability() == null
@@ -93,17 +78,8 @@ public class DriverOperationalStatusService {
     }
 
     private DriverOperationalStatusView toView(DriverOperationalStatus status, UUID driverId) {
-        var currentTrips = statuses.findCurrentTripIds(driverId, OffsetDateTime.now(ZoneOffset.UTC));
+        var currentTrips = statuses.findCurrentTripIds(driverId, OffsetDateTime.now(clock));
         UUID currentTripId = currentTrips.size() == 1 ? currentTrips.getFirst() : null;
         return mapper.toView(status, currentTripId);
-    }
-
-    private Employee requireDriver(UUID id) {
-        Employee driver =
-                employees.findById(id).orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (driver.getEmployeeType() != EmployeeType.DRIVER) {
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        }
-        return driver;
     }
 }

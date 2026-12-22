@@ -43,7 +43,6 @@ import java.util.UUID;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -56,7 +55,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 
 @Service
 @Slf4j
@@ -101,89 +99,14 @@ public class AiDispatchService {
             LoadService loadService,
             AiLoadGapRepository gapRepository,
             AiRunRepository runRepository,
-            DispatchEvidenceService dispatchEvidenceService) {
-        this(
-                sessionRepository,
-                decisionRepository,
-                loadRepository,
-                truckRepository,
-                employeeRepository,
-                gapService,
-                llmClient,
-                promptBuilder,
-                properties,
-                dispatchProperties,
-                loadService,
-                gapRepository,
-                runRepository,
-                dispatchEvidenceService,
-                null);
-    }
-
-    public AiDispatchService(
-            AiDispatchSessionRepository sessionRepository,
-            AiDispatchDecisionRepository decisionRepository,
-            LoadRepository loadRepository,
-            TruckRepository truckRepository,
-            EmployeeRepository employeeRepository,
-            AiGapService gapService,
-            LlmClient llmClient,
-            PromptBuilder promptBuilder,
-            AiProperties properties,
-            AiDispatchProperties dispatchProperties,
-            LoadService loadService,
-            AiLoadGapRepository gapRepository,
-            AiRunRepository runRepository,
-            DispatchEvidenceService dispatchEvidenceService,
-            TripDriverAssignmentRepository assignmentRepository) {
-        this(
-                sessionRepository,
-                decisionRepository,
-                loadRepository,
-                truckRepository,
-                employeeRepository,
-                gapService,
-                llmClient,
-                promptBuilder,
-                properties,
-                dispatchProperties,
-                loadService,
-                gapRepository,
-                runRepository,
-                dispatchEvidenceService,
-                assignmentRepository,
-                JsonMapper.builder().build(),
-                null);
-    }
-
-    @Autowired
-    public AiDispatchService(
-            AiDispatchSessionRepository sessionRepository,
-            AiDispatchDecisionRepository decisionRepository,
-            LoadRepository loadRepository,
-            TruckRepository truckRepository,
-            EmployeeRepository employeeRepository,
-            AiGapService gapService,
-            LlmClient llmClient,
-            PromptBuilder promptBuilder,
-            AiProperties properties,
-            AiDispatchProperties dispatchProperties,
-            LoadService loadService,
-            AiLoadGapRepository gapRepository,
-            AiRunRepository runRepository,
             DispatchEvidenceService dispatchEvidenceService,
             TripDriverAssignmentRepository assignmentRepository,
             ObjectMapper json,
             PlatformTransactionManager transactionManager) {
         this.json = json;
-        if (transactionManager == null) {
-            this.readTransaction = null;
-            this.writeTransaction = null;
-        } else {
-            this.readTransaction = new TransactionTemplate(transactionManager);
-            this.readTransaction.setReadOnly(true);
-            this.writeTransaction = new TransactionTemplate(transactionManager);
-        }
+        this.readTransaction = new TransactionTemplate(transactionManager);
+        this.readTransaction.setReadOnly(true);
+        this.writeTransaction = new TransactionTemplate(transactionManager);
         this.sessionRepository = sessionRepository;
         this.decisionRepository = decisionRepository;
         this.loadRepository = loadRepository;
@@ -455,7 +378,7 @@ public class AiDispatchService {
     private record DispatchInput(Load load, DispatchEvidenceService.Preparation preparation) {}
 
     private static <T> T inTransaction(TransactionTemplate template, Supplier<T> work) {
-        return template == null ? work.get() : template.execute(status -> work.get());
+        return template.execute(status -> work.get());
     }
 
     private record RankedCandidate(
@@ -672,18 +595,16 @@ public class AiDispatchService {
         }
 
         // Shared feasibility and HOS check
-        if (dispatchEvidenceService != null) {
-            DispatchEvidenceService.FeasibilityResult feasibility =
-                    dispatchEvidenceService.assessCandidateFeasibility(load, truck);
-            if (feasibility != null && !feasibility.ok()) {
-                decision.markFailed("FEASIBILITY_FAILED: " + feasibility.reason());
-                decisionRepository.save(decision);
-                throw new FeasibilityFailedException("Revalidation thất bại: " + feasibility.reason());
-            }
+        DispatchEvidenceService.FeasibilityResult feasibility =
+                dispatchEvidenceService.assessCandidateFeasibility(load, truck);
+        if (feasibility != null && !feasibility.ok()) {
+            decision.markFailed("FEASIBILITY_FAILED: " + feasibility.reason());
+            decisionRepository.save(decision);
+            throw new FeasibilityFailedException("Revalidation thất bại: " + feasibility.reason());
         }
 
         // Check truck concurrency: truck already assigned to another active load
-        if (loadRepository != null && loadRepository.existsActiveLoadForTruck(truck.getId(), load.getId())) {
+        if (loadRepository.existsActiveLoadForTruck(truck.getId(), load.getId())) {
             decision.markFailed("FEASIBILITY_FAILED: Xe đã được gán cho một chuyến hàng đang hoạt động khác");
             decisionRepository.save(decision);
             throw new FeasibilityFailedException(
@@ -691,7 +612,7 @@ public class AiDispatchService {
         }
 
         // Check driver overlapping schedule on trips
-        if (truck.getMainDriver() != null && assignmentRepository != null) {
+        if (truck.getMainDriver() != null) {
             OffsetDateTime windowFrom =
                     load.getRequestedPickupDate() != null ? load.getRequestedPickupDate() : OffsetDateTime.now();
             OffsetDateTime windowTo = load.getRequestedDeliveryDate();

@@ -2,6 +2,7 @@ package com.company.logicstic.service.driver;
 
 import com.company.logicstic.common.DriverIdentifierFingerprint;
 import com.company.logicstic.common.PaginationValidator;
+import com.company.logicstic.common.Texts;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverlicense.CreateDriverLicenseRequest;
 import com.company.logicstic.dto.driverlicense.DriverLicenseSensitiveView;
@@ -10,18 +11,18 @@ import com.company.logicstic.dto.driverlicense.UpdateDriverLicenseRequest;
 import com.company.logicstic.entity.Document;
 import com.company.logicstic.entity.DriverLicense;
 import com.company.logicstic.entity.Employee;
-import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ConflictException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverLicenseMapper;
 import com.company.logicstic.repository.DocumentRepository;
 import com.company.logicstic.repository.DriverLicenseRepository;
-import com.company.logicstic.repository.EmployeeRepository;
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -30,48 +31,39 @@ import org.springframework.util.StringUtils;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class DriverLicenseService {
     private static final Set<String> LEGACY_LICENSE_DOCUMENT_TYPES = Set.of("GPLX", "DRIVER_LICENSE");
     private static final Set<String> IMAGE_DOCUMENT_TYPES =
             Set.of("GPLX", "DRIVER_LICENSE", "DRIVER_LICENSE_FRONT", "DRIVER_LICENSE_BACK");
 
     private final DriverLicenseRepository licenses;
-    private final EmployeeRepository employees;
+    private final DriverLookup drivers;
     private final DocumentRepository documents;
     private final DriverLicenseMapper mapper;
-
-    public DriverLicenseService(
-            DriverLicenseRepository licenses,
-            EmployeeRepository employees,
-            DocumentRepository documents,
-            DriverLicenseMapper mapper) {
-        this.licenses = licenses;
-        this.employees = employees;
-        this.documents = documents;
-        this.mapper = mapper;
-    }
+    private final Clock clock;
 
     public PagedResponse<DriverLicenseView> list(
             UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         var pageable = PaginationValidator.pageRequest(
                 page, pageSize, Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, sortProperty(orderBy)));
         return PagedResponse.from(licenses.findByEmployee_Id(driverId, pageable).map(mapper::toView));
     }
 
     public DriverLicenseView get(UUID driverId, UUID licenseId) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         return mapper.toView(requireLicense(driverId, licenseId));
     }
 
     public DriverLicenseSensitiveView getSensitive(UUID driverId, UUID licenseId) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         return mapper.toSensitiveView(requireLicense(driverId, licenseId));
     }
 
     @Transactional
     public DriverLicenseView create(UUID driverId, CreateDriverLicenseRequest request) {
-        Employee driver = requireDriverForUpdate(driverId);
+        Employee driver = drivers.requireForUpdate(driverId);
         String country = normalizeCountry(request.issuingCountry());
         String licenseNumber = request.licenseNumber().trim();
         String hmac = DriverIdentifierFingerprint.license(licenseNumber, driverId, country);
@@ -101,7 +93,7 @@ public class DriverLicenseService {
 
     @Transactional
     public DriverLicenseView update(UUID driverId, UUID licenseId, UpdateDriverLicenseRequest request) {
-        Employee driver = requireDriverForUpdate(driverId);
+        Employee driver = drivers.requireForUpdate(driverId);
         DriverLicense license = requireLicense(driverId, licenseId);
         String country = normalizeCountry(request.issuingCountry());
         String licenseNumber = StringUtils.hasText(request.licenseNumber())
@@ -133,7 +125,7 @@ public class DriverLicenseService {
 
     @Transactional
     public void deactivate(UUID driverId, UUID licenseId) {
-        requireDriverForUpdate(driverId);
+        drivers.requireForUpdate(driverId);
         DriverLicense license = requireLicense(driverId, licenseId);
         license.setStatus("inactive");
         save(license);
@@ -156,7 +148,7 @@ public class DriverLicenseService {
         if (!expiryDate.isAfter(issuedDate)) {
             throw new BadRequestException("INVALID_LICENSE_DATES", "Expiry date must be after the issue date");
         }
-        if (issuedDate.isAfter(OffsetDateTime.now())) {
+        if (issuedDate.isAfter(OffsetDateTime.now(clock))) {
             throw new BadRequestException("INVALID_LICENSE_DATES", "Issue date cannot be in the future");
         }
         if (remainingPoints != null && (remainingPoints < 0 || remainingPoints > 12)) {
@@ -166,11 +158,11 @@ public class DriverLicenseService {
         license.setLicenseClass(licenseClass.trim());
         license.setEndorsements(endorsements == null ? "" : endorsements.trim());
         license.setIssuingCountry(country);
-        license.setIssuingRegion(blankToNull(issuingRegion));
+        license.setIssuingRegion(Texts.blankToNull(issuingRegion));
         license.setIssuedDate(issuedDate);
         license.setExpiresAt(expiryDate);
         license.setMedicalCertExpiresAt(medicalCertificateExpiryDate);
-        license.setIssuedPlace(blankToNull(issuedPlace));
+        license.setIssuedPlace(Texts.blankToNull(issuedPlace));
         license.setRemainingPoints(remainingPoints == null ? null : remainingPoints.shortValue());
         license.setDocument(requireDocument(documentId, license.getEmployee().getId(), LEGACY_LICENSE_DOCUMENT_TYPES));
         license.setFrontImageDocument(
@@ -219,25 +211,6 @@ public class DriverLicenseService {
                 .orElseThrow(() -> new ResourceNotFoundException("Driver license not found: " + licenseId));
     }
 
-    private Employee requireDriver(UUID id) {
-        Employee driver =
-                employees.findById(id).orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (driver.getEmployeeType() != EmployeeType.DRIVER) {
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        }
-        return driver;
-    }
-
-    private Employee requireDriverForUpdate(UUID id) {
-        Employee driver = employees
-                .findByIdForUpdate(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (driver.getEmployeeType() != EmployeeType.DRIVER) {
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        }
-        return driver;
-    }
-
     private static String sortProperty(String field) {
         return switch (field == null ? "createdAt" : field) {
             case "id" -> "id";
@@ -253,9 +226,5 @@ public class DriverLicenseService {
 
     private static String normalizeCountry(String country) {
         return country.trim().toUpperCase(Locale.ROOT);
-    }
-
-    private static String blankToNull(String value) {
-        return StringUtils.hasText(value) ? value.trim() : null;
     }
 }

@@ -8,6 +8,7 @@ import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.ContainerRepository;
 import com.company.logicstic.repository.TerminalRepository;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -15,15 +16,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class ContainerService {
 
     private final ContainerRepository containerRepository;
     private final TerminalRepository terminalRepository;
-
-    public ContainerService(ContainerRepository containerRepository, TerminalRepository terminalRepository) {
-        this.containerRepository = containerRepository;
-        this.terminalRepository = terminalRepository;
-    }
 
     public PagedResponse<ContainerView> search(
             UUID currentTerminalId, int page, int pageSize, String orderBy, boolean descending) {

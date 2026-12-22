@@ -2,6 +2,7 @@ package com.company.logicstic.service.driver;
 
 import com.company.logicstic.common.DriverIdentifierFingerprint;
 import com.company.logicstic.common.PaginationValidator;
+import com.company.logicstic.common.Texts;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.driverprofile.CreateDriverBankAccountRequest;
 import com.company.logicstic.dto.driverprofile.DriverBankAccountSensitiveView;
@@ -9,15 +10,14 @@ import com.company.logicstic.dto.driverprofile.DriverBankAccountView;
 import com.company.logicstic.dto.driverprofile.UpdateDriverBankAccountRequest;
 import com.company.logicstic.entity.DriverBankAccount;
 import com.company.logicstic.entity.Employee;
-import com.company.logicstic.entity.EmployeeType;
 import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ConflictException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.mapper.DriverBankAccountMapper;
 import com.company.logicstic.repository.DriverBankAccountRepository;
-import com.company.logicstic.repository.EmployeeRepository;
 import java.util.Locale;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -26,22 +26,16 @@ import org.springframework.util.StringUtils;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class DriverBankAccountService {
     private static final String ACCOUNT_NUMBER_KIND = "driver-bank-account-number";
     private final DriverBankAccountRepository accounts;
-    private final EmployeeRepository employees;
+    private final DriverLookup drivers;
     private final DriverBankAccountMapper mapper;
-
-    public DriverBankAccountService(
-            DriverBankAccountRepository accounts, EmployeeRepository employees, DriverBankAccountMapper mapper) {
-        this.accounts = accounts;
-        this.employees = employees;
-        this.mapper = mapper;
-    }
 
     public PagedResponse<DriverBankAccountView> list(
             UUID driverId, int page, int pageSize, String orderBy, boolean descending) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         String property = switch (orderBy == null ? "createdAt" : orderBy) {
             case "bankName" -> "bankName";
             case "createdAt" -> "createdAt";
@@ -55,18 +49,18 @@ public class DriverBankAccountService {
     }
 
     public DriverBankAccountView get(UUID driverId, UUID accountId) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         return mapper.toView(requireAccount(driverId, accountId));
     }
 
     public DriverBankAccountSensitiveView getSensitive(UUID driverId, UUID accountId) {
-        requireDriver(driverId);
+        drivers.require(driverId);
         return mapper.toSensitiveView(requireAccount(driverId, accountId));
     }
 
     @Transactional
     public DriverBankAccountView create(UUID driverId, CreateDriverBankAccountRequest request) {
-        Employee driver = requireDriverForUpdate(driverId);
+        Employee driver = drivers.requireForUpdate(driverId);
         DriverBankAccount account = new DriverBankAccount();
         account.setEmployee(driver);
         apply(account, request.bankName(), request.accountNumber(), request.accountHolderName());
@@ -78,7 +72,7 @@ public class DriverBankAccountService {
 
     @Transactional
     public DriverBankAccountView update(UUID driverId, UUID accountId, UpdateDriverBankAccountRequest request) {
-        Employee driver = requireDriverForUpdate(driverId);
+        Employee driver = drivers.requireForUpdate(driverId);
         DriverBankAccount account = requireAccount(driverId, accountId);
         apply(account, request.bankName(), request.accountNumber(), request.accountHolderName());
         if (Boolean.TRUE.equals(request.primary()) && Boolean.TRUE.equals(request.active())) {
@@ -92,7 +86,7 @@ public class DriverBankAccountService {
 
     @Transactional
     public void deactivate(UUID driverId, UUID accountId) {
-        requireDriverForUpdate(driverId);
+        drivers.requireForUpdate(driverId);
         DriverBankAccount account = requireAccount(driverId, accountId);
         account.setActive(false);
         account.setPrimary(false);
@@ -114,7 +108,7 @@ public class DriverBankAccountService {
         String normalized = submittedNumber.trim();
         if (normalized.matches("\\*{4}[A-Za-z0-9]{4}")) {
             String current = account.getAccountNumber();
-            if (!StringUtils.hasText(current) || !mask(current).equals(normalized.toUpperCase(Locale.ROOT))) {
+            if (!StringUtils.hasText(current) || !Texts.mask(current).equals(normalized.toUpperCase(Locale.ROOT))) {
                 throw new BadRequestException(
                         "MASKED_IDENTIFIER_CANNOT_BE_CHANGED",
                         "A masked bank account number can only be sent back unchanged");
@@ -140,28 +134,5 @@ public class DriverBankAccountService {
     private DriverBankAccount requireAccount(UUID driverId, UUID accountId) {
         return accounts.findByIdAndEmployee_Id(accountId, driverId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver bank account not found: " + accountId));
-    }
-
-    private Employee requireDriver(UUID id) {
-        Employee driver =
-                employees.findById(id).orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (driver.getEmployeeType() != EmployeeType.DRIVER) {
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        }
-        return driver;
-    }
-
-    private Employee requireDriverForUpdate(UUID id) {
-        Employee driver = employees
-                .findByIdForUpdate(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found: " + id));
-        if (driver.getEmployeeType() != EmployeeType.DRIVER) {
-            throw new ResourceNotFoundException("Driver not found: " + id);
-        }
-        return driver;
-    }
-
-    private static String mask(String value) {
-        return value.length() <= 4 ? "****" : "****" + value.substring(value.length() - 4);
     }
 }

@@ -26,6 +26,7 @@ import com.company.logicstic.repository.PaymentCommandRepository;
 import com.company.logicstic.repository.PaymentRepository;
 import com.company.logicstic.repository.TruckRepository;
 import com.company.logicstic.service.billing.PaymentService;
+import com.company.logicstic.service.driver.DriverLookup;
 import com.company.logicstic.service.fleet.TruckService;
 import com.company.logicstic.service.payroll.PayPeriodService;
 import com.company.logicstic.service.rating.RatingFingerprintService;
@@ -53,8 +54,8 @@ class PaginationHttpContractTest {
         var repository = mock(TruckRepository.class);
         when(repository.search(any(), any(), any(), any(Pageable.class)))
                 .thenAnswer(call -> new PageImpl<>(List.of(), call.getArgument(3), 0));
-        var mvc = MockMvcBuilders.standaloneSetup(
-                        new TruckController(new TruckService(repository, mock(EmployeeRepository.class))))
+        var mvc = MockMvcBuilders.standaloneSetup(new TruckController(
+                        new TruckService(repository, new DriverLookup(mock(EmployeeRepository.class)))))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
         mvc.perform(get("/api/trucks").param("page", String.valueOf(page)).param("pageSize", String.valueOf(size)))
@@ -66,8 +67,8 @@ class PaginationHttpContractTest {
     @Test
     void invalidSortAndInvalidTypesCannotReachRepository() throws Exception {
         var repository = mock(TruckRepository.class);
-        var mvc = MockMvcBuilders.standaloneSetup(
-                        new TruckController(new TruckService(repository, mock(EmployeeRepository.class))))
+        var mvc = MockMvcBuilders.standaloneSetup(new TruckController(
+                        new TruckService(repository, new DriverLookup(mock(EmployeeRepository.class)))))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
         for (String sort : List.of("unknown", " ", "number desc;drop table trucks", "customer.secret")) {

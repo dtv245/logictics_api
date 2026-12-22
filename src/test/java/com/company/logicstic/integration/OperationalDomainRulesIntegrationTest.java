@@ -65,12 +65,15 @@ import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TripStopRepository;
 import com.company.logicstic.repository.TruckRepository;
 import com.company.logicstic.service.cost.DetentionCalculator;
+import com.company.logicstic.service.driver.DriverLookup;
 import com.company.logicstic.service.load.LoadService;
 import com.company.logicstic.service.rating.LoadPickupBusinessDateService;
+import com.company.logicstic.service.system.CurrentUserService;
 import com.company.logicstic.service.trip.TripExecutionService;
 import com.company.logicstic.service.trip.TripService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -96,6 +99,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -193,6 +197,20 @@ class OperationalDomainRulesIntegrationTest {
     @BeforeEach
     void setUp() {
         // Construct Domain Services
+        LarkProperties larkProperties = new LarkProperties(
+                false,
+                null,
+                null,
+                null,
+                "https://open.larksuite.com",
+                null,
+                "https://open.larksuite.com",
+                null,
+                null,
+                "default",
+                "",
+                "");
+
         loadService = new LoadService(
                 loadRepository,
                 customerRepository,
@@ -200,13 +218,19 @@ class OperationalDomainRulesIntegrationTest {
                 employeeRepository,
                 loadMapper,
                 pickupDates,
-                eventPublisher);
+                eventPublisher,
+                larkProperties,
+                Clock.systemUTC());
 
         tripService =
                 new TripService(tripRepository, truckRepository, tripMapper, assignmentRepository, tripStopRepository);
 
-        tripExecutionService =
-                new TripExecutionService(tripRepository, employeeRepository, assignmentRepository, tripStopRepository);
+        tripExecutionService = new TripExecutionService(
+                tripRepository,
+                new DriverLookup(employeeRepository),
+                assignmentRepository,
+                tripStopRepository,
+                Clock.systemUTC());
 
         detentionCalculator = new DetentionCalculator(new FinancialRoundingPolicy(
                 "TEST-V1", RoundingMode.HALF_UP, RoundingMode.HALF_UP, RoundingMode.HALF_UP));
@@ -244,24 +268,12 @@ class OperationalDomainRulesIntegrationTest {
                 aiGapRepository,
                 aiRunRepository,
                 dispatchEvidenceService,
-                assignmentRepository);
+                assignmentRepository,
+                JsonMapper.builder().build(),
+                mock(PlatformTransactionManager.class));
 
-        LarkProperties larkProperties = new LarkProperties(
-                false,
-                null,
-                null,
-                null,
-                "https://open.larksuite.com",
-                null,
-                "https://open.larksuite.com",
-                null,
-                null,
-                "default",
-                "",
-                "");
-
-        aiDispatchController =
-                new AiDispatchController(aiDispatchService, employeeRepository, larkProperties, aiProperties);
+        aiDispatchController = new AiDispatchController(
+                aiDispatchService, mock(CurrentUserService.class), larkProperties, aiProperties);
 
         aiDispatchMvc = MockMvcBuilders.standaloneSetup(aiDispatchController)
                 .setControllerAdvice(new GlobalExceptionHandler())
@@ -938,8 +950,8 @@ class OperationalDomainRulesIntegrationTest {
                     "default",
                     "",
                     "");
-            AiDispatchController standaloneController =
-                    new AiDispatchController(mockDispatchService, employeeRepository, larkProps, aiProperties);
+            AiDispatchController standaloneController = new AiDispatchController(
+                    mockDispatchService, mock(CurrentUserService.class), larkProps, aiProperties);
             MockMvc standaloneMvc = MockMvcBuilders.standaloneSetup(standaloneController)
                     .setControllerAdvice(new GlobalExceptionHandler())
                     .build();

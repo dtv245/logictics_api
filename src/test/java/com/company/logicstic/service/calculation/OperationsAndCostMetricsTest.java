@@ -55,13 +55,15 @@ class OperationsAndCostMetricsTest {
         operationsMetricsService = new OperationsMetricsService(
                 new OnTimeCalculator(loadRepository, rounding),
                 new DelayCalculator(loadRepository, rounding),
-                new ExceptionMetricsService(loadExceptionRepository, rounding));
+                new ExceptionMetricsService(loadExceptionRepository, rounding),
+                ZoneOffset.UTC);
         operatingCostCalculator = new OperatingCostCalculator(
                 expenseRepository,
                 tripRepository,
                 new ExpenseReportService(expenseRepository, rounding),
                 new MaintenanceReportService(maintenanceRecordRepository),
-                rounding);
+                rounding,
+                ZoneOffset.UTC);
     }
 
     @Test

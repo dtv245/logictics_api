@@ -20,8 +20,8 @@ import com.company.logicstic.service.rating.CurrencyScaleProvider;
 import com.company.logicstic.service.rating.RatingFingerprintService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -50,6 +50,7 @@ public class BillingService {
     private final RatingFingerprintService fingerprints;
     private final CurrencyScaleProvider scales;
     private final SettlementRevenueService settlementRevenue;
+    private final Clock clock;
 
     private ApiException conflict(String code, String message) {
         return new ApiException(HttpStatus.CONFLICT, code, message);
@@ -210,7 +211,7 @@ public class BillingService {
     }
 
     private OffsetDateTime now() {
-        return OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
+        return OffsetDateTime.now(clock).truncatedTo(ChronoUnit.MICROS);
     }
 
     @Transactional

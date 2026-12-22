@@ -1,9 +1,9 @@
 package com.company.logicstic.integration;
 
+import static com.company.logicstic.integration.TestIdentity.employee;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -208,12 +208,12 @@ class RatingPolicyPostgresTest {
                         .content(body))
                 .andExpect(status().isUnauthorized());
         mvc.perform(post("/api/rating/contracts")
-                        .with(user(f.email()).roles("DRIVER"))
+                        .with(employee(f.email(), "DRIVER"))
                         .contentType("application/json")
                         .content(body))
                 .andExpect(status().isForbidden());
         var response = mvc.perform(post("/api/rating/contracts")
-                        .with(user(f.email()).roles("ACCOUNTANT"))
+                        .with(employee(f.email(), "ACCOUNTANT"))
                         .contentType("application/json")
                         .content(body))
                 .andExpect(status().isCreated())

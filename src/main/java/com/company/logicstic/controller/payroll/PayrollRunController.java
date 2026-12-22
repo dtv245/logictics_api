@@ -2,14 +2,12 @@ package com.company.logicstic.controller.payroll;
 
 import com.company.logicstic.dto.payroll.CalculatePayrollRequest;
 import com.company.logicstic.dto.payroll.PayrollRunView;
-import com.company.logicstic.exception.ForbiddenException;
-import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.service.payroll.PayrollCalculationService;
 import com.company.logicstic.service.payroll.PayrollWorkflowService;
+import com.company.logicstic.service.system.CurrentUserService;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class PayrollRunController {
     private final PayrollCalculationService calculation;
     private final PayrollWorkflowService workflow;
-    private final EmployeeRepository employees;
+    private final CurrentUserService currentUser;
 
     @PostMapping("/calculate")
     public PayrollRunView calculate(@Valid @RequestBody CalculatePayrollRequest request) {
@@ -41,26 +39,17 @@ public class PayrollRunController {
     }
 
     @PostMapping("/{id}/submit-review")
-    public PayrollRunView review(@PathVariable UUID id, Authentication auth) {
-        return workflow.transition(id, "IN_REVIEW", actor(auth));
+    public PayrollRunView review(@PathVariable UUID id) {
+        return workflow.transition(id, "IN_REVIEW", currentUser.requireEmployeeId());
     }
 
     @PostMapping("/{id}/approve")
-    public PayrollRunView approve(@PathVariable UUID id, Authentication auth) {
-        return workflow.transition(id, "APPROVED", actor(auth));
+    public PayrollRunView approve(@PathVariable UUID id) {
+        return workflow.transition(id, "APPROVED", currentUser.requireEmployeeId());
     }
 
     @PostMapping("/{id}/lock")
-    public PayrollRunView lock(@PathVariable UUID id, Authentication auth) {
-        return workflow.transition(id, "LOCKED", actor(auth));
-    }
-
-    private UUID actor(Authentication auth) {
-        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal()))
-            throw new ForbiddenException("Authenticated payroll actor required");
-        return employees
-                .findByEmail(auth.getName())
-                .orElseThrow(() -> new ForbiddenException("Payroll actor must map to an employee"))
-                .getId();
+    public PayrollRunView lock(@PathVariable UUID id) {
+        return workflow.transition(id, "LOCKED", currentUser.requireEmployeeId());
     }
 }

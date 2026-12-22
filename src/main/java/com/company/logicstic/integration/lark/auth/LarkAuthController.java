@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,13 +18,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/auth/lark")
+@RequiredArgsConstructor
 public class LarkAuthController {
 
     private final LarkAuthService authService;
-
-    public LarkAuthController(LarkAuthService authService) {
-        this.authService = authService;
-    }
 
     @GetMapping("/authorize")
     public ResponseEntity<ApiResponse<Map<String, String>>> getAuthorizeUrl(

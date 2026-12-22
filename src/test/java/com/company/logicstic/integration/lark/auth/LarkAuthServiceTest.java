@@ -27,6 +27,7 @@ import com.company.logicstic.integration.lark.config.LarkProperties;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LarkUserMappingRepository;
 import com.company.logicstic.tenancy.TenantContext;
+import com.company.logicstic.tenancy.TenantDataSourceService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
@@ -52,6 +53,7 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 
@@ -72,6 +74,9 @@ class LarkAuthServiceTest {
     @Mock
     private LarkUserMappingRepository larkUserMappingRepository;
 
+    private final ObjectProvider<TenantDataSourceService> noTenants =
+            new StaticListableBeanFactory().getBeanProvider(TenantDataSourceService.class);
+
     private LarkProperties properties;
     private LarkAuthService authService;
 
@@ -89,7 +94,13 @@ class LarkAuthServiceTest {
                 Duration.ofMinutes(15),
                 "test-tenant");
 
-        authService = new LarkAuthService(properties, authClient, employeeRepository, larkUserMappingRepository, null);
+        authService = new LarkAuthService(
+                properties,
+                authClient,
+                employeeRepository,
+                larkUserMappingRepository,
+                noTenants,
+                new InMemoryOAuthStateStore());
     }
 
     @Test
@@ -511,7 +522,8 @@ class LarkAuthServiceTest {
     @Test
     @DisplayName("Login without persistent mapping repository fails closed")
     void loginWithoutMappingRepository_throws403() {
-        LarkAuthService minimalService = new LarkAuthService(properties, authClient, employeeRepository);
+        LarkAuthService minimalService = new LarkAuthService(
+                properties, authClient, employeeRepository, null, noTenants, new InMemoryOAuthStateStore());
 
         String state = minimalService.createState("/minimal");
         String email = "minimal@company.com";
@@ -780,13 +792,10 @@ class LarkAuthServiceTest {
     @Test
     void sharedStateStoreRejectsReplayAcrossServiceInstances() {
         var store = new InMemoryOAuthStateStore();
-        @SuppressWarnings("unchecked")
-        ObjectProvider<OAuthStateStore> provider = mock(ObjectProvider.class);
-        when(provider.getIfAvailable()).thenReturn(store);
         var first = new LarkAuthService(
-                properties, authClient, employeeRepository, larkUserMappingRepository, null, provider);
+                properties, authClient, employeeRepository, larkUserMappingRepository, noTenants, store);
         var second = new LarkAuthService(
-                properties, authClient, employeeRepository, larkUserMappingRepository, null, provider);
+                properties, authClient, employeeRepository, larkUserMappingRepository, noTenants, store);
         String state = first.createState("/dashboard");
 
         assertThat(second.validateState(state)).isEqualTo("/dashboard");

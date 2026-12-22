@@ -21,14 +21,14 @@ import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.repository.TruckRepository;
 import com.company.logicstic.service.rating.LoadPickupBusinessDateService;
-import com.company.logicstic.tenancy.TenantContext;
 import jakarta.validation.Valid;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -39,6 +39,7 @@ import org.springframework.validation.annotation.Validated;
 @Service
 @Transactional(readOnly = true)
 @Validated
+@RequiredArgsConstructor
 public class LoadService {
 
     private final LoadRepository loadRepository;
@@ -49,55 +50,7 @@ public class LoadService {
     private final LoadPickupBusinessDateService pickupDates;
     private final ApplicationEventPublisher eventPublisher;
     private final LarkProperties larkProperties;
-
-    public LoadService(
-            LoadRepository loadRepository,
-            CustomerRepository customerRepository,
-            TruckRepository truckRepository,
-            EmployeeRepository employeeRepository,
-            LoadMapper loadMapper,
-            LoadPickupBusinessDateService pickupDates) {
-        this(loadRepository, customerRepository, truckRepository, employeeRepository, loadMapper, pickupDates, null);
-    }
-
-    public LoadService(
-            LoadRepository loadRepository,
-            CustomerRepository customerRepository,
-            TruckRepository truckRepository,
-            EmployeeRepository employeeRepository,
-            LoadMapper loadMapper,
-            LoadPickupBusinessDateService pickupDates,
-            ApplicationEventPublisher eventPublisher) {
-        this(
-                loadRepository,
-                customerRepository,
-                truckRepository,
-                employeeRepository,
-                loadMapper,
-                pickupDates,
-                eventPublisher,
-                null);
-    }
-
-    @Autowired
-    public LoadService(
-            LoadRepository loadRepository,
-            CustomerRepository customerRepository,
-            TruckRepository truckRepository,
-            EmployeeRepository employeeRepository,
-            LoadMapper loadMapper,
-            LoadPickupBusinessDateService pickupDates,
-            ApplicationEventPublisher eventPublisher,
-            LarkProperties larkProperties) {
-        this.larkProperties = larkProperties;
-        this.loadRepository = loadRepository;
-        this.customerRepository = customerRepository;
-        this.truckRepository = truckRepository;
-        this.employeeRepository = employeeRepository;
-        this.loadMapper = loadMapper;
-        this.pickupDates = pickupDates;
-        this.eventPublisher = eventPublisher;
-    }
+    private final Clock clock;
 
     public PagedResponse<LoadView> search(
             String search,
@@ -219,9 +172,8 @@ public class LoadService {
                     Map.of("truckStatus", truck.getStatus()));
         }
 
-        if (loadRepository != null
-                && loadRepository.existsActiveLoadForTruck(
-                        truck.getId(), load.getId() != null ? load.getId() : UUID.randomUUID())) {
+        if (loadRepository.existsActiveLoadForTruck(
+                truck.getId(), load.getId() != null ? load.getId() : UUID.randomUUID())) {
             throw new ApiException(
                     HttpStatus.UNPROCESSABLE_ENTITY,
                     ErrorCode.TRUCK_SCHEDULE_CONFLICT.code(),
@@ -250,18 +202,14 @@ public class LoadService {
     }
 
     private void publishLoadChanged(UUID loadId, Set<String> fields) {
-        if (eventPublisher != null) {
-            eventPublisher.publishEvent(new LoadChangedInternalEvent(
-                    loadId,
-                    // Same resolution as the AI controllers, so generated gaps land in the
-                    // tenant the UI and runDispatch read (previously fell back to "default").
-                    larkProperties != null
-                            ? larkProperties.currentTenantOrDefault()
-                            : TenantContext.getTenantId().orElse(LarkProperties.DEFAULT_TENANT_ID),
-                    "TMS",
-                    fields,
-                    Instant.now()));
-        }
+        eventPublisher.publishEvent(new LoadChangedInternalEvent(
+                loadId,
+                // Same resolution as the AI controllers, so generated gaps land in the
+                // tenant the UI and runDispatch read (previously fell back to "default").
+                larkProperties.currentTenantOrDefault(),
+                "TMS",
+                fields,
+                Instant.now(clock)));
     }
 
     @Transactional

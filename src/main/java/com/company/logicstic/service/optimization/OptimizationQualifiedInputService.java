@@ -32,6 +32,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -57,6 +58,7 @@ public class OptimizationQualifiedInputService {
     private final EmployeeRepository employees;
     private final OptimizationEvidenceValidator validator;
     private final RatingFingerprintService fingerprints;
+    private final Clock clock;
 
     public record WeightRequest(
             @NotNull @DecimalMin("0") BigDecimal value,
@@ -132,7 +134,7 @@ public class OptimizationQualifiedInputService {
                         "Same evidence identity cannot be reused for different input");
             return existing.get();
         }
-        Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        Instant now = Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
         var policy = policies.get(request.policyId()).eligibilitySourcePolicy();
         if (!inputs.contextExists(request.scope()))
             throw new ResourceNotFoundException("Qualified candidate context not found in this tenant");

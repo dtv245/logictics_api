@@ -38,9 +38,11 @@ import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TruckRepository;
 import com.company.logicstic.service.system.CurrentUserService;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -59,7 +61,7 @@ class DriverAttendanceServiceTest {
     private TruckRepository trucks;
     private TripRepository trips;
     private CurrentUserService currentUserService;
-    private TestDriverAttendanceService service;
+    private DriverAttendanceService service;
     private Employee driver;
     private OffsetDateTime fixedNow;
 
@@ -91,8 +93,8 @@ class DriverAttendanceServiceTest {
         service = buildService(fixedNow);
     }
 
-    private TestDriverAttendanceService buildService(OffsetDateTime now) {
-        return new TestDriverAttendanceService(
+    private DriverAttendanceService buildService(OffsetDateTime now) {
+        return new DriverAttendanceService(
                 shifts,
                 breaks,
                 adjustments,
@@ -101,7 +103,9 @@ class DriverAttendanceServiceTest {
                 trips,
                 new DriverAttendanceMapper(),
                 currentUserService,
-                now);
+                "Asia/Ho_Chi_Minh",
+                480,
+                Clock.fixed(now.toInstant(), ZoneOffset.UTC));
     }
 
     @Test
@@ -412,38 +416,5 @@ class DriverAttendanceServiceTest {
 
     private static OffsetDateTime offset(String value) {
         return OffsetDateTime.parse(value);
-    }
-
-    private static class TestDriverAttendanceService extends DriverAttendanceService {
-        private final OffsetDateTime fixed;
-
-        TestDriverAttendanceService(
-                DriverAttendanceShiftRepository shifts,
-                DriverAttendanceBreakRepository breaks,
-                DriverAttendanceAdjustmentRepository adjustments,
-                EmployeeRepository employees,
-                TruckRepository trucks,
-                TripRepository trips,
-                DriverAttendanceMapper mapper,
-                CurrentUserService currentUserService,
-                OffsetDateTime fixed) {
-            super(
-                    shifts,
-                    breaks,
-                    adjustments,
-                    employees,
-                    trucks,
-                    trips,
-                    mapper,
-                    currentUserService,
-                    "Asia/Ho_Chi_Minh",
-                    480);
-            this.fixed = fixed;
-        }
-
-        @Override
-        OffsetDateTime now() {
-            return fixed;
-        }
     }
 }

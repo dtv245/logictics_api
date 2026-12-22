@@ -4,6 +4,7 @@ import com.company.logicstic.integration.lark.config.LarkProperties;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
@@ -11,6 +12,7 @@ import java.util.UUID;
 import javax.crypto.Cipher;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
+import javax.sql.DataSource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -21,6 +23,15 @@ import tools.jackson.databind.json.JsonMapper;
 
 final class LarkEventTestSupport {
     static final ObjectMapper JSON = JsonMapper.builder().build();
+
+    static LarkEventDeduplicator inbox(DataSource source, Clock clock) {
+        return new LarkEventDeduplicator(source, JSON, LarkEventProcessingProperties.defaults(), clock);
+    }
+
+    static LarkEventSecurity security(LarkProperties properties) {
+        return new LarkEventSecurity(properties, JSON, LarkEventProcessingProperties.defaults(), Clock.systemUTC());
+    }
+
     static final String TOKEN = UUID.randomUUID().toString();
     static final String KEY = UUID.randomUUID().toString();
 

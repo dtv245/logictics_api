@@ -18,7 +18,6 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataAccessException;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -38,11 +37,6 @@ public class LarkAuthenticationFilter extends OncePerRequestFilter {
     private final boolean tenancyEnabled;
     private final ObjectProvider<TenantDataSourceService> tenants;
 
-    public LarkAuthenticationFilter(LarkAuthService authService) {
-        this(authService, false, null);
-    }
-
-    @Autowired
     public LarkAuthenticationFilter(
             LarkAuthService authService,
             @Value("${app.tenancy.enabled:false}") boolean tenancyEnabled,
@@ -98,7 +92,7 @@ public class LarkAuthenticationFilter extends OncePerRequestFilter {
                     // pool here; otherwise the routing DataSource fails with an
                     // IllegalStateException that used to surface as a 500.
                     if (tenancyEnabled) {
-                        TenantDataSourceService service = tenants == null ? null : tenants.getIfAvailable();
+                        TenantDataSourceService service = tenants.getIfAvailable();
                         try {
                             if (service == null) {
                                 throw new IllegalStateException("Tenant datasource service is unavailable");

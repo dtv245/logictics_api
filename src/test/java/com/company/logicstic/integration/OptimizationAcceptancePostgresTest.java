@@ -1,5 +1,7 @@
 package com.company.logicstic.integration;
 
+import static com.company.logicstic.integration.TestIdentity.employee;
+import static com.company.logicstic.integration.TestIdentity.signOut;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -11,7 +13,6 @@ import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -59,7 +60,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -122,7 +122,7 @@ class OptimizationAcceptancePostgresTest {
 
     @AfterEach
     void clear() {
-        SecurityContextHolder.clearContext();
+        signOut();
     }
 
     record Ready(OptimizationRunPostgresTest.Fixture fixture, Outcome run, Candidate candidate) {}
@@ -569,12 +569,12 @@ class OptimizationAcceptancePostgresTest {
         String path = "/api/optimization/runs/" + r.run().run().id() + "/assignments/"
                 + r.candidate().id() + "/accept";
         mvc.perform(post(path)
-                        .with(user(r.fixture().entities().email()).roles("DRIVER"))
+                        .with(employee(r.fixture().entities().email(), "DRIVER"))
                         .contentType("application/json")
                         .content(json.writeValueAsString(request(r.candidate()))))
                 .andExpect(status().isForbidden());
         var response = mvc.perform(post(path)
-                        .with(user(r.fixture().entities().email()).roles("DISPATCHER"))
+                        .with(employee(r.fixture().entities().email(), "DISPATCHER"))
                         .contentType("application/json")
                         .content(json.writeValueAsString(request(r.candidate()))))
                 .andExpect(status().isOk())

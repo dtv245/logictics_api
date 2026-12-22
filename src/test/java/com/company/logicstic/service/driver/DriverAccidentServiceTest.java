@@ -47,7 +47,7 @@ class DriverAccidentServiceTest {
         trucks = mock(TruckRepository.class);
         service = new DriverAccidentService(
                 accidents,
-                employees,
+                new DriverLookup(employees),
                 trucks,
                 mock(DocumentRepository.class),
                 mock(TripDriverAssignmentRepository.class),

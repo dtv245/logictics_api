@@ -8,8 +8,8 @@ import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.RatingSnapshotRepository;
+import java.time.Clock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -23,6 +23,7 @@ public class RatingSnapshotWriter {
     private final RatingInputLoader inputs;
     private final RatingFingerprintService fingerprints;
     private final EmployeeRepository employees;
+    private final Clock clock;
 
     @Transactional
     public AcceptedRatingSnapshot persist(
@@ -53,7 +54,7 @@ public class RatingSnapshotWriter {
                 UUID.randomUUID(),
                 preview,
                 actor,
-                OffsetDateTime.now(ZoneOffset.UTC),
+                OffsetDateTime.now(clock),
                 request.supersedesSnapshotId(),
                 request.reasonCode(),
                 request.reason(),

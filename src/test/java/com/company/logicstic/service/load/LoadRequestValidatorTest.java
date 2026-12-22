@@ -12,6 +12,7 @@ import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -158,7 +159,7 @@ class LoadRequestValidatorTest {
     @DisplayName("service method validation protects create and update when called outside the controller")
     void serviceMethodsValidateRequestDtosBeforeBusinessWork() {
         Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
-        LoadService target = new LoadService(null, null, null, null, null, null, null);
+        LoadService target = new LoadService(null, null, null, null, null, null, null, null, Clock.systemUTC());
         ProxyFactory proxyFactory = new ProxyFactory(target);
         proxyFactory.addAdvice(new MethodValidationInterceptor(validator));
         LoadService service = (LoadService) proxyFactory.getProxy();

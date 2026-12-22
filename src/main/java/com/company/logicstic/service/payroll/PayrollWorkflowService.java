@@ -5,8 +5,8 @@ import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.PayrollRunItemRepository;
 import com.company.logicstic.repository.PayrollRunRepository;
+import java.time.Clock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.Set;
 import java.util.UUID;
@@ -24,6 +24,7 @@ public class PayrollWorkflowService {
     private final PayrollReconciliationService reconciliation;
     private final PayrollCalculationService calculation;
     private final PayslipService payslips;
+    private final Clock clock;
 
     @Transactional
     public PayrollRunView transition(UUID id, String target, UUID actor) {
@@ -38,7 +39,7 @@ public class PayrollWorkflowService {
                 throw new BadRequestException(
                         "PAYROLL_VALIDATION_REQUIRED", "Payroll validation must be resolved before finalization");
             reconciliation.requireFinalizable(run, items.findByPayrollRunIdOrderById(id));
-            var now = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
+            var now = OffsetDateTime.now(clock).truncatedTo(ChronoUnit.MICROS);
             run.setStatus(target);
             switch (target) {
                 case "IN_REVIEW" -> {

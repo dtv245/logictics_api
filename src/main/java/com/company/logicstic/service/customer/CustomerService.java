@@ -3,6 +3,7 @@ package com.company.logicstic.service.customer;
 import com.company.logicstic.common.ApiEnumVocabulary;
 import com.company.logicstic.common.PaginationValidator;
 import com.company.logicstic.common.QuerySortPolicy;
+import com.company.logicstic.common.Texts;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.customer.CreateCustomerRequest;
 import com.company.logicstic.dto.customer.CustomerView;
@@ -15,29 +16,20 @@ import com.company.logicstic.repository.InvoiceRepository;
 import com.company.logicstic.repository.LoadRepository;
 import java.util.Locale;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class CustomerService {
 
     private final CustomerRepository customerRepository;
     private final CustomerMapper customerMapper;
     private final LoadRepository loadRepository;
     private final InvoiceRepository invoiceRepository;
-
-    public CustomerService(
-            CustomerRepository customerRepository,
-            CustomerMapper customerMapper,
-            LoadRepository loadRepository,
-            InvoiceRepository invoiceRepository) {
-        this.customerRepository = customerRepository;
-        this.customerMapper = customerMapper;
-        this.loadRepository = loadRepository;
-        this.invoiceRepository = invoiceRepository;
-    }
 
     public PagedResponse<CustomerView> search(
             String search, String status, int page, int pageSize, String orderBy, boolean descending) {
@@ -79,7 +71,7 @@ public class CustomerService {
      * contact fields are stored trimmed (blank = none).
      */
     private void applyContact(Customer customer, CreateCustomerRequest request, UUID currentId) {
-        String code = blankToNull(request.code());
+        String code = Texts.blankToNull(request.code());
         code = code == null ? null : code.toUpperCase(Locale.ROOT);
         if (code != null
                 && (currentId == null
@@ -88,12 +80,8 @@ public class CustomerService {
             throw new ConflictException("CUSTOMER_CODE_TAKEN", "Another customer already uses code " + code);
         }
         customer.setCode(code);
-        customer.setContactName(blankToNull(request.contactName()));
-        customer.setContactPhone(blankToNull(request.contactPhone()));
-    }
-
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
+        customer.setContactName(Texts.blankToNull(request.contactName()));
+        customer.setContactPhone(Texts.blankToNull(request.contactPhone()));
     }
 
     @Transactional

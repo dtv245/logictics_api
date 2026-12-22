@@ -19,6 +19,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -45,6 +46,7 @@ public class FleetHistoryService {
     private final EmployeeRepository employees;
     private final RatingFingerprintService fingerprints;
     private final FleetIntervalCalculator calculator;
+    private final Clock clock;
 
     public record Publish(
             @NotBlank String code,
@@ -428,8 +430,8 @@ public class FleetHistoryService {
         return a != null && a.compareTo(b) == 0;
     }
 
-    private static Instant now() {
-        return Instant.now().truncatedTo(ChronoUnit.MICROS);
+    private Instant now() {
+        return Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
     }
 
     private static BadRequestException invalid(String message) {

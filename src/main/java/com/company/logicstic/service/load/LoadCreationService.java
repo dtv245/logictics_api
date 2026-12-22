@@ -3,8 +3,8 @@ package com.company.logicstic.service.load;
 import com.company.logicstic.dto.load.CreateLoadRequest;
 import com.company.logicstic.dto.load.LoadView;
 import com.company.logicstic.service.rating.LoadPricingGuard;
+import java.time.Clock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class LoadCreationService {
     private final LoadService loads;
     private final JdbcTemplate jdbc;
+    private final Clock clock;
 
     @Transactional
     public LoadView create(CreateLoadRequest request, LoadPricingGuard.Decision decision) {
@@ -45,7 +46,7 @@ public class LoadCreationService {
                 decision.reason(),
                 decision.actorId(),
                 decision.actorSubject(),
-                OffsetDateTime.now(ZoneOffset.UTC));
+                OffsetDateTime.now(clock));
         return view;
     }
 }

@@ -19,15 +19,13 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class OptimizationHardFeasibilityService {
     private final OptimizationEvidenceValidator validator;
-
-    public OptimizationHardFeasibilityService(OptimizationEvidenceValidator validator) {
-        this.validator = validator;
-    }
 
     public record Result(boolean feasible, List<String> rejectionCodes) {
         public Result {

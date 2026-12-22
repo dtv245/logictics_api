@@ -5,6 +5,7 @@ import com.company.logicstic.integration.lark.auth.LarkAuthenticationFilter;
 import com.company.logicstic.tenancy.TenantJwtClaimFilter;
 import java.util.Arrays;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -28,16 +29,11 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
+@RequiredArgsConstructor
 public class SecurityConfig {
 
     private final LarkAuthenticationFilter larkAuthenticationFilter;
     private final ObjectProvider<TenantJwtClaimFilter> tenantFilters;
-
-    public SecurityConfig(
-            LarkAuthenticationFilter larkAuthenticationFilter, ObjectProvider<TenantJwtClaimFilter> tenantFilters) {
-        this.larkAuthenticationFilter = larkAuthenticationFilter;
-        this.tenantFilters = tenantFilters;
-    }
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {

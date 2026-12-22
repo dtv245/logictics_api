@@ -1,9 +1,9 @@
 package com.company.logicstic.integration;
 
+import static com.company.logicstic.integration.TestIdentity.employee;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -580,31 +580,31 @@ class OptimizationQualifiedInputPostgresTest {
         var request = capacity(f, null);
         for (String role : List.of("DISPATCHER", "ACCOUNTANT", "DRIVER"))
             mvc.perform(post("/api/optimization/qualified-inputs")
-                            .with(user(f.entities().email()).roles(role))
+                            .with(employee(f.entities().email(), role))
                             .contentType("application/json")
                             .content(json.writeValueAsString(request)))
                     .andExpect(status().isForbidden());
         mvc.perform(post("/api/optimization/qualified-inputs")
-                        .with(user(f.entities().email()).roles("ADMIN"))
+                        .with(employee(f.entities().email(), "ADMIN"))
                         .contentType("application/json")
                         .content(json.writeValueAsString(request)))
                 .andExpect(status().isCreated());
         mvc.perform(post("/api/optimization/qualified-inputs/forecasts")
-                        .with(user(f.entities().email()).roles("ACCOUNTANT"))
+                        .with(employee(f.entities().email(), "ACCOUNTANT"))
                         .contentType("application/json")
                         .content(json.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
         var forecast = request(f, Kind.FORECAST_COST, null, null, forecast(f, "10", null), "USD", null);
         mvc.perform(post("/api/optimization/qualified-inputs/forecasts")
-                        .with(user(f.entities().email()).roles("ACCOUNTANT"))
+                        .with(employee(f.entities().email(), "ACCOUNTANT"))
                         .contentType("application/json")
                         .content(json.writeValueAsString(forecast)))
                 .andExpect(status().isCreated());
         mvc.perform(get("/api/optimization/qualified-inputs/" + request.id())
-                        .with(user(f.entities().email()).roles("DISPATCHER")))
+                        .with(employee(f.entities().email(), "DISPATCHER")))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/optimization/qualified-inputs/" + request.id())
-                        .with(user(f.entities().email()).roles("DRIVER")))
+                        .with(employee(f.entities().email(), "DRIVER")))
                 .andExpect(status().isForbidden());
     }
 }

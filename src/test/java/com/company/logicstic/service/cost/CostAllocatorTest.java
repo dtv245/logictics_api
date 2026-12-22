@@ -25,6 +25,7 @@ import com.company.logicstic.repository.TripStopRepository;
 import com.company.logicstic.service.calculation.CalculationSnapshotService;
 import com.company.logicstic.service.calculation.TestRoundingPolicies;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -38,8 +39,8 @@ class CostAllocatorTest {
     final TripStopRepository stops = mock(TripStopRepository.class);
     final ShipmentCostEngine views = mock(ShipmentCostEngine.class);
     final CalculationSnapshotService snapshots = mock(CalculationSnapshotService.class);
-    final CostAllocator allocator =
-            new CostAllocator(loads, costs, views, stops, TestRoundingPolicies.standard(), snapshots);
+    final CostAllocator allocator = new CostAllocator(
+            loads, costs, views, stops, TestRoundingPolicies.standard(), snapshots, Clock.systemUTC());
     Load load;
     Trip trip;
     TripStop stop;

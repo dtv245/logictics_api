@@ -40,6 +40,7 @@ import com.company.logicstic.repository.AiLoadGapRepository;
 import com.company.logicstic.repository.AiRunRepository;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LoadRepository;
+import com.company.logicstic.repository.TripDriverAssignmentRepository;
 import com.company.logicstic.repository.TruckRepository;
 import com.company.logicstic.service.load.LoadService;
 import java.math.BigDecimal;
@@ -100,6 +101,9 @@ class AiDispatchServiceTest {
     @Mock
     private DispatchEvidenceService dispatchEvidenceService;
 
+    @Mock
+    private TripDriverAssignmentRepository assignmentRepository;
+
     private DeterministicFakeLlmProvider fakeLlm;
     private PromptBuilder promptBuilder;
     private AiProperties properties;
@@ -114,21 +118,7 @@ class AiDispatchServiceTest {
         // Most tests exercise the approval path itself, so unlock the gate here.
         // The disabled-gate case is covered explicitly below.
         dispatchProperties = dispatchProperties(true);
-        service = new AiDispatchService(
-                sessionRepository,
-                decisionRepository,
-                loadRepository,
-                truckRepository,
-                employeeRepository,
-                gapService,
-                fakeLlm,
-                promptBuilder,
-                properties,
-                dispatchProperties,
-                loadService,
-                gapRepository,
-                runRepository,
-                dispatchEvidenceService);
+        service = service(fakeLlm, dispatchProperties, new RecordingTransactionManager());
         lenient()
                 .when(dispatchEvidenceService.evaluate(any(), any(), any()))
                 .thenReturn(new DispatchEvidenceService.Assessment(
@@ -154,21 +144,29 @@ class AiDispatchServiceTest {
     }
 
     private void rebindService(AiDispatchProperties props) {
-        service = new AiDispatchService(
+        service = service(fakeLlm, props, new RecordingTransactionManager());
+    }
+
+    private AiDispatchService service(
+            LlmClient llm, AiDispatchProperties dispatch, PlatformTransactionManager transactions) {
+        return new AiDispatchService(
                 sessionRepository,
                 decisionRepository,
                 loadRepository,
                 truckRepository,
                 employeeRepository,
                 gapService,
-                fakeLlm,
+                llm,
                 promptBuilder,
                 properties,
-                props,
+                dispatch,
                 loadService,
                 gapRepository,
                 runRepository,
-                dispatchEvidenceService);
+                dispatchEvidenceService,
+                assignmentRepository,
+                JsonMapper.builder().build(),
+                transactions);
     }
 
     @Test
@@ -283,21 +281,7 @@ class AiDispatchServiceTest {
         });
 
         LlmClient llm = mock(LlmClient.class);
-        service = new AiDispatchService(
-                sessionRepository,
-                decisionRepository,
-                loadRepository,
-                truckRepository,
-                employeeRepository,
-                gapService,
-                llm,
-                promptBuilder,
-                properties,
-                dispatchProperties,
-                loadService,
-                gapRepository,
-                runRepository,
-                dispatchEvidenceService);
+        service = service(llm, dispatchProperties, new RecordingTransactionManager());
 
         var req = new AiDispatchDtos.RunRequest(loadId, "HumanInTheLoop", 5, null);
         var result = service.runDispatch(req, UUID.randomUUID(), tenantId);
@@ -355,21 +339,7 @@ class AiDispatchServiceTest {
                 .thenReturn(new DispatchEvidenceService.Assessment(
                         List.of(candidate), List.of("Chưa có cấu hình nhiên liệu/tiêu hao xe.")));
         LlmClient llm = mock(LlmClient.class);
-        service = new AiDispatchService(
-                sessionRepository,
-                decisionRepository,
-                loadRepository,
-                truckRepository,
-                employeeRepository,
-                gapService,
-                llm,
-                promptBuilder,
-                properties,
-                dispatchProperties,
-                loadService,
-                gapRepository,
-                runRepository,
-                dispatchEvidenceService);
+        service = service(llm, dispatchProperties, new RecordingTransactionManager());
 
         var result = service.runDispatch(
                 new AiDispatchDtos.RunRequest(loadId, "HumanInTheLoop", 5, null), UUID.randomUUID(), tenantId);
@@ -449,21 +419,7 @@ class AiDispatchServiceTest {
                         90,
                         40,
                         "openai/gpt-oss-20b"));
-        service = new AiDispatchService(
-                sessionRepository,
-                decisionRepository,
-                loadRepository,
-                truckRepository,
-                employeeRepository,
-                gapService,
-                llm,
-                promptBuilder,
-                properties,
-                dispatchProperties,
-                loadService,
-                gapRepository,
-                runRepository,
-                dispatchEvidenceService);
+        service = service(llm, dispatchProperties, new RecordingTransactionManager());
 
         var result = service.runDispatch(
                 new AiDispatchDtos.RunRequest(loadId, "HumanInTheLoop", 5, null), UUID.randomUUID(), tenantId);
@@ -952,24 +908,7 @@ class AiDispatchServiceTest {
         load.setId(loadId);
         var transactions = new RecordingTransactionManager();
         var preparation = new DispatchEvidenceService.Preparation(List.of(), List.of(), true);
-        service = new AiDispatchService(
-                sessionRepository,
-                decisionRepository,
-                loadRepository,
-                truckRepository,
-                employeeRepository,
-                gapService,
-                fakeLlm,
-                promptBuilder,
-                properties,
-                dispatchProperties,
-                loadService,
-                gapRepository,
-                runRepository,
-                dispatchEvidenceService,
-                null,
-                JsonMapper.builder().build(),
-                transactions);
+        service = service(fakeLlm, dispatchProperties, transactions);
         when(loadRepository.findById(loadId)).thenAnswer(call -> {
             assertTrue(transactions.active);
             return Optional.of(load);

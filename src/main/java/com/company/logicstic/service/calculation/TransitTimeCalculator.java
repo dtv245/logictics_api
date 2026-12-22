@@ -11,29 +11,18 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.util.List;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class TransitTimeCalculator {
 
     private final LoadRepository loadRepository;
     private final FinancialRoundingPolicy rounding;
     private final ZoneId appZoneId;
-
-    @Autowired
-    public TransitTimeCalculator(LoadRepository loadRepository, FinancialRoundingPolicy rounding, ZoneId appZoneId) {
-        this.loadRepository = loadRepository;
-        this.rounding = rounding;
-        this.appZoneId = appZoneId != null ? appZoneId : ZoneOffset.UTC;
-    }
-
-    public TransitTimeCalculator(LoadRepository loadRepository, FinancialRoundingPolicy rounding) {
-        this(loadRepository, rounding, ZoneOffset.UTC);
-    }
 
     @Transactional(readOnly = true)
     public TransitTimeReport calculate(LocalDate from, LocalDate to) {

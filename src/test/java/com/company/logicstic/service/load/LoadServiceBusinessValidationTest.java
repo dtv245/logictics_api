@@ -27,6 +27,7 @@ import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.repository.TruckRepository;
 import com.company.logicstic.service.rating.LoadPickupBusinessDateService;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
@@ -66,6 +67,18 @@ class LoadServiceBusinessValidationTest {
 
     private LoadService loadService;
 
+    private final LarkProperties lark = new LarkProperties(
+            false,
+            "",
+            "",
+            "",
+            "https://open.larksuite.com",
+            null,
+            "https://open.larksuite.com",
+            Duration.ofHours(8),
+            Duration.ofMinutes(15),
+            "acme");
+
     @BeforeEach
     void setUp() {
         loadService = new LoadService(
@@ -75,7 +88,9 @@ class LoadServiceBusinessValidationTest {
                 employeeRepository,
                 loadMapper,
                 pickupDates,
-                eventPublisher);
+                eventPublisher,
+                lark,
+                Clock.systemUTC());
     }
 
     @Test
@@ -381,17 +396,6 @@ class LoadServiceBusinessValidationTest {
     @Test
     @DisplayName("BUG-02: load-changed events use the configured default tenant, not \"default\"")
     void loadChangedEvent_usesConfiguredDefaultTenant() {
-        var lark = new LarkProperties(
-                false,
-                "",
-                "",
-                "",
-                "https://open.larksuite.com",
-                null,
-                "https://open.larksuite.com",
-                Duration.ofHours(8),
-                Duration.ofMinutes(15),
-                "acme");
         LoadService service = new LoadService(
                 loadRepository,
                 customerRepository,
@@ -400,7 +404,8 @@ class LoadServiceBusinessValidationTest {
                 loadMapper,
                 pickupDates,
                 eventPublisher,
-                lark);
+                lark,
+                Clock.systemUTC());
         UUID loadId = UUID.randomUUID();
         Truck truck = new Truck();
         truck.setId(UUID.randomUUID());

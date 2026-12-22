@@ -9,20 +9,19 @@ import com.company.logicstic.domain.rating.RatingMethod;
 import com.company.logicstic.domain.rating.RatingPreview;
 import com.company.logicstic.exception.BadRequestException;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class RatingEngine {
     private final RatingV1Rounding rounding;
     private final FuelSurchargeCalculator fsc;
-
-    public RatingEngine(RatingV1Rounding rounding, FuelSurchargeCalculator fsc) {
-        this.rounding = rounding;
-        this.fsc = fsc;
-    }
+    private final Clock clock;
 
     public RatingPreview calculate(RatingInputs input, List<FuelIndexObservation> observations, String correlationId) {
         var rule = input.rule();
@@ -73,7 +72,7 @@ public class RatingEngine {
                 "NOT_INCLUDED_SEPARATE_POLICY",
                 RatingV1Rounding.CODE,
                 RatingV1Rounding.VERSION,
-                Instant.now(),
+                Instant.now(clock),
                 correlationId,
                 null,
                 null);

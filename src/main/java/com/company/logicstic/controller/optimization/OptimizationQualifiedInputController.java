@@ -4,17 +4,15 @@ import com.company.logicstic.domain.optimization.OptimizationEvidence.Kind;
 import com.company.logicstic.domain.optimization.OptimizationQualifiedInput.Captured;
 import com.company.logicstic.dto.ApiResponse;
 import com.company.logicstic.exception.BadRequestException;
-import com.company.logicstic.exception.ForbiddenException;
-import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.service.optimization.OptimizationQualifiedInputService;
 import com.company.logicstic.service.optimization.OptimizationQualifiedInputService.CaptureRequest;
+import com.company.logicstic.service.system.CurrentUserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,35 +25,26 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class OptimizationQualifiedInputController {
     private final OptimizationQualifiedInputService inputs;
-    private final EmployeeRepository employees;
+    private final CurrentUserService currentUser;
 
     @PostMapping
     public ResponseEntity<ApiResponse<Captured>> capture(
-            @Valid @RequestBody CaptureRequest body, Authentication auth, HttpServletRequest request) {
+            @Valid @RequestBody CaptureRequest body, HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success(inputs.capture(body, actor(auth)), request));
+                .body(ApiResponse.success(inputs.capture(body, currentUser.requireEmployeeId()), request));
     }
 
     @PostMapping("/forecasts")
     public ResponseEntity<ApiResponse<Captured>> forecast(
-            @Valid @RequestBody CaptureRequest body, Authentication auth, HttpServletRequest request) {
+            @Valid @RequestBody CaptureRequest body, HttpServletRequest request) {
         if (body == null || body.kind() != Kind.FORECAST_COST)
             throw new BadRequestException(
                     "FORECAST_COST_INCOMPLETE", "Accounting endpoint captures approved forecasts only");
-        return capture(body, auth, request);
+        return capture(body, request);
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<Captured>> get(@PathVariable UUID id, HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(inputs.get(id), request));
-    }
-
-    private UUID actor(Authentication auth) {
-        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal()))
-            throw new ForbiddenException("Authenticated qualified source actor required");
-        return employees
-                .findByEmail(auth.getName())
-                .orElseThrow(() -> new ForbiddenException("Source actor must map to tenant employee"))
-                .getId();
     }
 }

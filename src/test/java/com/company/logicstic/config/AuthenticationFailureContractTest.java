@@ -46,7 +46,7 @@ class AuthenticationFailureContractTest {
                     .doFilter(
                             request,
                             response,
-                            (req, res) -> new LarkAuthenticationFilter(auth).doFilter(req, res, chain));
+                            (req, res) -> new LarkAuthenticationFilter(auth, false, null).doFilter(req, res, chain));
             assertThat(response.getStatus()).isEqualTo(failure instanceof JwtException ? 401 : 500);
             assertThat(response.getContentAsString())
                     .contains(response.getHeader(RequestIds.HEADER))
@@ -71,8 +71,8 @@ class AuthenticationFailureContractTest {
         var response = mock(HttpServletResponse.class);
         when(response.getOutputStream()).thenThrow(new IOException("disconnected"));
         TenantContext.setTenantId("bound");
-        assertThatThrownBy(
-                        () -> new LarkAuthenticationFilter(auth).doFilter(request, response, mock(FilterChain.class)))
+        assertThatThrownBy(() -> new LarkAuthenticationFilter(auth, false, null)
+                        .doFilter(request, response, mock(FilterChain.class)))
                 .isInstanceOf(IOException.class);
         assertThat(TenantContext.getTenantId()).isEmpty();
     }

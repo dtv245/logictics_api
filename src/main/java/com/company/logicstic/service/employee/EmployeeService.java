@@ -17,6 +17,7 @@ import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.TenantRoleRepository;
 import java.util.Objects;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -25,15 +26,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class EmployeeService {
 
     private final EmployeeRepository employeeRepository;
     private final TenantRoleRepository roleRepository;
-
-    public EmployeeService(EmployeeRepository employeeRepository, TenantRoleRepository roleRepository) {
-        this.employeeRepository = employeeRepository;
-        this.roleRepository = roleRepository;
-    }
 
     public PagedResponse<EmployeeView> search(
             String search, String status, UUID roleId, int page, int pageSize, String orderBy, boolean descending) {

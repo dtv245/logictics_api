@@ -11,6 +11,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class DriverExpiryService {
     public static final int MAX_DAYS = 365;
     public static final int SUMMARY_EXPIRY_PAGE_SIZE = 50;
@@ -32,11 +34,6 @@ public class DriverExpiryService {
 
     private final DriverExpiringItemRepository repository;
     private final DriverExpiryStatusCalculator statusCalculator;
-
-    public DriverExpiryService(DriverExpiringItemRepository repository, DriverExpiryStatusCalculator statusCalculator) {
-        this.repository = repository;
-        this.statusCalculator = statusCalculator;
-    }
 
     public PagedResponse<DriverExpiringItemView> list(int days, String type, int page, int pageSize) {
         if (days < 1 || days > MAX_DAYS) {

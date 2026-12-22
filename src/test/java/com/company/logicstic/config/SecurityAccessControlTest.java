@@ -364,7 +364,7 @@ class SecurityAccessControlTest {
     static class Fixtures {
         @Bean
         LarkAuthenticationFilter tokenFilter() {
-            return new LarkAuthenticationFilter(mock(LarkAuthService.class));
+            return new LarkAuthenticationFilter(mock(LarkAuthService.class), false, null);
         }
 
         @Bean

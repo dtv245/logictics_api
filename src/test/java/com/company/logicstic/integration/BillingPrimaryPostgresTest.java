@@ -1,5 +1,8 @@
 package com.company.logicstic.integration;
 
+import static com.company.logicstic.integration.TestIdentity.employee;
+import static com.company.logicstic.integration.TestIdentity.signIn;
+import static com.company.logicstic.integration.TestIdentity.signOut;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -67,10 +70,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -164,7 +163,7 @@ class BillingPrimaryPostgresTest {
 
     @AfterEach
     void clear() {
-        SecurityContextHolder.clearContext();
+        signOut();
     }
 
     Fixture fixture(String currency, String amount) {
@@ -184,9 +183,7 @@ class BillingPrimaryPostgresTest {
             values (?,'Billing','FTL','DELIVERED',0,false,?,'MANUAL',false,0,?,
             'City','US','Address','TX','00000',0,0,'City','US','Address','TX','00000',0,0)
             """, load, customer, currency);
-        SecurityContextHolder.getContext()
-                .setAuthentication(new UsernamePasswordAuthenticationToken(
-                        email, "test", List.of(new SimpleGrantedAuthority("ROLE_ACCOUNTANT"))));
+        signIn(email, "ACCOUNTANT");
         dates.remediate(
                 load,
                 new SetPickupBusinessDateRequest(
@@ -619,14 +616,12 @@ class BillingPrimaryPostgresTest {
                 .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
         mvc.perform(MockMvcRequestBuilders.post("/api/invoices/billing/primary")
-                        .with(SecurityMockMvcRequestPostProcessors.user(f.email())
-                                .roles("DRIVER"))
+                        .with(employee(f.email(), "DRIVER"))
                         .contentType("application/json")
                         .content(json.writeValueAsString(request)))
                 .andExpect(MockMvcResultMatchers.status().isForbidden());
         mvc.perform(MockMvcRequestBuilders.post("/api/invoices/billing/primary")
-                        .with(SecurityMockMvcRequestPostProcessors.user(f.email())
-                                .roles("ACCOUNTANT"))
+                        .with(employee(f.email(), "ACCOUNTANT"))
                         .contentType("application/json")
                         .content(json.writeValueAsString(request)))
                 .andExpect(MockMvcResultMatchers.status().isOk())
@@ -1214,15 +1209,13 @@ class BillingPrimaryPostgresTest {
                 .build();
         // Deserialization must preserve the locked domain error, not turn deferred methods into a generic parse error.
         mvc.perform(MockMvcRequestBuilders.post("/api/rating/rules")
-                        .with(SecurityMockMvcRequestPostProcessors.user(f.email())
-                                .roles("ACCOUNTANT"))
+                        .with(employee(f.email(), "ACCOUNTANT"))
                         .contentType("application/json")
                         .content("{\"method\":\"PER_WEIGHT\"}"))
                 .andExpect(MockMvcResultMatchers.status().isBadRequest())
                 .andExpect(MockMvcResultMatchers.jsonPath("$.code").value("UNSUPPORTED_RATE_METHOD"));
         mvc.perform(MockMvcRequestBuilders.post("/api/driver-settlements/" + UUID.randomUUID() + "/recalculate-revenue")
-                        .with(SecurityMockMvcRequestPostProcessors.user(f.email())
-                                .roles("DRIVER"))
+                        .with(employee(f.email(), "DRIVER"))
                         .contentType("application/json")
                         .content("{}"))
                 .andExpect(MockMvcResultMatchers.status().isForbidden());

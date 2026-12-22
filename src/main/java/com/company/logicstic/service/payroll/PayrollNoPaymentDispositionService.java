@@ -9,8 +9,8 @@ import com.company.logicstic.repository.PayrollPaymentRepository;
 import com.company.logicstic.repository.PayrollRunItemRepository;
 import com.company.logicstic.repository.PayrollRunRepository;
 import com.company.logicstic.repository.PayslipRepository;
+import java.time.Clock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.Set;
 import java.util.UUID;
@@ -31,6 +31,7 @@ public class PayrollNoPaymentDispositionService {
     private final PayslipRepository payslips;
     private final PayrollRunCompletionService completion;
     private final PayrollCalculationService payroll;
+    private final Clock clock;
 
     @Transactional
     public PayrollRunView markNoPaymentRequired(UUID itemId, NoPaymentRequiredRequest request, UUID actor) {
@@ -90,7 +91,7 @@ public class PayrollNoPaymentDispositionService {
         }
 
         item.setStatus("NO_PAYMENT_REQUIRED");
-        item.setNoPaymentRequiredAt(OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS));
+        item.setNoPaymentRequiredAt(OffsetDateTime.now(clock).truncatedTo(ChronoUnit.MICROS));
         item.setNoPaymentRequiredBy(actor);
         item.setNoPaymentReasonCode(reasonCode);
         item.setNoPaymentReason(reason);

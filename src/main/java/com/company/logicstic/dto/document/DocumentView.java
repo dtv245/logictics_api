@@ -32,10 +32,6 @@ public record DocumentView(
         String notes,
         LocalDate expiryDate,
         ExpiryStatus expiryStatus) {
-    public static DocumentView from(Document d) {
-        return from(d, new DriverExpiryStatusCalculator(30, "Asia/Ho_Chi_Minh"));
-    }
-
     public static DocumentView from(Document d, DriverExpiryStatusCalculator expiryCalculator) {
         String uploaderName = d.getUploadedBy() != null
                 ? PersonNames.fullName(
