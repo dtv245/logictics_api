@@ -122,8 +122,8 @@ flowchart TB
 
 #### Quy tắc nghiệp vụ bắt buộc:
 - **BR-LOAD-01:** Đơn hàng đã ở trạng thái `DELIVERED`, `COMPLETED` hoặc `CANCELLED` bị **khóa cập nhật**.
-- **BR-LOAD-02:** Khi gán xe tải (`assignTruck`), trạng thái đơn tự chuyển sang `ASSIGNED`.
-- Khi gán xe phải kiểm tra xe không bị xung đột đơn hàng đang hoạt động (ngoại trừ trạng thái kết thúc).
+- **BR-LOAD-02:** Đơn không gán xe trực tiếp. Gắn đơn vào chuyến thì đơn nhận xe của chuyến và chuyển sang `ASSIGNED`; gỡ khỏi chuyến hoặc hủy chuyến thì đơn bỏ xe và về `DRAFT`.
+- **BR-LOAD-03:** Một đơn chỉ nằm trên 1 chuyến đang mở. Một chuyến chở được nhiều đơn, miễn là khối lượng lớn nhất trên xe cùng lúc không vượt tải trọng.
 
 ---
 

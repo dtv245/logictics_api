@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.any;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -25,9 +24,7 @@ import com.company.logicstic.mapper.LoadMapper;
 import com.company.logicstic.repository.CustomerRepository;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LoadRepository;
-import com.company.logicstic.repository.TruckRepository;
 import com.company.logicstic.service.rating.LoadPickupBusinessDateService;
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
@@ -50,9 +47,6 @@ class LoadServiceBusinessValidationTest {
 
     @Mock
     private CustomerRepository customerRepository;
-
-    @Mock
-    private TruckRepository truckRepository;
 
     @Mock
     private EmployeeRepository employeeRepository;
@@ -85,200 +79,12 @@ class LoadServiceBusinessValidationTest {
         loadService = new LoadService(
                 loadRepository,
                 customerRepository,
-                truckRepository,
                 employeeRepository,
                 loadMapper,
                 pickupDates,
                 eventPublisher,
                 lark,
                 Clock.systemUTC());
-    }
-
-    @Test
-    @DisplayName("assignTruck fails with 422 LOAD_IMMUTABLE_STATUS when load is DELIVERED")
-    void assignTruck_deliveredLoad_throwsLoadImmutableStatus() {
-        UUID loadId = UUID.randomUUID();
-        UUID truckId = UUID.randomUUID();
-
-        Load load = new Load();
-        load.setId(loadId);
-        load.setStatus("DELIVERED");
-
-        Truck truck = new Truck();
-        truck.setId(truckId);
-        truck.setStatus("AVAILABLE");
-
-        when(loadRepository.findByIdForUpdate(loadId)).thenReturn(Optional.of(load));
-        when(truckRepository.findByIdForUpdate(truckId)).thenReturn(Optional.of(truck));
-
-        ApiException ex = assertThrows(ApiException.class, () -> loadService.assignTruck(loadId, truckId));
-
-        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
-        assertEquals("LOAD_IMMUTABLE_STATUS", ex.getCode());
-        assertEquals("DELIVERED", ex.getParams().get("status"));
-        verify(loadRepository, never()).saveAndFlush(any());
-    }
-
-    @Test
-    @DisplayName("assignTruck fails with 422 TRUCK_UNAVAILABLE when truck is in MAINTENANCE")
-    void assignTruck_truckInMaintenance_throwsTruckUnavailable() {
-        UUID loadId = UUID.randomUUID();
-        UUID truckId = UUID.randomUUID();
-
-        Load load = new Load();
-        load.setId(loadId);
-        load.setStatus("PENDING");
-
-        Truck truck = new Truck();
-        truck.setId(truckId);
-        truck.setStatus("MAINTENANCE");
-
-        when(loadRepository.findByIdForUpdate(loadId)).thenReturn(Optional.of(load));
-        when(truckRepository.findByIdForUpdate(truckId)).thenReturn(Optional.of(truck));
-
-        ApiException ex = assertThrows(ApiException.class, () -> loadService.assignTruck(loadId, truckId));
-
-        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
-        assertEquals("TRUCK_UNAVAILABLE", ex.getCode());
-        assertEquals("MAINTENANCE", ex.getParams().get("truckStatus"));
-    }
-
-    @Test
-    @DisplayName("assignTruck fails with 422 TRUCK_UNAVAILABLE when truck is OUT_OF_SERVICE")
-    void assignTruck_truckOutOfService_throwsTruckUnavailable() {
-        UUID loadId = UUID.randomUUID();
-        UUID truckId = UUID.randomUUID();
-
-        Load load = new Load();
-        load.setId(loadId);
-        load.setStatus("PENDING");
-
-        Truck truck = new Truck();
-        truck.setId(truckId);
-        truck.setStatus("OUT_OF_SERVICE");
-
-        when(loadRepository.findByIdForUpdate(loadId)).thenReturn(Optional.of(load));
-        when(truckRepository.findByIdForUpdate(truckId)).thenReturn(Optional.of(truck));
-
-        ApiException ex = assertThrows(ApiException.class, () -> loadService.assignTruck(loadId, truckId));
-
-        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
-        assertEquals("TRUCK_UNAVAILABLE", ex.getCode());
-        assertEquals("OUT_OF_SERVICE", ex.getParams().get("truckStatus"));
-    }
-
-    @Test
-    @DisplayName("assignTruck fails with 422 TRUCK_SCHEDULE_CONFLICT when truck already assigned to active load")
-    void assignTruck_truckScheduleConflict_throwsTruckScheduleConflict() {
-        UUID loadId = UUID.randomUUID();
-        UUID truckId = UUID.randomUUID();
-
-        Load load = new Load();
-        load.setId(loadId);
-        load.setStatus("PENDING");
-
-        Truck truck = new Truck();
-        truck.setId(truckId);
-        truck.setStatus("AVAILABLE");
-
-        when(loadRepository.findByIdForUpdate(loadId)).thenReturn(Optional.of(load));
-        when(truckRepository.findByIdForUpdate(truckId)).thenReturn(Optional.of(truck));
-        when(loadRepository.existsActiveLoadForTruck(truckId, loadId)).thenReturn(true);
-
-        ApiException ex = assertThrows(ApiException.class, () -> loadService.assignTruck(loadId, truckId));
-
-        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
-        assertEquals("TRUCK_SCHEDULE_CONFLICT", ex.getCode());
-        assertEquals(truckId, ex.getParams().get("truckId"));
-    }
-
-    @Test
-    @DisplayName("assignTruck fails with 422 TRUCK_CAPACITY_EXCEEDED when cargo weight exceeds truck capacity")
-    void assignTruck_weightExceedsCapacity_throwsTruckCapacityExceeded() {
-        UUID loadId = UUID.randomUUID();
-        UUID truckId = UUID.randomUUID();
-
-        Load load = new Load();
-        load.setId(loadId);
-        load.setStatus("PENDING");
-        load.setWeightLbs(45000.0);
-
-        Truck truck = new Truck();
-        truck.setId(truckId);
-        truck.setStatus("AVAILABLE");
-        truck.setVehicleCapacity(20000);
-
-        when(loadRepository.findByIdForUpdate(loadId)).thenReturn(Optional.of(load));
-        when(truckRepository.findByIdForUpdate(truckId)).thenReturn(Optional.of(truck));
-        when(loadRepository.existsActiveLoadForTruck(truckId, loadId)).thenReturn(false);
-
-        ApiException ex = assertThrows(ApiException.class, () -> loadService.assignTruck(loadId, truckId));
-
-        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
-        assertEquals("TRUCK_CAPACITY_EXCEEDED", ex.getCode());
-        assertEquals(new BigDecimal("20411.66"), ex.getParams().get("weightKg"));
-        assertEquals(20000, ex.getParams().get("capacityKg"));
-    }
-
-    @Test
-    @DisplayName("assignTruck fails with 422 TRUCK_HAZMAT_INCOMPATIBLE when cargo is hazmat but truck lacks placarding")
-    void assignTruck_hazmatIncompatible_throwsTruckHazmatIncompatible() {
-        UUID loadId = UUID.randomUUID();
-        UUID truckId = UUID.randomUUID();
-
-        Load load = new Load();
-        load.setId(loadId);
-        load.setStatus("PENDING");
-        load.setIsHazmat(true);
-
-        Truck truck = new Truck();
-        truck.setId(truckId);
-        truck.setStatus("AVAILABLE");
-        truck.setIsHazmatPlacarded(false);
-
-        when(loadRepository.findByIdForUpdate(loadId)).thenReturn(Optional.of(load));
-        when(truckRepository.findByIdForUpdate(truckId)).thenReturn(Optional.of(truck));
-        when(loadRepository.existsActiveLoadForTruck(truckId, loadId)).thenReturn(false);
-
-        ApiException ex = assertThrows(ApiException.class, () -> loadService.assignTruck(loadId, truckId));
-
-        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
-        assertEquals("TRUCK_HAZMAT_INCOMPATIBLE", ex.getCode());
-        assertEquals(true, ex.getParams().get("isHazmat"));
-    }
-
-    @Test
-    @DisplayName("assignTruck successfully assigns truck when all conditions met")
-    void assignTruck_success() {
-        UUID loadId = UUID.randomUUID();
-        UUID truckId = UUID.randomUUID();
-
-        Load load = new Load();
-        load.setId(loadId);
-        load.setStatus("PENDING");
-        load.setWeightLbs(30000.0); // 13.6 t on a 20 t truck
-        load.setIsHazmat(false);
-
-        Truck truck = new Truck();
-        truck.setId(truckId);
-        truck.setStatus("AVAILABLE");
-        truck.setVehicleCapacity(20000);
-        truck.setIsHazmatPlacarded(false);
-
-        when(loadRepository.findByIdForUpdate(loadId)).thenReturn(Optional.of(load));
-        when(truckRepository.findByIdForUpdate(truckId)).thenReturn(Optional.of(truck));
-        when(loadRepository.existsActiveLoadForTruck(truckId, loadId)).thenReturn(false);
-        when(loadRepository.saveAndFlush(any(Load.class))).thenAnswer(i -> i.getArgument(0));
-
-        LoadView mockView = mock(LoadView.class);
-        when(loadMapper.toView(any(Load.class))).thenReturn(mockView);
-
-        LoadView result = loadService.assignTruck(loadId, truckId);
-
-        assertNotNull(result);
-        assertEquals("ASSIGNED", load.getStatus());
-        assertEquals(truck, load.getAssignedTruck());
-        verify(loadRepository).saveAndFlush(load);
     }
 
     @Test
@@ -325,7 +131,7 @@ class LoadServiceBusinessValidationTest {
     }
 
     @Test
-    @DisplayName("BUG-01: update to DELIVERED keeping the assigned truck succeeds and does not re-validate it")
+    @DisplayName("BUG-01: update to DELIVERED with the truck the form read succeeds")
     void update_keepAssignedTruck_toDelivered_succeeds() {
         UUID loadId = UUID.randomUUID();
         UUID customerId = UUID.randomUUID();
@@ -337,7 +143,6 @@ class LoadServiceBusinessValidationTest {
 
         when(loadRepository.findByIdForUpdate(loadId)).thenReturn(Optional.of(load));
         when(customerRepository.findById(customerId)).thenReturn(Optional.of(new Customer()));
-        when(truckRepository.findById(truck.getId())).thenReturn(Optional.of(truck));
         when(loadRepository.saveAndFlush(any(Load.class))).thenAnswer(i -> i.getArgument(0));
         when(loadMapper.toView(any(Load.class))).thenReturn(mock(LoadView.class));
 
@@ -345,78 +150,62 @@ class LoadServiceBusinessValidationTest {
 
         assertEquals("DELIVERED", load.getStatus());
         assertEquals(truck, load.getAssignedTruck());
-        verify(loadRepository, never()).existsActiveLoadForTruck(any(), any());
-        verify(truckRepository, never()).findByIdForUpdate(any());
     }
 
     @Test
-    @DisplayName("BUG-01: assigning a different truck while cancelling is still rejected")
-    void update_newTruck_toCancelled_isRejected() {
-        UUID loadId = UUID.randomUUID();
+    @DisplayName("BR-LOAD-02: leaving the truck out keeps the truck of the trip")
+    void update_withoutTruck_keepsTheTruckOfTheTrip() {
         UUID customerId = UUID.randomUUID();
-        Truck current = new Truck();
-        current.setId(UUID.randomUUID());
-        Truck other = new Truck();
-        other.setId(UUID.randomUUID());
-        other.setStatus("AVAILABLE");
-        Load load = assignedLoad(loadId, "IN_TRANSIT", current);
-        UpdateLoadRequest command = updateRequest(1L, "CANCELLED", customerId, other.getId());
-
-        when(loadRepository.findByIdForUpdate(loadId)).thenReturn(Optional.of(load));
+        Truck truck = truck();
+        Load load = assignedLoad(UUID.randomUUID(), "ASSIGNED", truck);
+        UpdateLoadRequest command = updateRequest(1L, "ASSIGNED", customerId, null);
+        when(loadRepository.findByIdForUpdate(load.getId())).thenReturn(Optional.of(load));
         when(customerRepository.findById(customerId)).thenReturn(Optional.of(new Customer()));
-        when(truckRepository.findByIdForUpdate(other.getId())).thenReturn(Optional.of(other));
+        when(loadRepository.saveAndFlush(any(Load.class))).thenAnswer(i -> i.getArgument(0));
 
-        ApiException ex = assertThrows(ApiException.class, () -> loadService.update(loadId, command));
+        loadService.update(load.getId(), command);
 
-        assertEquals("LOAD_IMMUTABLE_STATUS", ex.getCode());
-        verify(loadRepository, never()).saveAndFlush(any());
+        assertEquals(truck, load.getAssignedTruck());
     }
 
     @Test
-    @DisplayName("BUG-07: assignTruck and a truck change lock the truck row instead of a plain read")
-    void truckAssignment_locksTruckRow() {
-        UUID loadId = UUID.randomUUID();
-        Truck truck = new Truck();
-        truck.setId(UUID.randomUUID());
-        truck.setStatus("AVAILABLE");
-        Load load = assignedLoad(loadId, "PENDING", null);
+    @DisplayName("BR-LOAD-02: a truck cannot be chosen on the load itself")
+    void aTruckOnTheLoadItself_isRefused() {
+        Load load = assignedLoad(UUID.randomUUID(), "ASSIGNED", truck());
+        UUID other = UUID.randomUUID();
+        CreateLoadRequest request = mock(CreateLoadRequest.class);
+        when(request.assignedTruckId()).thenReturn(other);
+        UpdateLoadRequest command = mock(UpdateLoadRequest.class);
+        when(command.expectedVersion()).thenReturn(1L);
+        when(command.toCreateRequest()).thenReturn(request);
+        when(loadRepository.findByIdForUpdate(load.getId())).thenReturn(Optional.of(load));
 
-        when(loadRepository.findByIdForUpdate(loadId)).thenReturn(Optional.of(load));
-        when(truckRepository.findByIdForUpdate(truck.getId())).thenReturn(Optional.of(truck));
-        when(loadRepository.saveAndFlush(any(Load.class))).thenAnswer(i -> i.getArgument(0));
-        when(loadMapper.toView(any(Load.class))).thenReturn(mock(LoadView.class));
+        ApiException onUpdate = assertThrows(ApiException.class, () -> loadService.update(load.getId(), command));
 
-        loadService.assignTruck(loadId, truck.getId());
+        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, onUpdate.getStatus());
+        assertEquals("LOAD_TRUCK_SET_BY_TRIP", onUpdate.getCode());
+        assertEquals(other, onUpdate.getParams().get("truckId"));
 
-        var order = inOrder(loadRepository, truckRepository);
-        order.verify(loadRepository).findByIdForUpdate(loadId);
-        order.verify(truckRepository).findByIdForUpdate(truck.getId());
-        verify(truckRepository, never()).findById(any());
+        when(request.status()).thenReturn("DRAFT");
+        when(request.type()).thenReturn("FTL");
+        when(request.source()).thenReturn("MANUAL");
+        when(loadMapper.toEntity(request)).thenReturn(new Load());
+        ApiException onCreate = assertThrows(ApiException.class, () -> loadService.create(request));
+        assertEquals("LOAD_TRUCK_SET_BY_TRIP", onCreate.getCode());
+        verify(loadRepository, never()).saveAndFlush(any());
     }
 
     @Test
     @DisplayName("BUG-02: load-changed events use the configured default tenant, not \"default\"")
     void loadChangedEvent_usesConfiguredDefaultTenant() {
-        LoadService service = new LoadService(
-                loadRepository,
-                customerRepository,
-                truckRepository,
-                employeeRepository,
-                loadMapper,
-                pickupDates,
-                eventPublisher,
-                lark,
-                Clock.systemUTC());
-        UUID loadId = UUID.randomUUID();
-        Truck truck = new Truck();
-        truck.setId(UUID.randomUUID());
-        truck.setStatus("AVAILABLE");
-        when(loadRepository.findByIdForUpdate(loadId)).thenReturn(Optional.of(assignedLoad(loadId, "PENDING", null)));
-        when(truckRepository.findByIdForUpdate(truck.getId())).thenReturn(Optional.of(truck));
+        UUID customerId = UUID.randomUUID();
+        Load load = assignedLoad(UUID.randomUUID(), "PENDING", null);
+        UpdateLoadRequest command = updateRequest(1L, "PENDING", customerId, null);
+        when(loadRepository.findByIdForUpdate(load.getId())).thenReturn(Optional.of(load));
+        when(customerRepository.findById(customerId)).thenReturn(Optional.of(new Customer()));
         when(loadRepository.saveAndFlush(any(Load.class))).thenAnswer(i -> i.getArgument(0));
-        when(loadMapper.toView(any(Load.class))).thenReturn(mock(LoadView.class));
 
-        service.assignTruck(loadId, truck.getId());
+        loadService.update(load.getId(), command);
 
         var captor = ArgumentCaptor.forClass(Object.class);
         verify(eventPublisher).publishEvent(captor.capture());
@@ -424,13 +213,17 @@ class LoadServiceBusinessValidationTest {
     }
 
     @Test
-    @DisplayName("assignTruck throws 404 RESOURCE_NOT_FOUND when load not found")
-    void assignTruck_loadNotFound_throws404() {
+    @DisplayName("update throws 404 RESOURCE_NOT_FOUND when load not found")
+    void update_loadNotFound_throws404() {
         UUID loadId = UUID.randomUUID();
-        UUID truckId = UUID.randomUUID();
-
         when(loadRepository.findByIdForUpdate(loadId)).thenReturn(Optional.empty());
 
-        assertThrows(ResourceNotFoundException.class, () -> loadService.assignTruck(loadId, truckId));
+        assertThrows(ResourceNotFoundException.class, () -> loadService.update(loadId, mock(UpdateLoadRequest.class)));
+    }
+
+    private static Truck truck() {
+        Truck truck = new Truck();
+        truck.setId(UUID.randomUUID());
+        return truck;
     }
 }

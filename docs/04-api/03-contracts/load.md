@@ -29,6 +29,10 @@ Schema dưới đây ghi tên DTO và Java signature được kiểm tra từ co
 
 `src/main/java/com/company/logicstic/dto/load/CreateLoadRequest.java :: CreateLoadRequest`
 
+`assignedTruckId` là xe của chuyến chở load, chỉ để đọc. Bỏ trống hoặc gửi lại đúng giá trị đã đọc
+thì giữ nguyên; gửi xe khác trả `422 LOAD_TRUCK_SET_BY_TRIP`. Muốn đổi xe: gắn load vào Trip
+(`POST /api/trips/{id}/loads`) hoặc đổi truck của Trip.
+
 ```java
 @NotBlank String name,
 @NotBlank String type,

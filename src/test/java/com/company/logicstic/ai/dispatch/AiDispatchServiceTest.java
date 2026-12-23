@@ -40,9 +40,8 @@ import com.company.logicstic.repository.AiLoadGapRepository;
 import com.company.logicstic.repository.AiRunRepository;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LoadRepository;
-import com.company.logicstic.repository.TripDriverAssignmentRepository;
 import com.company.logicstic.repository.TruckRepository;
-import com.company.logicstic.service.load.LoadService;
+import com.company.logicstic.service.trip.TripPlacementService;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.OffsetDateTime;
@@ -90,7 +89,7 @@ class AiDispatchServiceTest {
     private AiGapService gapService;
 
     @Mock
-    private LoadService loadService;
+    private TripPlacementService tripPlacement;
 
     @Mock
     private AiLoadGapRepository gapRepository;
@@ -100,9 +99,6 @@ class AiDispatchServiceTest {
 
     @Mock
     private DispatchEvidenceService dispatchEvidenceService;
-
-    @Mock
-    private TripDriverAssignmentRepository assignmentRepository;
 
     private DeterministicFakeLlmProvider fakeLlm;
     private PromptBuilder promptBuilder;
@@ -160,11 +156,10 @@ class AiDispatchServiceTest {
                 promptBuilder,
                 properties,
                 dispatch,
-                loadService,
+                tripPlacement,
                 gapRepository,
                 runRepository,
                 dispatchEvidenceService,
-                assignmentRepository,
                 JsonMapper.builder().build(),
                 transactions);
     }
@@ -510,7 +505,7 @@ class AiDispatchServiceTest {
     }
 
     @Test
-    @DisplayName("approveDecision executes assignment on clean revalidation")
+    @DisplayName("approveDecision puts the load on a trip of the truck and names that trip")
     void approveDecision_success() {
         UUID decisionId = UUID.randomUUID();
         UUID loadId = UUID.randomUUID();
@@ -536,11 +531,44 @@ class AiDispatchServiceTest {
         when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
         when(truckRepository.findById(truckId)).thenReturn(Optional.of(truck));
         when(decisionRepository.save(any(AiDispatchDecision.class))).thenAnswer(i -> i.getArgument(0));
+        UUID tripId = UUID.randomUUID();
+        when(tripPlacement.place(load, truck)).thenReturn(tripId);
 
         var suggestion = service.approveDecision(decisionId, "All good", UUID.randomUUID(), tenantId);
 
         assertEquals("Executed", decision.getStatus());
-        verify(loadService).assignTruck(loadId, truckId);
+        assertEquals(tripId, decision.getTripId());
+        assertEquals(tripId, suggestion.tripId());
+    }
+
+    @Test
+    @DisplayName("a refusal by the trip commands leaves the suggestion open")
+    void approveDecision_refusedByTheTrip_keepsTheSuggestion() {
+        String tenantId = "tenant-1";
+        AiDispatchDecision decision = new AiDispatchDecision();
+        decision.setId(UUID.randomUUID());
+        decision.setStatus("Suggested");
+        decision.setLoadId(UUID.randomUUID());
+        decision.setTruckId(UUID.randomUUID());
+        Load load = new Load();
+        Truck truck = new Truck();
+        truck.setId(decision.getTruckId());
+        when(decisionRepository.findByIdAndTenantId(decision.getId(), tenantId)).thenReturn(Optional.of(decision));
+        when(loadRepository.findById(decision.getLoadId())).thenReturn(Optional.of(load));
+        when(truckRepository.findById(decision.getTruckId())).thenReturn(Optional.of(truck));
+        when(tripPlacement.place(load, truck))
+                .thenThrow(new ApiException(
+                        HttpStatus.UNPROCESSABLE_ENTITY,
+                        "LOAD_ADDRESS_INCOMPLETE",
+                        "The load's address is incomplete"));
+
+        ApiException ex = assertThrows(
+                ApiException.class,
+                () -> service.approveDecision(decision.getId(), "Note", UUID.randomUUID(), tenantId));
+
+        assertEquals("LOAD_ADDRESS_INCOMPLETE", ex.getCode());
+        assertEquals("Suggested", decision.getStatus());
+        verify(decisionRepository, never()).save(any());
     }
 
     @Test
@@ -562,7 +590,7 @@ class AiDispatchServiceTest {
         assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
         assertEquals("Executed", ex.getParams().get("currentStatus"));
         assertEquals("Suggested", ex.getParams().get("expectedStatus"));
-        verify(loadService, never()).assignTruck(any(), any());
+        verify(tripPlacement, never()).place(any(), any());
     }
 
     @Test
@@ -749,7 +777,7 @@ class AiDispatchServiceTest {
                 () -> service.approveDecision(decisionId, "Approve note", UUID.randomUUID(), "tenant-1"));
         assertEquals("AI_APPROVAL_DISABLED", ex.getCode());
         verify(decisionRepository, never()).findByIdAndTenantId(any(), any());
-        verify(loadService, never()).assignTruck(any(), any());
+        verify(tripPlacement, never()).place(any(), any());
     }
 
     @Test
@@ -783,6 +811,29 @@ class AiDispatchServiceTest {
         assertEquals(latestRun.getResultSummary(), status.latestRunSummary());
         assertEquals(latestRun.getCreatedAt(), status.latestRunAt());
         verify(decisionRepository, never()).save(any(AiDispatchDecision.class));
+    }
+
+    @Test
+    @DisplayName("a load on a trip without a truck still waits for one, whatever its status")
+    void getLoadStatus_assignedWithoutTruckCanBeApproved() {
+        String tenantId = "tenant-1";
+        Load load = new Load();
+        load.setId(UUID.randomUUID());
+        load.setStatus("ASSIGNED");
+        AiDispatchSession session = new AiDispatchSession();
+        session.setId(UUID.randomUUID());
+        AiDispatchDecision pending = new AiDispatchDecision();
+        pending.setId(UUID.randomUUID());
+        pending.setSession(session);
+        when(loadRepository.findById(load.getId())).thenReturn(Optional.of(load));
+        when(decisionRepository.findByLoadIdAndStatusAndTenantId(load.getId(), "Suggested", tenantId))
+                .thenReturn(List.of(pending));
+        when(runRepository.searchRuns(any(), any(), any(), any(), any())).thenReturn(new PageImpl<>(List.of()));
+
+        var status = service.getLoadStatus(load.getId(), tenantId);
+
+        assertEquals("SUGGESTED", status.dispatchStatus());
+        assertTrue(status.capabilities().canApprove());
     }
 
     @Test

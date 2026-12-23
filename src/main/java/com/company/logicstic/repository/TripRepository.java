@@ -4,6 +4,7 @@ import com.company.logicstic.entity.Trip;
 import jakarta.persistence.LockModeType;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -44,6 +45,18 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
             @Param("truckId") UUID truckId,
             @Param("loadId") UUID loadId,
             Pageable pageable);
+
+    /** The given trucks that are driving a trip right now. */
+    @Query("""
+            SELECT DISTINCT t.truck.id FROM Trip t
+            WHERE t.truck.id IN :truckIds
+              AND t.status IN ('ACTIVE', 'IN_PROGRESS')
+            """)
+    List<UUID> findTruckIdsUnderWay(@Param("truckIds") Collection<UUID> truckIds);
+
+    /** The trips a truck is planned for but has not left on, oldest first. */
+    @Query("SELECT t FROM Trip t WHERE t.truck.id = :truckId AND t.status = 'PLANNED' ORDER BY t.number")
+    List<Trip> findPlannedByTruckId(@Param("truckId") UUID truckId);
 
     @Query("""
             SELECT t FROM Trip t

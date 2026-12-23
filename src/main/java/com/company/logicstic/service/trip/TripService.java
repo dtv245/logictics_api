@@ -32,6 +32,7 @@ public class TripService {
     private final TripMapper tripMapper;
     private final TripDriverAssignmentRepository assignmentRepository;
     private final TripStopRepository tripStopRepository;
+    private final TripLoads tripLoads;
 
     public PagedResponse<TripView> search(
             String search,
@@ -76,10 +77,15 @@ public class TripService {
                 tripRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Trip not found: " + id));
         ExpectedVersionGuard.require(command == null ? null : command.expectedVersion(), trip.getVersion());
         CreateTripRequest request = command.toCreateRequest();
+        String before = TripLoads.stateForLoads(trip);
         tripMapper.updateEntity(request, trip);
         trip.setStatus(ApiEnumVocabulary.require(ApiEnumVocabulary.TRIPS_STATUS, request.status()));
         resolveRelations(trip, request);
-        return tripMapper.toView(tripRepository.saveAndFlush(trip));
+        Trip saved = tripRepository.saveAndFlush(trip);
+        if (!before.equals(TripLoads.stateForLoads(saved))) {
+            tripLoads.sync(saved);
+        }
+        return tripMapper.toView(saved);
     }
 
     @Transactional

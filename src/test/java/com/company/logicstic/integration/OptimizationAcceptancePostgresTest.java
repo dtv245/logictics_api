@@ -183,6 +183,12 @@ class OptimizationAcceptancePostgresTest {
                         UUID.class,
                         r.fixture().entities().trip()));
         assertEquals(
+                "ASSIGNED " + r.fixture().entities().truck(),
+                jdbc.queryForObject(
+                        "select status || ' ' || assigned_truck_id from loads where id=?",
+                        String.class,
+                        r.fixture().entities().load()));
+        assertEquals(
                 "PLANNED",
                 jdbc.queryForObject(
                         "select status from trips where id=?",

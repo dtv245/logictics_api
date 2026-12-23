@@ -39,12 +39,25 @@ public interface TripDriverAssignmentRepository extends JpaRepository<TripDriver
     List<TripDriverAssignment> findActiveAssignmentsForDriver(
             @Param("driverId") UUID driverId, @Param("atTime") OffsetDateTime atTime);
 
+    /**
+     * Whether the driver is on an open trip that is not driven with {@code truckId}, between two times; a
+     * null end is open. {@code exceptTripId} may be null.
+     */
     @Query("""
             SELECT COUNT(a) > 0 FROM TripDriverAssignment a
+            JOIN a.trip trip
+            LEFT JOIN trip.truck truck
             WHERE a.driver.id = :driverId
+              AND trip.status NOT IN ('COMPLETED', 'CANCELLED')
+              AND (:exceptTripId IS NULL OR trip.id <> :exceptTripId)
+              AND (truck.id IS NULL OR truck.id <> :truckId)
               AND (a.effectiveTo IS NULL OR a.effectiveTo > :from)
               AND (CAST(:to AS string) IS NULL OR a.effectiveFrom < :to)
             """)
-    boolean hasOverlappingAssignment(
-            @Param("driverId") UUID driverId, @Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
+    boolean existsWithAnotherTruck(
+            @Param("driverId") UUID driverId,
+            @Param("truckId") UUID truckId,
+            @Param("exceptTripId") UUID exceptTripId,
+            @Param("from") OffsetDateTime from,
+            @Param("to") OffsetDateTime to);
 }

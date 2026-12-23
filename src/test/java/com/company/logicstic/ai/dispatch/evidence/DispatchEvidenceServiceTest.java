@@ -20,7 +20,7 @@ import com.company.logicstic.entity.Load;
 import com.company.logicstic.entity.Truck;
 import com.company.logicstic.repository.DriverHosStatusRepository;
 import com.company.logicstic.repository.DriverPayPolicyRepository;
-import com.company.logicstic.repository.LoadRepository;
+import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TruckRepository;
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -39,7 +39,7 @@ class DispatchEvidenceServiceTest {
     private final TruckRepository trucks = mock(TruckRepository.class);
     private final DriverHosStatusRepository hos = mock(DriverHosStatusRepository.class);
     private final DriverPayPolicyRepository pay = mock(DriverPayPolicyRepository.class);
-    private final LoadRepository loads = mock(LoadRepository.class);
+    private final TripRepository trips = mock(TripRepository.class);
 
     @Test
     void reportsRoutingAndHosFreshnessConfigurationAsMissing() {
@@ -174,10 +174,10 @@ class DispatchEvidenceServiceTest {
         var preparation = service.prepare(load);
         // PERF-02: a fixed number of bulk reads, whatever the fleet size
         verify(trucks).findAvailableWithMainDriver();
-        verify(loads).findTruckIdsWithActiveLoad(any(), eq(load.getId()));
+        verify(trips).findTruckIdsUnderWay(any());
         verify(hos).findByEmployee_IdIn(any());
         verify(pay).findDriverPoliciesAtForDrivers(any(), any());
-        verifyNoMoreInteractions(trucks, loads, hos, pay);
+        verifyNoMoreInteractions(trucks, trips, hos, pay);
         assertEquals(2, preparation.trucks().size());
 
         var assessment = service.evaluate(load, preparation, 5);
@@ -185,7 +185,7 @@ class DispatchEvidenceServiceTest {
         assertEquals(
                 2, assessment.candidates().size(), assessment.missingEvidence().toString());
         server.verify();
-        verifyNoMoreInteractions(trucks, loads, hos, pay); // PERF-01: the routing phase reads nothing
+        verifyNoMoreInteractions(trucks, trips, hos, pay); // PERF-01: the routing phase reads nothing
     }
 
     @Test
@@ -315,7 +315,7 @@ class DispatchEvidenceServiceTest {
                 trucks,
                 hos,
                 pay,
-                loads,
+                trips,
                 JsonMapper.builder().build(),
                 builder,
                 routingUrl,

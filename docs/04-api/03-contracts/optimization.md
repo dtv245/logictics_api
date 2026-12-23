@@ -56,6 +56,9 @@ Schema dưới đây ghi tên DTO và Java signature được kiểm tra từ co
 
 `src/main/java/com/company/logicstic/service/optimization/OptimizationPolicyService.java :: PublishRequest`
 
+`statusAllowlists.LOAD` phải có `ASSIGNED`: load chạy tối ưu luôn nằm trên một Trip, mà load trên Trip
+thì có trạng thái `ASSIGNED` (BR-LOAD-02).
+
 ```java
 @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max=100) String code, @jakarta.validation.constraints.Positive int version, @jakarta.validation.constraints.NotNull @jakarta.validation.Valid Policy eligibilitySourcePolicy,
 @jakarta.validation.constraints.NotNull @jakarta.validation.Valid OptimizationScoringPolicy scoringPolicy, @jakarta.validation.constraints.NotBlank String approvalReference

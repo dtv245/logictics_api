@@ -159,7 +159,7 @@ class LoadRequestValidatorTest {
     @DisplayName("service method validation protects create and update when called outside the controller")
     void serviceMethodsValidateRequestDtosBeforeBusinessWork() {
         Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
-        LoadService target = new LoadService(null, null, null, null, null, null, null, null, Clock.systemUTC());
+        LoadService target = new LoadService(null, null, null, null, null, null, null, Clock.systemUTC());
         ProxyFactory proxyFactory = new ProxyFactory(target);
         proxyFactory.addAdvice(new MethodValidationInterceptor(validator));
         LoadService service = (LoadService) proxyFactory.getProxy();

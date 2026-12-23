@@ -25,9 +25,8 @@ import com.company.logicstic.repository.AiLoadGapRepository;
 import com.company.logicstic.repository.AiRunRepository;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LoadRepository;
-import com.company.logicstic.repository.TripDriverAssignmentRepository;
 import com.company.logicstic.repository.TruckRepository;
-import com.company.logicstic.service.load.LoadService;
+import com.company.logicstic.service.trip.TripPlacementService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
@@ -71,11 +70,10 @@ public class AiDispatchService {
     private final PromptBuilder promptBuilder;
     private final AiProperties properties;
     private final AiDispatchProperties dispatchProperties;
-    private final LoadService loadService;
+    private final TripPlacementService tripPlacement;
     private final AiLoadGapRepository gapRepository;
     private final AiRunRepository runRepository;
     private final DispatchEvidenceService dispatchEvidenceService;
-    private final TripDriverAssignmentRepository assignmentRepository;
     /** The application's Spring-managed Jackson 3 mapper (a plain JsonMapper when built without Spring). */
     private final ObjectMapper json;
     /**
@@ -97,11 +95,10 @@ public class AiDispatchService {
             PromptBuilder promptBuilder,
             AiProperties properties,
             AiDispatchProperties dispatchProperties,
-            LoadService loadService,
+            TripPlacementService tripPlacement,
             AiLoadGapRepository gapRepository,
             AiRunRepository runRepository,
             DispatchEvidenceService dispatchEvidenceService,
-            TripDriverAssignmentRepository assignmentRepository,
             ObjectMapper json,
             PlatformTransactionManager transactionManager) {
         this.json = json;
@@ -118,11 +115,10 @@ public class AiDispatchService {
         this.promptBuilder = promptBuilder;
         this.properties = properties;
         this.dispatchProperties = dispatchProperties;
-        this.loadService = loadService;
+        this.tripPlacement = tripPlacement;
         this.gapRepository = gapRepository;
         this.runRepository = runRepository;
         this.dispatchEvidenceService = dispatchEvidenceService;
-        this.assignmentRepository = assignmentRepository;
     }
 
     /**
@@ -340,7 +336,8 @@ public class AiDispatchService {
                     ranked.reasoning(),
                     new AiDispatchDtos.SuggestionMetric(
                             candidate.deadheadMiles(), null, candidate.drivingMinutesRemaining() / 60.0, null),
-                    "Suggested"));
+                    "Suggested",
+                    null));
         }
         persistEvidenceGap(load, tenantId, assessment.missingEvidence());
 
@@ -613,31 +610,25 @@ public class AiDispatchService {
             throw new FeasibilityFailedException("Revalidation thất bại: " + feasibility.reason());
         }
 
-        // Check truck concurrency: truck already assigned to another active load
-        if (loadRepository.existsActiveLoadForTruck(truck.getId(), load.getId())) {
-            decision.markFailed("FEASIBILITY_FAILED: Xe đã được gán cho một chuyến hàng đang hoạt động khác");
+        // Check truck concurrency: a truck drives one trip at a time, whatever the number of loads on it
+        if (tripPlacement.isUnderWay(truck)) {
+            decision.markFailed("FEASIBILITY_FAILED: Xe đang chạy một chuyến khác");
             decisionRepository.save(decision);
             throw new FeasibilityFailedException(
-                    "Revalidation thất bại: Xe đang chạy một chuyến hàng khác chưa hoàn thành.");
+                    "Revalidation thất bại: Xe đang chạy một chuyến khác chưa hoàn thành.");
         }
 
         // Check driver overlapping schedule on trips
-        if (truck.getMainDriver() != null) {
-            OffsetDateTime windowFrom =
-                    load.getRequestedPickupDate() != null ? load.getRequestedPickupDate() : OffsetDateTime.now();
-            OffsetDateTime windowTo = load.getRequestedDeliveryDate();
-            if (assignmentRepository.hasOverlappingAssignment(
-                    truck.getMainDriver().getId(), windowFrom, windowTo)) {
-                decision.markFailed(
-                        "FEASIBILITY_FAILED: Tài xế đã có lịch phân công trên hành trình khác trong khoảng thời gian này");
-                decisionRepository.save(decision);
-                throw new FeasibilityFailedException(
-                        "Revalidation thất bại: Tài xế bị trùng lịch trình phân công khác.");
-            }
+        if (tripPlacement.isDriverElsewhere(load, truck)) {
+            decision.markFailed(
+                    "FEASIBILITY_FAILED: Tài xế đã có lịch phân công trên hành trình khác trong khoảng thời gian này");
+            decisionRepository.save(decision);
+            throw new FeasibilityFailedException("Revalidation thất bại: Tài xế bị trùng lịch trình phân công khác.");
         }
 
-        // 4. Execute Assignment via official domain LoadService (no shortcuts)
-        loadService.assignTruck(load.getId(), truck.getId());
+        // 4. Put the load on a trip of this truck with the same commands a dispatcher uses. A refusal
+        // there (for example an incomplete address) rolls everything back and leaves the suggestion open.
+        decision.setTripId(tripPlacement.place(load, truck));
 
         decision.markExecuted(actorId, OffsetDateTime.now());
         AiDispatchDecision saved = decisionRepository.save(decision);
@@ -877,7 +868,8 @@ public class AiDispatchService {
         String gapStatus = blockingCount > 0 ? "HAS_BLOCKING" : (warningCount > 0 ? "HAS_WARNING" : "CLEAN");
 
         String dispatchStatus = "UNASSIGNED";
-        if (load.getAssignedTruck() != null || "ASSIGNED".equalsIgnoreCase(load.getStatus())) {
+        // Not the status: a load can be ASSIGNED on a trip that has no truck yet.
+        if (load.getAssignedTruck() != null) {
             dispatchStatus = "EXECUTED";
         } else if (pendingDecision != null) {
             dispatchStatus = "SUGGESTED";
@@ -1013,7 +1005,8 @@ public class AiDispatchService {
                                         ? output.path("hosRemainingHours").asDouble()
                                         : null,
                                 null),
-                        d.getStatus());
+                        d.getStatus(),
+                        d.getTripId());
             } catch (JacksonException e) {
                 log.warn(
                         "Unable to read stored dispatch ranking output for decisionId={} toolName={}",
@@ -1036,6 +1029,7 @@ public class AiDispatchService {
                         ? d.getReasoning()
                         : "Đề xuất phiên bản cũ chưa lưu snapshot bằng chứng tuyến đường, HOS, ETA hoặc chi phí.",
                 new AiDispatchDtos.SuggestionMetric(null, null, null, null),
-                d.getStatus());
+                d.getStatus(),
+                d.getTripId());
     }
 }

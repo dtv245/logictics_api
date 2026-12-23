@@ -10,6 +10,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface TripStopRepository extends JpaRepository<TripStop, UUID> {
 
+    /** The trip's plan: its stops in driving order, each with its load. */
+    @EntityGraph(attributePaths = "load")
     List<TripStop> findByTripIdOrderByOrderAsc(UUID tripId);
 
     boolean existsByTripId(UUID tripId);
