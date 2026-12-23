@@ -9,7 +9,7 @@ BEGIN
     FOR expected IN
         SELECT * FROM (VALUES
             ('customers', 6), ('employees', 18), ('trucks', 8), ('terminals', 3),
-            ('containers', 6), ('loads', 45), ('trips', 18), ('invoices', 40),
+            ('containers', 6), ('loads', 45), ('trips', 16), ('invoices', 40),
             ('payments', 28), ('documents', 25), ('notifications', 5)
         ) AS t(tbl, n)
     LOOP
@@ -65,15 +65,15 @@ BEGIN
 
     -- operational distribution -------------------------------------------
     SELECT count(*) INTO bad FROM trips WHERE status = 'PLANNED';
-    IF bad <> 6 THEN RAISE EXCEPTION 'expected 6 PLANNED trips, found %', bad; END IF;
+    IF bad <> 4 THEN RAISE EXCEPTION 'expected 4 PLANNED trips, found %', bad; END IF;
     SELECT count(*) INTO bad FROM trips WHERE status = 'ACTIVE';
     IF bad <> 6 THEN RAISE EXCEPTION 'expected 6 ACTIVE trips, found %', bad; END IF;
     SELECT count(*) INTO bad FROM trips WHERE status = 'COMPLETED';
     IF bad <> 6 THEN RAISE EXCEPTION 'expected 6 COMPLETED trips, found %', bad; END IF;
     SELECT count(*) INTO bad FROM trucks WHERE status = 'IN_USE';
     IF bad <> 6 THEN RAISE EXCEPTION 'expected 6 IN_USE trucks, found %', bad; END IF;
-    SELECT count(*) INTO bad FROM trucks WHERE status = 'available';
-    IF bad <> 2 THEN RAISE EXCEPTION 'expected 2 available trucks, found %', bad; END IF;
+    SELECT count(*) INTO bad FROM trucks WHERE status = 'AVAILABLE';
+    IF bad <> 2 THEN RAISE EXCEPTION 'expected 2 AVAILABLE trucks, found %', bad; END IF;
 
     SELECT count(*) INTO bad FROM (
         SELECT CASE
@@ -95,6 +95,14 @@ BEGIN
         SELECT trip_id, "order" FROM trip_stops GROUP BY trip_id, "order" HAVING count(*) > 1
     ) x;
     IF bad > 0 THEN RAISE EXCEPTION '% trips have duplicate stop order', bad; END IF;
+
+    -- a load has its trip's truck, and none without a trip --------------------
+    SELECT count(*) INTO bad FROM loads l
+      LEFT JOIN (SELECT DISTINCT s.load_id, t.truck_id FROM trip_stops s JOIN trips t ON t.id = s.trip_id
+                  WHERE t.status IN ('PLANNED', 'ACTIVE')) x ON x.load_id = l.id
+     WHERE l.status IN ('OPEN', 'ASSIGNED', 'DISPATCHED', 'IN_TRANSIT')
+       AND l.assigned_truck_id IS DISTINCT FROM x.truck_id;
+    IF bad > 0 THEN RAISE EXCEPTION '% loads do not have the truck of their trip', bad; END IF;
 
     -- orphan checks ---------------------------------------------------------
     SELECT count(*) INTO bad FROM loads l WHERE NOT EXISTS (SELECT 1 FROM customers c WHERE c.id = l.customer_id);

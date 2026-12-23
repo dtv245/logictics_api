@@ -89,9 +89,9 @@ Kiểm tra sau seed: `scripts/demo/verify-demo.sql` (được gọi tự động
 | terminals | 3 | Cát Lái, Đình Vũ, Tiên Sa |
 | containers | 6 | available/loaded/empty/in_transit/delivered |
 | loads | 45 | số 1001–1045, 32 delivered + 13 đang khai thác/huỷ |
-| trips | 18 | 6 COMPLETED / 6 ACTIVE / 6 PLANNED |
-| trip_stops | 40 | 2–3 stop/chuyến, thứ tự tăng dần |
-| trip_driver_assignments | 18 | PRIMARY, tài xế chính của xe |
+| trips | 16 | 6 COMPLETED / 6 ACTIVE / 4 PLANNED |
+| trip_stops | 36 | 2–3 stop/chuyến, thứ tự tăng dần |
+| trip_driver_assignments | 16 | PRIMARY, tài xế chính của xe |
 | invoices | 40 | 16 ISSUED, 16 SENT, 8 DRAFT; legacy shape |
 | invoice_line_items | 40 | 1 dòng/hóa đơn, khớp subtotal & tax |
 | payments | 28 | PENDING + 28 command event CREATE |
@@ -167,7 +167,6 @@ Kiểm tra sau seed: `scripts/demo/verify-demo.sql` (được gọi tự động
 6. **`DRIVER_PAY` nằm ngoài danh mục loại chi phí** (danh mục có FUEL, TOLL, PARKING,
    SCALE, REPAIR, MAINTENANCE, TIRE, LUMPER, HOTEL, PERMIT, OTHER). Báo cáo chi phí
    đọc chuỗi thô và chuẩn hoá uppercase nên vẫn hiển thị `DRIVER_PAY`.
-7. **Trip PLANNED cho load 1043/1044** (đang OPEN, chưa gán xe trên load) vẫn có
-   `trips.truck_id` vì cột này NOT NULL; assignment trên load để trống cho tới khi
-   điều phối xác nhận.
+7. **Load 1043/1044 (OPEN) chưa có trip**, nên chưa có xe: đây là hai đơn chờ điều phối.
+   Load nằm trên trip thì luôn mang xe của trip và có trạng thái ASSIGNED trở đi.
 8. Không sửa schema, không thêm migration, không sửa code nghiệp vụ.
