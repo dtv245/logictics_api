@@ -10,4 +10,4 @@ public record AssignDriverRequest(
         @NotNull UUID driverId,
         String assignmentType,
         OffsetDateTime effectiveFrom,
-        @Digits(integer = 9, fraction = 3) BigDecimal plannedMiles) {}
+        @Digits(integer = 9, fraction = 6) BigDecimal plannedMiles) {}

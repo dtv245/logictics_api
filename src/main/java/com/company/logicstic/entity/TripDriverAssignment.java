@@ -57,9 +57,9 @@ public class TripDriverAssignment extends BaseAuditableEntity {
     @Column(name = "effective_to")
     private OffsetDateTime effectiveTo;
 
-    @Column(name = "planned_miles", precision = 12, scale = 3)
+    @Column(name = "planned_miles", precision = 15, scale = 6)
     private BigDecimal plannedMiles;
 
-    @Column(name = "actual_miles", precision = 12, scale = 3)
+    @Column(name = "actual_miles", precision = 15, scale = 6)
     private BigDecimal actualMiles;
 }
