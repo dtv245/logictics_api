@@ -113,6 +113,35 @@ class RoutePreviewServiceTest {
     }
 
     @Test
+    void capacityInKilogramsIsComparedWithTheLoadWeightsInPounds() {
+        truck.setVehicleCapacity(20_000);
+        Load tenTonnes = load(UUID.randomUUID(), 22_046.23, false);
+        Load tenMore = load(UUID.randomUUID(), 22_046.23, false);
+        givenStops(
+                stop("PICKUP", "PENDING", 1, tenTonnes, 10.1, 106.1),
+                stop("PICKUP", "PENDING", 2, tenMore, 10.1, 106.1),
+                stop("DELIVERY", "PENDING", 3, tenTonnes, 10.2, 106.2),
+                stop("DELIVERY", "PENDING", 4, tenMore, 10.2, 106.2));
+        when(matrices.matrix(anyList())).thenReturn(matrix(new long[][] {
+            {0, 10, 10, 1_000, 1_000},
+            {10, 0, 0, 1_000, 1_000},
+            {10, 0, 0, 1_000, 1_000},
+            {1_000, 1_000, 1_000, 0, 0},
+            {1_000, 1_000, 1_000, 0, 0}
+        }));
+
+        RoutePreviewView full = service.preview(trip.getId(), request(T0));
+
+        assertEquals(44_092.45, full.capacityLbs());
+        assertTrue(full.capacityEvaluated());
+        // Both pickups before the first delivery: 20 t on a 20 t truck, although the pounds add up to 0.01 more.
+        assertEquals(1_010, full.totals().travelSeconds());
+
+        tenMore.setWeightLbs(22_068.28); // 10,010 kg
+        assertTrue(service.preview(trip.getId(), request(T0)).totals().travelSeconds() > 2_000);
+    }
+
+    @Test
     void completedStopsKeepTheirObservedOrderAndTheClock() {
         UUID loadA = UUID.randomUUID();
         UUID loadB = UUID.randomUUID();

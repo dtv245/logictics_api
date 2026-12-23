@@ -5,6 +5,7 @@ import com.company.logicstic.common.ApiEnumVocabulary;
 import com.company.logicstic.common.ExpectedVersionGuard;
 import com.company.logicstic.common.PaginationValidator;
 import com.company.logicstic.common.QuerySortPolicy;
+import com.company.logicstic.common.WeightUnits;
 import com.company.logicstic.dto.PagedResponse;
 import com.company.logicstic.dto.load.CreateLoadRequest;
 import com.company.logicstic.dto.load.LoadView;
@@ -22,6 +23,7 @@ import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.repository.TruckRepository;
 import com.company.logicstic.service.rating.LoadPickupBusinessDateService;
 import jakarta.validation.Valid;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Locale;
@@ -181,15 +183,13 @@ public class LoadService {
                     Map.of("truckId", truck.getId()));
         }
 
-        if (load.getWeightLbs() != null
-                && truck.getVehicleCapacity() != null
-                && load.getWeightLbs() > truck.getVehicleCapacity()) {
+        if (WeightUnits.exceeds(load.getWeightLbs(), truck.getVehicleCapacity())) {
+            BigDecimal weightKg = WeightUnits.toKilograms(load.getWeightLbs());
             throw new ApiException(
                     HttpStatus.UNPROCESSABLE_ENTITY,
                     ErrorCode.TRUCK_CAPACITY_EXCEEDED.code(),
-                    "Load weight (" + load.getWeightLbs() + " lbs) exceeds truck capacity ("
-                            + truck.getVehicleCapacity() + " lbs)",
-                    Map.of("weightLbs", load.getWeightLbs(), "capacity", truck.getVehicleCapacity()));
+                    "Load weight (" + weightKg + " kg) exceeds truck capacity (" + truck.getVehicleCapacity() + " kg)",
+                    Map.of("weightKg", weightKg, "capacityKg", truck.getVehicleCapacity()));
         }
 
         if (Boolean.TRUE.equals(load.getIsHazmat()) && !Boolean.TRUE.equals(truck.getIsHazmatPlacarded())) {

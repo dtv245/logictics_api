@@ -1,5 +1,6 @@
 package com.company.logicstic.service.routing;
 
+import com.company.logicstic.common.WeightUnits;
 import com.company.logicstic.dto.routing.RouteObjective;
 import com.company.logicstic.dto.routing.RoutePreviewRequest;
 import com.company.logicstic.entity.Trip;
@@ -85,11 +86,16 @@ record RoutePlan(
                 && Coordinate.validLongitude(truck.getCurrentLocationLongitude());
     }
 
-    /** Null without a truck, or for a truck whose capacity is not known. */
+    /** In pounds, like the load weights. Null without a truck, or for a truck whose capacity is not known. */
     Double capacityLbs() {
         Truck truck = trip.getTruck();
         return truck == null || truck.getVehicleCapacity() == null
                 ? null
-                : truck.getVehicleCapacity().doubleValue();
+                : WeightUnits.toPounds(truck.getVehicleCapacity());
+    }
+
+    /** Each stored weight is rounded to 0.01 lb, so a truck filled to the kilogram may read this much over. */
+    double weightTolerance() {
+        return stops.size() * 0.005;
     }
 }

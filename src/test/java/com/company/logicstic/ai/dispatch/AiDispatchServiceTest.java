@@ -643,7 +643,7 @@ class AiDispatchServiceTest {
         Truck truck = new Truck();
         truck.setId(truckId);
         truck.setStatus("AVAILABLE");
-        truck.setVehicleCapacity(40000);
+        truck.setVehicleCapacity(20000);
 
         when(decisionRepository.findByIdAndTenantId(decisionId, tenantId)).thenReturn(Optional.of(decision));
         when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));

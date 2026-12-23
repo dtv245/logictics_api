@@ -172,7 +172,7 @@ flowchart TB
   - **`8 < n ≤ 20` điểm dừng `PENDING`:** Dùng **Nearest-Feasible Greedy** (dựng lộ trình ban đầu) + **Bounded 2-opt** (tối đa 100 vòng, ngân sách `2000ms`) → trả nghiệm heuristic (`HEURISTIC_GREEDY_2OPT`, luôn đánh dấu `optimal = false`).
 - **6 ràng buộc cứng bắt buộc:**
   1. Lấy hàng (`PICKUP`) luôn phải trước giao hàng (`DELIVERY`) cho cùng `loadId`.
-  2. Không vượt quá tải trọng xe (`vehicleCapacity`, tính theo lbs).
+  2. Không vượt quá tải trọng xe (`vehicleCapacity`, lưu theo kg; trọng lượng Load lưu theo lbs và được quy đổi trước khi so).
   3. Tuân thủ khung giờ hẹn (`appointmentStart`/`appointmentEnd`): đến sớm thì chờ (`waitSeconds`), đến trễ là không khả thi (`TIME_WINDOW_MISSED`).
   4. Giữ nguyên các điểm dừng đã khóa (trạng thái khác `PENDING`) ở đầu tuyến.
   5. Bỏ qua các chặng không có đường đi (`STOP_UNREACHABLE`).

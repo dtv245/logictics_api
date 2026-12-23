@@ -128,7 +128,8 @@ Hard constraints:
 1. **Pickup before delivery** for every load ID. Loads already picked up in a
    locked stop are allowed to deliver without a pending pickup.
 2. **Weight capacity** in pounds, when the truck has `vehicleCapacity` and every
-   pickup weight is known. Initial load is derived from locked pickups minus
+   pickup weight is known. `vehicleCapacity` is stored in **kilograms** and converted
+   to pounds here (`common/WeightUnits`); load weights are stored in pounds. Initial load is derived from locked pickups minus
    locked deliveries; an inconsistent negative balance is clamped to zero and
    reported as `LOCKED_LOAD_BALANCE_INCONSISTENT`.
 3. **Appointment windows** using `TripStop.appointmentStart/appointmentEnd` when
@@ -213,7 +214,7 @@ Response `200` uses the standard envelope
 | `startSource` | `LAST_LOCKED_STOP`, `TRUCK_LOCATION`, or `FIRST_PENDING_STOP`. |
 | `matrixPoints` | Start + pending stop count. |
 | `planningStart` | UTC start time actually used. |
-| `capacityLbs`, `capacityEvaluated` | Null/false when capacity could not be evaluated. |
+| `capacityLbs`, `capacityEvaluated` | The truck's `vehicleCapacity` (kg) converted to pounds. Null/false when capacity could not be evaluated. |
 | `timeWindowsEvaluated` | Mirrors `respectTimeWindows`. |
 | `limitations` | Machine-readable caveats: `NO_PENDING_STOPS`, `START_LOCATION_INFERRED`, `CAPACITY_NOT_EVALUATED`, `LOAD_WEIGHT_MISSING`, `TIME_WINDOWS_IGNORED`, `LOCKED_LOAD_BALANCE_INCONSISTENT`, `HAZMAT_PLACARD_NOT_VERIFIED`. |
 | `currentOrder` | Every stop in stored order with its stored status; no ETAs. |
@@ -244,7 +245,7 @@ Example (abridged, synthetic values — not a real route):
     "startSource": "TRUCK_LOCATION",
     "matrixPoints": 3,
     "planningStart": "2026-11-14T09:00:00Z",
-    "capacityLbs": 100.0,
+    "capacityLbs": 44092.45,
     "capacityEvaluated": true,
     "timeWindowsEvaluated": true,
     "limitations": [],

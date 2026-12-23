@@ -27,6 +27,7 @@ import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LoadRepository;
 import com.company.logicstic.repository.TruckRepository;
 import com.company.logicstic.service.rating.LoadPickupBusinessDateService;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
@@ -205,7 +206,7 @@ class LoadServiceBusinessValidationTest {
         Truck truck = new Truck();
         truck.setId(truckId);
         truck.setStatus("AVAILABLE");
-        truck.setVehicleCapacity(40000);
+        truck.setVehicleCapacity(20000);
 
         when(loadRepository.findByIdForUpdate(loadId)).thenReturn(Optional.of(load));
         when(truckRepository.findByIdForUpdate(truckId)).thenReturn(Optional.of(truck));
@@ -215,8 +216,8 @@ class LoadServiceBusinessValidationTest {
 
         assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
         assertEquals("TRUCK_CAPACITY_EXCEEDED", ex.getCode());
-        assertEquals(45000.0, ex.getParams().get("weightLbs"));
-        assertEquals(40000, ex.getParams().get("capacity"));
+        assertEquals(new BigDecimal("20411.66"), ex.getParams().get("weightKg"));
+        assertEquals(20000, ex.getParams().get("capacityKg"));
     }
 
     @Test
@@ -255,13 +256,13 @@ class LoadServiceBusinessValidationTest {
         Load load = new Load();
         load.setId(loadId);
         load.setStatus("PENDING");
-        load.setWeightLbs(30000.0);
+        load.setWeightLbs(30000.0); // 13.6 t on a 20 t truck
         load.setIsHazmat(false);
 
         Truck truck = new Truck();
         truck.setId(truckId);
         truck.setStatus("AVAILABLE");
-        truck.setVehicleCapacity(40000);
+        truck.setVehicleCapacity(20000);
         truck.setIsHazmatPlacarded(false);
 
         when(loadRepository.findByIdForUpdate(loadId)).thenReturn(Optional.of(load));

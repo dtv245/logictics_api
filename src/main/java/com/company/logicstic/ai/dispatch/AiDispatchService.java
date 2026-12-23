@@ -7,6 +7,7 @@ import com.company.logicstic.ai.dispatch.evidence.DispatchEvidenceService;
 import com.company.logicstic.ai.gap.AiGapService;
 import com.company.logicstic.ai.llm.LlmClient;
 import com.company.logicstic.ai.llm.PromptBuilder;
+import com.company.logicstic.common.WeightUnits;
 import com.company.logicstic.dto.PageInfo;
 import com.company.logicstic.entity.AiDispatchDecision;
 import com.company.logicstic.entity.AiDispatchSession;
@@ -588,11 +589,9 @@ public class AiDispatchService {
             throw new FeasibilityFailedException("Revalidation thất bại: Xe đang ngừng hoạt động.");
         }
 
-        if (load.getWeightLbs() != null
-                && truck.getVehicleCapacity() != null
-                && load.getWeightLbs() > truck.getVehicleCapacity()) {
-            decision.markFailed("FEASIBILITY_FAILED: Khối lượng hàng (" + load.getWeightLbs()
-                    + " lbs) vượt tải trọng xe (" + truck.getVehicleCapacity() + " lbs)");
+        if (WeightUnits.exceeds(load.getWeightLbs(), truck.getVehicleCapacity())) {
+            decision.markFailed("FEASIBILITY_FAILED: Khối lượng hàng (" + WeightUnits.toKilograms(load.getWeightLbs())
+                    + " kg) vượt tải trọng xe (" + truck.getVehicleCapacity() + " kg)");
             decisionRepository.save(decision);
             throw new FeasibilityFailedException(
                     "Revalidation thất bại: Tải trọng hàng vượt quá tải trọng xe cho phép.");
