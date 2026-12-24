@@ -90,6 +90,12 @@ UUID expectedChangeId
 
 `src/main/java/com/company/logicstic/dto/load/UpdateLoadRequest.java :: UpdateLoadRequest`
 
+PUT ghi đè cả đơn: trường tùy chọn bỏ trống sẽ bị xóa. `LoadView` trả đủ các trường này, gồm
+`externalSourceProvider`, `externalSourceId`, `externalBrokerReference`, để client gửi lại nguyên vẹn.
+Ngoại lệ: `requestedPickupBusinessDate` bỏ trống hoặc gửi lại đúng ngày đang lưu thì giữ nguyên và không
+cần `requestedPickupDateProvenance`; đổi ngày mà thiếu lý do trả `400 LOAD_PICKUP_DATE_PROVENANCE_REQUIRED`.
+`containerId`, `originTerminalId`, `destinationTerminalId` được nhận nhưng chưa được lưu.
+
 ```java
 @NotNull @jakarta.validation.constraints.PositiveOrZero Long expectedVersion,
 @NotBlank String name,

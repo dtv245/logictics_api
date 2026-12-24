@@ -54,7 +54,11 @@ public record LoadView(
         Double destinationLocationLatitude,
         Double destinationLocationLongitude,
         LocalDate requestedPickupBusinessDate,
-        UUID pickupBusinessDateChangeId) {
+        UUID pickupBusinessDateChangeId,
+        // PUT replaces the whole load, so a client must be able to read these to send them back.
+        String externalSourceProvider,
+        String externalSourceId,
+        String externalBrokerReference) {
     public static LoadView from(Load l) {
         String dispatcherName = l.getAssignedDispatcher() != null
                 ? PersonNames.fullName(
@@ -108,6 +112,9 @@ public record LoadView(
                 l.getDestinationLocationLatitude(),
                 l.getDestinationLocationLongitude(),
                 l.getRequestedPickupBusinessDate(),
-                l.getPickupBusinessDateChangeId());
+                l.getPickupBusinessDateChangeId(),
+                l.getExternalSourceProvider(),
+                l.getExternalSourceId(),
+                l.getExternalBrokerReference());
     }
 }

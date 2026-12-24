@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.company.logicstic.dto.load.CreateLoadRequest;
+import com.company.logicstic.dto.load.LoadView;
 import com.company.logicstic.dto.load.PickupBusinessDateProvenance;
 import com.company.logicstic.dto.load.SetPickupBusinessDateRequest;
 import com.company.logicstic.dto.load.UpdateLoadRequest;
@@ -20,6 +21,8 @@ import com.company.logicstic.service.rating.LoadRatingContextService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -30,6 +33,8 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(
         properties = {
@@ -59,6 +64,9 @@ class LoadPickupBusinessDatePostgresTest {
 
     @Autowired
     JdbcTemplate jdbc;
+
+    @Autowired
+    JsonMapper json;
 
     private record Fixture(UUID customer, UUID actor, String email) {}
 
@@ -180,6 +188,46 @@ class LoadPickupBusinessDatePostgresTest {
                 LocalDate.of(2026, 1, 1),
                 capturedInput.pricingDate()); // immutable input, not a fake accepted financial snapshot
         assertEquals(first.pickupBusinessDateChangeId(), capturedInput.sourceChangeId());
+    }
+
+    @Test
+    void sendingBackTheLoadAsReadLosesNothingAndNeedsNoDateReason() {
+        var f = fixture();
+        var id = loads.create(request(f.customer(), "2026-01-01T00:00:00Z", LocalDate.of(2026, 1, 1)))
+                .id();
+        jdbc.update("""
+                update loads set external_source_provider='DAT', external_source_id='D-1',
+                external_broker_reference='BR-9' where id=?
+                """, id);
+        String before = storedLoad(id);
+
+        loads.update(id, sentBack(loads.getById(id), Map.of()));
+        assertEquals(before, storedLoad(id));
+
+        var moved = sentBack(loads.getById(id), Map.of("requestedPickupBusinessDate", "2026-01-02"));
+        assertEquals(
+                "LOAD_PICKUP_DATE_PROVENANCE_REQUIRED",
+                assertThrows(BadRequestException.class, () -> loads.update(id, moved))
+                        .getCode());
+    }
+
+    private String storedLoad(UUID id) {
+        return jdbc.queryForObject(
+                "select (to_jsonb(l) - 'version' - 'last_modified_at' - 'last_modified_by')::text from loads l where id=?",
+                String.class,
+                id);
+    }
+
+    /** What an edit form sends: every field of the update request that the load view returned. */
+    private UpdateLoadRequest sentBack(LoadView read, Map<String, Object> edits) {
+        Map<String, Object> view = json.convertValue(read, new TypeReference<>() {});
+        Map<String, Object> body = new HashMap<>();
+        for (var field : UpdateLoadRequest.class.getRecordComponents()) {
+            body.put(field.getName(), view.get(field.getName()));
+        }
+        body.put("expectedVersion", read.version());
+        body.putAll(edits);
+        return json.convertValue(body, UpdateLoadRequest.class);
     }
 
     @Test
