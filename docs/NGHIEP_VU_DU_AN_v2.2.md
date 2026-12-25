@@ -12,6 +12,7 @@
 | 2.0-draft | 16/12/2026 | Bản sửa sau rà soát độ chặt nghiệp vụ |
 | 2.1 | 16/12/2026 | Chốt Q-NV-01 … Q-NV-23. Chỉ hỗ trợ thị trường Việt Nam (bỏ Gói pháp lý US, gỡ Stripe); đơn vị km/kg; phí chờ tính đến lúc xe rời điểm; phí chờ phía tài xế khi xe đến trễ do kế toán quyết từng trường hợp; áp dụng tham số mặc định (Phần X.3); tách các điểm còn mở thành X-01 … X-08 |
 | 2.2 | 16/12/2026 | Xác minh X-01, X-03 … X-08: giờ lái theo Luật 118/2025, thuế GTGT/TNCN/BHXH 2026, khấu trừ 10% tài xế khoán, thu hồi tạm ứng qua lương có trần 30%, bảng hạng GPLX, Viettel S-Invoice; đổi tên trạng thái theo code hiện tại (Load bỏ `OPEN`, dùng `PICKED_UP`; Trip dùng `DRAFT`/`IN_TRANSIT`; phiếu thu dùng `PENDING`/`SETTLED`; `VOID` → `VOIDED`); thêm mục X.4 (ánh xạ trạng thái, phát hiện F-01 … F-06) |
+| 2.2 (sửa) | 23/12/2026 | Trạng thái Trip thống nhất theo code: `DRAFT` → `PLANNED`, `DISPATCHED` → `ACTIVE`, `IN_TRANSIT` → `IN_PROGRESS`. Trạng thái Load không đổi |
 
 ### Quy ước nhãn
 
@@ -300,7 +301,7 @@ Ghi chú `[ĐÃ XÁC MINH X-08]`: dùng lại tên trạng thái đang có trong
 
 | Từ → Sang | Lệnh | Ai | Điều kiện bắt buộc |
 |---|---|---|---|
-| `DRAFT → ASSIGNED` | Gắn Load vào Trip | DISPATCHER | BR-LOAD-09: đủ dữ liệu tối thiểu, không còn AI Gap mức `BLOCKING`; Trip ở `DRAFT`; Load chưa thuộc Trip hoạt động khác (BR-LOAD-03) |
+| `DRAFT → ASSIGNED` | Gắn Load vào Trip | DISPATCHER | BR-LOAD-09: đủ dữ liệu tối thiểu, không còn AI Gap mức `BLOCKING`; Trip ở `PLANNED`; Load chưa thuộc Trip hoạt động khác (BR-LOAD-03) |
 | `ASSIGNED → DISPATCHED` | Tự động khi Trip `dispatch` | Hệ thống | Trip qua cổng đủ điều kiện (mục 17.5) |
 | `DISPATCHED → PICKED_UP` | Tự động | Hệ thống | Điểm lấy hàng của Load `DEPARTED` với kết quả `PICKED_UP` / `PARTIAL` |
 | `PICKED_UP → DELIVERED` | Tự động | Hệ thống | BR-LOAD-06 |
@@ -311,7 +312,7 @@ Ghi chú `[ĐÃ XÁC MINH X-08]`: dùng lại tên trạng thái đang có trong
 
 - **BR-LOAD-01** `[SỬA]` · P1 — Load ở `DELIVERED`, `RETURNED`, `COMPLETED`, `CANCELLED` không được sửa trực tiếp (code hiện chưa có kiểm tra này dù v1 mô tả là đã có — F-02, mục X.4). Sai lệch phát hiện sau giao (cân lại, sai địa chỉ, sai số kiện) xử lý bằng **Phiếu điều chỉnh đơn** (`LoadAmendment`): nêu trường thay đổi, giá trị cũ/mới, lý do, chứng từ; ACCOUNTANT duyệt theo BR-GLB-04. Nếu trường thay đổi là đầu vào định giá, ảnh chụp định giá chuyển `STALE` (BR-RATE-01).
 - **BR-LOAD-02** `[SỬA]` · P1 — Load không gán xe trực tiếp. Xe và tài xế lấy từ Trip mà Load thuộc về; trường `assignedTruck` trên Load trở thành giá trị dẫn xuất chỉ đọc. Gắn Load vào Trip thì Load chuyển `ASSIGNED`.
-- **BR-LOAD-03** `[SỬA]` · P1 — Một Load chỉ thuộc tối đa 1 Trip đang hoạt động (`DRAFT`, `DISPATCHED`, `IN_TRANSIT`). Một Trip được chở nhiều Load. Quy tắc này thay cho quy tắc v1 "xe không được có đơn hoạt động khác". Trung chuyển (1 đơn qua 2 xe) chưa hỗ trợ `[ĐÃ CHỐT Q-NV-20]`.
+- **BR-LOAD-03** `[SỬA]` · P1 — Một Load chỉ thuộc tối đa 1 Trip đang hoạt động (`PLANNED`, `ACTIVE`, `IN_PROGRESS`). Một Trip được chở nhiều Load. Quy tắc này thay cho quy tắc v1 "xe không được có đơn hoạt động khác". Trung chuyển (1 đơn qua 2 xe) chưa hỗ trợ `[ĐÃ CHỐT Q-NV-20]`.
 - **BR-LOAD-04** `[MỚI]` · P0 — Đầu vào định giá (ngày lấy hàng nghiệp vụ `requestedPickupBusinessDate`, khách hàng, điểm lấy/giao, trọng lượng, loại hàng, cờ hàng nguy hiểm):
   - Trước khi có ảnh chụp định giá `ACCEPTED`: ADMIN, ACCOUNTANT, DISPATCHER được sửa, kèm nguồn gốc.
   - Sau khi có ảnh chụp `ACCEPTED`: chỉ ACCOUNTANT/ADMIN được sửa, lý do bắt buộc; ảnh chụp chuyển `STALE` và phải định giá lại trước khi xuất hóa đơn.
@@ -329,7 +330,7 @@ Ghi chú `[ĐÃ XÁC MINH X-08]`: dùng lại tên trạng thái đang có trong
 
 - AC-LOAD-01: DISPATCHER đổi ngày lấy hàng của Load đã có ảnh chụp `ACCEPTED` → trả `403`.
 - AC-LOAD-02: Hủy Load có hóa đơn `ISSUED` chưa điều chỉnh → trả `409 LOAD_HAS_ACTIVE_INVOICE`.
-- AC-LOAD-03: Gắn Load đang thuộc Trip `DISPATCHED` vào Trip thứ hai → trả `409 LOAD_ALREADY_PLANNED`.
+- AC-LOAD-03: Gắn Load đang thuộc Trip `ACTIVE` vào Trip thứ hai → trả `409 LOAD_ON_ANOTHER_TRIP`.
 - AC-LOAD-04: Chuyển Load sang `DELIVERED` khi điểm giao chưa có POD → trả `409 POD_REQUIRED`.
 
 ---
@@ -343,7 +344,7 @@ Ghi chú `[ĐÃ XÁC MINH X-08]`: dùng lại tên trạng thái đang có trong
 | Chức năng | Endpoint | Ghi chú |
 |---|---|---|
 | CRUD chuyến | `GET/POST/PUT /api/trips` | `[HIỆN TRẠNG]` Lưu quãng đường kế hoạch, thực tế, có hàng, rỗng; `[SỬA]` đổi tên trường theo BR-GLB-09 |
-| Xóa chuyến | `DELETE /api/trips/{id}` | `[SỬA]` Chỉ `DRAFT`, chưa có phân công tài xế và chưa có điểm dừng nào được thực hiện |
+| Xóa chuyến | `DELETE /api/trips/{id}` | `[SỬA]` Chỉ `PLANNED`, chưa có phân công tài xế và chưa có điểm dừng nào được thực hiện |
 | Xuất bến / Hoàn thành / Hủy | `POST /api/trips/{id}/dispatch`, `/complete`, `/cancel` | `[MỚI]` `[ĐỀ XUẤT]` |
 | Phân công tài xế | `GET/POST /api/trips/{tripId}/drivers`, `POST /api/trips/{tripId}/drivers/{assignmentId}/unassign` | `[HIỆN TRẠNG]`; `[SỬA]` mọi lần gán đi qua cổng đủ điều kiện |
 | Danh sách điểm dừng | `GET /api/trips/{tripId}/stops` | `[HIỆN TRẠNG]` Thứ tự `order ASC` |
@@ -356,19 +357,19 @@ Ghi chú `[ĐÃ XÁC MINH X-08]`: dùng lại tên trạng thái đang có trong
 
 ```mermaid
 stateDiagram-v2
-  [*] --> DRAFT
-  DRAFT --> DISPATCHED: dispatch (qua cổng đủ điều kiện)
-  DISPATCHED --> IN_TRANSIT: điểm dừng đầu tiên ARRIVED
-  IN_TRANSIT --> COMPLETED: complete
-  DRAFT --> CANCELLED: cancel
-  DISPATCHED --> CANCELLED: cancel (lý do bắt buộc)
+  [*] --> PLANNED
+  PLANNED --> ACTIVE: dispatch (qua cổng đủ điều kiện)
+  ACTIVE --> IN_PROGRESS: điểm dừng đầu tiên ARRIVED
+  IN_PROGRESS --> COMPLETED: complete
+  PLANNED --> CANCELLED: cancel
+  ACTIVE --> CANCELLED: cancel (lý do bắt buộc)
 ```
 
-Ghi chú `[ĐÃ XÁC MINH X-08]`: giữ tên trạng thái đang có (`DRAFT`, `DISPATCHED`, `IN_TRANSIT`, `COMPLETED`, `CANCELLED`). `trips.status` hiện cũng nhận chuỗi tự do từ client (F-01); chuyển thành enum `TripStatus` và chỉ đổi qua 3 lệnh dưới đây.
+Ghi chú `[ĐÃ XÁC MINH X-08]`: giữ tên trạng thái đang có trong code (`PLANNED`, `ACTIVE`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`; `GET /api/meta/enums`, giá trị khác bị từ chối `400 ENUM_VALUE_INVALID`). `trips.status` hiện vẫn do client gửi; chuyển thành enum `TripStatus` và chỉ đổi qua 3 lệnh dưới đây.
 
 | Lệnh | Điều kiện |
 |---|---|
-| `dispatch` | Có xe; có đúng 1 tài xế `PRIMARY` hiệu lực (trừ Trip `SUBCONTRACT`, mục 28); cổng đủ điều kiện trả `PASS`, hoặc `WARN` đã được xác nhận, hoặc `BLOCK` đã được duyệt bỏ qua; thứ tự điểm dừng hợp lệ (lấy trước giao cùng Load); tổng tải ≤ tải trọng cho phép; xe không có Trip khác đang `DISPATCHED`/`IN_TRANSIT`. Ghi `dispatchedAt`. |
+| `dispatch` | Có xe; có đúng 1 tài xế `PRIMARY` hiệu lực (trừ Trip `SUBCONTRACT`, mục 28); cổng đủ điều kiện trả `PASS`, hoặc `WARN` đã được xác nhận, hoặc `BLOCK` đã được duyệt bỏ qua; thứ tự điểm dừng hợp lệ (lấy trước giao cùng Load); tổng tải ≤ tải trọng cho phép; xe không có Trip khác đang `ACTIVE`/`IN_PROGRESS`. Ghi `dispatchedAt`. |
 | `complete` | Mọi điểm dừng `DEPARTED` hoặc `SKIPPED`; đã nhập quãng đường thực tế (nguồn: thiết bị giám sát hành trình / công-tơ-mét / nhập tay có lý do); quãng đường có hàng + quãng đường rỗng = quãng đường thực tế (sai số cho phép theo tham số T-08, mặc định 2%). Ghi `completedAt`. |
 | `cancel` | Chưa có điểm dừng nào từ `SERVICE_STARTED` trở đi; nếu đã có thì chỉ được `complete` với các điểm còn lại `SKIPPED`. Ghi `cancelledAt` và lý do. |
 
@@ -407,7 +408,7 @@ Kết quả (`outcome`) bắt buộc khi `DEPARTED`:
 
 - **BR-STOP-01** (= BR-TRIP-02 v1) `[HIỆN TRẠNG]` — Trạng thái điểm dừng chuyển một chiều, tuần tự, không nhảy bước.
 - **BR-STOP-02** `[MỚI]` · P1 — Điểm dừng thứ *n* chỉ được `ARRIVED` khi các điểm trước đó đã `DEPARTED` hoặc `SKIPPED`. Muốn đi khác thứ tự thì phải sắp lại thứ tự (mục 3.4) hoặc nhập lý do.
-- **BR-STOP-03** `[MỚI]` · P1 — Điểm dừng đầu tiên chỉ được `ARRIVED` khi Trip đã `DISPATCHED`.
+- **BR-STOP-03** `[MỚI]` · P1 — Điểm dừng đầu tiên chỉ được `ARRIVED` khi Trip đã `ACTIVE`.
 - **BR-STOP-04** `[MỚI]` · P0 — Mỗi thao tác ghi mốc giờ theo BR-GLB-06, ưu tiên nguồn `GPS_TRACKER`. Mốc giờ nhập tay tại điểm dừng có phát sinh phí chờ phải có chứng từ (ảnh biên bản có giờ, xác nhận của khách).
 - **BR-STOP-05** `[HIỆN TRẠNG]` — `dwellMinutes = departedAt − arrivedAt`, tính trên `occurredAt`.
 - **BR-STOP-06** `[MỚI]` · P0 — Điểm giao có kết quả `DELIVERED` / `PARTIAL` bắt buộc có POD (mục 2.5) trước khi `DEPARTED`.
@@ -443,7 +444,7 @@ Kết quả (`outcome`) bắt buộc khi `DEPARTED`:
 #### 3.4. Áp dụng lộ trình `[MỚI]` `[ĐỀ XUẤT]` · P2
 
 - `POST /api/trips/{tripId}/route-apply` kèm `fingerprint` từ bản xem trước.
-- Chỉ áp dụng khi `fingerprint` khớp trạng thái hiện tại của các điểm dừng (không ai thay đổi điểm dừng kể từ lúc xem trước); chỉ sắp lại điểm `PENDING`; Trip phải ở `DRAFT` hoặc `DISPATCHED`; ghi nhật ký thứ tự cũ/mới.
+- Chỉ áp dụng khi `fingerprint` khớp trạng thái hiện tại của các điểm dừng (không ai thay đổi điểm dừng kể từ lúc xem trước); chỉ sắp lại điểm `PENDING`; Trip phải ở `PLANNED` hoặc `ACTIVE`; ghi nhật ký thứ tự cũ/mới.
 - Làm `route-apply` cho 1 xe trước; bài toán nhiều xe (Multi-Vehicle VRP) để giai đoạn sau `[ĐÃ CHỐT Q-NV-18]`.
 
 ---
@@ -867,7 +868,7 @@ ratio            = lợi nhuận / doanh thu, 6 chữ số thập phân
 #### 11.3. Quy tắc
 
 - **BR-DPP-01** `[MỚI]` · P1 — Khi nhiều chính sách cùng hiệu lực, thứ tự ưu tiên là: chính sách riêng của tài xế > chính sách theo nhóm (loại xe / tuyến) `[ĐỀ XUẤT]` > chính sách chung của tenant. Hai chính sách **cùng phạm vi** không được chồng khoảng hiệu lực.
-- **BR-DPP-02** `[MỚI]` · P1 — `HOURLY` và `DAILY` chỉ được bật khi tenant có nguồn giờ công/ngày công hợp lệ (bảng chấm công, dữ liệu thiết bị giám sát hành trình). Định nghĩa "ngày công" phải ghi rõ trong chính sách, ví dụ: ngày nghiệp vụ có ít nhất 1 Trip ở trạng thái `IN_TRANSIT`.
+- **BR-DPP-02** `[MỚI]` · P1 — `HOURLY` và `DAILY` chỉ được bật khi tenant có nguồn giờ công/ngày công hợp lệ (bảng chấm công, dữ liệu thiết bị giám sát hành trình). Định nghĩa "ngày công" phải ghi rõ trong chính sách, ví dụ: ngày nghiệp vụ có ít nhất 1 Trip ở trạng thái `IN_PROGRESS`.
 - **BR-DPP-03** `[MỚI]` · P1 — Trường `teamSplitRule` cho lái đôi/thay ca: `EQUAL` (chia đều), `BY_ASSIGNMENT_DISTANCE` (theo quãng đường từng phân công), `PERCENT` (tỷ lệ cố định cho tài xế chính/phụ).
 - **BR-DPP-04** `[HIỆN TRẠNG]` — `PERCENT_REVENUE` dùng cơ sở doanh thu `PRIMARY_INVOICE_REVENUE`, `NET_ELIGIBLE_REVENUE` hoặc `INVOICE_SUBTOTAL`. Điều chỉnh doanh thu xảy ra sau khi quyết toán đã khóa được xử lý ở kỳ sau qua `billing-adjustments`.
 - **BR-DPP-05** `[MỚI]` — Chính sách phải ghi rõ đối tượng áp dụng: tài xế HĐLĐ hay tài xế khoán/hợp tác, vì ảnh hưởng thuế và bảo hiểm ở mục 13. `[ĐÃ CHỐT Q-NV-03]`
@@ -1354,7 +1355,7 @@ Các bất biến dưới đây phải được kiểm tra phía server tại đ
 | Mã | Bất biến | Điểm chặn |
 |---|---|---|
 | BB-01 | Load chỉ thuộc tối đa 1 Trip đang hoạt động | Gắn Load vào Trip |
-| BB-02 | Xe có tối đa 1 Trip `DISPATCHED` / `IN_TRANSIT` tại một thời điểm | `dispatch` |
+| BB-02 | Xe có tối đa 1 Trip `ACTIVE` / `IN_PROGRESS` tại một thời điểm | `dispatch` |
 | BB-03 | Tài xế không có 2 phân công chồng thời gian | Gán tài xế |
 | BB-04 | Mọi đường gán xe/tài xế đều đi qua cổng đủ điều kiện | Gán thủ công, duyệt đề xuất AI, chấp nhận Optimization, `dispatch` |
 | BB-05 | Trip chỉ `COMPLETED` khi mọi điểm dừng `DEPARTED` / `SKIPPED` | `complete` |
@@ -1496,7 +1497,7 @@ Nguyên tắc: **giữ tên trạng thái code đang dùng**; chỉ thêm giá t
 | Đối tượng | Hiện trạng trong code | Trạng thái đích | Việc cần làm |
 |---|---|---|---|
 | Load (`loads.status`) | Chuỗi tự do `text`, không enum, không `CHECK`. Tài liệu repo ghi `DRAFT`, `DISPATCHED`, `PICKED_UP`, `DELIVERED`, `CANCELLED`; code đặt `ASSIGNED` khi gán xe | `DRAFT`, `ASSIGNED`, `DISPATCHED`, `PICKED_UP`, `DELIVERED`, `CANCELLED` + mới `COMPLETED`, `RETURNED` | Tạo enum `LoadStatus` + `CHECK`; gỡ `status` khỏi request tạo/sửa |
-| Trip (`trips.status`) | Chuỗi tự do. Tài liệu repo ghi `DRAFT`, `DISPATCHED`, `IN_TRANSIT`, `COMPLETED`, `CANCELLED` | Giữ nguyên 5 giá trị | Tạo enum `TripStatus` + `CHECK`; gỡ `status` khỏi request; thêm lệnh `dispatch` / `complete` / `cancel` |
+| Trip (`trips.status`) | Chuỗi do client gửi, API chỉ nhận `PLANNED`, `ACTIVE`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED` | Giữ nguyên 5 giá trị | Tạo enum `TripStatus` + `CHECK`; gỡ `status` khỏi request; thêm lệnh `dispatch` / `complete` / `cancel` |
 | TripStop (`trip_stops.status`) | Chuỗi, mặc định `PENDING`; code dùng `PENDING`, `EN_ROUTE`, `ARRIVED`, `SERVICE_STARTED`, `SERVICE_COMPLETED`, `DEPARTED` | Giữ nguyên + mới `SKIPPED` | Tạo enum + `CHECK` |
 | Invoice | Enum `InvoiceStatus`: `DRAFT`, `ISSUED`, `SENT`, `PARTIALLY_PAID`, `PAID`, `CANCELLED`, `PENDING_APPROVAL`, `APPROVED`, `REJECTED` | `DRAFT`, `ISSUED`, `SENT`, `PARTIALLY_PAID`, `PAID`, `CANCELLED` (chỉ từ `DRAFT`) + mới `REPLACED` | Cấm 3 giá trị của hóa đơn lương cũ cho hóa đơn khách; sửa `fromString()` |
 | Payment khách (`payments.status`) | Chuỗi; tạo mới là `PENDING`; chấp nhận `PENDING`, `COMPLETED`, `PAID`, `SUCCEEDED`, `SETTLED`, `CANCELLED`, `VOID` | `PENDING`, `SETTLED`, `CANCELLED` + mới `REVERSED` | Gom giá trị cũ (BR-AR-07); enum `PaymentStatus` |
@@ -1558,7 +1559,7 @@ Máy trạng thái Load/Trip/Exception; phiếu thu + phân bổ; bảng kê k�
 | `POST /api/invoices`, `PUT /api/invoices/{id}`, `DELETE /api/invoices/{id}` | Gỡ; chỉ ghi qua `/api/invoices/billing/**` |
 | `DELETE /api/payments/{id}` | Gỡ; dùng `cancel` / `reverse` |
 | `DELETE /api/loads/{id}` | Chỉ `DRAFT` chưa liên kết |
-| `DELETE /api/trips/{id}` | Chỉ `DRAFT` chưa có phân công / điểm dừng đã thực hiện |
+| `DELETE /api/trips/{id}` | Chỉ `PLANNED` chưa có phân công / điểm dừng đã thực hiện |
 | Trường `status` trong `CreateLoadRequest`, `UpdateLoadRequest`, `CreateTripRequest`, `UpdateTripRequest` | Gỡ; trạng thái chỉ đổi qua lệnh (F-01) |
 | `DELETE /api/inspections/{id}` | Chỉ `DRAFT` |
 | `DELETE /api/documents/{id}` | Chặn với tài liệu đã gắn làm chứng từ |

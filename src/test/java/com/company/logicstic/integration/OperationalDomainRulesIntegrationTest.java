@@ -8,8 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.any;
-import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -31,8 +31,10 @@ import com.company.logicstic.common.FinancialRoundingPolicy;
 import com.company.logicstic.dto.ApiProblemResponse;
 import com.company.logicstic.dto.accessorial.DetentionCalculationRequest;
 import com.company.logicstic.dto.trip.AssignDriverRequest;
+import com.company.logicstic.dto.trip.AttachLoadToTripRequest;
 import com.company.logicstic.dto.trip.TripDriverAssignmentView;
 import com.company.logicstic.dto.trip.TripStopView;
+import com.company.logicstic.dto.trip.TripView;
 import com.company.logicstic.entity.AiDispatchDecision;
 import com.company.logicstic.entity.AiDispatchSession;
 import com.company.logicstic.entity.DriverHosStatus;
@@ -70,7 +72,10 @@ import com.company.logicstic.service.load.LoadService;
 import com.company.logicstic.service.rating.LoadPickupBusinessDateService;
 import com.company.logicstic.service.system.CurrentUserService;
 import com.company.logicstic.service.trip.TripExecutionService;
+import com.company.logicstic.service.trip.TripLoads;
+import com.company.logicstic.service.trip.TripPlacementService;
 import com.company.logicstic.service.trip.TripService;
+import com.company.logicstic.service.trip.TripStopPlanningService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
@@ -182,6 +187,9 @@ class OperationalDomainRulesIntegrationTest {
     @Mock
     private DispatchEvidenceService dispatchEvidenceService;
 
+    @Mock
+    private TripStopPlanningService tripPlanning;
+
     // Services under test
     private LoadService loadService;
     private TripService tripService;
@@ -214,7 +222,6 @@ class OperationalDomainRulesIntegrationTest {
         loadService = new LoadService(
                 loadRepository,
                 customerRepository,
-                truckRepository,
                 employeeRepository,
                 loadMapper,
                 pickupDates,
@@ -222,8 +229,9 @@ class OperationalDomainRulesIntegrationTest {
                 larkProperties,
                 Clock.systemUTC());
 
-        tripService =
-                new TripService(tripRepository, truckRepository, tripMapper, assignmentRepository, tripStopRepository);
+        TripLoads tripLoads = new TripLoads(tripStopRepository, loadRepository);
+        tripService = new TripService(
+                tripRepository, truckRepository, tripMapper, assignmentRepository, tripStopRepository, tripLoads);
 
         tripExecutionService = new TripExecutionService(
                 tripRepository,
@@ -264,11 +272,17 @@ class OperationalDomainRulesIntegrationTest {
                 new PromptBuilder(),
                 aiProperties,
                 dispatchProperties,
-                loadService,
+                new TripPlacementService(
+                        tripRepository,
+                        tripStopRepository,
+                        assignmentRepository,
+                        tripLoads,
+                        tripService,
+                        tripPlanning,
+                        Clock.systemUTC()),
                 aiGapRepository,
                 aiRunRepository,
                 dispatchEvidenceService,
-                assignmentRepository,
                 JsonMapper.builder().build(),
                 mock(PlatformTransactionManager.class));
 
@@ -698,7 +712,7 @@ class OperationalDomainRulesIntegrationTest {
 
         @Test
         @DisplayName(
-                "4.2 Approval gate: approveDecision assigns truck, transitions decision to 'Executed', and records audit")
+                "4.2 Approval gate: approveDecision puts the load on a new trip of the truck, transitions decision to 'Executed', and records audit")
         void approveDecisionAppliesAssignmentAndTransitionsState() {
             UUID decisionId = UUID.randomUUID();
             UUID loadId = UUID.randomUUID();
@@ -731,7 +745,13 @@ class OperationalDomainRulesIntegrationTest {
             when(aiDecisionRepository.findByIdAndTenantId(decisionId, tenantId)).thenReturn(Optional.of(decision));
             when(loadRepository.findByIdForUpdate(loadId)).thenReturn(Optional.of(load));
             when(truckRepository.findByIdForUpdate(truckId)).thenReturn(Optional.of(truck));
-            when(loadRepository.saveAndFlush(any(Load.class))).thenAnswer(inv -> inv.getArgument(0));
+            when(truckRepository.findById(truckId)).thenReturn(Optional.of(truck));
+            Trip trip = new Trip();
+            trip.setId(UUID.randomUUID());
+            trip.setVersion(0L);
+            when(tripMapper.toEntity(any())).thenReturn(trip);
+            when(tripRepository.saveAndFlush(trip)).thenReturn(trip);
+            when(tripMapper.toView(trip)).thenAnswer(inv -> TripView.from(trip));
             when(aiDecisionRepository.save(any(AiDispatchDecision.class))).thenAnswer(inv -> inv.getArgument(0));
 
             // Approve decision
@@ -743,8 +763,12 @@ class OperationalDomainRulesIntegrationTest {
             assertEquals(actorId, decision.getApprovedByUserId());
             assertNotNull(decision.getExecutedAt());
 
-            // Verification: LoadService.assignTruck was invoked
-            verify(loadRepository, atLeastOnce()).findByIdForUpdate(loadId);
+            // The truck went to a new planned trip, and the load onto that trip: no shortcut for the AI
+            assertEquals("PLANNED", trip.getStatus());
+            assertEquals(truck, trip.getTruck());
+            assertEquals(trip.getId(), executed.tripId());
+            verify(tripPlanning)
+                    .attachLoad(trip.getId(), new AttachLoadToTripRequest(loadId, null, null, null, null, 0L));
         }
 
         @Test
@@ -859,7 +883,7 @@ class OperationalDomainRulesIntegrationTest {
                     truckRepository,
                     driverHosStatusRepository,
                     driverPayPolicyRepository,
-                    loadRepository,
+                    tripRepository,
                     JsonMapper.builder().build(),
                     RestClient.builder(),
                     "http://localhost:8089/routing",
@@ -1021,8 +1045,8 @@ class OperationalDomainRulesIntegrationTest {
         }
 
         @Test
-        @DisplayName("4.10 Truck concurrency: rejects approval if truck is currently assigned to another active load")
-        void truckAssignedToOtherActiveLoadFailsRevalidation() {
+        @DisplayName("4.10 Truck concurrency: rejects approval if the truck is driving another trip")
+        void truckDrivingAnotherTripFailsRevalidation() {
             UUID decisionId = UUID.randomUUID();
             UUID loadId = UUID.randomUUID();
             UUID truckId = UUID.randomUUID();
@@ -1048,8 +1072,8 @@ class OperationalDomainRulesIntegrationTest {
             when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
             when(truckRepository.findById(truckId)).thenReturn(Optional.of(truck));
 
-            // Truck is already running another active load!
-            when(loadRepository.existsActiveLoadForTruck(truckId, loadId)).thenReturn(true);
+            // The truck is on the road!
+            when(tripRepository.findTruckIdsUnderWay(List.of(truckId))).thenReturn(List.of(truckId));
 
             ApiException ex = assertThrows(
                     ApiException.class,
@@ -1058,7 +1082,7 @@ class OperationalDomainRulesIntegrationTest {
             assertEquals(HttpStatus.CONFLICT, ex.getStatus());
             assertEquals("FEASIBILITY_FAILED", ex.getCode());
             assertEquals("Failed", decision.getStatus());
-            assertTrue(decision.getRejectionReason().contains("Xe đã được gán"));
+            assertTrue(decision.getRejectionReason().contains("Xe đang chạy một chuyến khác"));
         }
 
         @Test
@@ -1097,10 +1121,9 @@ class OperationalDomainRulesIntegrationTest {
             when(aiDecisionRepository.findByIdAndTenantId(decisionId, tenantId)).thenReturn(Optional.of(decision));
             when(loadRepository.findById(loadId)).thenReturn(Optional.of(load));
             when(truckRepository.findById(truckId)).thenReturn(Optional.of(truck));
-            when(loadRepository.existsActiveLoadForTruck(truckId, loadId)).thenReturn(false);
 
-            // Driver has overlapping assignment!
-            when(assignmentRepository.hasOverlappingAssignment(eq(driverId), any(), any()))
+            // The driver is needed on a trip of another truck!
+            when(assignmentRepository.existsWithAnotherTruck(eq(driverId), eq(truckId), isNull(), any(), any()))
                     .thenReturn(true);
 
             ApiException ex = assertThrows(

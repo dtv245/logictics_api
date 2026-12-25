@@ -145,7 +145,7 @@ public class RoutePreviewService {
                 matrix(points),
                 plan.planningStart().toEpochSecond(),
                 initialLoad,
-                capacityApplicable ? plan.capacityLbs() : 0,
+                capacityApplicable ? plan.capacityLbs() + plan.weightTolerance() : 0,
                 capacityApplicable,
                 pickupLoads(plan.locked()),
                 plan.respectWindows(),

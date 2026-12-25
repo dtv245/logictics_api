@@ -51,6 +51,20 @@ class MileagePayCalculatorTest {
                 calculator.calculate(a, policy("PLANNED_ALL_MILES")).amount());
     }
 
+    /** The screens take kilometres and a rate per kilometre; both reach this calculator per mile. */
+    @Test
+    void aHundredKilometresAtThreeThousandDongPerKilometrePayThreeHundredThousand() {
+        var perKilometre = policy("ACTUAL_ALL_MILES");
+        perKilometre.setCurrency("VND");
+        perKilometre.setPerMileRate(new BigDecimal("4828.032")); // 3,000 x 1.609344
+        var hundredKilometres = assignment();
+        hundredKilometres.setActualMiles(new BigDecimal("62.137119")); // 100 / 1.609344, to six decimals
+
+        assertEquals(
+                new BigDecimal("300000"),
+                calculator.calculate(hundredKilometres, perKilometre).amount());
+    }
+
     @Test
     void missingActualNeverFallsBackToPlannedOrTripMiles() {
         var a = assignment();

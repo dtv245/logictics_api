@@ -122,8 +122,8 @@ flowchart TB
 
 #### Quy tắc nghiệp vụ bắt buộc:
 - **BR-LOAD-01:** Đơn hàng đã ở trạng thái `DELIVERED`, `COMPLETED` hoặc `CANCELLED` bị **khóa cập nhật**.
-- **BR-LOAD-02:** Khi gán xe tải (`assignTruck`), trạng thái đơn tự chuyển sang `ASSIGNED`.
-- Khi gán xe phải kiểm tra xe không bị xung đột đơn hàng đang hoạt động (ngoại trừ trạng thái kết thúc).
+- **BR-LOAD-02:** Đơn không gán xe trực tiếp. Gắn đơn vào chuyến thì đơn nhận xe của chuyến và chuyển sang `ASSIGNED`; gỡ khỏi chuyến hoặc hủy chuyến thì đơn bỏ xe và về `DRAFT`.
+- **BR-LOAD-03:** Một đơn chỉ nằm trên 1 chuyến đang mở. Một chuyến chở được nhiều đơn, miễn là khối lượng lớn nhất trên xe cùng lúc không vượt tải trọng.
 
 ---
 
@@ -172,7 +172,7 @@ flowchart TB
   - **`8 < n ≤ 20` điểm dừng `PENDING`:** Dùng **Nearest-Feasible Greedy** (dựng lộ trình ban đầu) + **Bounded 2-opt** (tối đa 100 vòng, ngân sách `2000ms`) → trả nghiệm heuristic (`HEURISTIC_GREEDY_2OPT`, luôn đánh dấu `optimal = false`).
 - **6 ràng buộc cứng bắt buộc:**
   1. Lấy hàng (`PICKUP`) luôn phải trước giao hàng (`DELIVERY`) cho cùng `loadId`.
-  2. Không vượt quá tải trọng xe (`vehicleCapacity`, tính theo lbs).
+  2. Không vượt quá tải trọng xe (`vehicleCapacity`, lưu theo kg; trọng lượng Load lưu theo lbs và được quy đổi trước khi so).
   3. Tuân thủ khung giờ hẹn (`appointmentStart`/`appointmentEnd`): đến sớm thì chờ (`waitSeconds`), đến trễ là không khả thi (`TIME_WINDOW_MISSED`).
   4. Giữ nguyên các điểm dừng đã khóa (trạng thái khác `PENDING`) ở đầu tuyến.
   5. Bỏ qua các chặng không có đường đi (`STOP_UNREACHABLE`).

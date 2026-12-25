@@ -13,12 +13,13 @@
 
 ```mermaid
 stateDiagram-v2
-  [*] --> ASSIGNED: assignTruck
+  DRAFT --> ASSIGNED: gắn vào Trip
+  ASSIGNED --> DRAFT: gỡ khỏi Trip hoặc hủy Trip
   ASSIGNED --> DELIVERED: [Unverified]
   ASSIGNED --> CANCELLED: [Unverified]
 ```
 
-ADMIN/ACCOUNTANT/DISPATCHER theo SecurityConfig; trạng thái DELIVERED/CANCELLED/COMPLETED chặn update. Bằng chứng: `src/main/java/com/company/logicstic/service/load/LoadService.java`, `src/main/java/com/company/logicstic/config/SecurityConfig.java :: securityFilterChain`. [Partial] Cạnh đánh dấu [Unverified] là trạng thái có tên trong code nhưng chưa xác nhận được lệnh chuyển tương ứng.
+ADMIN/ACCOUNTANT/DISPATCHER theo SecurityConfig; trạng thái DELIVERED/CANCELLED/COMPLETED chặn update. OPEN và PENDING cũng chuyển ASSIGNED như DRAFT. Bằng chứng: `src/main/java/com/company/logicstic/service/load/LoadService.java`, `src/main/java/com/company/logicstic/service/trip/TripLoads.java`, `src/main/java/com/company/logicstic/config/SecurityConfig.java :: securityFilterChain`. [Partial] Cạnh đánh dấu [Unverified] là trạng thái có tên trong code nhưng chưa xác nhận được lệnh chuyển tương ứng.
 
 ## Trip
 

@@ -39,7 +39,9 @@ public class AiDispatchDtos {
             String confidence, // "HIGH", "MEDIUM", "LOW"
             String reasoning,
             SuggestionMetric metrics,
-            String status) {
+            String status,
+            /** The trip the load was put on when the suggestion was approved. */
+            UUID tripId) {
         public Suggestion(
                 UUID decisionId,
                 Integer rank,
@@ -64,7 +66,8 @@ public class AiDispatchDtos {
                     confidence,
                     reasoning,
                     metrics,
-                    status);
+                    status,
+                    null);
         }
     }
 

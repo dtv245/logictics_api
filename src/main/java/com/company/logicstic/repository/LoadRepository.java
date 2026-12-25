@@ -59,26 +59,9 @@ public interface LoadRepository extends JpaRepository<Load, UUID> {
             """)
     List<Load> findUnassigned(Pageable pageable);
 
-    @Query("""
-            SELECT COUNT(l) > 0 FROM Load l
-            WHERE l.assignedTruck.id = :truckId
-              AND l.id <> :loadId
-              AND l.status NOT IN ('DELIVERED', 'CANCELLED')
-            """)
-    boolean existsActiveLoadForTruck(@Param("truckId") UUID truckId, @Param("loadId") UUID loadId);
-
     @EntityGraph(attributePaths = "assignedTruck")
     @Query("SELECT l FROM Load l WHERE l.id IN :ids")
     List<Load> findAllWithAssignedTruckByIdIn(@Param("ids") Collection<UUID> ids);
-
-    /** Bulk form of {@link #existsActiveLoadForTruck}: the given trucks that are busy on another active load. */
-    @Query("""
-            SELECT DISTINCT l.assignedTruck.id FROM Load l
-            WHERE l.assignedTruck.id IN :truckIds
-              AND l.id <> :loadId
-              AND l.status NOT IN ('DELIVERED', 'CANCELLED')
-            """)
-    List<UUID> findTruckIdsWithActiveLoad(@Param("truckIds") Collection<UUID> truckIds, @Param("loadId") UUID loadId);
 
     /** When a load was picked up, due and delivered; the first two can be missing. */
     record DeliveryTimes(OffsetDateTime pickedUpAt, OffsetDateTime requestedDeliveryDate, OffsetDateTime deliveredAt) {}

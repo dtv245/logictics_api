@@ -16,7 +16,9 @@ import com.company.logicstic.repository.OptimizationAcceptanceRepository;
 import com.company.logicstic.repository.OptimizationAuditRepository;
 import com.company.logicstic.repository.OptimizationCandidateRepository;
 import com.company.logicstic.repository.OptimizationCandidateRepository.RequestCandidate;
+import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.service.rating.RatingFingerprintService;
+import com.company.logicstic.service.trip.TripLoads;
 import com.company.logicstic.tenancy.OptimizationTenantScope;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -47,6 +49,8 @@ public class OptimizationAcceptanceService {
     private final OptimizationHardFeasibilityService feasibility;
     private final OptimizationTenantScope tenants;
     private final EmployeeRepository employees;
+    private final TripRepository trips;
+    private final TripLoads tripLoads;
     private final RatingFingerprintService fingerprints;
     private final PlatformTransactionManager transactions;
     private final Clock clock;
@@ -159,6 +163,7 @@ public class OptimizationAcceptanceService {
                 throw stale();
             }
             UUID assignment = acceptances.assign(scope, run, actor, at);
+            tripLoads.sync(trips.findById(scope.tripId()).orElseThrow(OptimizationAcceptanceService::stale));
             Accepted result = new Accepted(
                     UUID.randomUUID(),
                     runId,

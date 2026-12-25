@@ -585,11 +585,11 @@ def build():
                  lr["dispatched_at"], None, lr["distance"])
         trip_no += 1
 
-    planned_loads = list(range(1039, 1045))
-    for idx, load_number in enumerate(planned_loads):
+    # Loads without a truck have no trip yet: they are what the dispatch board shows as waiting.
+    planned_loads = list(range(1039, 1043))
+    for load_number in planned_loads:
         lr = load_rows[load_number]
-        add_trip(trip_no, "PLANNED", load_number, lr["truck"] or TRUCKS[6 + (idx % 2)][0],
-                 None, None, lr["distance"])
+        add_trip(trip_no, "PLANNED", load_number, lr["truck"], None, None, lr["distance"])
         trip_no += 1
 
     # ---------------- trip stops ----------------
@@ -929,7 +929,7 @@ def build():
     # ---------------- sequence alignment ----------------
     out.append("-- keep identity sequences ahead of the explicit demo numbers")
     out.append("SELECT setval(pg_get_serial_sequence('loads', 'number'), 1045, true);")
-    out.append("SELECT setval(pg_get_serial_sequence('trips', 'number'), 5018, true);")
+    out.append("SELECT setval(pg_get_serial_sequence('trips', 'number'), 5016, true);")
     out.append("SELECT setval(pg_get_serial_sequence('invoices', 'number'), 20260040, true);")
     out.append("SELECT setval(pg_get_serial_sequence('expenses', 'number'), 3061, true);")
     out.append("")

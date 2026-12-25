@@ -73,7 +73,7 @@ class ProtectedParentDeleteTest {
         when(trips.existsById(id)).thenReturn(true);
         when(assignments.existsByTripId(id)).thenReturn(true);
 
-        var service = new TripService(trips, trucks, tripMapper, assignments, stops);
+        var service = new TripService(trips, trucks, tripMapper, assignments, stops, null);
         ConflictException error = assertThrows(ConflictException.class, () -> service.delete(id));
 
         assertEquals("TRIP_ASSIGNMENT_HISTORY_PROTECTED", error.getCode());
@@ -87,7 +87,7 @@ class ProtectedParentDeleteTest {
         when(assignments.existsByTripId(id)).thenReturn(false);
         when(stops.existsByTripId(id)).thenReturn(true);
 
-        var service = new TripService(trips, trucks, tripMapper, assignments, stops);
+        var service = new TripService(trips, trucks, tripMapper, assignments, stops, null);
         ConflictException error = assertThrows(ConflictException.class, () -> service.delete(id));
 
         assertEquals("TRIP_STOP_HISTORY_PROTECTED", error.getCode());

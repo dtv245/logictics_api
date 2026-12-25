@@ -10,7 +10,6 @@ import com.company.logicstic.dto.load.CreateLoadRequest;
 import com.company.logicstic.dto.load.LoadView;
 import com.company.logicstic.dto.load.UpdateLoadRequest;
 import com.company.logicstic.entity.Load;
-import com.company.logicstic.entity.Truck;
 import com.company.logicstic.exception.ApiException;
 import com.company.logicstic.exception.ErrorCode;
 import com.company.logicstic.exception.ResourceNotFoundException;
@@ -19,7 +18,6 @@ import com.company.logicstic.mapper.LoadMapper;
 import com.company.logicstic.repository.CustomerRepository;
 import com.company.logicstic.repository.EmployeeRepository;
 import com.company.logicstic.repository.LoadRepository;
-import com.company.logicstic.repository.TruckRepository;
 import com.company.logicstic.service.rating.LoadPickupBusinessDateService;
 import jakarta.validation.Valid;
 import java.time.Clock;
@@ -44,7 +42,6 @@ public class LoadService {
 
     private final LoadRepository loadRepository;
     private final CustomerRepository customerRepository;
-    private final TruckRepository truckRepository;
     private final EmployeeRepository employeeRepository;
     private final LoadMapper loadMapper;
     private final LoadPickupBusinessDateService pickupDates;
@@ -94,7 +91,8 @@ public class LoadService {
         LoadRequestValidator.validate(request);
         Load load = loadMapper.toEntity(request);
         applyEnums(load, request);
-        resolveRelations(load, request, null);
+        requireTruckOfTrip(load, request);
+        resolveRelations(load, request);
         // Flush first so the generated ID and number exist for the pickup-date audit.
         load = loadRepository.saveAndFlush(load);
         pickupDates.capture(load, request.requestedPickupBusinessDate(), request.requestedPickupDateProvenance());
@@ -120,84 +118,30 @@ public class LoadService {
         ExpectedVersionGuard.require(command == null ? null : command.expectedVersion(), load.getVersion());
         CreateLoadRequest request = command.toCreateRequest();
         LoadRequestValidator.validate(request);
-        UUID previousTruckId =
-                load.getAssignedTruck() == null ? null : load.getAssignedTruck().getId();
+        requireTruckOfTrip(load, request);
         loadMapper.updateEntity(request, load);
         applyEnums(load, request);
-        resolveRelations(load, request, previousTruckId);
+        resolveRelations(load, request);
         pickupDates.capture(load, request.requestedPickupBusinessDate(), request.requestedPickupDateProvenance());
         Load saved = loadRepository.saveAndFlush(load);
-        publishLoadChanged(
-                saved.getId(), Set.of("status", "origin", "destination", "dates", "weight", "assignedTruckId"));
+        publishLoadChanged(saved.getId(), Set.of("status", "origin", "destination", "dates", "weight"));
         return loadMapper.toView(saved);
     }
 
-    @Transactional
-    public LoadView assignTruck(UUID id, UUID truckId) {
-        Load load = loadRepository
-                .findByIdForUpdate(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Load not found: " + id));
-        // Lock order load -> truck, the same as AiDispatchService.approveDecision,
-        // so two concurrent assignments of one truck cannot both pass the
-        // active-load check and the two paths cannot deadlock each other.
-        Truck truck = truckRepository
-                .findByIdForUpdate(truckId)
-                .orElseThrow(() -> new ResourceNotFoundException("Truck not found: " + truckId));
-        validateTruckAssignment(load, truck);
-        load.setAssignedTruck(truck);
-        load.setStatus("ASSIGNED");
-        Load saved = loadRepository.saveAndFlush(load);
-        publishLoadChanged(saved.getId(), Set.of("assignedTruckId", "status"));
-        return loadMapper.toView(saved);
-    }
-
-    private void validateTruckAssignment(Load load, Truck truck) {
-        if (load.getStatus() != null
-                && Set.of("DELIVERED", "CANCELLED", "COMPLETED")
-                        .contains(load.getStatus().toUpperCase(Locale.ROOT))) {
+    /**
+     * A load gets its truck from its trip (BR-LOAD-02). A form may send back the truck it read, or leave
+     * it out; asking for another one is refused instead of being ignored.
+     */
+    private static void requireTruckOfTrip(Load load, CreateLoadRequest request) {
+        UUID requested = request.assignedTruckId();
+        UUID current =
+                load.getAssignedTruck() == null ? null : load.getAssignedTruck().getId();
+        if (requested != null && !requested.equals(current)) {
             throw new ApiException(
                     HttpStatus.UNPROCESSABLE_ENTITY,
-                    ErrorCode.LOAD_IMMUTABLE_STATUS.code(),
-                    "Cannot assign truck to a completed or cancelled load",
-                    Map.of("status", load.getStatus()));
-        }
-
-        if (truck.getStatus() != null
-                && Set.of("MAINTENANCE", "OUT_OF_SERVICE")
-                        .contains(truck.getStatus().toUpperCase(Locale.ROOT))) {
-            throw new ApiException(
-                    HttpStatus.UNPROCESSABLE_ENTITY,
-                    ErrorCode.TRUCK_UNAVAILABLE.code(),
-                    "Truck is not available: " + truck.getStatus(),
-                    Map.of("truckStatus", truck.getStatus()));
-        }
-
-        if (loadRepository.existsActiveLoadForTruck(
-                truck.getId(), load.getId() != null ? load.getId() : UUID.randomUUID())) {
-            throw new ApiException(
-                    HttpStatus.UNPROCESSABLE_ENTITY,
-                    ErrorCode.TRUCK_SCHEDULE_CONFLICT.code(),
-                    "Truck is already assigned to another active load",
-                    Map.of("truckId", truck.getId()));
-        }
-
-        if (load.getWeightLbs() != null
-                && truck.getVehicleCapacity() != null
-                && load.getWeightLbs() > truck.getVehicleCapacity()) {
-            throw new ApiException(
-                    HttpStatus.UNPROCESSABLE_ENTITY,
-                    ErrorCode.TRUCK_CAPACITY_EXCEEDED.code(),
-                    "Load weight (" + load.getWeightLbs() + " lbs) exceeds truck capacity ("
-                            + truck.getVehicleCapacity() + " lbs)",
-                    Map.of("weightLbs", load.getWeightLbs(), "capacity", truck.getVehicleCapacity()));
-        }
-
-        if (Boolean.TRUE.equals(load.getIsHazmat()) && !Boolean.TRUE.equals(truck.getIsHazmatPlacarded())) {
-            throw new ApiException(
-                    HttpStatus.UNPROCESSABLE_ENTITY,
-                    ErrorCode.TRUCK_HAZMAT_INCOMPATIBLE.code(),
-                    "Hazmat cargo requires a hazmat placarded truck",
-                    Map.of("isHazmat", load.getIsHazmat()));
+                    ErrorCode.LOAD_TRUCK_SET_BY_TRIP.code(),
+                    "A load gets its truck from its trip: put the load on a trip of that truck",
+                    Map.of("truckId", requested));
         }
     }
 
@@ -229,30 +173,10 @@ public class LoadService {
         loadRepository.deleteById(id);
     }
 
-    /**
-     * @param previousTruckId the truck assigned before this request, or null for a new load.
-     *        Keeping the same truck is not a new assignment, so it is not re-validated:
-     *        otherwise moving an assigned load to DELIVERED/COMPLETED/CANCELLED would be
-     *        rejected as "assigning a truck to a finished load".
-     */
-    private void resolveRelations(Load load, CreateLoadRequest req, UUID previousTruckId) {
+    private void resolveRelations(Load load, CreateLoadRequest req) {
         load.setCustomer(customerRepository
                 .findById(req.customerId())
                 .orElseThrow(() -> new ResourceNotFoundException("Customer not found: " + req.customerId())));
-
-        if (req.assignedTruckId() != null) {
-            boolean newAssignment = !req.assignedTruckId().equals(previousTruckId);
-            Truck truck = (newAssignment
-                            ? truckRepository.findByIdForUpdate(req.assignedTruckId())
-                            : truckRepository.findById(req.assignedTruckId()))
-                    .orElseThrow(() -> new ResourceNotFoundException("Truck not found: " + req.assignedTruckId()));
-            if (newAssignment) {
-                validateTruckAssignment(load, truck);
-            }
-            load.setAssignedTruck(truck);
-        } else {
-            load.setAssignedTruck(null);
-        }
 
         if (req.assignedDispatcherId() != null) {
             load.setAssignedDispatcher(employeeRepository

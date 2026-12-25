@@ -40,7 +40,8 @@ import tools.jackson.databind.node.ObjectNode;
             "spring.flyway.enabled=false",
             "app.tenancy.enabled=false",
             "app.lark.base.enabled=false",
-            "app.routing.base-url="
+            "app.routing.base-url=",
+            "ai.dispatch.approval-enabled=true"
         })
 @Import(CurrentUserApiPostgresTest.Tenants.class)
 @EnabledIfEnvironmentVariable(named = "TASK_DB_URL", matches = "jdbc:postgresql:.*codex_.*")
@@ -95,11 +96,17 @@ class TripPlanningPostgresTest {
     }
 
     private UUID createLoad(String name) throws Exception {
+        return UUID.fromString(data(send(post("/api/loads"), loadBody(name)).andExpect(status().isCreated()))
+                .get("id")
+                .asString());
+    }
+
+    private ObjectNode loadBody(String name) {
         UUID customer = UUID.randomUUID();
         db().update(
                         "insert into customers(id,name,status,is_vat_exempt) values (?,'Plan customer','ACTIVE',false)",
                         customer);
-        ObjectNode body = json.createObjectNode()
+        return json.createObjectNode()
                 .put("name", name)
                 .put("type", "FTL")
                 .put("status", "OPEN")
@@ -126,17 +133,72 @@ class TripPlanningPostgresTest {
                 .put("destinationAddressCountry", "US")
                 .put("destinationLocationLatitude", 29.7)
                 .put("destinationLocationLongitude", -95.3);
-        return UUID.fromString(data(send(post("/api/loads"), body).andExpect(status().isCreated()))
-                .get("id")
-                .asString());
     }
 
     private JsonNode createTrip() throws Exception {
-        ObjectNode body = json.createObjectNode()
+        return data(send(post("/api/trips"), tripBody("PLANNED", null)).andExpect(status().isCreated()));
+    }
+
+    private ObjectNode tripBody(String status, UUID truck) {
+        return json.createObjectNode()
                 .put("name", "Plan trip")
                 .put("totalDistance", 0.0)
-                .put("status", "PLANNED");
-        return data(send(post("/api/trips"), body).andExpect(status().isCreated()));
+                .put("status", status)
+                .put("truckId", truck == null ? null : truck.toString());
+    }
+
+    private UUID createTruck(int capacityKg) {
+        UUID id = UUID.randomUUID();
+        db().update(
+                        "insert into trucks(id,number,type,vehicle_capacity,status,is_hazmat_placarded,"
+                                + "adr_equipment_allowed_classes,adr_equipment_is_adr_certified,main_driver_id)"
+                                + " values (?,?,'SEMI_TRUCK',?,'AVAILABLE',false,'',false,?)",
+                        id,
+                        id.toString(),
+                        capacityKg,
+                        actor);
+        return id;
+    }
+
+    /** What is stored, so that it also proves the change was committed. */
+    private void assertLoad(UUID load, String status, UUID truck) {
+        assertEquals(
+                status + " " + truck,
+                db().queryForObject(
+                                "select status || ' ' || coalesce(assigned_truck_id::text, 'null') from loads where id=?",
+                                String.class,
+                                load));
+    }
+
+    private ResultActions updateTrip(JsonNode trip, String status, UUID truck) throws Exception {
+        String id = trip.get("id").asString();
+        Long version = db().queryForObject("select version from trips where id=?::uuid", Long.class, id);
+        return send(put("/api/trips/" + id), tripBody(status, truck).put("expectedVersion", version));
+    }
+
+    private ResultActions attach(JsonNode trip, UUID load) throws Exception {
+        String id = trip.get("id").asString();
+        Long version = db().queryForObject("select version from trips where id=?::uuid", Long.class, id);
+        return send(
+                post("/api/trips/" + id + "/loads"),
+                json.createObjectNode().put("loadId", load.toString()).put("expectedVersion", version));
+    }
+
+    private ResultActions approveSuggestion(UUID load, UUID truck) throws Exception {
+        UUID session = UUID.randomUUID(), decision = UUID.randomUUID();
+        db().update(
+                        "insert into ai_dispatch_sessions(id,mode,status,started_at,input_tokens_used,output_tokens_used,"
+                                + "cache_read_tokens,cache_creation_tokens,estimated_cost_usd,decision_count,is_overage,tenant_id)"
+                                + " values (?,'MANUAL','COMPLETED',now(),0,0,0,0,0,1,false,'identity-a')",
+                        session);
+        db().update(
+                        "insert into ai_dispatch_decisions(id,session_id,type,status,reasoning,load_id,truck_id,created_at,tenant_id)"
+                                + " values (?,?,'ASSIGN_TRUCK','Suggested','Nearest truck',?,?,now(),'identity-a')",
+                        decision,
+                        session,
+                        load,
+                        truck);
+        return send(post("/api/ai/dispatch/decisions/" + decision + "/approve"), null);
     }
 
     private static List<String> ids(JsonNode plan) {
@@ -225,6 +287,106 @@ class TripPlanningPostgresTest {
         JsonNode offTrip = data(send(get("/api/loads/" + second + "/eta"), null).andExpect(status().isOk()));
         assertEquals("LOAD_NOT_ON_TRIP", offTrip.get("unavailableReason").asString());
         send(get("/api/trips/" + tripId + "/eta"), null).andExpect(status().isServiceUnavailable());
+    }
+
+    @Test
+    void theTripDecidesTheTruckAndStatusOfItsLoads() throws Exception {
+        UUID first = createLoad("Truck load A"), second = createLoad("Truck load B");
+        UUID truck = createTruck(20_000), spare = createTruck(20_000), small = createTruck(1_000);
+        db().update("update loads set weight_lbs=11023.11 where id=?", first); // 5 t
+
+        send(post("/api/loads"), loadBody("Truck load C").put("assignedTruckId", truck.toString()))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("LOAD_TRUCK_SET_BY_TRIP"));
+
+        // One truck, two loads: a trip carries as many as fit.
+        JsonNode trip = createTrip();
+        updateTrip(trip, "PLANNED", truck).andExpect(status().isOk());
+        attach(trip, first).andExpect(status().isCreated());
+        attach(trip, second).andExpect(status().isCreated());
+        assertLoad(first, "ASSIGNED", truck);
+        assertLoad(second, "ASSIGNED", truck);
+
+        updateTrip(trip, "PLANNED", small)
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("TRUCK_CAPACITY_EXCEEDED"))
+                .andExpect(jsonPath("$.params.weightKg").value(5000.0))
+                .andExpect(jsonPath("$.params.capacityKg").value(1000));
+        assertLoad(first, "ASSIGNED", truck);
+        updateTrip(trip, "PLANNED", spare).andExpect(status().isOk());
+        assertLoad(first, "ASSIGNED", spare);
+        assertLoad(second, "ASSIGNED", spare);
+
+        Long version = db().queryForObject(
+                        "select version from trips where id=?::uuid",
+                        Long.class,
+                        trip.get("id").asString());
+        send(
+                        delete("/api/trips/" + trip.get("id").asString() + "/loads/" + second + "?expectedVersion="
+                                + version),
+                        null)
+                .andExpect(status().isOk());
+        assertLoad(second, "DRAFT", null);
+
+        updateTrip(trip, "CANCELLED", spare).andExpect(status().isOk());
+        assertLoad(first, "DRAFT", null);
+    }
+
+    @Test
+    void anApprovedSuggestionPutsTheLoadOnATripOfTheTruck() throws Exception {
+        UUID first = createLoad("Suggested A"), second = createLoad("Suggested B"), third = createLoad("Suggested C");
+        UUID truck = createTruck(20_000), other = createTruck(20_000);
+        db().update(
+                        "insert into driver_hos_statuses(id,employee_id,provider_type,current_duty_status,status_changed_at,"
+                                + "driving_minutes_remaining,on_duty_minutes_remaining,cycle_minutes_remaining,"
+                                + "is_in_violation,last_updated_at) values (?,?,'MANUAL','OFF_DUTY',now(),600,800,4000,false,now())",
+                        UUID.randomUUID(),
+                        actor);
+
+        String trip = data(approveSuggestion(first, truck).andExpect(status().isOk()))
+                .get("tripId")
+                .asString();
+        assertLoad(first, "ASSIGNED", truck);
+        assertEquals(
+                "PLANNED Suggested A 240",
+                db().queryForObject(
+                                "select status || ' ' || name || ' ' || total_distance::int from trips where id=?::uuid",
+                                String.class,
+                                trip));
+        // The same days, the same truck: the same trip.
+        assertEquals(
+                trip,
+                data(approveSuggestion(second, truck).andExpect(status().isOk()))
+                        .get("tripId")
+                        .asString());
+        assertEquals(
+                4, db().queryForObject("select count(*) from trip_stops where trip_id=?::uuid", Integer.class, trip));
+
+        // The driver is needed on that trip, so not with another truck; and the truck is not free once it left.
+        db().update(
+                        "insert into trip_driver_assignments(id,trip_id,driver_id,assignment_type,effective_from)"
+                                + " values (?,?::uuid,?,'PRIMARY','2027-01-05T00:00:00Z')",
+                        UUID.randomUUID(),
+                        trip,
+                        actor);
+        approveSuggestion(third, other)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("FEASIBILITY_FAILED"));
+        db().update("update trips set status='ACTIVE' where id=?::uuid", trip);
+        approveSuggestion(third, truck).andExpect(status().isConflict());
+        assertLoad(third, "OPEN", null);
+
+        // Its own trip still needs a truck, so that trip gets it.
+        JsonNode own = createTrip();
+        attach(own, third).andExpect(status().isCreated());
+        assertLoad(third, "ASSIGNED", null);
+        db().update("update trips set status='COMPLETED' where id=?::uuid", trip);
+        assertEquals(
+                own.get("id").asString(),
+                data(approveSuggestion(third, other).andExpect(status().isOk()))
+                        .get("tripId")
+                        .asString());
+        assertLoad(third, "ASSIGNED", other);
     }
 
     @Test

@@ -1,6 +1,8 @@
 package com.company.logicstic.service.trip;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.any;
@@ -23,6 +25,7 @@ import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TripStopRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -36,11 +39,14 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 class TripStopPlanningServiceTest {
 
+    private static final double TWELVE_TONNES = 26_455.47;
+
     private final TripRepository trips = mock(TripRepository.class);
     private final TripStopRepository stops = mock(TripStopRepository.class);
     private final LoadRepository loads = mock(LoadRepository.class);
     private final EntityManager entityManager = mock(EntityManager.class);
-    private final TripStopPlanningService service = new TripStopPlanningService(trips, stops, loads, entityManager);
+    private final TripStopPlanningService service =
+            new TripStopPlanningService(trips, stops, loads, new TripLoads(stops, loads), entityManager);
     private final List<TripStop> saved = new ArrayList<>();
     private Trip trip;
 
@@ -140,7 +146,7 @@ class TripStopPlanningServiceTest {
     }
 
     @Test
-    void attachNamesEveryMissingAddressFieldAndChecksTheTruck() {
+    void attachNamesEveryMissingAddressField() {
         Load load = load();
         load.setOriginAddressLine1(" ");
         load.setDestinationLocationLatitude(null);
@@ -151,16 +157,75 @@ class TripStopPlanningServiceTest {
         assertEquals(
                 List.of("originAddressLine1", "destinationLocationLatitude"),
                 incomplete.getParams().get("missing"));
+    }
 
-        Truck a = new Truck();
-        a.setId(UUID.randomUUID());
-        Truck b = new Truck();
-        b.setId(UUID.randomUUID());
-        trip.setTruck(a);
-        Load other = load();
-        other.setAssignedTruck(b);
-        when(loads.findByIdForUpdate(other.getId())).thenReturn(Optional.of(other));
-        assertCode("TRIP_TRUCK_MISMATCH", () -> service.attachLoad(trip.getId(), attach(other.getId(), 3L)));
+    @Test
+    void aLoadHasTheTripsTruckFromAttachToDetach() {
+        Truck truck = truck(20_000);
+        trip.setTruck(truck);
+        Load load = load();
+        load.setAssignedTruck(truck(5_000)); // chosen on the load itself, before trips decided it
+        when(loads.findByIdForUpdate(load.getId())).thenReturn(Optional.of(load));
+        removeDeletedStops();
+
+        service.attachLoad(trip.getId(), attach(load.getId(), 3L));
+        assertEquals("ASSIGNED", load.getStatus());
+        assertSame(truck, load.getAssignedTruck());
+
+        service.detachLoad(trip.getId(), load.getId(), 4L);
+        assertEquals("DRAFT", load.getStatus());
+        assertNull(load.getAssignedTruck());
+    }
+
+    @Test
+    void aLoadIsAssignedOnATripThatHasNoTruckYetAndKeepsALaterStatus() {
+        Load waiting = load(), moving = load();
+        moving.setStatus("IN_TRANSIT");
+        when(loads.findByIdForUpdate(waiting.getId())).thenReturn(Optional.of(waiting));
+        when(loads.findByIdForUpdate(moving.getId())).thenReturn(Optional.of(moving));
+
+        service.attachLoad(trip.getId(), attach(waiting.getId(), 3L));
+        service.attachLoad(trip.getId(), attach(moving.getId(), 4L));
+
+        assertEquals("ASSIGNED", waiting.getStatus());
+        assertNull(waiting.getAssignedTruck());
+        assertEquals("IN_TRANSIT", moving.getStatus());
+    }
+
+    @Test
+    void theTripsTruckMustBeAbleToCarryTheNewPlan() {
+        trip.setTruck(truck(20_000));
+        Load first = load(), second = load();
+        first.setWeightLbs(TWELVE_TONNES);
+        second.setWeightLbs(TWELVE_TONNES);
+        when(loads.findByIdForUpdate(first.getId())).thenReturn(Optional.of(first));
+        when(loads.findByIdForUpdate(second.getId())).thenReturn(Optional.of(second));
+
+        // One after the other fits; both on board at once does not.
+        service.attachLoad(trip.getId(), attach(first.getId(), 3L));
+        service.attachLoad(trip.getId(), attach(second.getId(), 4L));
+        List<UUID> ids = saved.stream().map(TripStop::getId).toList();
+        ApiException tooHeavy = assertThrows(
+                ApiException.class,
+                () -> service.reorder(
+                        trip.getId(),
+                        new ReorderTripStopsRequest(List.of(ids.get(0), ids.get(2), ids.get(1), ids.get(3)), 5L)));
+        assertEquals("TRUCK_CAPACITY_EXCEEDED", tooHeavy.getCode());
+        assertEquals(new BigDecimal("24000.00"), tooHeavy.getParams().get("weightKg"));
+        assertEquals(20_000, tooHeavy.getParams().get("capacityKg"));
+
+        Load heavy = load(), hazmat = load(), any = load();
+        heavy.setWeightLbs(2 * TWELVE_TONNES);
+        hazmat.setIsHazmat(true);
+        when(loads.findByIdForUpdate(heavy.getId())).thenReturn(Optional.of(heavy));
+        when(loads.findByIdForUpdate(hazmat.getId())).thenReturn(Optional.of(hazmat));
+        when(loads.findByIdForUpdate(any.getId())).thenReturn(Optional.of(any));
+        assertCode("TRUCK_CAPACITY_EXCEEDED", () -> service.attachLoad(trip.getId(), attach(heavy.getId(), 5L)));
+        assertCode("TRUCK_HAZMAT_INCOMPATIBLE", () -> service.attachLoad(trip.getId(), attach(hazmat.getId(), 5L)));
+        trip.getTruck().setStatus("MAINTENANCE");
+        assertCode("TRUCK_UNAVAILABLE", () -> service.attachLoad(trip.getId(), attach(any.getId(), 5L)));
+        assertEquals(4, saved.size());
+        assertEquals("OPEN", any.getStatus());
     }
 
     @Test
@@ -217,12 +282,7 @@ class TripStopPlanningServiceTest {
         TripStop p1 = stop(first, "PICKUP", 1, "PENDING"), d1 = stop(first, "DELIVERY", 2, "PENDING");
         TripStop p2 = stop(second, "PICKUP", 3, "PENDING"), d2 = stop(second, "DELIVERY", 4, "PENDING");
         saved.addAll(List.of(p1, d1, p2, d2));
-        doAnswer(call -> {
-                    call.<Iterable<TripStop>>getArgument(0).forEach(saved::remove);
-                    return null;
-                })
-                .when(stops)
-                .deleteAll(any());
+        removeDeletedStops();
 
         var plan = service.detachLoad(trip.getId(), first.getId(), 3L);
 
@@ -248,6 +308,15 @@ class TripStopPlanningServiceTest {
         assertCode("TRIP_STOP_HISTORY_PROTECTED", () -> service.detachLoad(trip.getId(), load.getId(), 3L));
     }
 
+    private void removeDeletedStops() {
+        doAnswer(call -> {
+                    call.<Iterable<TripStop>>getArgument(0).forEach(saved::remove);
+                    return null;
+                })
+                .when(stops)
+                .deleteAll(any());
+    }
+
     private static void assertCode(String code, Executable call) {
         assertEquals(code, assertThrows(ApiException.class, call).getCode());
     }
@@ -265,6 +334,14 @@ class TripStopPlanningServiceTest {
         stop.setOrder(order);
         stop.setStatus(status);
         return stop;
+    }
+
+    private static Truck truck(int capacityKg) {
+        Truck truck = new Truck();
+        truck.setId(UUID.randomUUID());
+        truck.setStatus("AVAILABLE");
+        truck.setVehicleCapacity(capacityKg);
+        return truck;
     }
 
     private static Load load() {

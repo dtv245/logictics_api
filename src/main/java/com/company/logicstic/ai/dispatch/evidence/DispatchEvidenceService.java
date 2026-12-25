@@ -7,7 +7,7 @@ import com.company.logicstic.entity.Load;
 import com.company.logicstic.entity.Truck;
 import com.company.logicstic.repository.DriverHosStatusRepository;
 import com.company.logicstic.repository.DriverPayPolicyRepository;
-import com.company.logicstic.repository.LoadRepository;
+import com.company.logicstic.repository.TripRepository;
 import com.company.logicstic.repository.TruckRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -87,7 +87,7 @@ public class DispatchEvidenceService {
     private final TruckRepository truckRepository;
     private final DriverHosStatusRepository hosRepository;
     private final DriverPayPolicyRepository payRepository;
-    private final LoadRepository loadRepository;
+    private final TripRepository tripRepository;
     private final ObjectMapper objectMapper;
     private final String routingBaseUrl;
     private final Duration hosMaxAge;
@@ -98,7 +98,7 @@ public class DispatchEvidenceService {
             TruckRepository truckRepository,
             DriverHosStatusRepository hosRepository,
             DriverPayPolicyRepository payRepository,
-            LoadRepository loadRepository,
+            TripRepository tripRepository,
             ObjectMapper objectMapper,
             RestClient.Builder restClientBuilder,
             @Value("${ai.dispatch.routing.base-url:}") String routingBaseUrl,
@@ -106,7 +106,7 @@ public class DispatchEvidenceService {
         this.truckRepository = truckRepository;
         this.hosRepository = hosRepository;
         this.payRepository = payRepository;
-        this.loadRepository = loadRepository;
+        this.tripRepository = tripRepository;
         this.objectMapper = objectMapper;
         this.routingBaseUrl = routingBaseUrl == null ? "" : routingBaseUrl.trim();
         this.hosMaxAge = parseDuration(hosMaxAge);
@@ -145,8 +145,8 @@ public class DispatchEvidenceService {
                 .filter(t -> !Boolean.TRUE.equals(load.getIsHazmat()) || Boolean.TRUE.equals(t.getIsHazmatPlacarded()))
                 .toList();
         if (!trucks.isEmpty()) {
-            Set<UUID> busy = new HashSet<>(loadRepository.findTruckIdsWithActiveLoad(
-                    trucks.stream().map(Truck::getId).toList(), load.getId()));
+            Set<UUID> busy = new HashSet<>(tripRepository.findTruckIdsUnderWay(
+                    trucks.stream().map(Truck::getId).toList()));
             trucks = trucks.stream().filter(t -> !busy.contains(t.getId())).toList();
         }
         if (trucks.isEmpty()) {
@@ -209,8 +209,8 @@ public class DispatchEvidenceService {
             }
             // No "HOS updated before the pickup time" rule: a past snapshot is always
             // older than a future pickup, so that rule excluded every future load.
-            // Freshness is bounded by hosMaxAge above, trucks busy on another active
-            // load are filtered out earlier, and remaining hours only grow with rest,
+            // Freshness is bounded by hosMaxAge above, trucks that are driving a trip
+            // are filtered out earlier, and remaining hours only grow with rest,
             // so the current HOS is a conservative bound for a later pickup.
             DriverPayPolicy pay = effectiveAt(policiesByDriver.getOrDefault(driver.getId(), List.of()), payDate)
                     .orElseGet(defaultPolicy::get);

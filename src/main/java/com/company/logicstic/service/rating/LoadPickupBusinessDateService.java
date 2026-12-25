@@ -41,6 +41,9 @@ public class LoadPickupBusinessDateService {
             }
             return; // Omission retains history; appointment edits never change the business date.
         }
+        if (p == null && value.equals(load.getRequestedPickupBusinessDate())) {
+            return; // A form sends back the date it read: nothing changed, so there is nothing to explain.
+        }
         UUID actor = actor();
         validateProvenance(p);
         if (value.equals(load.getRequestedPickupBusinessDate())) {

@@ -23,7 +23,8 @@
 | BR-EXPENSE-01 | Expense PENDING/SUBMITTED/PENDING_APPROVAL mới được approve/reject; reject cần lý do | `src/main/java/com/company/logicstic/service/cost/ExpenseApprovalService.java :: approve/reject` | [Implemented] |
 | BR-INVOICE-01 | Chỉ ISSUED/SENT/PARTIALLY_PAID/PAID được InvoiceStatus.countsAsRevenue | `src/main/java/com/company/logicstic/common/enums/InvoiceStatus.java :: countsAsRevenue` | [Implemented] |
 | BR-LOAD-01 | Không sửa load ở DELIVERED/CANCELLED/COMPLETED | `src/main/java/com/company/logicstic/service/load/LoadService.java :: update` | [Implemented] |
-| BR-LOAD-02 | Gán truck đổi status load thành ASSIGNED | `src/main/java/com/company/logicstic/service/load/LoadService.java :: assignTruck` | [Implemented] |
+| BR-LOAD-02 | Load không được gán truck trực tiếp: gắn vào Trip thì nhận truck của Trip và chuyển ASSIGNED, gỡ ra (hoặc Trip bị hủy) thì bỏ truck và về DRAFT | `src/main/java/com/company/logicstic/service/trip/TripLoads.java`; `src/main/java/com/company/logicstic/service/load/LoadService.java :: requireTruckOfTrip` | [Implemented] |
+| BR-LOAD-03 | Một load thuộc tối đa 1 Trip đang mở; một Trip chở nhiều load, miễn là khối lượng lớn nhất trên xe cùng lúc không vượt tải trọng | `src/main/java/com/company/logicstic/service/trip/TripLoads.java`; `src/main/java/com/company/logicstic/service/trip/TripTruckRules.java` | [Implemented] |
 | BR-PAYMENT-01 | Payment mới chỉ gắn invoice ISSUED/SENT/PARTIALLY_PAID, không phải credit | `src/main/java/com/company/logicstic/service/billing/PaymentService.java :: create` | [Implemented] |
 | BR-PAYMENT-02 | Idempotency key trùng và input khác trả conflict | `src/main/java/com/company/logicstic/service/billing/PaymentService.java :: create` | [Implemented] |
 | BR-PAYMENT-03 | Payment tạo mới không vượt số dư invoice; currency phải khớp | `src/main/java/com/company/logicstic/service/billing/PaymentService.java :: create` | [Implemented] |

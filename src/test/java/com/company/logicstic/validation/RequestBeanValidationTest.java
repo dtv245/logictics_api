@@ -212,15 +212,16 @@ class RequestBeanValidationTest {
     }
 
     @Test
-    void tripPlannedMilesMatchesNumeric12Scale3AndRemainsNullable() throws Exception {
+    void tripPlannedMilesMatchesNumeric15Scale6AndRemainsNullable() throws Exception {
         assertFieldValid(recordWith(AssignDriverRequest.class, "plannedMiles", null), "plannedMiles");
         assertFieldValid(
-                recordWith(AssignDriverRequest.class, "plannedMiles", new BigDecimal("999999999.999")), "plannedMiles");
-        assertViolation(
-                recordWith(AssignDriverRequest.class, "plannedMiles", new BigDecimal("1000000000.000")),
+                recordWith(AssignDriverRequest.class, "plannedMiles", new BigDecimal("999999999.999999")),
                 "plannedMiles");
         assertViolation(
-                recordWith(AssignDriverRequest.class, "plannedMiles", new BigDecimal("1.0001")), "plannedMiles");
+                recordWith(AssignDriverRequest.class, "plannedMiles", new BigDecimal("1000000000.000000")),
+                "plannedMiles");
+        assertViolation(
+                recordWith(AssignDriverRequest.class, "plannedMiles", new BigDecimal("1.0000001")), "plannedMiles");
     }
 
     private static SettlementAdjustmentRequest adjustment(BigDecimal amount) {

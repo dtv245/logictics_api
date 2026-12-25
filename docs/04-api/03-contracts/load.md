@@ -29,6 +29,10 @@ Schema dưới đây ghi tên DTO và Java signature được kiểm tra từ co
 
 `src/main/java/com/company/logicstic/dto/load/CreateLoadRequest.java :: CreateLoadRequest`
 
+`assignedTruckId` là xe của chuyến chở load, chỉ để đọc. Bỏ trống hoặc gửi lại đúng giá trị đã đọc
+thì giữ nguyên; gửi xe khác trả `422 LOAD_TRUCK_SET_BY_TRIP`. Muốn đổi xe: gắn load vào Trip
+(`POST /api/trips/{id}/loads`) hoặc đổi truck của Trip.
+
 ```java
 @NotBlank String name,
 @NotBlank String type,
@@ -85,6 +89,12 @@ UUID expectedChangeId
 ### UpdateLoadRequest
 
 `src/main/java/com/company/logicstic/dto/load/UpdateLoadRequest.java :: UpdateLoadRequest`
+
+PUT ghi đè cả đơn: trường tùy chọn bỏ trống sẽ bị xóa. `LoadView` trả đủ các trường này, gồm
+`externalSourceProvider`, `externalSourceId`, `externalBrokerReference`, để client gửi lại nguyên vẹn.
+Ngoại lệ: `requestedPickupBusinessDate` bỏ trống hoặc gửi lại đúng ngày đang lưu thì giữ nguyên và không
+cần `requestedPickupDateProvenance`; đổi ngày mà thiếu lý do trả `400 LOAD_PICKUP_DATE_PROVENANCE_REQUIRED`.
+`containerId`, `originTerminalId`, `destinationTerminalId` được nhận nhưng chưa được lưu.
 
 ```java
 @NotNull @jakarta.validation.constraints.PositiveOrZero Long expectedVersion,
