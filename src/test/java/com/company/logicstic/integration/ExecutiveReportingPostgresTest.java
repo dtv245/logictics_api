@@ -14,6 +14,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -221,6 +223,26 @@ class ExecutiveReportingPostgresTest {
                 report("/api/reports/operations/on-time-delivery", null, "2027-01-31")
                         .path("totalEligibleLoads")
                         .asInt());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/reports/profitability/by-lane", "/api/reports/profitability/by-truck"})
+    void profitabilityCountsOnlyLoadsDeliveredInsideThePeriod(String path) throws Exception {
+        assertEquals(3, loadCount(report(path, "2027-01-01", "2027-01-31")));
+        assertEquals(4, loadCount(report(path, "2027-01-01", null)));
+        assertEquals(4, loadCount(report(path, null, "2027-01-31")));
+        assertEquals(0, loadCount(report(path, "2027-03-01", "2027-03-31")));
+
+        long everyLoad = jdbc.queryForObject("SELECT count(*) FROM loads", Long.class);
+        assertEquals(everyLoad, loadCount(report(path, null, null)));
+    }
+
+    private long loadCount(JsonNode rows) {
+        long count = 0;
+        for (JsonNode row : rows) {
+            count += row.path("loadCount").asLong();
+        }
+        return count;
     }
 
     @Test

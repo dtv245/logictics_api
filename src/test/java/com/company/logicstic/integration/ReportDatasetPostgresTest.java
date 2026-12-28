@@ -39,7 +39,7 @@ class ReportDatasetPostgresTest extends ReportDatabase {
 
     @Test
     void lanesCoverCompleteAndIncompleteGroupsInTwoCurrencies() {
-        List<LaneProfitabilityReport> lanes = profitability.getLaneProfitabilityReports();
+        List<LaneProfitabilityReport> lanes = profitability.getLaneProfitabilityReports(null, null);
 
         assertEquals(
                 1000,
@@ -59,7 +59,7 @@ class ReportDatasetPostgresTest extends ReportDatabase {
 
     @Test
     void trucksCoverLoadsWithAndWithoutOneTruck() {
-        List<TruckProfitabilityReport> trucks = profitability.getTruckProfitabilityReports();
+        List<TruckProfitabilityReport> trucks = profitability.getTruckProfitabilityReports(null, null);
 
         assertEquals(
                 1000,

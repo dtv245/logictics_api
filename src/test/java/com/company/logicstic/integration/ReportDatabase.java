@@ -6,6 +6,7 @@ import jakarta.persistence.EntityManagerFactory;
 import java.util.function.Supplier;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -28,7 +29,8 @@ import tools.jackson.databind.json.JsonMapper;
             "spring.flyway.enabled=true",
             "spring.flyway.locations=classpath:db/migration/tenant",
             "app.tenancy.enabled=false",
-            "app.lark.base.enabled=false"
+            "app.lark.base.enabled=false",
+            "app.timezone=Asia/Ho_Chi_Minh"
         })
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 abstract class ReportDatabase {
@@ -59,6 +61,12 @@ abstract class ReportDatabase {
         properties.add("spring.datasource.url", DATABASE::getJdbcUrl);
         properties.add("spring.datasource.username", DATABASE::getUsername);
         properties.add("spring.datasource.password", DATABASE::getPassword);
+    }
+
+    /** The test classes share one database, so each starts from empty tables. */
+    @BeforeAll
+    void empty() {
+        jdbc.execute("TRUNCATE loads, trips, trucks, employees, customers RESTART IDENTITY CASCADE");
     }
 
     /** What one report needed, and its whole answer as JSON. */

@@ -10,17 +10,13 @@ import com.company.logicstic.dto.report.DriverRankingItem;
 import com.company.logicstic.dto.report.DriverRankingReport;
 import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.EmployeeType;
-import com.company.logicstic.entity.Invoice;
-import com.company.logicstic.entity.Load;
-import com.company.logicstic.entity.LoadException;
-import com.company.logicstic.entity.Trip;
-import com.company.logicstic.entity.TripDriverAssignment;
-import com.company.logicstic.entity.Truck;
+import com.company.logicstic.repository.DriverRankingReadRepository;
+import com.company.logicstic.repository.DriverRankingReadRepository.DriverMiles;
+import com.company.logicstic.repository.DriverRankingReadRepository.TruckDeliveries;
+import com.company.logicstic.repository.DriverRankingReadRepository.TruckDrivers;
+import com.company.logicstic.repository.DriverRankingReadRepository.TruckExceptions;
+import com.company.logicstic.repository.DriverRankingReadRepository.TruckRevenue;
 import com.company.logicstic.repository.EmployeeRepository;
-import com.company.logicstic.repository.InvoiceRepository;
-import com.company.logicstic.repository.LoadRepository;
-import com.company.logicstic.repository.TripDriverAssignmentRepository;
-import com.company.logicstic.repository.TripRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -41,28 +37,13 @@ class DriverRankingServiceTest {
     private EmployeeRepository employeeRepository;
 
     @Mock
-    private TripRepository tripRepository;
-
-    @Mock
-    private TripDriverAssignmentRepository tripDriverAssignmentRepository;
-
-    @Mock
-    private LoadRepository loadRepository;
-
-    @Mock
-    private InvoiceRepository invoiceRepository;
+    private DriverRankingReadRepository rankingRepository;
 
     private DriverRankingService rankingService;
 
     @BeforeEach
     void setUp() {
-        rankingService = new DriverRankingService(
-                employeeRepository,
-                tripRepository,
-                tripDriverAssignmentRepository,
-                loadRepository,
-                invoiceRepository,
-                ZoneOffset.UTC);
+        rankingService = new DriverRankingService(employeeRepository, rankingRepository, ZoneOffset.UTC);
     }
 
     @Test
@@ -97,62 +78,27 @@ class DriverRankingServiceTest {
 
         when(employeeRepository.findAllByEmployeeType(EmployeeType.DRIVER)).thenReturn(List.of(driver1, driver2));
 
-        // Trips and assignments
-        Trip trip1 = new Trip();
-        trip1.setActualDistanceMiles(new BigDecimal("1000.0"));
-        trip1.setCompletedAt(OffsetDateTime.of(2026, 9, 20, 10, 0, 0, 0, ZoneOffset.UTC));
+        OffsetDateTime from = OffsetDateTime.of(2026, 9, 16, 0, 0, 0, 0, ZoneOffset.UTC);
+        OffsetDateTime to = OffsetDateTime.of(2026, 10, 17, 0, 0, 0, 0, ZoneOffset.UTC);
+        when(rankingRepository.sumMilesByDriver(from, to))
+                .thenReturn(List.of(
+                        new DriverMiles(driver1.getId(), new BigDecimal("1000.0")),
+                        new DriverMiles(driver2.getId(), new BigDecimal("500.0"))));
 
-        TripDriverAssignment assign1 = new TripDriverAssignment();
-        assign1.setDriver(driver1);
-        assign1.setTrip(trip1);
-
-        Trip trip2 = new Trip();
-        trip2.setActualDistanceMiles(new BigDecimal("500.0"));
-        trip2.setCompletedAt(OffsetDateTime.of(2026, 9, 21, 10, 0, 0, 0, ZoneOffset.UTC));
-
-        TripDriverAssignment assign2 = new TripDriverAssignment();
-        assign2.setDriver(driver2);
-        assign2.setTrip(trip2);
-
-        when(tripDriverAssignmentRepository.findAll()).thenReturn(List.of(assign1, assign2));
-
-        // Trucks & Loads
-        Truck truck1 = new Truck();
-        truck1.setId(UUID.randomUUID());
-        truck1.setMainDriver(driver1);
-
-        Truck truck2 = new Truck();
-        truck2.setId(UUID.randomUUID());
-        truck2.setMainDriver(driver2);
-
-        // Load 1 for Driver 1 (delivered on-time)
-        Load load1 = new Load();
-        load1.setId(UUID.randomUUID());
-        load1.setAssignedTruck(truck1);
-        load1.setDeliveredAt(OffsetDateTime.of(2026, 9, 20, 12, 0, 0, 0, ZoneOffset.UTC));
-        load1.setRequestedDeliveryDate(OffsetDateTime.of(2026, 9, 20, 14, 0, 0, 0, ZoneOffset.UTC));
-
-        // Load 2 for Driver 2 (delivered late, with 1 exception)
-        Load load2 = new Load();
-        load2.setId(UUID.randomUUID());
-        load2.setAssignedTruck(truck2);
-        load2.setDeliveredAt(OffsetDateTime.of(2026, 9, 22, 16, 0, 0, 0, ZoneOffset.UTC));
-        load2.setRequestedDeliveryDate(OffsetDateTime.of(2026, 9, 22, 12, 0, 0, 0, ZoneOffset.UTC));
-        LoadException exc = new LoadException();
-        load2.setExceptions(List.of(exc));
-
-        when(loadRepository.findAll()).thenReturn(List.of(load1, load2));
-
-        // Invoices
-        Invoice inv1 = new Invoice();
-        inv1.setSubtotalAmount(new BigDecimal("2000.00"));
-        inv1.setType("STANDARD");
-        when(invoiceRepository.findAllByLoadId(load1.getId())).thenReturn(List.of(inv1));
-
-        Invoice inv2 = new Invoice();
-        inv2.setSubtotalAmount(new BigDecimal("800.00"));
-        inv2.setType("STANDARD");
-        when(invoiceRepository.findAllByLoadId(load2.getId())).thenReturn(List.of(inv2));
+        // One load each: on time for driver 1; late and with an exception for driver 2.
+        UUID truck1 = UUID.randomUUID();
+        UUID truck2 = UUID.randomUUID();
+        when(rankingRepository.findTruckDrivers())
+                .thenReturn(List.of(
+                        new TruckDrivers(truck1, driver1.getId(), null),
+                        new TruckDrivers(truck2, driver2.getId(), null)));
+        when(rankingRepository.countDeliveriesByTruck(from, to))
+                .thenReturn(List.of(new TruckDeliveries(truck1, 1, 1), new TruckDeliveries(truck2, 1, 0)));
+        when(rankingRepository.countExceptionsByTruck(from, to)).thenReturn(List.of(new TruckExceptions(truck2, 1)));
+        when(rankingRepository.sumInvoicesByTruck(from, to))
+                .thenReturn(List.of(
+                        new TruckRevenue(truck1, new BigDecimal("2000.00")),
+                        new TruckRevenue(truck2, new BigDecimal("800.00"))));
 
         // Execute ranking
         DriverRankingReport report =

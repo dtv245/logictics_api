@@ -34,18 +34,20 @@ Dữ liệu có cả trường hợp đủ và thiếu: hai loại tiền, hóa 
 
 Máy đo: AMD Ryzen 7 5800H, PostgreSQL chạy trong Docker trên cùng máy. Thời gian là trung vị của 3 lần, không tính lần gọi đầu. Số truy vấn không phụ thuộc máy; thời gian thì có, và khi database ở máy khác thì mỗi truy vấn còn cộng thêm độ trễ mạng.
 
-### Trước khi tối ưu (commit `4d77c81`)
+### Đọc theo lô (PR 1.2)
 
-| Báo cáo | Số đơn | Số truy vấn | Thời gian (ms) |
-|---|---:|---:|---:|
-| Lợi nhuận theo tuyến | 100 | 818 | 1.361 |
-| Lợi nhuận theo tuyến | 1.000 | 8.227 | 7.025 |
-| Lợi nhuận theo tuyến | 10.000 | 82.293 | 21.681 |
-| Lợi nhuận theo xe | 100 | 926 | 1.128 |
-| Lợi nhuận theo xe | 1.000 | 9.291 | 5.908 |
-| Lợi nhuận theo xe | 10.000 | 92.920 | 15.212 |
-| Xếp hạng tài xế | 100 | 105 | 136 |
-| Xếp hạng tài xế | 1.000 | 999 | 558 |
-| Xếp hạng tài xế | 10.000 | 9.922 | 1.702 |
+Hai phiên bản đo liền nhau trên cùng máy, cùng dữ liệu. "Trước" là commit `4d77c81`.
 
-Số truy vấn tăng thẳng theo số đơn: khoảng 8 truy vấn mỗi đơn ở báo cáo theo tuyến, 9 ở báo cáo theo xe, 1 ở xếp hạng tài xế.
+| Báo cáo | Số đơn | Truy vấn trước | Truy vấn sau | Trước (ms) | Sau (ms) |
+|---|---:|---:|---:|---:|---:|
+| Lợi nhuận theo tuyến | 100 | 818 | 6 | 313 | 62 |
+| Lợi nhuận theo tuyến | 1.000 | 8.227 | 6 | 1.570 | 134 |
+| Lợi nhuận theo tuyến | 10.000 | 82.293 | 6 | 14.273 | 1.028 |
+| Lợi nhuận theo xe | 100 | 926 | 6 | 298 | 42 |
+| Lợi nhuận theo xe | 1.000 | 9.291 | 6 | 1.575 | 103 |
+| Lợi nhuận theo xe | 10.000 | 92.920 | 6 | 15.615 | 873 |
+| Xếp hạng tài xế | 100 | 105 | 6 | 38 | 8 |
+| Xếp hạng tài xế | 1.000 | 999 | 6 | 172 | 6 |
+| Xếp hạng tài xế | 10.000 | 9.922 | 6 | 1.709 | 19 |
+
+Câu trả lời của hai phiên bản giống hệt nhau từng byte ở cả 3 mức. `ReportQueryCountPostgresTest` giữ mỗi báo cáo không quá 20 truy vấn; `ReportAnswersPostgresTest` so tổng của báo cáo với cách tính từng đơn, từng tài xế.

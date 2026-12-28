@@ -313,14 +313,23 @@ public class ReportController {
     }
 
     @GetMapping("/reports/profitability/by-lane")
-    public ResponseEntity<ApiResponse<List<LaneProfitabilityReport>>> profitabilityByLane(HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(profitabilityService.getLaneProfitabilityReports(), request));
+    public ResponseEntity<ApiResponse<List<LaneProfitabilityReport>>> profitabilityByLane(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            HttpServletRequest request) {
+        ReportPeriodValidation.validateDateRange(from, to);
+        return ResponseEntity.ok(
+                ApiResponse.success(profitabilityService.getLaneProfitabilityReports(from, to), request));
     }
 
     @GetMapping("/reports/profitability/by-truck")
     public ResponseEntity<ApiResponse<List<TruckProfitabilityReport>>> profitabilityByTruck(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(profitabilityService.getTruckProfitabilityReports(), request));
+        ReportPeriodValidation.validateDateRange(from, to);
+        return ResponseEntity.ok(
+                ApiResponse.success(profitabilityService.getTruckProfitabilityReports(from, to), request));
     }
 
     @GetMapping("/reports/drivers/ranking")

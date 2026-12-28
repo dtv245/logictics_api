@@ -36,8 +36,8 @@ class ReportBenchmark extends ReportDatabase {
                 .toArray();
         int runs = Integer.getInteger("benchmark.runs", 3);
         Map<String, Supplier<?>> reports = new LinkedHashMap<>();
-        reports.put("lane", () -> profitability.getLaneProfitabilityReports());
-        reports.put("truck", () -> profitability.getTruckProfitabilityReports());
+        reports.put("lane", () -> profitability.getLaneProfitabilityReports(null, null));
+        reports.put("truck", () -> profitability.getTruckProfitabilityReports(null, null));
         reports.put("driver-ranking", () -> ranking.getRanking(null, null, "VND", "score", 100));
 
         Files.createDirectories(OUTPUT);
