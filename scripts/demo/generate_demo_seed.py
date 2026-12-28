@@ -6,944 +6,692 @@ file is applied by scripts/seed-demo.sh, which refuses to run unless the target
 database name contains "demo" and DEMO_SEED_CONFIRM=YES.
 
 Design rules:
+  * the anchor date is "today" of the dataset; the same anchor gives the same bytes;
   * every identifier is UUIDv5 over a fixed namespace -> deterministic;
-  * every row carries created_by = 'demo-seed-v1' where the column exists;
+  * every row carries created_by = 'demo-seed-v2' where the column exists, and nothing
+    a user reads says that the data is not real;
   * one currency only (VND);
-  * origin and destination coordinates always differ;
-  * no real person, company, tax id, phone number or plate is used;
+  * no real person, company, tax id or phone number is used;
   * payment rows are only created in the one state the database permits
     (PENDING with a matching payment_command_events CREATE row);
   * rows are inserted with ON CONFLICT DO NOTHING so a re-run cannot duplicate.
 
+The content comes from three places: demo_master_data.py (people, trucks, customers, lanes),
+reference/*.json (places, road distances, prices) and demo_operations.py (the simulation).
+
 Run:
     python3 scripts/demo/generate_demo_seed.py > src/main/resources/db/demo/seed-demo.sql
+    python3 scripts/demo/generate_demo_seed.py --anchor 2027-01-20 /tmp/seed.sql
 """
 from __future__ import annotations
 
+import argparse
 import datetime as dt
 import hashlib
-import os
+import math
+import pathlib
+import random
 import sys
 import uuid
 
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+
+import demo_master_data as master  # noqa: E402
+from demo_operations import SEED, VN, Load, Stop, Trip, World, at, floor_half_hour, minutes, thousands  # noqa: E402
+
 NS = uuid.UUID("7f2c1f7e-5a6b-5c4d-9e8f-1a2b3c4d5e6f")
-SEED_TAG = "demo-seed-v1"
-VN = dt.timezone(dt.timedelta(hours=7))
+SEED_TAG = "demo-seed-v2"
+DEFAULT_ANCHOR = dt.date(2026, 12, 28)
+COUNTRY = "Việt Nam"
+KG_PER_POUND = 0.45359237
+CUBIC_FEET_PER_M3 = 35.3147
+MILES_PER_KM = 0.621371
+NUMBERED = {"loads", "trips", "invoices", "expenses"}  # number is GENERATED ALWAYS
+ROWS_PER_INSERT = 100
 
 
 def uid(kind: str, key: object) -> str:
     return str(uuid.uuid5(NS, f"{kind}:{key}"))
 
 
-def q(value):
+def q(value) -> str:
     if value is None:
         return "NULL"
     if isinstance(value, bool):
         return "TRUE" if value else "FALSE"
     if isinstance(value, (int, float)):
         return str(value)
+    if isinstance(value, dt.datetime):
+        return "'" + value.replace(second=0, microsecond=0).isoformat(timespec="seconds") + "'"
     return "'" + str(value).replace("'", "''") + "'"
 
 
-def money(value: int) -> str:
-    return str(int(value))
+def pounds(kg: float) -> float:
+    return round(kg / KG_PER_POUND, 2)
 
 
-def ts(y: int, mo: int, d: int, h: int = 0, mi: int = 0) -> str:
-    return f"{y:04d}-{mo:02d}-{d:02d}T{h:02d}:{mi:02d}:00+07:00"
+def cubic_feet(m3: float) -> float:
+    return round(m3 * CUBIC_FEET_PER_M3, 2)
 
 
-def day(y: int, mo: int, d: int, h: int, mi: int = 0) -> dt.datetime:
-    return dt.datetime(y, mo, d, h, mi, tzinfo=VN)
+def miles(km: float) -> float:
+    return round(km * MILES_PER_KM, 3)
 
 
-# --------------------------------------------------------------------------
-# Geography
-# --------------------------------------------------------------------------
-CITY = {
-    "HCM": dict(city="Hồ Chí Minh", state="Hồ Chí Minh", zip="700000", lat=10.762622, lon=106.660172),
-    "HAN": dict(city="Hà Nội", state="Hà Nội", zip="100000", lat=21.0278, lon=105.8342),
-    "DAD": dict(city="Đà Nẵng", state="Đà Nẵng", zip="550000", lat=16.0544, lon=108.2022),
-    "HPH": dict(city="Hải Phòng", state="Hải Phòng", zip="180000", lat=20.8449, lon=106.6881),
-    "CTH": dict(city="Cần Thơ", state="Cần Thơ", zip="900000", lat=10.0452, lon=105.7469),
-    "HUE": dict(city="Huế", state="Thừa Thiên Huế", zip="490000", lat=16.4637, lon=107.5909),
-    "BDU": dict(city="Bình Dương", state="Bình Dương", zip="750000", lat=11.0, lon=106.65),
-}
-COUNTRY = "Việt Nam"
-
-# route key -> (origin city key, destination city key, road km, lane price in VND)
-ROUTES = {
-    "HCM-HAN": ("HCM", "HAN", 1600, 48_000_000),
-    "HCM-DAD": ("HCM", "DAD", 964, 32_000_000),
-    "HAN-HPH": ("HAN", "HPH", 120, 18_000_000),
-    "HCM-CTH": ("HCM", "CTH", 170, 18_000_000),
-    "DAD-HUE": ("DAD", "HUE", 100, 18_000_000),
-    "HCM-BDU": ("HCM", "BDU", 40, 18_000_000),
-}
-MILES_PER_KM = 0.621371
-
-# Middle points used for break stops on long lanes (all distinct from endpoints).
-BREAK_POINT = {
-    "HCM-HAN": dict(city="Nha Trang", state="Khánh Hòa", zip="650000", lat=12.2388, lon=109.1967,
-                    line1="Trạm dừng nghỉ Nha Trang"),
-    "HCM-DAD": dict(city="Quy Nhơn", state="Bình Định", zip="590000", lat=13.7820, lon=109.2194,
-                    line1="Trạm dừng nghỉ Quy Nhơn"),
-}
-
-# --------------------------------------------------------------------------
-# Customers (fictional)
-# --------------------------------------------------------------------------
-CUSTOMERS = [
-    dict(key="food", name="Công ty TNHH Thực phẩm Xanh Việt", short="Thực phẩm Xanh Việt",
-         email="ops@thucphamxanh.demo.local", phone="0900 000 011", tax="0312456789", terms=30,
-         city="HCM", line1="Lô A3, KCN Tân Bình", line2="Phường Tây Thạnh", industry="Thực phẩm đóng gói"),
-    dict(key="dairy", name="Công ty CP Sữa Bình Minh", short="Sữa Bình Minh",
-         email="logistics@suabinhminh.demo.local", phone="0900 000 012", tax="0312456790", terms=45,
-         city="HCM", line1="Số 18 đường số 7, KCN Hiệp Phước", line2="Huyện Nhà Bè", industry="Sữa và đồ uống lạnh"),
-    dict(key="steel", name="Công ty TNHH Thép Đông Dương", short="Thép Đông Dương",
-         email="vanchuyen@thepdongduong.demo.local", phone="0900 000 013", tax="0312456791", terms=60,
-         city="HCM", line1="Lô C1, KCN Sóng Thần 2", line2="Thành phố Dĩ An", industry="Thép và vật liệu xây dựng"),
-    dict(key="electronics", name="Công ty CP Điện tử Sao Mai", short="Điện tử Sao Mai",
-         email="supply@dientusaomai.demo.local", phone="0900 000 014", tax="0312456792", terms=45,
-         city="HCM", line1="Tòa nhà Sao Mai, 25 Nguyễn Văn Linh", line2="Quận 7", industry="Hàng điện tử giá trị cao"),
-    dict(key="retail", name="Công ty TNHH Bán lẻ An Phú", short="Bán lẻ An Phú",
-         email="vận@banleanphu.demo.local", phone="0900 000 015", tax="0312456793", terms=30,
-         city="HCM", line1="Trung tâm phân phối An Phú, đường số 12", line2="Phường An Phú", industry="Chuỗi bán lẻ nhiều điểm giao"),
-    dict(key="agri", name="Công ty CP Nông sản Mekong", short="Nông sản Mekong",
-         email="xuatkhau@nongsanmekong.demo.local", phone="0900 000 016", tax="0312456794", terms=30,
-         city="HCM", line1="Cảng Cát Lái, Lô D5", line2="Phường Thạnh Mỹ Lợi", industry="Nông sản xuất khẩu, container"),
-]
-CUSTOMER = {c["key"]: c for c in CUSTOMERS}
-
-# --------------------------------------------------------------------------
-# Employees
-# --------------------------------------------------------------------------
-ROLES = [
-    ("ADMIN", "Quản trị hệ thống", "MODULE", "ALL"),
-    ("ACCOUNTANT", "Kế toán", "MODULE", "FINANCE"),
-    ("DISPATCHER", "Điều phối", "MODULE", "OPERATIONS"),
-    ("PAYROLL_MANAGER", "Quản lý lương", "MODULE", "PAYROLL"),
-    ("OPERATIONS_MANAGER", "Giám đốc vận hành", "MODULE", "OPERATIONS"),
-    ("CUSTOMER_SERVICE", "Chăm sóc khách hàng", "MODULE", "CRM"),
-    ("DRIVER", "Tài xế", "MODULE", "DRIVER_SELF_SERVICE"),
-]
-
-OFFICE = [
-    # key, first, last, email, role, salary, joined
-    ("admin", "Nguyễn Quốc", "Bảo", "admin@minhlong.demo.local", "ADMIN", 35_000_000, "2023-01-05"),
-    ("accountant", "Trần Thu", "Hà", "ketoan@minhlong.demo.local", "ACCOUNTANT", 24_000_000, "2023-02-01"),
-    ("dispatcher", "Lê Minh", "Khoa", "dieuphoi@minhlong.demo.local", "DISPATCHER", 22_000_000, "2023-03-15"),
-    ("payroll", "Phạm Ngọc", "Lan", "luong@minhlong.demo.local", "PAYROLL_MANAGER", 26_000_000, "2023-04-01"),
-    ("ops", "Võ Đức", "Thịnh", "vanhanh@minhlong.demo.local", "OPERATIONS_MANAGER", 32_000_000, "2023-01-20"),
-    ("cskh", "Đặng Thị", "Mai", "cskh@minhlong.demo.local", "CUSTOMER_SERVICE", 18_000_000, "2024-05-06"),
-]
-
-DRIVERS = [
-    # key, first, last, phone, license class, dob, joined, salary
-    ("d01", "Nguyễn Văn", "Hùng", "0900 000 001", "CE", "1982-04-12", "2023-02-10", 22_000_000),
-    ("d02", "Trần Văn", "Nam", "0900 000 002", "CE", "1985-09-03", "2023-03-01", 21_000_000),
-    ("d03", "Lê Quốc", "Cường", "0900 000 003", "C", "1980-11-25", "2023-03-15", 22_000_000),
-    ("d04", "Phạm Văn", "Tú", "0900 000 004", "C", "1988-06-18", "2023-06-01", 20_000_000),
-    ("d05", "Hoàng Minh", "Sơn", "0900 000 005", "C", "1987-01-30", "2023-08-12", 21_500_000),
-    ("d06", "Vũ Đình", "Phúc", "0900 000 006", "C", "1990-03-22", "2024-01-08", 20_500_000),
-    ("d07", "Nguyễn Công", "Thành", "0900 000 007", "CE", "1984-07-07", "2024-02-19", 21_000_000),
-    ("d08", "Trần Đình", "Trung", "0900 000 008", "C", "1989-12-11", "2024-04-02", 20_000_000),
-    ("d09", "Lê Văn", "Dũng", "0900 000 009", "B", "1992-05-05", "2024-07-15", 18_500_000),
-    ("d10", "Phạm Minh", "Hải", "0900 000 010", "B", "1991-08-28", "2024-09-01", 18_500_000),
-    ("d11", "Bùi Văn", "Long", "0900 000 011", "C", "1986-02-14", "2025-01-06", 21_000_000),
-    ("d12", "Đỗ Văn", "Khánh", "0900 000 012", "C", "1993-10-09", "2025-03-10", 19_500_000),
-]
-
-# --------------------------------------------------------------------------
-# Trucks
-# --------------------------------------------------------------------------
-TRUCKS = [
-    # key, number, type, capacity kg, status, make/model/year, plate, state, city, driver, secondary
-    ("t1", "TRK-001", "SEMI_TRUCK", 30_000, "IN_USE", "Hino", "700 Series", 2022, "51C-123.45", "HCM", "HCM", "d01", "d09"),
-    ("t2", "TRK-002", "SEMI_TRUCK", 28_000, "IN_USE", "Isuzu", "Giga", 2021, "51C-234.56", "HCM", "HCM", "d02", "d10"),
-    ("t3", "TRK-003", "BOX_TRUCK", 20_000, "IN_USE", "Hyundai", "Mighty", 2023, "29H-456.78", "HAN", "HAN", "d03", "d11"),
-    ("t4", "TRK-004", "REEFER", 22_000, "IN_USE", "Hino", "500 Series", 2022, "29H-567.89", "HAN", "HAN", "d04", "d12"),
-    ("t5", "TRK-005", "REEFER", 24_000, "IN_USE", "Isuzu", "FVR", 2023, "43C-78.12", "DAD", "DAD", "d05", None),
-    ("t6", "TRK-006", "FLATBED", 25_000, "IN_USE", "Howo", "A7", 2020, "43C-89.23", "DAD", "DAD", "d06", None),
-    ("t7", "TRK-007", "SEMI_TRUCK", 30_000, "AVAILABLE", "Hino", "700 Series", 2024, "51C-345.67", "HCM", "BDU", "d07", None),
-    ("t8", "TRK-008", "BOX_TRUCK", 18_000, "AVAILABLE", "Hyundai", "Mighty", 2024, "51C-456.78", "HCM", "CTH", "d08", None),
-]
-
-# --------------------------------------------------------------------------
-# Terminals and containers
-# --------------------------------------------------------------------------
-TERMINALS = [
-    ("catlai", "Cảng Cát Lái", "CATLA", "HCM", "Lô D5, Cảng Cát Lái", "Phường Thạnh Mỹ Lợi",
-     10.761, 106.797, "06:00", "22:00"),
-    ("dinhvu", "Cảng Đình Vũ", "DINVU", "HPH", "Khu bến Đình Vũ", "Phường Đông Hải 2",
-     20.8449, 106.6881, "06:00", "22:00"),
-    ("tiensa", "Cảng Tiên Sa", "TIENS", "DAD", "Khu bến Tiên Sa", "Phường Thọ Quang",
-     16.0544, 108.2022, "06:00", "21:00"),
-]
-
-CONTAINERS = [
-    # key, number, iso, status, laden, gross kg, terminal, loaded_at, delivered_at, returned_at
-    ("c1", "MLGU1407653", "40HC", "available", False, 3_800, "catlai", None, None, None),
-    ("c2", "MLGU2731845", "40GP", "loaded", True, 28_500, "dinhvu", "2026-11-12T08:00:00+07:00", None, None),
-    ("c3", "MLGU3910284", "20GP", "empty", False, 2_200, "tiensa", None, "2026-10-28T15:00:00+07:00", "2026-11-02T10:00:00+07:00"),
-    ("c4", "MLGU4827361", "40HC", "in_transit", True, 13_500, "catlai", "2026-11-13T09:00:00+07:00", None, None),
-    ("c5", "MLGU5739204", "20HC", "delivered", True, 12_500, "catlai", "2026-10-05T07:30:00+07:00", "2026-10-09T16:00:00+07:00", None),
-    ("c6", "MLGU6840213", "40GP", "empty", False, 3_600, "dinhvu", None, "2026-09-18T14:00:00+07:00", "2026-09-25T09:00:00+07:00"),
-]
-CONTAINER = {c[0]: c for c in CONTAINERS}
-
-# --------------------------------------------------------------------------
-# Delivered loads: (month, day, customer key, route key, container key|None)
-# --------------------------------------------------------------------------
-DELIVERED = [
-    (5, 6, "food", "HCM-HAN", None),
-    (5, 10, "agri", "HCM-HAN", None),
-    (5, 14, "dairy", "HCM-CTH", None),
-    (5, 18, "steel", "HCM-BDU", None),
-    (5, 22, "agri", "HCM-CTH", None),
-    (6, 5, "food", "HCM-HAN", None),
-    (6, 11, "retail", "HCM-HAN", None),
-    (6, 17, "dairy", "HCM-CTH", None),
-    (6, 23, "steel", "HCM-BDU", None),
-    (7, 4, "food", "HCM-HAN", None),
-    (7, 10, "food", "HCM-DAD", None),
-    (7, 16, "electronics", "HCM-DAD", None),
-    (7, 22, "steel", "HCM-BDU", None),
-    (8, 4, "electronics", "HCM-HAN", None),
-    (8, 9, "food", "HCM-DAD", None),
-    (8, 14, "electronics", "HCM-DAD", None),
-    (8, 19, "steel", "HCM-BDU", None),
-    (8, 24, "steel", "HCM-BDU", None),
-    (9, 5, "dairy", "HCM-HAN", None),
-    (9, 11, "food", "HCM-DAD", None),
-    (9, 17, "food", "HCM-CTH", None),
-    (9, 23, "dairy", "HCM-CTH", None),
-    (10, 6, "agri", "HCM-HAN", None),
-    (10, 12, "electronics", "HCM-DAD", None),
-    (10, 18, "food", "HCM-CTH", None),
-    (10, 24, "steel", "HCM-BDU", None),
-    (11, 3, "food", "HCM-HAN", None),
-    (11, 6, "food", "HCM-DAD", None),
-    (11, 9, "electronics", "HCM-HAN", None),
-    (11, 10, "dairy", "HCM-HAN", None),
-    (11, 11, "steel", "HCM-BDU", None),
-    (11, 12, "retail", "HCM-CTH", None),
-]
-
-# Live loads. Now (anchor) is 2026-11-14 18:00 Asia/Ho_Chi_Minh.
-IN_TRANSIT = [
-    ("food", "HCM-DAD", "2026-11-14T06:00:00+07:00", "2026-11-14T20:30:00+07:00"),
-    ("dairy", "HCM-CTH", "2026-11-14T08:00:00+07:00", "2026-11-14T21:45:00+07:00"),
-    ("electronics", "HCM-DAD", "2026-11-13T22:00:00+07:00", "2026-11-14T12:10:00+07:00"),
-    ("steel", "HCM-BDU", "2026-11-14T13:00:00+07:00", "2026-11-15T14:00:00+07:00"),
-]
-DISPATCHED = [
-    ("retail", "HCM-CTH", "2026-11-14T19:30:00+07:00", "2026-11-15T18:00:00+07:00"),
-    ("agri", "HCM-DAD", "2026-11-15T05:00:00+07:00", "2026-11-16T10:00:00+07:00"),
-    ("food", "HCM-HAN", "2026-11-15T06:00:00+07:00", "2026-11-17T12:00:00+07:00"),
-]
-ASSIGNED = [
-    ("dairy", "HCM-DAD", "2026-11-15T06:00:00+07:00", "2026-11-16T20:00:00+07:00"),
-    ("steel", "HAN-HPH", "2026-11-15T07:00:00+07:00", "2026-11-15T18:00:00+07:00"),
-    ("electronics", "HCM-CTH", "2026-11-16T06:00:00+07:00", "2026-11-17T09:00:00+07:00"),
-]
-NEW = [
-    ("food", "HCM-BDU", "2026-11-16T08:00:00+07:00", "2026-11-16T17:00:00+07:00"),
-    ("retail", "HCM-DAD", "2026-11-17T06:00:00+07:00", "2026-11-19T12:00:00+07:00"),
-]
-CANCELLED = [
-    ("agri", "HCM-CTH", "2026-11-15T06:00:00+07:00", "2026-11-16T12:00:00+07:00"),
-]
-
-TYPE_BY_CUSTOMER = {
-    "food": "DRY_VAN",
-    "dairy": "REEFER",
-    "steel": "FLATBED",
-    "electronics": "DRY_VAN",
-    "retail": "DRY_VAN",
-    "agri": "REEFER",
-}
-TAX_RATE = {"food": 10, "dairy": 8, "steel": 10, "electronics": 10, "retail": 8, "agri": 10}
+def phone(serial: int) -> str:
+    """Prefixes 060-064 are not allocated in the national numbering plan."""
+    digits = f"062{(serial * 7_368_787 + 2_718_281) % 10_000_000:07d}"
+    return f"{digits[:4]} {digits[4:7]} {digits[7:]}"
 
 
-def vendor_name(customer_key: str, endpoint_key: str) -> str:
-    c = CUSTOMER[customer_key]
-    if endpoint_key == c["city"]:
-        return c["line1"]
-    return f"Kho chi nhánh {c['short']}"
+def tax_check_digit(first_nine: str) -> int:
+    """The tenth digit of a valid Vietnamese tax code; 10 means that no digit is valid."""
+    weights = (31, 29, 23, 19, 17, 13, 7, 5, 3)
+    return 10 - sum(int(digit) * weight for digit, weight in zip(first_nine, weights)) % 11
 
 
-def address(customer_key: str, endpoint_key: str):
-    c = CUSTOMER[customer_key]
-    geo = CITY[endpoint_key]
-    return dict(
-        line1=vendor_name(customer_key, endpoint_key),
-        line2=c["line2"],
-        city=geo["city"],
-        state=geo["state"],
-        zip=geo["zip"],
-        lat=geo["lat"],
-        lon=geo["lon"],
-    )
+def tax_code(office: str, serial: int) -> str:
+    """Ten digits like a tax code, with a check digit that is always wrong."""
+    first_nine = f"{office}{(serial * 57_911 + 42_097) % 100_000:05d}"
+    return f"{first_nine}{(tax_check_digit(first_nine) + 4) % 10}"
 
 
-def load_cost(route_key: str, idx: int) -> int:
-    base = ROUTES[route_key][3]
-    factor = 1.0 + (((idx * 5) % 7) - 3) / 100.0  # +/- 3%
-    value = int(round(base * factor / 100_000.0)) * 100_000
-    return max(16_000_000, min(52_000_000, value))
-
-
-def money_round(value: float) -> int:
-    return int(round(value / 1000.0)) * 1000
+def add_years(day: dt.date, years: int) -> dt.date:
+    try:
+        return day.replace(year=day.year + years)
+    except ValueError:  # 29 February
+        return day.replace(year=day.year + years, day=28)
 
 
 # ==========================================================================
 # Builders
 # ==========================================================================
-out: list[str] = []
+class SqlWriter:
+    def __init__(self) -> None:
+        self.out: list[str] = []
+
+    def note(self, text: str) -> None:
+        self.out.append(f"-- {text}")
+
+    def rows(self, table: str, columns: str, rows: list[list]) -> None:
+        names = ", ".join(f'"{name}"' if name == "order" else name for name in columns.split())
+        override = " OVERRIDING SYSTEM VALUE" if table in NUMBERED else ""
+        for first in range(0, len(rows), ROWS_PER_INSERT):
+            values = ",\n".join("(" + ",".join(q(value) for value in row) + ")"
+                                for row in rows[first:first + ROWS_PER_INSERT])
+            self.out.append(f"INSERT INTO {table} ({names}){override} VALUES\n{values}\nON CONFLICT DO NOTHING;")
 
 
-def stmt(table: str, columns: list[str], values: list, conflict: bool = True):
-    cols = ", ".join(f'"{c}"' if c == "order" else c for c in columns)
-    if table in {"loads", "trips", "invoices", "expenses"}:
-        out.append(
-            f"INSERT INTO {table} ({cols}) OVERRIDING SYSTEM VALUE VALUES ({', '.join(values)})"
-            + (" ON CONFLICT DO NOTHING;" if conflict else ";")
-        )
-    else:
-        out.append(
-            f"INSERT INTO {table} ({cols}) VALUES ({', '.join(values)})"
-            + (" ON CONFLICT DO NOTHING;" if conflict else ";")
-        )
+class Seed:
+    def __init__(self, anchor: dt.date) -> None:
+        self.world = World(anchor)
+        self.sql = SqlWriter()
+        self.now = self.world.now
+        self.places = self.world.places
+        self.rng = random.Random(f"{SEED}-paperwork")
+        self.customer = {row.key: row for row in master.CUSTOMERS}
+        self.staff = {row[0]: uid("employee", row[0]) for row in master.OFFICE}
+        self.driver_name = {row.key: f"{row.first} {row.last}" for row in master.DRIVERS}
+        self.invoices = self._plan_invoices()
 
+    # ---- helpers ---------------------------------------------------------
+    def past(self, moment: dt.datetime | None) -> dt.datetime | None:
+        return moment if moment and moment <= self.now else None
 
-def build():
-    out.append("-- Demo dataset for the logistics app (fictional company: Minh Long Logistics).")
-    out.append("-- Generated by scripts/demo/generate_demo_seed.py. Do not edit by hand.")
-    out.append("-- Every row is tagged created_by = 'demo-seed-v1' where the column exists.")
-    out.append("BEGIN;")
-    out.append("")
+    def address(self, key: str) -> list:
+        """line1, line2, city, state, zip, country"""
+        place = self.places[key]
+        return [place["line1"], place["ward"], place["province"], place["province"], place["postcode"], COUNTRY]
 
-    # ---------------- customers ----------------
-    out.append("-- customers")
-    for c in CUSTOMERS:
-        geo = CITY[c["city"]]
-        stmt("customers",
-             ["id", "name", "email", "phone", "status", "notes", "tax_id", "is_vat_exempt",
-              "address_line1", "address_line2", "address_city", "address_state", "address_zip_code",
-              "address_country", "payment_terms_days", "default_currency", "created_at", "created_by"],
-             [q(uid("customer", c["key"])), q(c["name"]), q(c["email"]), q(c["phone"]), q("ACTIVE"),
-              q(f"Khách hàng demo ngành {c['industry']}. Điều khoản thanh toán {c['terms']} ngày."),
-              q(c["tax"]), q(False), q(c["line1"]), q(c["line2"]), q(geo["city"]), q(geo["state"]),
-              q(geo["zip"]), q(COUNTRY), q(c["terms"]), q("VND"), q(ts(2026, 1, 5, 9)), q(SEED_TAG)])
+    def point(self, key: str) -> list:
+        return [self.places[key]["lat"], self.places[key]["lon"]]
 
-    # ---------------- roles ----------------
-    out.append("-- tenant roles (authorization uses tenant_roles.name + employees.role_id)")
-    for name, display, claim_type, claim_value in ROLES:
-        rid = uid("role", name)
-        stmt("tenant_roles", ["id", "name", "display_name", "normalized_name"],
-             [q(rid), q(name), q(display), q(name)])
-        stmt("tenant_role_claims", ["id", "claim_type", "claim_value", "role_id"],
-             [q(uid("roleclaim", name)), q(claim_type), q(claim_value), q(rid)])
+    def workday(self, moment: dt.datetime, days: int) -> dt.datetime:
+        day = moment.date()
+        while days:
+            day += dt.timedelta(days=1)
+            if not self.world.prices.is_off(day):
+                days -= 1
+        return at(day, self.rng.randint(8, 16), self.rng.randint(0, 59))
 
-    # ---------------- employees ----------------
-    out.append("-- office staff")
-    for key, first, last, email, role, salary, joined in OFFICE:
-        stmt("employees",
-             ["id", "email", "first_name", "last_name", "phone_number", "salary_type", "status",
-              "joined_date", "role_id", "salary_amount", "salary_currency", "employee_type",
-              "address_line1", "address_city", "address_state", "address_zip_code", "address_country",
-              "created_at", "created_by"],
-             [q(uid("employee", key)), q(email), q(first), q(last), q("0900 000 0" + key[:1]),
-              q("MONTHLY"), q("ACTIVE"), q(joined + "T09:00:00+07:00"), q(uid("role", role)),
-              money(salary), q("VND"), q("OFFICE_STAFF"), q("Văn phòng Minh Long Logistics"),
-              q("Hồ Chí Minh"), q("Hồ Chí Minh"), q("700000"), q(COUNTRY), q(ts(2026, 1, 5, 9)), q(SEED_TAG)])
+    # ---- people and customers --------------------------------------------
+    def customers(self) -> None:
+        self.sql.note("customers")
+        rows = []
+        for index, row in enumerate(master.CUSTOMERS, start=1):
+            rows.append([uid("customer", row.key), row.code, row.name, f"vantai@{row.domain}", phone(100 + index), "ACTIVE",
+                         row.notes, tax_code(row.tax_office, index), False, *self.address(row.site), row.terms, "VND",
+                         row.contact, phone(200 + index), at(dt.date.fromisoformat(row.since), 9, index * 3), SEED_TAG])
+        self.sql.rows("customers",
+                      "id code name email phone status notes tax_id is_vat_exempt address_line1 address_line2 address_city "
+                      "address_state address_zip_code address_country payment_terms_days default_currency contact_name "
+                      "contact_phone created_at created_by", rows)
 
-    out.append("-- drivers")
-    for idx, (key, first, last, phone, lic_class, dob, joined, salary) in enumerate(DRIVERS, start=1):
-        eid = uid("employee", key)
-        stmt("employees",
-             ["id", "email", "first_name", "last_name", "phone_number", "salary_type", "status",
-              "joined_date", "role_id", "salary_amount", "salary_currency", "employee_type",
-              "address_line1", "address_city", "address_state", "address_zip_code", "address_country",
-              "created_at", "created_by"],
-             [q(eid), q(f"taixe{idx:02d}@minhlong.demo.local"), q(first), q(last), q(phone),
-              q("MONTHLY"), q("ACTIVE"), q(joined + "T08:00:00+07:00"), q(uid("role", "DRIVER")),
-              money(salary), q("VND"), q("DRIVER"), q(f"Tổ dân phố {idx}, khu vận tải Minh Long"),
-              q("Hồ Chí Minh"), q("Hồ Chí Minh"), q("700000"), q(COUNTRY), q(ts(2026, 1, 5, 9)), q(SEED_TAG)])
-        stmt("driver_profiles",
-             ["id", "employee_id", "date_of_birth", "gender", "nationality", "marital_status",
-              "education_level", "permanent_address", "temporary_address", "hometown", "created_by"],
-             [q(uid("driverprofile", key)), q(eid), q(dob), q("MALE"), q("Việt Nam"), q("MARRIED"),
-              q("Trung học phổ thông"), q(f"Tổ dân phố {idx}, khu vận tải Minh Long"),
-              q("Hồ Chí Minh"), q("Hồ Chí Minh"), q(SEED_TAG)])
-        stmt("driver_licenses",
-             ["id", "employee_id", "license_number", "license_class", "endorsements", "issuing_country",
-              "issuing_region", "issued_date", "expires_at", "medical_cert_expires_at", "status",
-              "remaining_points", "created_by"],
-             [q(uid("license", key)), q(eid), q(f"GPLX-2026-{idx:04d}"), q(lic_class), q(""),
-              q("VN"), q("Hồ Chí Minh"), q("2021-03-01T00:00:00+07:00"), q("2031-03-01T00:00:00+07:00"),
-              q("2027-03-01T00:00:00+07:00"), q("active"), q(12), q(SEED_TAG)])
+    def roles(self) -> None:
+        self.sql.note("tenant roles (authorization uses tenant_roles.name + employees.role_id)")
+        self.sql.rows("tenant_roles", "id name display_name normalized_name",
+                      [[uid("role", name), name, display, name] for name, display, _, _ in master.ROLES])
+        self.sql.rows("tenant_role_claims", "id claim_type claim_value role_id",
+                      [[uid("roleclaim", name), kind, value, uid("role", name)] for name, _, kind, value in master.ROLES])
 
-    # ---------------- trucks ----------------
-    out.append("-- trucks")
-    for key, number, ttype, cap, status, make, model, year, plate, state, city, driver, secondary in TRUCKS:
-        geo = CITY[city]
-        stmt("trucks",
-             ["id", "number", "type", "vehicle_capacity", "status", "make", "model", "year", "vin",
-              "license_plate", "license_plate_state", "is_hazmat_placarded", "main_driver_id",
-              "secondary_driver_id", "adr_equipment_adr_cert_expires_at", "adr_equipment_allowed_classes",
-              "adr_equipment_is_adr_certified", "adr_equipment_orange_plate_number",
-              "current_address_line1", "current_address_city", "current_address_state",
-              "current_address_zip_code", "current_address_country",
-              "current_location_latitude", "current_location_longitude", "version"],
-             [q(uid("truck", key)), q(number), q(ttype), q(cap), q(status), q(make), q(model), q(year),
-              q(f"VIN{number.replace('-', '')}XXXXXXX"), q(plate), q(state), q(False),
-              q(uid("employee", driver)), q(uid("employee", secondary) if secondary else None),
-              q(None), q(""), q(False), q(None), q(f"Bãi xe Minh Long - {geo['city']}"),
-              q(geo["city"]), q(geo["state"]), q(geo["zip"]), q(COUNTRY),
-              q(geo["lat"] + 0.01), q(geo["lon"] + 0.01), q(1)])
+    def employees(self) -> None:
+        self.sql.note("office staff and drivers")
+        depot = self.address("depot_hcm")
+        rows = []
+        for index, (key, first, last, mailbox, role, salary, joined) in enumerate(master.OFFICE, start=1):
+            rows.append([uid("employee", key), f"{mailbox}@{master.CARRIER_DOMAIN}", first, last, phone(300 + index), "MONTHLY",
+                         "ACTIVE", at(dt.date.fromisoformat(joined), 8), uid("role", role), salary, "VND", "OFFICE_STAFF",
+                         f"Văn phòng {master.CARRIER}", *depot[1:], at(dt.date.fromisoformat(joined), 9), SEED_TAG])
+        for index, driver in enumerate(master.DRIVERS, start=1):
+            home = self.address("depot_hph" if driver.key == "d12" else "depot_hcm")
+            street = "Đình Vũ" if driver.key == "d12" else "Nguyễn Thị Định"
+            rows.append([uid("employee", driver.key), f"taixe{index:02d}@{master.CARRIER_DOMAIN}", driver.first, driver.last,
+                         phone(400 + index), "MONTHLY", "ACTIVE", at(dt.date.fromisoformat(driver.joined), 8),
+                         uid("role", "DRIVER"), driver.base_salary, "VND", "DRIVER",
+                         f"{37 + index * 23}/{index % 7 + 2} đường {street}", *home[1:],
+                         at(dt.date.fromisoformat(driver.joined), 9), SEED_TAG])
+        self.sql.rows("employees",
+                      "id email first_name last_name phone_number salary_type status joined_date role_id salary_amount "
+                      "salary_currency employee_type address_line1 address_line2 address_city address_state address_zip_code "
+                      "address_country created_at created_by", rows)
 
-    # ---------------- terminals ----------------
-    out.append("-- terminals")
-    for key, name, code, city, line1, line2, lat, lon, opening, closing in TERMINALS:
-        geo = CITY[city]
-        stmt("terminals",
-             ["id", "name", "code", "country_code", "type", "notes",
-              "address_line1", "address_line2", "address_city", "address_state", "address_zip_code",
-              "address_country", "latitude", "longitude", "working_hours_open", "working_hours_close",
-              "created_at", "created_by"],
-             [q(uid("terminal", key)), q(name), q(code), q("VN"), q("SEA_PORT"),
-              q("Cảng biển tiếp nhận container nội địa."), q(line1), q(line2), q(geo["city"]),
-              q(geo["state"]), q(geo["zip"]), q(COUNTRY), q(lat), q(lon), q(opening), q(closing),
-              q(ts(2026, 1, 5, 9)), q(SEED_TAG)])
-
-    # ---------------- containers ----------------
-    out.append("-- containers")
-    for key, number, iso, status, laden, weight, terminal, loaded_at, delivered_at, returned_at in CONTAINERS:
-        stmt("containers",
-             ["id", "number", "iso_type", "seal_number", "booking_reference", "bill_of_lading_number",
-              "is_laden", "gross_weight", "status", "current_terminal_id", "notes",
-              "loaded_at", "delivered_at", "returned_at", "created_at", "created_by"],
-             [q(uid("container", key)), q(number), q(iso), q(f"SEAL-{number[-4:]}"),
-              q(f"BK-2026-{number[-4:]}"), q(f"BL-2026-{number[-4:]}"), q(laden), q(weight), q(status),
-              q(uid("terminal", terminal)),
-              q("Container demo luân chuyển nội địa, số liệu hư cấu."),
-              q(loaded_at), q(delivered_at), q(returned_at), q(ts(2026, 1, 10, 8)), q(SEED_TAG)])
-
-    # ---------------- loads ----------------
-    out.append("-- loads")
-    load_rows = {}  # number -> dict
-    number = 1001
-
-    def add_load(number, customer_key, route_key, status, requested_pickup, requested_delivery,
-                 dispatched_at=None, picked_up_at=None, delivered_at=None, cancelled_at=None,
-                 truck_key=None, container_key=None, created=None, notes=""):
-        origin_key, dest_key, km, _price = ROUTES[route_key]
-        o = address(customer_key, origin_key)
-        d = address(customer_key, dest_key)
-        distance_mi = round(km * MILES_PER_KM, 1)
-        cost = load_cost(route_key, number)
-        weight_kg = 12_000 + (number * 137) % 7_000
-        weight = int(round(weight_kg * 2.20462))
-        volume = 1_200 + (number * 53) % 1_600
-        origin_terminal = None
-        dest_terminal = None
-        if container_key:
-            origin_terminal = uid("terminal", "catlai")
-        load_rows[number] = dict(
-            number=number, customer=customer_key, route=route_key, status=status,
-            cost=cost, distance=distance_mi, delivered_at=delivered_at,
-            requested_delivery=requested_delivery, truck=truck_key,
-            requested_pickup=requested_pickup,
-            dispatched_at=dispatched_at, picked_up_at=picked_up_at,
-        )
-        stmt("loads",
-             ["id", "number", "name", "type", "status", "distance", "is_in_proximity",
-              "dispatched_at", "picked_up_at", "delivered_at", "cancelled_at",
-              "customer_id", "assigned_truck_id", "assigned_dispatcher_id", "source",
-              "requested_pickup_date", "requested_delivery_date", "notes", "is_hazmat",
-              "container_id", "origin_terminal_id", "destination_terminal_id",
-              "delivery_cost_amount", "delivery_cost_currency",
-              "origin_address_line1", "origin_address_line2", "origin_address_city",
-              "origin_address_state", "origin_address_zip_code", "origin_address_country",
-              "origin_location_latitude", "origin_location_longitude",
-              "destination_address_line1", "destination_address_line2", "destination_address_city",
-              "destination_address_state", "destination_address_zip_code", "destination_address_country",
-              "destination_location_latitude", "destination_location_longitude",
-              "weight_lbs", "volume_cuft", "created_at", "created_by", "version"],
-             [q(uid("load", number)), q(number),
-              q(f"{number} · {CUSTOMER[customer_key]['short']} {CITY[origin_key]['city']} – {CITY[dest_key]['city']}"),
-              q(TYPE_BY_CUSTOMER[customer_key]), q(status), q(distance_mi), q(False),
-              q(dispatched_at), q(picked_up_at), q(delivered_at), q(cancelled_at),
-              q(uid("customer", customer_key)), q(uid("truck", truck_key) if truck_key else None),
-              q(uid("employee", "dispatcher")), q("DEMO_SEED"),
-              q(requested_pickup), q(requested_delivery),
-              q(notes or "Chuyến hàng demo, lộ trình và chi phí hư cấu nhưng nhất quán."),
-              q(False), q(uid("container", container_key) if container_key else None),
-              q(origin_terminal), q(dest_terminal), money(cost), q("VND"),
-              q(o["line1"]), q(o["line2"]), q(o["city"]), q(o["state"]), q(o["zip"]), q(COUNTRY),
-              q(o["lat"]), q(o["lon"]),
-              q(d["line1"]), q(d["line2"]), q(d["city"]), q(d["state"]), q(d["zip"]), q(COUNTRY),
-              q(d["lat"]), q(d["lon"]), q(weight), q(volume),
-              q(created or ts(2026, 5, 1, 8)), q(SEED_TAG), q(1)])
-
-    delivered_numbers = []
-    for month, day_n, customer_key, route_key, container_key in DELIVERED:
-        pickup_req = day(2026, month, day_n, 6)
-        pickup_actual = pickup_req + dt.timedelta(hours=1)
-        planned_delivery = pickup_req + dt.timedelta(hours=18 if route_key not in ("HCM-HAN",) else 40)
-        late = number in (1004, 1017)  # two late deliveries keep OTD around 94%
-        delivered = planned_delivery + (dt.timedelta(hours=5) if late else -dt.timedelta(hours=2))
-        dispatched = pickup_actual - dt.timedelta(hours=3)
-        add_load(number, customer_key, route_key, "DELIVERED",
-                 pickup_req.isoformat(timespec="seconds"),
-                 planned_delivery.isoformat(timespec="seconds"),
-                 dispatched.isoformat(timespec="seconds"),
-                 pickup_actual.isoformat(timespec="seconds"),
-                 delivered.isoformat(timespec="seconds"),
-                 truck_key=TRUCKS[(len(delivered_numbers)) % 8][0],
-                 container_key=container_key,
-                 created=(pickup_req - dt.timedelta(days=2)).isoformat(timespec="seconds"))
-        delivered_numbers.append(number)
-        number += 1
-
-    for idx, (customer_key, route_key, requested_pickup, requested_delivery) in enumerate(IN_TRANSIT):
-        pickup = dt.datetime.fromisoformat(requested_pickup)
-        picked = pickup + dt.timedelta(hours=1)
-        add_load(number, customer_key, route_key, "IN_TRANSIT",
-                 requested_pickup, requested_delivery,
-                 dispatched_at=(picked - dt.timedelta(hours=2)).isoformat(timespec="seconds"),
-                 picked_up_at=picked.isoformat(timespec="seconds"),
-                 truck_key=TRUCKS[idx][0],
-                 container_key=("c4" if idx == 1 else None),
-                 created=ts(2026, 11, 12, 9))
-        number += 1
-
-    for idx, (customer_key, route_key, requested_pickup, requested_delivery) in enumerate(DISPATCHED):
-        add_load(number, customer_key, route_key, "DISPATCHED",
-                 requested_pickup, requested_delivery,
-                 dispatched_at=ts(2026, 11, 14, 9),
-                 truck_key=TRUCKS[6 + (idx % 2)][0], created=ts(2026, 11, 11, 9))
-        number += 1
-
-    for idx, (customer_key, route_key, requested_pickup, requested_delivery) in enumerate(ASSIGNED):
-        add_load(number, customer_key, route_key, "ASSIGNED",
-                 requested_pickup, requested_delivery,
-                 truck_key=TRUCKS[6 + (idx % 2)][0], created=ts(2026, 11, 12, 10))
-        number += 1
-
-    for customer_key, route_key, requested_pickup, requested_delivery in NEW:
-        add_load(number, customer_key, route_key, "OPEN",
-                 requested_pickup, requested_delivery, created=ts(2026, 11, 13, 11))
-        number += 1
-
-    for customer_key, route_key, requested_pickup, requested_delivery in CANCELLED:
-        add_load(number, customer_key, route_key, "CANCELLED",
-                 requested_pickup, requested_delivery,
-                 cancelled_at=ts(2026, 11, 14, 15), created=ts(2026, 11, 12, 8))
-        number += 1
-
-    # ---------------- trips ----------------
-    out.append("-- trips")
-    trip_rows = {}
-
-    def add_trip(trip_number, status, load_number, truck_key, dispatched_at, completed_at,
-                 planned_miles, actual=None, loaded=None, empty=None):
-        trip_id = uid("trip", trip_number)
-        first_load = load_rows[load_number]
-        trip_rows[trip_number] = dict(id=trip_id, status=status, loads=[load_number],
-                                      truck=truck_key, first=first_load)
-        stmt("trips",
-             ["id", "number", "name", "total_distance", "dispatched_at", "completed_at", "cancelled_at",
-              "status", "truck_id", "planned_distance_miles", "actual_distance_miles",
-              "loaded_miles", "empty_miles", "created_at", "created_by", "version"],
-             [q(trip_id), q(trip_number),
-              q(f"Chuyến {trip_number} · {CUSTOMER[first_load['customer']]['short']}"),
-              q(actual if actual is not None else planned_miles), q(dispatched_at), q(completed_at), q(None), q(status),
-              q(uid("truck", truck_key)), q(round(planned_miles, 3)),
-              q(round(actual, 3) if actual is not None else None),
-              q(round(loaded, 3) if loaded is not None else None),
-              q(round(empty, 3) if empty is not None else None),
-              q(ts(2026, 5, 1, 8)), q(SEED_TAG), q(1)])
-
-    completed_loads = [delivered_numbers[i] for i in (0, 5, 10, 15, 20, 25)]
-    trip_no = 5001
-    for idx, load_number in enumerate(completed_loads):
-        lr = load_rows[load_number]
-        miles = lr["distance"]
-        add_trip(trip_no, "COMPLETED", load_number, lr["truck"],
-                 lr["dispatched_at"], lr["delivered_at"],
-                 miles, actual=miles * 1.28, loaded=miles, empty=miles * 0.28)
-        trip_no += 1
-
-    active_loads = list(range(1033, 1039))
-    for idx, load_number in enumerate(active_loads):
-        lr = load_rows[load_number]
-        add_trip(trip_no, "ACTIVE", load_number, lr["truck"],
-                 lr["dispatched_at"], None, lr["distance"])
-        trip_no += 1
-
-    # Loads without a truck have no trip yet: they are what the dispatch board shows as waiting.
-    planned_loads = list(range(1039, 1043))
-    for load_number in planned_loads:
-        lr = load_rows[load_number]
-        add_trip(trip_no, "PLANNED", load_number, lr["truck"], None, None, lr["distance"])
-        trip_no += 1
-
-    # ---------------- trip stops ----------------
-    out.append("-- trip stops")
-    for trip_number, trip in trip_rows.items():
-        lr = trip["first"]
-        origin, dest, _km, _price = ROUTES[lr["route"]]
-        customer_key = lr["customer"]
-        o = address(customer_key, origin)
-        d = address(customer_key, dest)
-        if trip["status"] == "COMPLETED":
-            picked = dt.datetime.fromisoformat(lr["picked_up_at"])
-            delivered = dt.datetime.fromisoformat(lr["delivered_at"])
-            pickup_times = dict(arrived=(picked - dt.timedelta(minutes=35)).isoformat(timespec="seconds"),
-                                started=picked.isoformat(timespec="seconds"),
-                                completed=(picked + dt.timedelta(minutes=40)).isoformat(timespec="seconds"),
-                                departed=(picked + dt.timedelta(minutes=55)).isoformat(timespec="seconds"),
-                                status="DEPARTED")
-            delivery_times = dict(arrived=(delivered - dt.timedelta(minutes=45)).isoformat(timespec="seconds"),
-                                  started=(delivered - dt.timedelta(minutes=25)).isoformat(timespec="seconds"),
-                                  completed=delivered.isoformat(timespec="seconds"),
-                                  departed=(delivered + dt.timedelta(minutes=20)).isoformat(timespec="seconds"),
-                                  status="DEPARTED")
-        elif trip["status"] == "ACTIVE":
-            if lr["picked_up_at"]:
-                picked = dt.datetime.fromisoformat(lr["picked_up_at"])
-                pickup_times = dict(arrived=(picked - dt.timedelta(minutes=30)).isoformat(timespec="seconds"),
-                                    started=picked.isoformat(timespec="seconds"),
-                                    completed=(picked + dt.timedelta(minutes=45)).isoformat(timespec="seconds"),
-                                    departed=(picked + dt.timedelta(minutes=60)).isoformat(timespec="seconds"),
-                                    status="DEPARTED")
-                delivery_times = dict(arrived=None, started=None, completed=None, departed=None,
-                                      status="EN_ROUTE")
+        kind_of = {key: truck for truck in master.TRUCKS for key in truck.drivers}
+        profiles, licences = [], []
+        for index, driver in enumerate(master.DRIVERS, start=1):
+            home = "Phường Đông Hải, Hải Phòng" if driver.key == "d12" else "Phường Cát Lái, Hồ Chí Minh"
+            profiles.append([uid("driverprofile", driver.key), uid("employee", driver.key), driver.born, "MALE", COUNTRY,
+                             "SINGLE" if index % 5 == 4 else "MARRIED",
+                             "Trung cấp nghề lái xe" if index % 3 == 0 else "Trung học phổ thông",
+                             driver.hometown, home, driver.hometown, SEED_TAG])
+            issued = self.world.anchor - dt.timedelta(days=driver.licence_age_days)
+            truck = kind_of[driver.key]
+            new_law = issued >= dt.date(2025, 1, 1)
+            if truck.is_tractor:
+                licence_class, years = ("CE" if new_law else "FC"), 5
+            elif truck.gross_kg > 7_500:
+                licence_class, years = "C", 5
             else:
-                pickup_times = dict(arrived=None, started=None, completed=None, departed=None,
-                                    status="EN_ROUTE")
-                delivery_times = dict(arrived=None, started=None, completed=None, departed=None,
-                                      status="PENDING")
+                licence_class, years = ("C1", 10) if new_law else ("C", 5)
+            by_police = issued >= dt.date(2025, 3, 1)
+            licences.append([uid("license", driver.key), uid("employee", driver.key),
+                             f"99{(index * 412_345_677 + 1_234_567) % 10 ** 10:010d}", licence_class, "", "VN", "Hồ Chí Minh",
+                             "Phòng Cảnh sát giao thông Hồ Chí Minh" if by_police else "Sở Giao thông vận tải Hồ Chí Minh",
+                             at(issued, 0), at(add_years(issued, years), 0),
+                             at(self.world.anchor + dt.timedelta(days=38 + index * 19), 0), "active",
+                             {3: 10, 9: 8, 11: 10}.get(index, 12), at(max(issued, dt.date.fromisoformat(driver.joined)), 9),
+                             SEED_TAG])
+        self.sql.rows("driver_profiles",
+                      "id employee_id date_of_birth gender nationality marital_status education_level permanent_address "
+                      "temporary_address hometown created_by", profiles)
+        self.sql.rows("driver_licenses",
+                      "id employee_id license_number license_class endorsements issuing_country issuing_region issued_place "
+                      "issued_date expires_at medical_cert_expires_at status remaining_points created_at created_by", licences)
+
+    # ---- fleet -----------------------------------------------------------
+    def _where_is(self, truck: master.Truck) -> tuple[str, str]:
+        """Status and last known place of a truck at the anchor."""
+        for trip in self.world.trips:
+            if trip.truck is truck and trip.status == "ACTIVE":
+                reached = [stop.place for stop in trip.stops if stop.arrived <= self.now]
+                return "IN_USE", reached[-1] if reached else trip.start_place
+        workshop = any(row.truck is truck and "chạy thử" in row.work for row in self.world.services)
+        return ("MAINTENANCE" if workshop else "AVAILABLE"), self.world.position[truck.key]
+
+    def trucks(self) -> None:
+        self.sql.note("trucks")
+        rows = []
+        for index, truck in enumerate(master.TRUCKS):
+            status, place = self._where_is(truck)
+            lat, lon = self.point(place)
+            bought = dt.date(truck.year, 3 + index % 9, 4 + index)
+            if truck.starts_day > 30:
+                bought = self.world.start + dt.timedelta(days=truck.starts_day - 6)
+            vin = "RLK" + "".join("ABCDEFGHJKLMNPRSTUVWXYZ0123456789"[byte % 33] for byte in uuid.UUID(uid("vin", truck.key)).bytes[:8])
+            rows.append([uid("truck", truck.key), truck.number, truck.kind, truck.payload_kg, status, truck.make, truck.model,
+                         truck.year, f"{vin}{200_113 + index * 7_919}", truck.plate, "Hải Phòng" if truck.depot == "depot_hph" else "Hồ Chí Minh",
+                         False, uid("employee", truck.drivers[0]),
+                         uid("employee", truck.drivers[1]) if len(truck.drivers) > 1 else None, "", False,
+                         *self.address(place), round(lat + (index % 4 - 1.5) * 0.00018, 6), round(lon + (index % 3 - 1) * 0.00021, 6),
+                         1, at(bought, 9)])
+        self.sql.rows("trucks",
+                      "id number type vehicle_capacity status make model year vin license_plate license_plate_state "
+                      "is_hazmat_placarded main_driver_id secondary_driver_id adr_equipment_allowed_classes "
+                      "adr_equipment_is_adr_certified current_address_line1 current_address_line2 current_address_city "
+                      "current_address_state current_address_zip_code current_address_country current_location_latitude "
+                      "current_location_longitude version created_at", rows)
+
+    def terminals(self) -> None:
+        self.sql.note("terminals")
+        rows = []
+        for key, code, opening, closing, note in master.TERMINALS:
+            rows.append([uid("terminal", key), self.places[key]["name"], code, "VN", "SEA_PORT", note, *self.address(key),
+                         *self.point(key), opening, closing, at(dt.date(2021, 3, 2), 9), SEED_TAG])
+        self.sql.rows("terminals",
+                      "id name code country_code type notes address_line1 address_line2 address_city address_state "
+                      "address_zip_code address_country latitude longitude working_hours_open working_hours_close "
+                      "created_at created_by", rows)
+
+    def containers(self) -> None:
+        self.sql.note("containers")
+        rows = []
+        for box in self.world.containers:
+            tare = master.CONTAINERS[box.iso][0]
+            first, last = box.loads[0], box.loads[-1]
+            aboard = [load for load in box.loads if load.picked_up_at and not load.delivered_at]
+            serial = int(box.number[4:10])
+            terminal, laden, gross = uid("terminal", box.terminal), False, tare
+            if first.status in ("ASSIGNED", "DISPATCHED"):
+                status = "available"
+            elif aboard:
+                status, laden, gross, terminal = "in_transit", True, tare + round(aboard[0].kg), None
+            elif not last.delivered_at:
+                status, terminal = "in_transit", None  # empty, on the way to the next cargo
+            elif self.places[last.lane.destination]["kind"] == "port":
+                status, laden, gross = "delivered", True, tare + round(last.kg)
+            elif box.returned_at:
+                status = "empty"
+            else:
+                status, terminal = "delivered", None
+            imported = self.places[first.lane.origin]["kind"] == "port"
+            exported = self.places[last.lane.destination]["kind"] == "port"
+            rows.append([uid("container", box.number), box.number, box.iso, f"VN{serial * 37 % 900_000 + 100_000}",
+                         f"BKG{serial * 53 % 9_000_000 + 1_000_000}" if exported else None,
+                         f"HCM{serial * 71 % 9_000_000 + 1_000_000}" if imported else None, laden, gross, status, terminal,
+                         "Dùng lại vỏ nhập để đóng hàng xuất." if imported and exported else None,
+                         first.picked_up_at, last.delivered_at, box.returned_at, first.created_at, SEED_TAG])
+        self.sql.rows("containers",
+                      "id number iso_type seal_number booking_reference bill_of_lading_number is_laden gross_weight status "
+                      "current_terminal_id notes loaded_at delivered_at returned_at created_at created_by", rows)
+
+    # ---- loads and trips -------------------------------------------------
+    def _load_status(self, load: Load) -> str:
+        invoice = self.invoices.get(load.number)
+        return "COMPLETED" if invoice and invoice["status"] in ("ISSUED", "SENT") else load.status
+
+    def loads(self) -> None:
+        self.sql.note("loads and their cargo lines")
+        rows, lines = [], []
+        terminals = {row[0] for row in master.TERMINALS}
+        for load in self.world.loads:
+            lane, chooser = load.lane, random.Random(f"{SEED}-source-{load.number}")
+            weights = [pounds(item.kg) for item in load.items]
+            volumes = [cubic_feet(item.m3) for item in load.items]
+            source = chooser.choices(("MANUAL", "CUSTOMER_PORTAL", "EDI"), (58, 30, 12) if lane.customer == "food" else (74, 26, 0))[0]
+            on_truck = load.trip is not None
+            rows.append([
+                uid("load", load.number), load.number, f"{self.customer[lane.customer].short}: {self.world.lane_name(load)}",
+                lane.load_type, self._load_status(load), round(load.km * MILES_PER_KM, 1), False,
+                load.dispatched_at, load.picked_up_at, load.delivered_at, load.cancelled_at,
+                uid("customer", lane.customer), uid("truck", load.truck.key) if on_truck else None, self.staff["dispatcher"], source,
+                load.requested_pickup, load.requested_delivery, load.note or None, False,
+                uid("container", load.container.number) if load.container else None,
+                uid("terminal", lane.origin) if lane.origin in terminals else None,
+                uid("terminal", lane.destination) if lane.destination in terminals else None,
+                load.price, "VND", *self.address(lane.origin), *self.point(lane.origin),
+                *self.address(lane.destination), *self.point(lane.destination),
+                round(sum(weights), 2), round(sum(volumes), 2), load.created_at, SEED_TAG, 1])
+            for number, (item, weight, volume) in enumerate(zip(load.items, weights, volumes), start=1):
+                lines.append([uid("loaditem", f"{load.number}-{number}"), uid("load", load.number), number, item.description,
+                              item.sku, item.quantity, item.unit, weight, volume, load.created_at])
+        place = "address_line1 {0}_address_line2 {0}_address_city {0}_address_state {0}_address_zip_code {0}_address_country " \
+                "{0}_location_latitude {0}_location_longitude "
+        self.sql.rows("loads",
+                      "id number name type status distance is_in_proximity dispatched_at picked_up_at delivered_at cancelled_at "
+                      "customer_id assigned_truck_id assigned_dispatcher_id source requested_pickup_date requested_delivery_date "
+                      "notes is_hazmat container_id origin_terminal_id destination_terminal_id delivery_cost_amount "
+                      "delivery_cost_currency origin_" + place.format("origin") + "destination_" + place.format("destination")
+                      + "weight_lbs volume_cuft created_at created_by version", rows)
+        self.sql.rows("load_items", "id load_id line_no description sku quantity unit weight_lbs volume_cuft created_at", lines)
+
+    def trip_name(self, trip: Trip) -> str:
+        name = self.world.lane_name(trip.loads[0])
+        if trip.shape == "round":
+            return f"{name}, chở hàng chiều về"
+        if trip.shape == "share":
+            stops = ", ".join(self.places[load.lane.destination]["area"] for load in trip.loads)
+            return f"{self.places[trip.loads[0].lane.origin]['area']} – ghép {len(trip.loads)} điểm: {stops}"
+        return name
+
+    def _stop_row(self, trip: Trip, order: int, stop: Stop) -> list:
+        opens = closes = None
+        if stop.kind == "PICKUP":
+            opens = stop.load.requested_pickup
+            closes = opens + minutes(120)
+        elif stop.kind == "DELIVERY":
+            closes = stop.load.requested_delivery
+            opens = min(floor_half_hour(stop.planned), closes - minutes(60))
+        previous = trip.stops[order - 2] if order > 1 else None
+        if trip.status == "PLANNED":
+            status = "PENDING"
+        elif self.past(stop.departed):
+            status = "DEPARTED"
+        elif self.past(stop.completed):
+            status = "SERVICE_COMPLETED"
+        elif self.past(stop.started):
+            status = "SERVICE_STARTED"
+        elif self.past(stop.arrived):
+            status = "ARRIVED"
+        elif previous is None or self.past(previous.departed):
+            status = "EN_ROUTE"
         else:
-            pickup_times = dict(arrived=None, started=None, completed=None, departed=None, status="PENDING")
-            delivery_times = dict(arrived=None, started=None, completed=None, departed=None, status="PENDING")
+            status = "PENDING"
+        return [uid("tripstop", f"{trip.number}-{order}"), stop.kind, uid("trip", trip.number), order, uid("load", stop.load.number),
+                *self.address(stop.place), *self.point(stop.place), status, opens, closes, self.past(stop.arrived),
+                self.past(stop.started), self.past(stop.completed), self.past(stop.departed)]
 
-        stops = [("pickup", o, pickup_times), ("delivery", d, delivery_times)]
-        if lr["route"] in BREAK_POINT and trip["status"] == "COMPLETED":
-            delivered = dt.datetime.fromisoformat(lr["delivered_at"])
-            break_base = delivered - dt.timedelta(hours=5)
-            stops.insert(1, ("break", BREAK_POINT[lr["route"]],
-                             dict(arrived=break_base.isoformat(timespec="seconds"),
-                                  started=(break_base + dt.timedelta(minutes=10)).isoformat(timespec="seconds"),
-                                  completed=(break_base + dt.timedelta(minutes=40)).isoformat(timespec="seconds"),
-                                  departed=(break_base + dt.timedelta(minutes=45)).isoformat(timespec="seconds"),
-                                  status="DEPARTED")))
-        for order, (stop_type, geo, times) in enumerate(stops, start=1):
-            appointment_start = appointment_end = None
-            if trip["status"] == "PLANNED":
-                anchor = dt.datetime.fromisoformat(
-                    lr["requested_pickup"] if stop_type == "pickup" else lr["requested_delivery"])
-                appointment_start = anchor.isoformat(timespec="seconds")
-                appointment_end = (anchor + dt.timedelta(hours=2)).isoformat(timespec="seconds")
-            stmt("trip_stops",
-                 ["id", "type", "trip_id", "order", "arrived_at", "load_id",
-                  "address_line1", "address_line2", "address_city", "address_state",
-                  "address_zip_code", "address_country",
-                  "location_latitude", "location_longitude", "status",
-                  "appointment_start", "appointment_end", "service_started_at",
-                  "service_completed_at", "departed_at"],
-                 [q(uid("tripstop", f"{trip_number}-{order}")), q(stop_type), q(trip["id"]), q(order),
-                  q(times["arrived"]), q(uid("load", lr["number"])),
-                  q(geo["line1"]), q(geo.get("line2")), q(geo["city"]), q(geo["state"]),
-                  q(geo["zip"]), q(COUNTRY), q(geo["lat"]), q(geo["lon"]), q(times["status"]),
-                  q(appointment_start), q(appointment_end),
-                  q(times["started"]), q(times["completed"]), q(times["departed"])])
+    def trips(self) -> None:
+        self.sql.note("trips, stops and drivers")
+        rows, stops, drivers = [], [], []
+        for trip in self.world.trips:
+            done, planned = trip.status == "COMPLETED", trip.status == "PLANNED"
+            plan = miles(trip.planned_km)
+            loaded = miles(trip.loaded_km) if done else None
+            actual = miles(trip.km) if done else None
+            rows.append([uid("trip", trip.number), trip.number, self.trip_name(trip), actual if done else plan,
+                         None if planned else trip.dispatched_at, trip.completed_at if done else None, trip.status,
+                         uid("truck", trip.truck.key), plan, actual, loaded,
+                         round(actual - loaded, 3) if done else None, trip.created_at, SEED_TAG, 1])
+            stops += [self._stop_row(trip, order, stop) for order, stop in enumerate(trip.stops, start=1)]
+            crew = trip.truck.drivers
+            for index, key in enumerate(crew):
+                drivers.append([uid("tripdriver", f"{trip.number}-{key}"), uid("trip", trip.number), uid("employee", key),
+                                "SECONDARY" if index else "PRIMARY", trip.created_at, trip.dispatched_at,
+                                trip.completed_at if done else None, round(plan / len(crew), 3),
+                                round(actual / len(crew), 3) if done else None, trip.created_at, SEED_TAG])
+        self.sql.rows("trips",
+                      "id number name total_distance dispatched_at completed_at status truck_id planned_distance_miles "
+                      "actual_distance_miles loaded_miles empty_miles created_at created_by version", rows)
+        self.sql.rows("trip_stops",
+                      "id type trip_id order load_id address_line1 address_line2 address_city address_state address_zip_code "
+                      "address_country location_latitude location_longitude status appointment_start appointment_end arrived_at "
+                      "service_started_at service_completed_at departed_at", stops)
+        self.sql.rows("trip_driver_assignments",
+                      "id trip_id driver_id assignment_type assigned_at effective_from effective_to planned_miles actual_miles "
+                      "created_at created_by", drivers)
 
-    # ---------------- trip driver assignments ----------------
-    out.append("-- trip driver assignments")
-    driver_keys = [d[0] for d in DRIVERS]
-    for idx, (trip_number, trip) in enumerate(trip_rows.items()):
-        truck_idx = next(i for i, t in enumerate(TRUCKS) if t[0] == trip["truck"])
-        driver = TRUCKS[truck_idx][11]
-        effective = ts(2026, 11, 14, 5) if trip["status"] == "ACTIVE" else ts(2026, 5, 1, 5)
-        if trip["status"] == "PLANNED":
-            effective = ts(2026, 11, 15, 5)
-        stmt("trip_driver_assignments",
-             ["id", "trip_id", "driver_id", "assignment_type", "assigned_at", "effective_from",
-              "planned_miles", "actual_miles", "created_by"],
-             [q(uid("tripdriver", trip_number)), q(trip["id"]), q(uid("employee", driver)),
-              q("PRIMARY"), q(effective), q(effective), q(round(trip["first"]["distance"], 3)),
-              q(round(trip["first"]["distance"] * 1.28, 3) if trip["status"] == "COMPLETED" else None),
-              q(SEED_TAG)])
+    def incidents(self) -> None:
+        self.sql.note("problems on the road")
+        rows = []
+        for index, row in enumerate(self.world.incidents, start=1):
+            driver = row.load.truck.drivers[0]
+            solved = self.past(row.resolved_at)
+            rows.append([uid("exception", index), uid("load", row.load.number), row.kind, row.reason, row.occurred_at, solved,
+                         uid("employee", driver), self.driver_name[driver], row.resolution if solved else None,
+                         row.occurred_at + minutes(8), SEED_TAG])
+        self.sql.rows("load_exceptions",
+                      "id load_id type reason occurred_at resolved_at reported_by_id reported_by_name resolution created_at "
+                      "created_by", rows)
 
-    # ---------------- invoices ----------------
-    out.append("-- invoices (legacy shape: invoice_purpose IS NULL)")
-    invoice_rows = []
-    inv_no = 20260001
-    issued_count = 0
-    for idx, load_number in enumerate(delivered_numbers):
-        lr = load_rows[load_number]
-        c = CUSTOMER[lr["customer"]]
-        delivered_date = dt.datetime.fromisoformat(lr["delivered_at"])
-        issue = delivered_date + dt.timedelta(days=1)
-        issue = issue.replace(hour=9, minute=0, second=0, microsecond=0)
-        status = "SENT" if idx % 2 == 0 else "ISSUED"
-        sent_at = issue.isoformat(timespec="seconds") if status == "SENT" else None
-        due = issue + dt.timedelta(days=c["terms"])
-        if idx == 31:
-            due = None  # one open invoice intentionally has no due date
-        subtotal = lr["cost"]
-        tax = int(round(subtotal * TAX_RATE[lr["customer"]] / 100.0))
-        total = subtotal + tax
-        inv_id = uid("invoice", inv_no)
-        invoice_rows.append(dict(id=inv_id, number=inv_no, load=load_number, customer=lr["customer"],
-                                 subtotal=subtotal, tax=tax, total=total, status=status,
-                                 issue=issue, due=due, sent_at=sent_at))
-        stmt("invoices",
-             ["id", "number", "type", "status", "tax_behavior", "notes", "due_date",
-              "sent_at", "sent_to_email", "subtotal_amount", "subtotal_currency",
-              "tax_total_amount", "tax_total_currency", "total_amount", "total_currency",
-              "load_id", "customer_id", "economic_sign", "created_at", "created_by"],
-             [q(inv_id), q(inv_no), q("CUSTOMER"), q(status), q("EXCLUSIVE"),
-              q(f"Hóa đơn cước vận chuyển lô {load_number}."),
-              q(due.isoformat(timespec="seconds") if due else None), q(sent_at), q(c["email"]),
-              money(subtotal), q("VND"), money(tax), q("VND"), money(total), q("VND"),
-              q(uid("load", load_number)), q(uid("customer", lr["customer"])), q(1),
-              q(issue.isoformat(timespec="seconds")), q(SEED_TAG)])
-        stmt("invoice_line_items",
-             ["id", "invoice_id", "description", "type", "quantity", "order", "notes",
-              "tax_rate_percent", "tax_amount", "tax_code", "amount_amount", "amount_currency"],
-             [q(uid("invoiceline", inv_no)), q(inv_id),
-              q(f"Cước vận chuyển {CITY[ROUTES[lr['route']][0]]['city']} – {CITY[ROUTES[lr['route']][1]]['city']}"),
-              q("FREIGHT"), q(1), q(1), q(f"Lô {load_number}"),
-              q(TAX_RATE[lr["customer"]]), money(tax), q("VAT"),
-              money(subtotal), q("VND")])
-        inv_no += 1
-        issued_count += 1
+    # ---- money in --------------------------------------------------------
+    def _plan_invoices(self) -> dict[int, dict]:
+        """One invoice per delivered load, issued a few working days later."""
+        plans = []
+        waited = {row.load.number: row for row in self.world.incidents if row.cause in ("queue", "gate")}
+        for load in sorted((load for load in self.world.loads if load.delivered_at), key=lambda row: row.delivered_at):
+            issued = self.workday(load.delivered_at, self.rng.choice((1, 2, 2, 3, 3, 4, 5)))
+            status = "SENT" if self.rng.random() < 0.9 else "ISSUED"
+            if issued > self.now:
+                issued = load.delivered_at + dt.timedelta(hours=self.rng.uniform(3, 20))
+                status = "DRAFT"
+                if issued > self.now:
+                    continue
+            lines = [("FREIGHT", f"Cước vận chuyển {self.world.lane_name(load)}", load.price)]
+            if load.number in waited:
+                hours = (waited[load.number].resolved_at - waited[load.number].occurred_at).total_seconds() / 3600
+                per_hour = 60_000 if load.truck.payload_kg < 6_000 else 120_000
+                lines.append(("ACCESSORIAL", f"Phí chờ dỡ hàng {int(hours)} giờ", int(hours) * per_hour))
+            plans.append(dict(load=load, issued=issued.replace(second=0, microsecond=0), status=status, lines=lines))
+        plans.sort(key=lambda plan: (plan["issued"], plan["load"].number))
+        serials: dict[int, int] = {}
+        for plan in plans:
+            year = plan["issued"].year
+            serials[year] = serials.get(year, 0) + 1
+            rate = self.world.prices.vat(plan["issued"].date())
+            plan["number"] = year * 10_000 + serials[year]
+            plan["rate"] = rate
+            plan["taxes"] = [int(round(amount * rate / 100)) for _, _, amount in plan["lines"]]
+            plan["subtotal"] = sum(amount for _, _, amount in plan["lines"])
+            plan["tax"] = sum(plan["taxes"])
+            plan["due"] = plan["issued"] + dt.timedelta(days=self.customer[plan["load"].customer].terms)
+        return {plan["load"].number: plan for plan in plans}
 
-    # Draft invoices for live loads, created in the current month.
-    for offset, load_number in enumerate(range(1033, 1041)):
-        lr = load_rows[load_number]
-        c = CUSTOMER[lr["customer"]]
-        issue = day(2026, 11, 1 + offset, 10)
-        subtotal = lr["cost"]
-        tax = int(round(subtotal * TAX_RATE[lr["customer"]] / 100.0))
-        total = subtotal + tax
-        inv_id = uid("invoice", inv_no)
-        invoice_rows.append(dict(id=inv_id, number=inv_no, load=load_number, customer=lr["customer"],
-                                 subtotal=subtotal, tax=tax, total=total, status="DRAFT",
-                                 issue=issue, due=None, sent_at=None))
-        stmt("invoices",
-             ["id", "number", "type", "status", "tax_behavior", "notes", "due_date",
-              "sent_at", "sent_to_email", "subtotal_amount", "subtotal_currency",
-              "tax_total_amount", "tax_total_currency", "total_amount", "total_currency",
-              "load_id", "customer_id", "economic_sign", "created_at", "created_by"],
-             [q(inv_id), q(inv_no), q("CUSTOMER"), q("DRAFT"), q("EXCLUSIVE"),
-              q(f"Hóa đơn nháp cho lô đang khai thác {load_number}."), q(None), q(None), q(c["email"]),
-              money(subtotal), q("VND"), money(tax), q("VND"), money(total), q("VND"),
-              q(uid("load", load_number)), q(uid("customer", lr["customer"])), q(1),
-              q(issue.isoformat(timespec="seconds")), q(SEED_TAG)])
-        stmt("invoice_line_items",
-             ["id", "invoice_id", "description", "type", "quantity", "order", "notes",
-              "tax_rate_percent", "tax_amount", "tax_code", "amount_amount", "amount_currency"],
-             [q(uid("invoiceline", inv_no)), q(inv_id),
-              q(f"Cước vận chuyển dự kiến lô {load_number}"), q("FREIGHT"), q(1), q(1),
-              q("Hóa đơn nháp"), q(TAX_RATE[lr["customer"]]), money(tax), q("VAT"),
-              money(subtotal), q("VND")])
-        inv_no += 1
+    def invoice_rows(self) -> None:
+        self.sql.note("invoices (legacy shape: invoice_purpose IS NULL)")
+        rows, lines = [], []
+        for plan in sorted(self.invoices.values(), key=lambda row: row["number"]):
+            load, number, draft = plan["load"], plan["number"], plan["status"] == "DRAFT"
+            customer = self.customer[load.customer]
+            sent = plan["issued"] + minutes(35) if plan["status"] == "SENT" else None
+            rows.append([uid("invoice", number), number, "CUSTOMER", plan["status"], "EXCLUSIVE",
+                         f"Đơn {load.number}, xe {load.truck.plate}, giao ngày {load.delivered_at:%d/%m/%Y}.",
+                         None if draft else plan["due"], sent, f"ketoan@{customer.domain}", plan["subtotal"], "VND",
+                         plan["tax"], "VND", plan["subtotal"] + plan["tax"], "VND", uid("load", load.number),
+                         uid("customer", load.customer), 1, plan["issued"], SEED_TAG])
+            for order, ((kind, text, amount), tax) in enumerate(zip(plan["lines"], plan["taxes"]), start=1):
+                lines.append([uid("invoiceline", f"{number}-{order}"), uid("invoice", number), text, kind, 1, order,
+                              f"Đơn {load.number}", plan["rate"], tax, "VAT", amount, "VND"])
+        self.sql.rows("invoices",
+                      "id number type status tax_behavior notes due_date sent_at sent_to_email subtotal_amount "
+                      "subtotal_currency tax_total_amount tax_total_currency total_amount total_currency load_id customer_id "
+                      "economic_sign created_at created_by", rows)
+        self.sql.rows("invoice_line_items",
+                      "id invoice_id description type quantity order notes tax_rate_percent tax_amount tax_code amount_amount "
+                      "amount_currency", lines)
 
-    # ---------------- payments (PENDING only: the only state the DB accepts) ----------------
-    out.append("-- payments: PENDING with matching CREATE command event (DB forbids settlement states)")
-    pay_no = 1
-    for inv in invoice_rows:
-        if inv["status"] not in ("ISSUED", "SENT"):
-            continue
-        if pay_no > 28:
-            break
-        c = CUSTOMER[inv["customer"]]
-        geo = CITY[c["city"]]
-        amount = int(round(inv["total"] * 0.4 / 1000.0)) * 1000
-        recorded_at = inv["issue"] + dt.timedelta(days=10)
-        if recorded_at > day(2026, 11, 13, 17):
-            recorded_at = day(2026, 11, 13, 17)
-        payment_id = uid("payment", pay_no)
-        reference = f"UNC-2026-{pay_no:04d}"
-        description = f"Đề nghị thanh toán 40% hóa đơn {inv['number']}"
-        raw = f"{payment_id}|{amount}|VND"
-        input_hash = hashlib.sha256(raw.encode("utf-8")).hexdigest()
-        stmt("payments",
-             ["id", "status", "description", "reference_number", "recorded_by_user_id", "recorded_at",
-              "invoice_id", "amount_amount", "amount_currency",
-              "billing_address_line1", "billing_address_line2", "billing_address_city",
-              "billing_address_state", "billing_address_zip_code", "billing_address_country",
-              "idempotency_key", "input_hash", "input_hash_version", "version", "created_by"],
-             [q(payment_id), q("PENDING"), q(description), q(reference),
-              q(uid("employee", "accountant")), q(recorded_at.isoformat(timespec="seconds")),
-              q(inv["id"]), money(amount), q("VND"),
-              q(c["line1"]), q(c["line2"]), q(geo["city"]), q(geo["state"]), q(geo["zip"]),
-              q(COUNTRY), q(f"{SEED_TAG}-payment-{pay_no:03d}"), q(input_hash), q(1), q(0), q(SEED_TAG)])
-        stmt("payment_command_events",
-             ["id", "payment_id", "payment_version", "command_type", "previous_status",
-              "new_status", "previous_description", "new_description",
-              "previous_reference_number", "new_reference_number", "actor_id", "occurred_at", "reason"],
-             [q(uid("paymentevent", pay_no)), q(payment_id), q(0), q("CREATE"), q(None),
-              q("PENDING"), q(None), q(description), q(None), q(reference),
-              q(uid("employee", "accountant")), q(recorded_at.isoformat(timespec="seconds")), q(None)])
-        pay_no += 1
+    def payments(self) -> None:
+        self.sql.note("payments: PENDING with matching CREATE command event (DB forbids settlement states)")
+        rows, events = [], []
+        plans = sorted((plan for plan in self.invoices.values() if plan["status"] in ("SENT", "ISSUED")), key=lambda row: row["number"])
+        for plan in plans:
+            chooser = random.Random(f"{SEED}-payment-{plan['number']}")
+            told = plan["due"] + dt.timedelta(days=chooser.randint(-6, 12))
+            while self.world.prices.is_off(told.date()):
+                told += dt.timedelta(days=1)
+            told = at(told.date(), chooser.randint(8, 16), chooser.randint(0, 59))
+            if told > self.now or chooser.random() > 0.9:
+                continue
+            customer, serial = self.customer[plan["load"].customer], len(rows) + 1
+            payment, amount = uid("payment", plan["number"]), plan["subtotal"] + plan["tax"]
+            text = f"Khách báo đã chuyển khoản hóa đơn {plan['number']}, chờ đối chiếu sao kê."
+            reference = f"UNC{told:%y%m%d}-{serial:03d}"
+            digest = hashlib.sha256(f"{payment}|{amount}|VND".encode()).hexdigest()
+            rows.append([payment, "PENDING", text, reference, self.staff["accountant"], told, uid("invoice", plan["number"]),
+                         amount, "VND", *self.address(customer.site), f"payment-{plan['number']}-1", digest, 1, 0, told, SEED_TAG])
+            events.append([uid("paymentevent", plan["number"]), payment, 0, "CREATE", None, "PENDING", None, text, None, reference,
+                           self.staff["accountant"], told, None])
+        self.sql.rows("payments",
+                      "id status description reference_number recorded_by_user_id recorded_at invoice_id amount_amount "
+                      "amount_currency billing_address_line1 billing_address_line2 billing_address_city billing_address_state "
+                      "billing_address_zip_code billing_address_country idempotency_key input_hash input_hash_version version "
+                      "created_at created_by", rows)
+        self.sql.rows("payment_command_events",
+                      "id payment_id payment_version command_type previous_status new_status previous_description "
+                      "new_description previous_reference_number new_reference_number actor_id occurred_at reason", events)
 
-    # ---------------- expenses ----------------
-    out.append("-- approved expenses (report cost mix)")
-    monthly_revenue: dict[int, int] = {}
-    for inv in invoice_rows:
-        if inv["status"] in ("ISSUED", "SENT"):
-            monthly_revenue[inv["issue"].month] = monthly_revenue.get(inv["issue"].month, 0) + inv["subtotal"]
+    # ---- money out -------------------------------------------------------
+    def maintenance(self) -> None:
+        self.sql.note("maintenance history")
+        rows = [[uid("service", index), uid("truck", row.truck.key), row.kind, row.at, row.odometer, row.vendor,
+                 f"HD{row.at:%y%m}-{index:03d}", row.labour, row.parts, row.labour + row.parts, row.description, row.work,
+                 row.at + minutes(240), SEED_TAG] for index, row in enumerate(self.world.services, start=1)]
+        self.sql.rows("maintenance_records",
+                      "id truck_id maintenance_type service_date odometer_reading vendor_name invoice_number labor_cost "
+                      "parts_cost total_cost description work_performed created_at created_by", rows)
 
-    shares = [("fuel", 38), ("driver_pay", 27), ("toll", 12), ("maintenance", 10), ("other", 8), ("insurance", 5)]
-    rows_per_category = {"fuel": 3, "driver_pay": 2, "toll": 1, "maintenance": 1, "other": 1, "insurance": 1}
-    expense_no = 3001
-    for month in range(5, 12):
-        target = monthly_revenue.get(month, 0)
-        ratio = 0.70 if month == 11 else 0.80
-        total_expense = target * ratio
-        last_day = 13 if month == 11 else 28
-        for cat, share in shares:
-            cat_total = int(round(total_expense * share / 100.0 / 1000.0)) * 1000
-            count = rows_per_category[cat]
-            weights = [0.45, 0.33, 0.22] if count == 3 else ([0.6, 0.4] if count == 2 else [1.0])
-            for j in range(count):
-                amount = int(round(cat_total * weights[j] / 1000.0)) * 1000
-                expense_date = day(2026, month, min(last_day, 2 + (expense_no * 5 + j) % (last_day - 1)), 9)
-                truck = TRUCKS[expense_no % 8]
-                load_number = delivered_numbers[expense_no % len(delivered_numbers)]
-                trip = trip_rows[5001 + (expense_no % 6)]
-                employee_key = None
-                if cat == "driver_pay":
-                    employee_key = DRIVERS[expense_no % 12][0]
-                stmt("expenses",
-                     ["id", "number", "type", "status", "vendor_name", "expense_date",
-                      "notes", "approved_by_id", "approved_at", "amount_amount", "amount_currency",
-                      "category",
-                      "truck_id", "truck_expense_truck_id", "truck_expense_category",
-                      "odometer_reading", "quantity", "quantity_unit",
-                      "load_id", "trip_id", "employee_id", "created_at", "created_by"],
-                     [q(uid("expense", expense_no)), q(expense_no),
-                      q("truck" if cat in ("fuel", "toll", "maintenance") else "general"),
-                      q("APPROVED"),
-                      q({
-                          "fuel": "Cửa hàng xăng dầu Minh Long",
-                          "driver_pay": "Chi trả lương tài xế",
-                          "toll": "Trạm thu phí BOT",
-                          "maintenance": "Xưởng bảo dưỡng Minh Long",
-                          "other": "Văn phòng phẩm vận tải",
-                          "insurance": "Bảo hiểm hư cấu Minh Long",
-                      }[cat]),
-                      q(expense_date.isoformat(timespec="seconds")),
-                      q(f"Chi phí demo tháng {month} - {cat}."),
-                      q(uid("employee", "accountant")),
-                      q((expense_date + dt.timedelta(hours=3)).isoformat(timespec="seconds")),
-                      money(amount), q("VND"), q(cat.upper()),
-                      q(uid("truck", truck[0])),
-                      q(uid("truck", truck[0]) if cat in ("fuel", "maintenance") else None),
-                      q(cat if cat in ("fuel", "maintenance") else None),
-                      q(120_000 + expense_no), q(120 if cat == "fuel" else None),
-                      q("liter" if cat == "fuel" else None),
-                      q(uid("load", load_number) if cat in ("fuel", "toll") else None),
-                      q(trip["id"] if cat in ("fuel", "toll") else None),
-                      q(uid("employee", employee_key) if employee_key else None),
-                      q(ts(2026, 5, 1, 8)), q(SEED_TAG)])
-                expense_no += 1
+    def expenses(self) -> None:
+        self.sql.note("expenses")
+        services = {id(row): uid("service", index) for index, row in enumerate(self.world.services, start=1)}
+        rows, accountant = [], self.staff["accountant"]
+        for number, cost in enumerate(self.world.costs, start=3001):
+            chooser = random.Random(f"{SEED}-approval-{number}")
+            approved = cost.at + dt.timedelta(hours=chooser.uniform(5, 40))
+            approved = approved if approved <= self.now else None
+            truck, trip, load = (uid("truck", cost.truck.key) if cost.truck else None,
+                                 uid("trip", cost.trip.number) if cost.trip else None,
+                                 uid("load", cost.load.number) if cost.load else None)
+            driver = uid("employee", cost.driver) if cost.driver else None
+            on_truck = truck and cost.category not in ("DRIVER_PAY", "LUMPER")
+            rows.append([uid("expense", number), number, "truck" if on_truck else "general", "APPROVED" if approved else "PENDING",
+                         cost.vendor, cost.at, cost.note, accountant if approved else None, approved, cost.amount, "VND",
+                         cost.category, truck, truck if on_truck else None, cost.category.lower() if on_truck else None,
+                         cost.odometer, cost.litres, "liter" if cost.litres else None, load, trip, driver,
+                         services.get(id(cost.service)) if cost.service else None, cost.at + minutes(chooser.randint(5, 180)), SEED_TAG])
+        self.sql.rows("expenses",
+                      "id number type status vendor_name expense_date notes approved_by_id approved_at amount_amount "
+                      "amount_currency category truck_id truck_expense_truck_id truck_expense_category odometer_reading quantity "
+                      "quantity_unit load_id trip_id employee_id maintenance_record_id created_at created_by", rows)
+        self.last_expense = 3000 + len(rows)
 
-    # ---------------- documents ----------------
-    out.append("-- document metadata (no blob is uploaded)")
-    doc_no = 1
-    for load_number in delivered_numbers[:15]:
-        lr = load_rows[load_number]
-        dest = ROUTES[lr["route"]][1]
-        geo = city_geo = CITY[dest]
-        captured = dt.datetime.fromisoformat(lr["delivered_at"]) + dt.timedelta(hours=1)
-        stmt("documents",
-             ["id", "owner_type", "file_name", "original_file_name", "content_type",
-              "file_size_bytes", "blob_path", "blob_container", "type", "status", "description",
-              "uploaded_by_id", "load_id", "capture_latitude", "capture_longitude", "captured_at",
-              "created_at", "created_by"],
-             [q(uid("document", doc_no)), q("load"), q(f"POD_{load_number}.pdf"),
-              q(f"BienBanGiaoHang_{load_number}.pdf"), q("application/pdf"),
-              q(120_000 + doc_no * 3_700), q(f"demo-seed/loads/{load_number}/pod.pdf"),
-              q("demo-seed"), q("proof_of_delivery"), q("active"),
-              q(f"Biên bản giao hàng lô {load_number}."),
-              q(uid("employee", "dispatcher")), q(uid("load", load_number)),
-              q(geo["lat"] + 0.0005), q(geo["lon"] + 0.0005),
-              q(captured.isoformat(timespec="seconds")), q(ts(2026, 5, 20, 9)), q(SEED_TAG)])
-        doc_no += 1
+    def shipment_costs(self) -> None:
+        """The rows ApprovedExpenseProjector writes when an expense of a load is approved."""
+        self.sql.note("shipment costs, derived from the approved expenses the way the application does it")
+        self.sql.out.append(f"""INSERT INTO shipment_costs (id, load_id, trip_id, truck_id, driver_id, category, cost_basis, status, source_type,
+  source_id, amount, currency, incurred_at, verified_at, verified_by, approved_at, approved_by, version, created_at, created_by)
+SELECT md5('shipment-cost:' || e.id)::uuid, e.load_id, e.trip_id, e.truck_id, e.employee_id,
+  CASE e.category WHEN 'PARKING' THEN 'TOLL' WHEN 'DRIVER_PAY' THEN 'DRIVER' WHEN 'LUMPER' THEN 'ACCESSORIAL' ELSE e.category END,
+  'ACTUAL', 'APPROVED', 'EXPENSE', e.id, e.amount_amount, e.amount_currency, e.expense_date, e.approved_at,
+  e.approved_by_id::uuid, e.approved_at, e.approved_by_id::uuid, 0, e.approved_at, e.created_by
+FROM expenses e
+WHERE e.created_by = '{SEED_TAG}' AND e.status = 'APPROVED' AND e.load_id IS NOT NULL
+ON CONFLICT DO NOTHING;""")
 
-    for idx, truck in enumerate(TRUCKS[:5]):
-        stmt("documents",
-             ["id", "owner_type", "file_name", "original_file_name", "content_type",
-              "file_size_bytes", "blob_path", "blob_container", "type", "status", "description",
-              "uploaded_by_id", "truck_id", "captured_at", "created_at", "created_by"],
-             [q(uid("document", doc_no)), q("truck"), q(f"Inspection_{truck[1]}.jpg"),
-              q(f"AnhKiemTra_{truck[1]}.jpg"), q("image/jpeg"),
-              q(240_000 + doc_no * 5_100), q(f"demo-seed/trucks/{truck[1]}/inspection.jpg"),
-              q("demo-seed"), q("inspection"), q("active"),
-              q(f"Ảnh kiểm tra tình trạng xe {truck[1]}."),
-              q(uid("employee", "dispatcher")), q(uid("truck", truck[0])),
-              q(ts(2026, 11, 5 + idx, 8)), q(ts(2026, 11, 5 + idx, 8)), q(SEED_TAG)])
-        doc_no += 1
+    # ---- papers and alerts -----------------------------------------------
+    def documents(self) -> None:
+        self.sql.note("document metadata (no file is uploaded)")
+        signed, papers = [], []
+        for load in self.world.loads:
+            if not load.delivered_at:
+                continue
+            chooser = random.Random(f"{SEED}-pod-{load.number}")
+            lat, lon = self.point(load.lane.destination)
+            captured = load.delivered_at + minutes(chooser.randint(3, 15))
+            receiver = chooser.choice(master.RECEIVERS)
+            signed.append([uid("pod", load.number), "load", f"BBGN-{load.number}.pdf", f"Bien-ban-giao-nhan-{load.number}.pdf",
+                           "application/pdf", chooser.randint(140, 620) * 1024, f"loads/{load.number}/bien-ban-giao-nhan.pdf",
+                           "documents", "proof_of_delivery", "active", f"Biên bản giao nhận đơn {load.number}, {receiver} ký nhận.",
+                           uid("employee", load.truck.drivers[0]), uid("load", load.number), receiver[0].upper() + receiver[1:],
+                           round(lat + chooser.uniform(-0.0004, 0.0004), 6), round(lon + chooser.uniform(-0.0004, 0.0004), 6),
+                           captured, captured, SEED_TAG])
+        for index, truck in enumerate(master.TRUCKS):
+            tested = self.world.anchor - dt.timedelta(days=(index * 29 + 11) % 150 + 6)
+            if truck.starts_day > 30:
+                tested = self.world.start + dt.timedelta(days=truck.starts_day - 5)
+            expires = tested + dt.timedelta(days=182 if self.world.anchor.year - truck.year > 5 else 365)
+            length, width, height = (thousands(value) for value in truck.body_mm)
+            if truck.is_tractor:
+                size = f"mooc {truck.trailer_plate} kích thước {length} × {width} mm"
+                gross = f"khối lượng toàn bộ đoàn xe {thousands(truck.gross_kg)} kg"
+            else:
+                size = f"kích thước lòng thùng {length} × {width} × {height} mm"
+                gross = f"khối lượng toàn bộ {thousands(truck.gross_kg)} kg"
+            papers.append([uid("inspection", truck.key), "truck", f"Dang-kiem-{truck.number}.pdf", f"Dang-kiem-{truck.plate}.pdf",
+                           "application/pdf", (310 + index * 17) * 1024, f"trucks/{truck.number}/dang-kiem.pdf", "documents",
+                           "inspection", "active",
+                           f"Giấy chứng nhận kiểm định {truck.plate}: {gross}, tải trọng {thousands(truck.payload_kg)} kg, {truck.body_note}, {size}.",
+                           self.staff["dispatcher"], uid("truck", truck.key), expires.isoformat(), at(tested, 10, 20), at(tested, 14, 5),
+                           SEED_TAG])
+        self.sql.rows("documents",
+                      "id owner_type file_name original_file_name content_type file_size_bytes blob_path blob_container type "
+                      "status description uploaded_by_id load_id recipient_name capture_latitude capture_longitude captured_at "
+                      "created_at created_by", signed)
+        self.sql.rows("documents",
+                      "id owner_type file_name original_file_name content_type file_size_bytes blob_path blob_container type "
+                      "status description uploaded_by_id truck_id expiry_date captured_at created_at created_by", papers)
 
-    for idx in range(5):
-        load_number = delivered_numbers[-1 - idx]
-        stmt("documents",
-             ["id", "owner_type", "file_name", "original_file_name", "content_type",
-              "file_size_bytes", "blob_path", "blob_container", "type", "status", "description",
-              "uploaded_by_id", "load_id", "captured_at", "created_at", "created_by"],
-             [q(uid("document", doc_no)), q("load"), q(f"CargoPhoto_{load_number}.jpg"),
-              q(f"AnhHangHoa_{load_number}.jpg"), q("image/jpeg"),
-              q(180_000 + doc_no * 2_300), q(f"demo-seed/loads/{load_number}/cargo.jpg"),
-              q("demo-seed"), q("photo"), q("active"),
-              q(f"Ảnh hàng hóa lô {load_number}."),
-              q(uid("employee", "cskh")), q(uid("load", load_number)),
-              q(ts(2026, 11, 10, 9)), q(ts(2026, 11, 10, 9)), q(SEED_TAG)])
-        doc_no += 1
+    def notifications(self) -> None:
+        self.sql.note("notifications")
+        now, loads = self.now, self.world.loads
+        drafts = [plan for plan in self.invoices.values() if plan["status"] == "DRAFT"]
+        waiting = [load for load in loads if load.status == "OPEN"]
+        overdue = [plan for plan in self.invoices.values() if plan["status"] in ("SENT", "ISSUED") and plan["due"] <= now]
+        due = min((load for load in loads if load.status in ("IN_TRANSIT", "PICKED_UP", "DISPATCHED")),
+                  key=lambda load: load.requested_delivery, default=None)
+        late = [row for row in self.world.incidents if row.delay][-1]
+        texts = [
+            ("dispatcher", f"{len(waiting)} đơn chưa có xe", f"Đơn {', '.join(str(load.number) for load in waiting)} cần xếp xe trong 3 ngày tới.",
+             False, "HIGH", "LOAD_WAITING_FOR_TRUCK", 5),
+            ("ops", f"Đơn {late.load.number} giao trễ", late.reason, True, "MEDIUM", "LOAD_EXCEPTION_REPORTED", None),
+            ("accountant", f"{len(overdue)} hóa đơn đã tới hạn thanh toán", "Đối chiếu sao kê ngân hàng rồi xác nhận các khoản khách đã báo chuyển.",
+             False, "HIGH", "INVOICE_OVERDUE", 8),
+            ("ops", "Xe KP-07 đang sửa máy lạnh", "Xưởng hẹn chạy thử nhiệt độ xong mới giao xe, tạm thời không xếp hàng lạnh nhỏ.",
+             False, "MEDIUM", "TRUCK_IN_MAINTENANCE", 26),
+            ("payroll", "Sắp tới kỳ lương", "Kiểm tra khoán chuyến của tài xế trước ngày 05.", True, "INFO", "PAYROLL_REMINDER", 31),
+        ]
+        if drafts:
+            texts.append(("accountant", f"{len(drafts)} hóa đơn nháp chờ phát hành",
+                          "Kiểm tra biên bản giao nhận rồi phát hành cho khách.", False, "MEDIUM", "INVOICE_DRAFT_PENDING", 3))
+        if due:
+            texts.append(("dispatcher", f"Đơn {due.number} sắp tới giờ giao",
+                          f"Hẹn giao {due.requested_delivery:%H:%M ngày %d/%m} tại {self.places[due.lane.destination]['name']}.",
+                          False, "HIGH", "LOAD_DELIVERY_RISK", 1))
+        rows = []
+        for index, (who, title, message, read, severity, kind, hours) in enumerate(texts, start=1):
+            moment = late.occurred_at + minutes(9) if hours is None else now - dt.timedelta(hours=hours, minutes=index * 4)
+            rows.append([uid("notification", index), title, message, read, moment, self.staff[who], f"{kind}:{moment:%Y%m%d}", severity, kind])
+        self.sql.rows("notifications",
+                      "id title message is_read created_date recipient_employee_id dedupe_key severity event_type", rows)
 
-    # ---------------- notifications ----------------
-    out.append("-- notifications")
-    notes = [
-        ("admin", "Lô hàng quá hạn cần xử lý", "Lô 1035 đã trễ hẹn giao 6 giờ. Điều phối cần liên hệ khách hàng.", False, "overdue-1035", "CRITICAL", "LOAD_OVERDUE"),
-        ("dispatcher", "Cảnh báo giao hàng trong 4 giờ", "Hai lô 1033 và 1034 sẽ đến hạn giao trong hôm nay.", False, "risk-1033-1034", "HIGH", "LOAD_DELIVERY_RISK"),
-        ("accountant", "Hóa đơn chờ đối soát", "Có 8 hóa đơn nháp tháng 11 cần hoàn tất trước khi phát hành.", True, "draft-invoices-nov", "MEDIUM", "INVOICE_DRAFT_PENDING"),
-        ("ops", "Báo cáo điều hành tháng 10", "Báo cáo doanh thu và chi phí tháng 10 đã sẵn sàng để xem.", True, "monthly-report-oct", "INFO", "REPORT_READY"),
-        ("payroll", "Chốt bảng lương tháng 11", "Kỳ lương tháng 11 sẽ chốt vào ngày 25. Vui lòng kiểm tra giờ chạy.", True, "payroll-nov-reminder", "MEDIUM", "PAYROLL_REMINDER"),
-    ]
-    for idx, (who, title, message, read, dedupe, severity, event_type) in enumerate(notes, start=1):
-        stmt("notifications",
-             ["id", "title", "message", "is_read", "created_date", "recipient_employee_id", "dedupe_key",
-              "severity", "event_type"],
-             [q(uid("notification", idx)), q(title), q(message), q(read),
-              q(ts(2026, 11, 12 + (idx % 3), 8 + idx)), q(uid("employee", who)),
-              q(f"{SEED_TAG}-{dedupe}"), q(severity), q(event_type)])
+    def _guard(self) -> str:
+        """Refuse to mix this dataset with an older one: rows cannot be told apart afterwards."""
+        newest = max(load.created_at for load in self.world.loads)
+        return f"""DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM customers WHERE created_by LIKE 'demo-seed-%' AND created_by <> '{SEED_TAG}')
+     OR (SELECT max(created_at) FROM loads WHERE created_by = '{SEED_TAG}') <> {q(newest)}::timestamptz THEN
+    RAISE EXCEPTION 'This database holds another version of the dataset. Run seed-demo.sh with DEMO_SEED_REBUILD=YES to replace it.';
+  END IF;
+END $$;"""
 
-    # ---------------- sequence alignment ----------------
-    out.append("-- keep identity sequences ahead of the explicit demo numbers")
-    out.append("SELECT setval(pg_get_serial_sequence('loads', 'number'), 1045, true);")
-    out.append("SELECT setval(pg_get_serial_sequence('trips', 'number'), 5016, true);")
-    out.append("SELECT setval(pg_get_serial_sequence('invoices', 'number'), 20260040, true);")
-    out.append("SELECT setval(pg_get_serial_sequence('expenses', 'number'), 3061, true);")
-    out.append("")
-    out.append("COMMIT;")
+    def build(self) -> str:
+        out = self.sql.out
+        out.append(f"-- Demo dataset for the logistics app (invented company: {master.CARRIER}).")
+        out.append("-- Generated by scripts/demo/generate_demo_seed.py. Do not edit by hand.")
+        out.append(f"-- Anchor date: {self.world.anchor.isoformat()}.")
+        out.append(f"-- Every row is tagged created_by = '{SEED_TAG}' where the column exists.")
+        out.append("BEGIN;")
+        out.append(self._guard())
+        self.customers()
+        self.roles()
+        self.employees()
+        self.trucks()
+        self.terminals()
+        self.containers()
+        self.loads()
+        self.trips()
+        self.incidents()
+        self.maintenance()
+        self.invoice_rows()
+        self.payments()
+        self.expenses()
+        self.shipment_costs()
+        self.documents()
+        self.notifications()
+        self.sql.note("keep identity sequences ahead of the explicit numbers")
+        for table, last in (("loads", self.world.loads[-1].number), ("trips", self.world.trips[-1].number),
+                            ("invoices", max(plan["number"] for plan in self.invoices.values())), ("expenses", self.last_expense)):
+            out.append(f"SELECT setval(pg_get_serial_sequence('{table}', 'number'), {last}, true);")
+        out.append("COMMIT;")
+        return "\n".join(out) + "\n"
 
-    return "\n".join(out) + "\n"
+
+def build(anchor: dt.date = DEFAULT_ANCHOR) -> str:
+    return Seed(anchor).build()
+
+
+def main(arguments: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Write the demo dataset as SQL.")
+    parser.add_argument("--anchor", type=dt.date.fromisoformat, default=DEFAULT_ANCHOR,
+                        help="the dataset's 'today', YYYY-MM-DD (default: %(default)s)")
+    parser.add_argument("target", nargs="?", help="output file (default: standard output)")
+    options = parser.parse_args(arguments)
+    sql = build(options.anchor)
+    if options.target:
+        pathlib.Path(options.target).write_text(sql, encoding="utf-8")
+        print(f"wrote {options.target} ({len(sql.encode())} bytes)")
+    else:
+        sys.stdout.reconfigure(encoding="utf-8")
+        sys.stdout.write(sql)
 
 
 if __name__ == "__main__":
-    sql = build()
-    target = sys.argv[1] if len(sys.argv) > 1 else None
-    if target:
-        with open(target, "w", encoding="utf-8") as handle:
-            handle.write(sql)
-        print(f"wrote {target} ({len(sql)} bytes)")
-    else:
-        sys.stdout.write(sql)
+    main()

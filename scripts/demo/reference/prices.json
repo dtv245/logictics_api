@@ -1,0 +1,463 @@
+{
+  "looked_up_on": "2026-12-28",
+  "note": "Sources are listed in docs/demo/demo-dataset.md. Every amount is in VND. Toll rates are ordered by toll group 1 to 5.",
+  "diesel_per_litre": [
+    {"since": "2026-05-07T15:00", "price": 27494},
+    {"since": "2026-07-01T00:00", "price": 21866},
+    {"since": "2026-07-02T15:00", "price": 21176},
+    {"since": "2026-07-09T15:00", "price": 21745},
+    {"since": "2026-07-16T15:00", "price": 23329},
+    {"since": "2026-07-23T15:00", "price": 25768},
+    {"since": "2026-07-30T15:00", "price": 27624},
+    {"since": "2026-08-06T15:00", "price": 27544},
+    {"since": "2026-08-13T15:00", "price": 27233},
+    {"since": "2026-08-20T15:00", "price": 28543},
+    {"since": "2026-08-27T15:00", "price": 28084},
+    {"since": "2026-09-03T15:00", "price": 27743},
+    {"since": "2026-09-10T15:00", "price": 28485},
+    {"since": "2026-09-17T15:00", "price": 29945},
+    {"since": "2026-09-24T15:00", "price": 30497},
+    {"since": "2026-10-01T15:00", "price": 29717},
+    {"since": "2026-10-08T15:00", "price": 29128},
+    {"since": "2026-10-15T15:00", "price": 29106},
+    {"since": "2026-10-22T15:00", "price": 29550},
+    {"since": "2026-10-29T15:00", "price": 30246},
+    {"since": "2026-11-05T15:00", "price": 28696},
+    {"since": "2026-11-12T15:00", "price": 26822},
+    {"since": "2026-11-19T15:00", "price": 26340},
+    {"since": "2026-11-26T15:00", "price": 24960},
+    {"since": "2026-12-03T15:00", "price": 24787},
+    {"since": "2026-12-10T15:00", "price": 23805},
+    {"since": "2026-12-17T15:00", "price": 22188},
+    {"since": "2026-12-24T15:00", "price": 22357}
+  ],
+  "vat": [{"since": "2025-07-01", "rate": 8}, {"since": "2027-01-01", "rate": 10}],
+  "holidays": [
+    "2026-01-01",
+    "2026-02-16",
+    "2026-02-17",
+    "2026-02-18",
+    "2026-02-19",
+    "2026-02-20",
+    "2026-04-26",
+    "2026-04-30",
+    "2026-05-01",
+    "2026-09-01",
+    "2026-09-02",
+    "2026-11-24",
+    "2027-01-01",
+    "2027-02-05",
+    "2027-02-06",
+    "2027-02-07",
+    "2027-02-08",
+    "2027-02-09",
+    "2027-04-16",
+    "2027-04-30",
+    "2027-05-01",
+    "2027-09-02",
+    "2027-11-24"
+  ],
+  "freight": {
+    "base_15t": [
+      [0, 1300000],
+      [20, 1600000],
+      [40, 2000000],
+      [100, 3200000],
+      [170, 4800000],
+      [250, 6800000],
+      [430, 11000000],
+      [650, 16000000],
+      [940, 22000000],
+      [1040, 23500000],
+      [1780, 30000000]
+    ],
+    "truck_factor": {"box_2t": 0.42, "reefer_5t": 0.58, "reefer_8t": 0.75, "box_15t": 1.0, "flat_15t": 1.0, "flat_combo": 1.35, "container": 1.55},
+    "reefer_factor": 1.28,
+    "southbound_factor": 0.85,
+    "ltl_factor": {"small": 2.3, "large": 1.2, "large_from_kg": 5000},
+    "fuel_reference": 26000,
+    "fuel_share": 0.3,
+    "peak_months": [11, 12, 1],
+    "peak_factor": 1.04
+  },
+  "tolls": {
+    "corridor": [
+      {
+        "name": "Trạm Xa Lộ Hà Nội",
+        "at_km": 20,
+        "rates": [29000, 41000, 61000, 103000, 152000],
+        "basis": "mức nhóm 5 theo hóa đơn 2026; nhóm 1-4 ước lượng theo tỷ lệ"
+      },
+      {
+        "name": "Trạm Trảng Bom",
+        "at_km": 50,
+        "rates": [26000, 37000, 55000, 93000, 137000],
+        "basis": "mức nhóm 5 theo hóa đơn 2026; nhóm 1-4 ước lượng theo tỷ lệ"
+      },
+      {
+        "name": "Cao tốc Phan Thiết – Dầu Giây",
+        "from_km": 66,
+        "to_km": 165,
+        "since": "2026-02-01",
+        "rates": [128700, 193050, 257400, 321750, 518800],
+        "basis": "mức thu công bố cả đoạn"
+      },
+      {
+        "name": "Cao tốc Vĩnh Hảo – Phan Thiết",
+        "from_km": 165,
+        "to_km": 266,
+        "since": "2026-02-01",
+        "rates": [90555, 135834, 181113, 226391, 362225],
+        "basis": "mức thu công bố cả đoạn"
+      },
+      {
+        "name": "Cao tốc Cam Lâm – Vĩnh Hảo",
+        "from_km": 266,
+        "to_km": 344,
+        "since": "2018-01-01",
+        "rates": [102000, 153000, 204000, 255000, 408000],
+        "basis": "78.5 km × mức phí nhà nước (ước lượng)"
+      },
+      {
+        "name": "Cao tốc Nha Trang – Cam Lâm",
+        "from_km": 344,
+        "to_km": 393,
+        "since": "2018-01-01",
+        "rates": [64000, 96000, 127000, 159000, 255000],
+        "basis": "49 km × mức phí nhà nước (ước lượng)"
+      },
+      {
+        "name": "Cao tốc Vân Phong – Nha Trang",
+        "from_km": 393,
+        "to_km": 476,
+        "since": "2026-08-14",
+        "rates": [75000, 112000, 149000, 187000, 299000],
+        "basis": "83 km × mức phí nhà nước (ước lượng)"
+      },
+      {
+        "name": "Cao tốc Chí Thạnh – Vân Phong",
+        "from_km": 476,
+        "to_km": 524,
+        "since": "2026-08-14",
+        "rates": [43000, 65000, 86000, 108000, 173000],
+        "basis": "48 km × mức phí nhà nước (ước lượng)"
+      },
+      {
+        "name": "Cao tốc Quy Nhơn – Chí Thạnh",
+        "from_km": 553,
+        "to_km": 621,
+        "since": "2026-08-14",
+        "rates": [61000, 92000, 122000, 153000, 245000],
+        "basis": "68 km × mức phí nhà nước (ước lượng)"
+      },
+      {
+        "name": "Cao tốc Hoài Nhơn – Quy Nhơn",
+        "from_km": 621,
+        "to_km": 691,
+        "since": "2026-08-14",
+        "rates": [63000, 94000, 126000, 158000, 252000],
+        "basis": "70 km × mức phí nhà nước (ước lượng)"
+      },
+      {
+        "name": "Cao tốc Quảng Ngãi – Hoài Nhơn",
+        "from_km": 691,
+        "to_km": 779,
+        "since": "2026-08-14",
+        "rates": [79000, 119000, 158000, 198000, 317000],
+        "basis": "88 km × mức phí nhà nước (ước lượng)"
+      },
+      {
+        "name": "Cao tốc Đà Nẵng – Quảng Ngãi",
+        "from_km": 779,
+        "to_km": 905,
+        "since": "2018-01-01",
+        "rates": [165000, 248000, 330000, 413000, 660000],
+        "basis": "127 km × mức phí nhà nước (ước lượng)"
+      },
+      {
+        "name": "Cao tốc Vạn Ninh – Cam Lộ",
+        "from_km": 1140,
+        "to_km": 1206,
+        "since": "2026-07-15",
+        "rates": [59000, 88000, 118000, 147000, 236000],
+        "basis": "65.5 km × mức phí nhà nước (ước lượng)"
+      },
+      {
+        "name": "Cao tốc Bùng – Vạn Ninh",
+        "from_km": 1206,
+        "to_km": 1255,
+        "since": "2026-07-15",
+        "rates": [44000, 66000, 88000, 110000, 176000],
+        "basis": "49 km × mức phí nhà nước (ước lượng)"
+      },
+      {
+        "name": "Cao tốc Vũng Áng – Bùng",
+        "from_km": 1255,
+        "to_km": 1310,
+        "since": "2026-07-15",
+        "rates": [50000, 74000, 99000, 124000, 198000],
+        "basis": "55 km × mức phí nhà nước (ước lượng)"
+      },
+      {
+        "name": "Cao tốc Hàm Nghi – Vũng Áng",
+        "from_km": 1310,
+        "to_km": 1364,
+        "since": "2026-07-15",
+        "rates": [49000, 73000, 97000, 122000, 194000],
+        "basis": "54 km × mức phí nhà nước (ước lượng)"
+      },
+      {
+        "name": "Cao tốc Bãi Vọt – Hàm Nghi",
+        "from_km": 1400,
+        "to_km": 1436,
+        "since": "2026-07-15",
+        "rates": [32000, 47000, 63000, 79000, 126000],
+        "basis": "35 km × mức phí nhà nước (ước lượng)"
+      },
+      {
+        "name": "Cao tốc Diễn Châu – Bãi Vọt",
+        "from_km": 1441,
+        "to_km": 1490,
+        "since": "2018-01-01",
+        "rates": [64000, 96000, 127000, 159000, 255000],
+        "basis": "49 km × mức phí nhà nước (ước lượng)"
+      },
+      {
+        "name": "Cao tốc Nghi Sơn – Diễn Châu",
+        "from_km": 1492,
+        "to_km": 1542,
+        "since": "2026-02-01",
+        "rates": [45405, 68108, 90810, 113513, 181620],
+        "basis": "mức thu công bố cả đoạn"
+      },
+      {
+        "name": "Cao tốc QL45 – Nghi Sơn",
+        "from_km": 1542,
+        "to_km": 1585,
+        "since": "2026-02-01",
+        "rates": [40516, 60775, 81032, 101354, 162065],
+        "basis": "mức thu công bố cả đoạn"
+      },
+      {
+        "name": "Cao tốc Mai Sơn – QL45",
+        "from_km": 1585,
+        "to_km": 1648,
+        "since": "2026-02-01",
+        "rates": [54909, 82364, 109781, 137273, 219636],
+        "basis": "mức thu công bố cả đoạn"
+      },
+      {
+        "name": "Cao tốc Cao Bồ – Mai Sơn",
+        "from_km": 1648,
+        "to_km": 1663,
+        "since": "2018-01-01",
+        "rates": [20000, 29000, 39000, 49000, 78000],
+        "basis": "15 km × mức phí nhà nước (ước lượng)"
+      },
+      {
+        "name": "Cao tốc Cầu Giẽ – Ninh Bình",
+        "from_km": 1663,
+        "to_km": 1713,
+        "since": "2018-01-01",
+        "rates": [65000, 98000, 130000, 162000, 260000],
+        "basis": "50 km × mức phí nhà nước (ước lượng)"
+      },
+      {
+        "name": "Cao tốc Pháp Vân – Cầu Giẽ",
+        "from_km": 1713,
+        "to_km": 1742,
+        "since": "2018-01-01",
+        "rates": [38000, 57000, 75000, 94000, 151000],
+        "basis": "29 km × mức phí nhà nước (ước lượng)"
+      }
+    ],
+    "regional": [
+      {
+        "between": ["hcm_city", "mytho"],
+        "items": [
+          {
+            "name": "Trạm An Sương – An Lạc",
+            "rates": [15000, 21000, 31000, 53000, 78000],
+            "basis": "mức nhóm 5 theo hóa đơn 2026; nhóm 1-4 ước lượng theo tỷ lệ"
+          },
+          {"name": "Trạm Bến Lức", "rates": [33000, 46000, 69000, 117000, 172000], "basis": "mức nhóm 5 theo hóa đơn 2026; nhóm 1-4 ước lượng theo tỷ lệ"}
+        ]
+      },
+      {
+        "between": ["hcm_city", "vinhlong"],
+        "items": [
+          {
+            "name": "Trạm An Sương – An Lạc",
+            "rates": [15000, 21000, 31000, 53000, 78000],
+            "basis": "mức nhóm 5 theo hóa đơn 2026; nhóm 1-4 ước lượng theo tỷ lệ"
+          },
+          {
+            "name": "Cao tốc Trung Lương – Mỹ Thuận",
+            "rates": [115172, 172731, 230000, 283000, 354967],
+            "basis": "nhóm 1, 2, 5 công bố; nhóm 3, 4 nội suy (ước lượng)"
+          }
+        ]
+      },
+      {
+        "between": ["hcm_city", "cantho"],
+        "items": [
+          {
+            "name": "Trạm An Sương – An Lạc",
+            "rates": [15000, 21000, 31000, 53000, 78000],
+            "basis": "mức nhóm 5 theo hóa đơn 2026; nhóm 1-4 ước lượng theo tỷ lệ"
+          },
+          {
+            "name": "Cao tốc Trung Lương – Mỹ Thuận",
+            "rates": [115172, 172731, 230000, 283000, 354967],
+            "basis": "nhóm 1, 2, 5 công bố; nhóm 3, 4 nội suy (ước lượng)"
+          },
+          {"name": "Cao tốc Mỹ Thuận – Cần Thơ", "rates": [21000, 31000, 41000, 52000, 83000], "basis": "23 km × mức phí nhà nước (ước lượng)"}
+        ]
+      },
+      {
+        "between": ["hcm_north", "mytho"],
+        "items": [
+          {
+            "name": "Trạm Quốc lộ 13 Bình Dương",
+            "rates": [4000, 5000, 8000, 13000, 19637],
+            "basis": "mức nhóm 5 theo hóa đơn 2026; nhóm 1-4 ước lượng theo tỷ lệ"
+          },
+          {
+            "name": "Trạm An Sương – An Lạc",
+            "rates": [15000, 21000, 31000, 53000, 78000],
+            "basis": "mức nhóm 5 theo hóa đơn 2026; nhóm 1-4 ước lượng theo tỷ lệ"
+          },
+          {"name": "Trạm Bến Lức", "rates": [33000, 46000, 69000, 117000, 172000], "basis": "mức nhóm 5 theo hóa đơn 2026; nhóm 1-4 ước lượng theo tỷ lệ"}
+        ]
+      },
+      {
+        "between": ["hcm_north", "vinhlong"],
+        "items": [
+          {
+            "name": "Trạm Quốc lộ 13 Bình Dương",
+            "rates": [4000, 5000, 8000, 13000, 19637],
+            "basis": "mức nhóm 5 theo hóa đơn 2026; nhóm 1-4 ước lượng theo tỷ lệ"
+          },
+          {
+            "name": "Trạm An Sương – An Lạc",
+            "rates": [15000, 21000, 31000, 53000, 78000],
+            "basis": "mức nhóm 5 theo hóa đơn 2026; nhóm 1-4 ước lượng theo tỷ lệ"
+          },
+          {
+            "name": "Cao tốc Trung Lương – Mỹ Thuận",
+            "rates": [115172, 172731, 230000, 283000, 354967],
+            "basis": "nhóm 1, 2, 5 công bố; nhóm 3, 4 nội suy (ước lượng)"
+          }
+        ]
+      },
+      {
+        "between": ["hcm_north", "cantho"],
+        "items": [
+          {
+            "name": "Trạm Quốc lộ 13 Bình Dương",
+            "rates": [4000, 5000, 8000, 13000, 19637],
+            "basis": "mức nhóm 5 theo hóa đơn 2026; nhóm 1-4 ước lượng theo tỷ lệ"
+          },
+          {
+            "name": "Trạm An Sương – An Lạc",
+            "rates": [15000, 21000, 31000, 53000, 78000],
+            "basis": "mức nhóm 5 theo hóa đơn 2026; nhóm 1-4 ước lượng theo tỷ lệ"
+          },
+          {
+            "name": "Cao tốc Trung Lương – Mỹ Thuận",
+            "rates": [115172, 172731, 230000, 283000, 354967],
+            "basis": "nhóm 1, 2, 5 công bố; nhóm 3, 4 nội suy (ước lượng)"
+          },
+          {"name": "Cao tốc Mỹ Thuận – Cần Thơ", "rates": [21000, 31000, 41000, 52000, 83000], "basis": "23 km × mức phí nhà nước (ước lượng)"}
+        ]
+      },
+      {
+        "between": ["phumy", "hcm_north"],
+        "items": [
+          {
+            "name": "Trạm Quốc lộ 13 Bình Dương",
+            "rates": [4000, 5000, 8000, 13000, 19637],
+            "basis": "mức nhóm 5 theo hóa đơn 2026; nhóm 1-4 ước lượng theo tỷ lệ"
+          }
+        ]
+      },
+      {
+        "between": ["phumy", "hcm_city"],
+        "items": [{"name": "Trạm cầu Phú Mỹ", "rates": [15000, 21000, 31000, 53000, 78000], "basis": "mức nhóm 5 theo hóa đơn 2026; nhóm 1-4 ước lượng theo tỷ lệ"}]
+      },
+      {
+        "between": ["phumy", "longan"],
+        "items": [
+          {"name": "Trạm cầu Phú Mỹ", "rates": [15000, 21000, 31000, 53000, 78000], "basis": "mức nhóm 5 theo hóa đơn 2026; nhóm 1-4 ước lượng theo tỷ lệ"},
+          {"name": "Trạm Đức Hòa", "rates": [33000, 46000, 69000, 117000, 172000], "basis": "mức nhóm 5 theo hóa đơn 2026; nhóm 1-4 ước lượng theo tỷ lệ"}
+        ]
+      },
+      {
+        "between": ["phumy", "cantho"],
+        "items": [
+          {"name": "Trạm cầu Phú Mỹ", "rates": [15000, 21000, 31000, 53000, 78000], "basis": "mức nhóm 5 theo hóa đơn 2026; nhóm 1-4 ước lượng theo tỷ lệ"},
+          {
+            "name": "Cao tốc Trung Lương – Mỹ Thuận",
+            "rates": [115172, 172731, 230000, 283000, 354967],
+            "basis": "nhóm 1, 2, 5 công bố; nhóm 3, 4 nội suy (ước lượng)"
+          },
+          {"name": "Cao tốc Mỹ Thuận – Cần Thơ", "rates": [21000, 31000, 41000, 52000, 83000], "basis": "23 km × mức phí nhà nước (ước lượng)"}
+        ]
+      },
+      {
+        "between": ["hcm_north", "dongnai"],
+        "items": [
+          {
+            "name": "Trạm Quốc lộ 13 Bình Dương",
+            "rates": [4000, 5000, 8000, 13000, 19637],
+            "basis": "mức nhóm 5 theo hóa đơn 2026; nhóm 1-4 ước lượng theo tỷ lệ"
+          }
+        ]
+      },
+      {
+        "between": ["hcm_north", "hcm_city"],
+        "items": [
+          {
+            "name": "Trạm Quốc lộ 13 Bình Dương",
+            "rates": [4000, 5000, 8000, 13000, 19637],
+            "basis": "mức nhóm 5 theo hóa đơn 2026; nhóm 1-4 ước lượng theo tỷ lệ"
+          }
+        ]
+      },
+      {
+        "between": ["hcm_city", "dongnai"],
+        "items": [{"name": "Trạm Phú Hữu", "rates": [25000, 35000, 52000, 88000, 130000], "basis": "mức nhóm 5 theo hóa đơn 2026; nhóm 1-4 ước lượng theo tỷ lệ"}]
+      },
+      {
+        "between": ["hcm_north", "longan"],
+        "items": [
+          {
+            "name": "Trạm An Sương – An Lạc",
+            "rates": [15000, 21000, 31000, 53000, 78000],
+            "basis": "mức nhóm 5 theo hóa đơn 2026; nhóm 1-4 ước lượng theo tỷ lệ"
+          }
+        ]
+      },
+      {"between": ["vinhlong", "cantho"], "items": []},
+      {
+        "between": ["mytho", "cantho"],
+        "items": [
+          {
+            "name": "Cao tốc Trung Lương – Mỹ Thuận",
+            "rates": [115172, 172731, 230000, 283000, 354967],
+            "basis": "nhóm 1, 2, 5 công bố; nhóm 3, 4 nội suy (ước lượng)"
+          },
+          {"name": "Cao tốc Mỹ Thuận – Cần Thơ", "rates": [21000, 31000, 41000, 52000, 83000], "basis": "23 km × mức phí nhà nước (ước lượng)"}
+        ]
+      },
+      {
+        "between": ["haiphong", "hungyen"],
+        "items": [{"name": "Cao tốc Hà Nội – Hải Phòng", "rates": [149000, 213000, 277000, 480000, 618000], "basis": "75/105,5 km của toàn tuyến (ước lượng)"}]
+      },
+      {
+        "between": ["haiphong", "bacninh"],
+        "items": [{"name": "Cao tốc Hà Nội – Hải Phòng", "rates": [210000, 300000, 390000, 675000, 870000], "basis": "nhóm 4, 5 công bố; nhóm 1-3 ước lượng"}]
+      }
+    ]
+  }
+}

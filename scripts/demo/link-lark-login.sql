@@ -12,7 +12,7 @@
 --   psql "$DB_URL" \
 --     -v lark_email='operator@example.com' \
 --     -v open_id='ou_...' -v union_id='on_...' -v lark_user_id='...' \
---     -v employee_email='admin@minhlong.demo.local' \
+--     -v employee_email='admin@khuephong.example' \
 --     -f scripts/demo/link-lark-login.sql
 --
 -- Re-running the script re-points the same open_id/union_id to the employee,
