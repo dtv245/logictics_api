@@ -60,7 +60,7 @@
 |---|---|---|
 | G-01 | Thị trường: **chỉ** doanh nghiệp vận tải hàng hóa đường bộ tại Việt Nam. Mọi quy tắc pháp lý (giờ lái, thuế, hóa đơn, lương, bảo hiểm) theo pháp luật Việt Nam, cấu hình thành bảng tham số có phiên bản theo ngày hiệu lực. Không hỗ trợ thị trường Mỹ trong phạm vi tài liệu này. | `[ĐÃ CHỐT Q-NV-01]` |
 | G-02 | Tài xế là **dữ liệu**, không phải tài khoản đăng nhập. Chỉ nhân viên văn phòng đăng nhập (Lark SSO). Câu hỏi Q-01 của BA đã chốt theo hướng này. | Đã chốt |
-| G-03 | Đa công ty: 1 database, cột `company_id` trên mọi bảng nghiệp vụ + PostgreSQL Row-Level Security. | Đã chốt |
+| G-03 | Đa công ty: mỗi công ty (tenant) một database riêng; bảng nghiệp vụ không có cột `company_id`, không dùng Row-Level Security. | `[ĐÃ CHỐT Q-NV-24]` |
 | G-04 | Mọi thời điểm lưu `timestamptz` (UTC). Mọi **ngày nghiệp vụ** (kỳ lương, kỳ báo cáo, ngày công, ngày hóa đơn) quy đổi theo múi giờ tenant, mặc định `Asia/Ho_Chi_Minh`. | `[MỚI]` |
 | G-05 | Tiền tệ mặc định `VND`; đơn vị đo `km`, `kg`. | `[ĐÃ CHỐT Q-NV-02]` |
 | G-06 | Doanh nghiệp có thể đồng thời có tài xế ký HĐLĐ (trả qua bảng lương), tài xế khoán (trả qua công nợ phải trả) và xe thuê ngoài. | `[ĐÃ CHỐT Q-NV-03, Q-NV-05]` |
@@ -99,8 +99,8 @@
 - Mọi command tài chính kiểm tra lại toàn bộ quy tắc phía server. Không tin giá trị client gửi lên cho đơn giá, thuế suất, số tài khoản, tham số phí chờ…
 
 **BR-GLB-03 — Sổ tiêu thụ nguồn: mỗi khoản chỉ được dùng một lần** · P0 · `[MỚI]`
-- Bảng `source_consumption(company_id, source_type, source_id, consumer_type, consumer_id, status, created_at, released_at)`.
-- Ràng buộc: unique `(company_id, source_type, source_id, consumer_type)` khi `status = ACTIVE` (partial unique index).
+- Bảng `source_consumption(source_type, source_id, consumer_type, consumer_id, status, created_at, released_at)`.
+- Ràng buộc: unique `(source_type, source_id, consumer_type)` khi `status = ACTIVE` (partial unique index).
 - Khi chứng từ tiêu thụ bị đảo/void, bản ghi chuyển `RELEASED` và nguồn được dùng lại.
 - Hiện trạng `[ĐÃ XÁC MINH X-08]`: quyết toán đã chặn dùng lại nguồn ở tầng ứng dụng (`DriverPayEngine.preventSourceReuse`, mã lỗi `SETTLEMENT_SOURCE_ALREADY_USED`) nhưng chưa có ràng buộc DB, nên hai lượt tính chạy đồng thời vẫn có thể lọt. Hóa đơn, sổ chi phí, phí chờ chưa có cơ chế tương tự.
 
@@ -121,7 +121,7 @@
 - Tenant quá nhỏ (chỉ 1 người làm kế toán) có thể bật cờ `allowSelfApproval` cho từng loại phê duyệt, chỉ áp dụng dưới hạn mức. Loại chứng từ chưa được cấu hình hạn mức (BR-GLB-05) thì **không** được tự duyệt. Mỗi lần tự duyệt phải nhập lý do và được ghi vào `self_approval_log` để chủ doanh nghiệp xem lại. `[ĐÃ CHỐT Q-NV-09]`
 
 **BR-GLB-05 — Hạn mức phê duyệt theo số tiền** · P1 · `[MỚI]`
-- Bảng `approval_limit(company_id, role, document_type, max_amount, currency)`.
+- Bảng `approval_limit(role, document_type, max_amount, currency)`.
 - Khoản vượt hạn mức của người duyệt chuyển lên cấp duyệt cao hơn (`OWNER`). Chủ doanh nghiệp tự cấu hình số tiền trong hệ thống; tài liệu không cố định giá trị `[ĐÃ CHỐT Q-NV-10]`.
 - Khi chưa cấu hình: mọi phê duyệt vẫn chịu maker–checker (BR-GLB-04), không giới hạn số tiền, và không được tự duyệt.
 
@@ -140,8 +140,9 @@
 - Chuyến chạy qua 0 giờ: tính lương theo ngày của `completedAt`; tính doanh thu quản trị theo ngày giao hàng `deliveredAt`. `[ĐÃ CHỐT Q-NV-08]`
 - Kỳ báo cáo `from–to` tính theo ngày nghiệp vụ, bao gồm cả hai đầu.
 
-**BR-GLB-08 — Cách ly dữ liệu giữa các công ty** · P0 · `[MỚI]`
-- Mọi bảng nghiệp vụ có `company_id NOT NULL` và bật RLS. Role DB của ứng dụng không có quyền `BYPASSRLS`.
+**BR-GLB-08 — Cách ly dữ liệu giữa các công ty** · P0 · `[HIỆN TRẠNG]` + `[MỚI]` `[ĐÃ CHỐT Q-NV-24]`
+- Mỗi tenant có một database riêng `[HIỆN TRẠNG]`. Không thêm cột `company_id` và không dùng RLS: ranh giới giữa các công ty là kết nối database, không phải điều kiện lọc trong câu truy vấn.
+- Tenant của một yêu cầu lấy từ JWT đã xác thực; tenant phải đang hoạt động trong sổ đăng ký tenant. Không xác định được tenant thì từ chối, không có database mặc định để rơi vào.
 - Job nền (nhắc hạn giấy tờ, đồng bộ Lark, tính toán định kỳ) phải lặp theo từng tenant và đặt tenant context trước mỗi lượt xử lý.
 - Webhook (Lark, cổng thanh toán, nhà cung cấp HĐĐT) xác định tenant từ bản ghi nội bộ (ví dụ `payrollPaymentId`), **không** lấy từ payload.
 - Kiểm thử bắt buộc: truy cập chéo tenant phải trả `404`.
@@ -1201,7 +1202,7 @@ Giữ nguyên danh mục báo cáo v1 `[HIỆN TRẠNG]`: điều hành, tài ch
 - **BR-RPT-02** `[SỬA]` — Tuổi nợ tính theo `dueDate` (BR-INV-05); hiển thị riêng tiền chưa phân bổ.
 - **BR-RPT-03** `[SỬA]` — Chỉ số "CPM" (chi phí/dặm) đổi thành chi phí/km.
 - **BR-RPT-04** `[SỬA]` — Lợi nhuận hiển thị cả "theo hóa đơn" và "dự kiến", kèm cờ `PROVISIONAL` (BR-PROF-02, BR-PROF-03).
-- **BR-RPT-05** `[SỬA]` — Xếp hạng tài xế chỉ tính ngoại lệ có `responsibility = DRIVER`; trễ do khách đổi lịch hoặc bất khả kháng không bị trừ điểm. Công thức v2: 60% giao đúng giờ, 25% lấy hàng đúng giờ, 15% sự cố do tài xế; xếp hạng A/B/C theo ngưỡng điểm cấu hình `[ĐÃ CHỐT Q-NV-16]`.
+- **BR-RPT-05** `[SỬA]` — Xếp hạng tài xế chỉ tính ngoại lệ có `responsibility = DRIVER`; trễ do khách đổi lịch hoặc bất khả kháng không bị trừ điểm. Công thức v2: 60% giao đúng giờ, 25% lấy hàng đúng giờ, 15% sự cố do tài xế; xếp hạng A/B/C theo ngưỡng điểm cấu hình `[ĐÃ CHỐT Q-NV-16]`. Thiếu dữ liệu thì trả "Chưa đủ dữ liệu", không chia lại trọng số `[ĐÃ CHỐT Q-NV-25]`.
 - **BR-RPT-06** `[MỚI]` — Báo cáo bổ sung: công nợ phải trả (mục 28), tạm ứng chưa quyết toán (mục 26), chênh lệch nhiên liệu so với định mức (mục 27), giấy tờ xe/tài xế sắp hết hạn.
 
 ### 23. Tích hợp Lark `[HIỆN TRẠNG]`
@@ -1371,7 +1372,7 @@ Các bất biến dưới đây phải được kiểm tra phía server tại đ
 | BB-15 | Người duyệt ≠ người lập với phê duyệt tài chính | Mọi lệnh `approve` / `lock` / `dispatch` tài chính |
 | BB-16 | Không xóa chứng từ, trừ bản nháp chưa liên kết | Mọi `DELETE` |
 | BB-17 | Không ghi chứng từ vào kỳ kế toán đã khóa | Mọi lệnh tạo/sửa chứng từ tài chính |
-| BB-18 | Mọi truy vấn và job nền chỉ thấy dữ liệu của tenant hiện hành | Tầng dữ liệu (RLS) |
+| BB-18 | Mọi truy vấn và job nền chỉ thấy dữ liệu của tenant hiện hành | Tầng kết nối (mỗi tenant một database) |
 | BB-19 | Tổng khấu trừ bồi thường và thu hồi tạm ứng không vượt 30% lương thực trả sau bảo hiểm và thuế | `payroll/runs/calculate` |
 | BB-20 | Phân bổ thu tiền không vượt số dư hóa đơn và không vượt số tiền phiếu thu | Phân bổ phiếu thu |
 
@@ -1450,6 +1451,8 @@ flowchart LR
 | Q-NV-21 | Phí hủy khi xe đã xuất bến | Theo hợp đồng từng khách | BR-LOAD-05 |
 | Q-NV-22 | Mẫu chứng từ hóa đơn điều chỉnh/thay thế | Theo hướng dẫn của nhà cung cấp HĐĐT | BR-INV-08 |
 | Q-NV-23 | Lương nhân viên văn phòng | Chưa; hệ thống chỉ tính lương tài xế HĐLĐ | BR-PAY-01 |
+| Q-NV-24 | Cách ly dữ liệu giữa các công ty (chốt 28/12/2026) | Giữ mỗi tenant một database; không thêm `company_id`, không dùng RLS | G-03, BR-GLB-08, BB-18 |
+| Q-NV-25 | Xếp hạng tài xế khi thiếu dữ liệu (chốt 28/12/2026) | Trả "Chưa đủ dữ liệu", không chia lại trọng số | BR-RPT-05 |
 
 **Đã đóng so với v1:**
 - v1 mục 2 (tài khoản tài xế): tài xế không đăng nhập; gỡ `/api/driver/me/**` (mục 17.4).

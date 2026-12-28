@@ -83,7 +83,7 @@ Schema dưới đây ghi tên DTO và Java signature được kiểm tra từ co
 | API-DRIVER-78 DELETE /api/drivers/{id} | — | ResponseEntity<ApiResponse<Void>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/driver/DriverController.java :: DriverController.delete` |
 | API-DRIVER-79 GET /api/drivers/{id} | — | ResponseEntity<ApiResponse<EmployeeView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/driver/DriverController.java :: DriverController.getById` |
 | API-DRIVER-80 PUT /api/drivers/{id} | CreateEmployeeRequest | ResponseEntity<ApiResponse<EmployeeView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/driver/DriverController.java :: DriverController.update` |
-| API-DRIVER-81 GET /api/reports/drivers/ranking | — | ResponseEntity<ApiResponse<DriverRankingReport>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/controller/report/ReportController.java :: ReportController.getDriverRanking` |
+| API-DRIVER-81 GET /api/reports/drivers/ranking | Query `from`, `to`, `currency`, `sortBy`, `limit` (đều tùy chọn) | ResponseEntity<ApiResponse<DriverRankingReport>> | Driver chưa giao đơn nào trong kỳ: `score`, `onTimePercent` = null, `scoreMetric.reason` = `INSUFFICIENT_DATA`, xếp cuối | `src/main/java/com/company/logicstic/controller/report/ReportController.java :: ReportController.getDriverRanking` |
 
 ## Request fields từ DTO
 
