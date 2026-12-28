@@ -24,7 +24,7 @@ public interface DriverRankingReadRepository extends Repository<Load, UUID> {
 
     record TruckExceptions(UUID truckId, long exceptions) {}
 
-    record TruckRevenue(UUID truckId, BigDecimal revenue) {}
+    record TruckInvoices(UUID truckId, String status, String currency, BigDecimal subtotal) {}
 
     @Query("""
             SELECT new com.company.logicstic.repository.DriverRankingReadRepository$TruckDrivers(
@@ -74,17 +74,22 @@ public interface DriverRankingReadRepository extends Repository<Load, UUID> {
             """)
     List<TruckExceptions> countExceptionsByTruck(@Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
 
-    /** Every invoice of the delivered loads, whatever its status or currency; credit notes are taken off. */
+    /**
+     * Subtotals of the invoices of the delivered loads, credit notes taken off. The caller picks the
+     * statuses and the currency that count, so that rule stays in one place.
+     */
     @Query("""
-            SELECT new com.company.logicstic.repository.DriverRankingReadRepository$TruckRevenue(
+            SELECT new com.company.logicstic.repository.DriverRankingReadRepository$TruckInvoices(
                 l.assignedTruck.id,
+                i.status,
+                i.subtotalCurrency,
                 SUM(CASE WHEN i.invoicePurpose = 'CREDIT' THEN -i.subtotalAmount ELSE i.subtotalAmount END))
             FROM Invoice i
             JOIN i.load l
             WHERE l.assignedTruck IS NOT NULL
               AND l.deliveredAt >= :from
               AND l.deliveredAt < :to
-            GROUP BY l.assignedTruck.id
+            GROUP BY l.assignedTruck.id, i.status, i.subtotalCurrency
             """)
-    List<TruckRevenue> sumInvoicesByTruck(@Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
+    List<TruckInvoices> sumInvoicesByTruck(@Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
 }

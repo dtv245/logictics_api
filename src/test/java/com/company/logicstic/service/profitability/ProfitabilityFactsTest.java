@@ -17,6 +17,7 @@ import com.company.logicstic.entity.ShipmentCost;
 import com.company.logicstic.entity.Trip;
 import com.company.logicstic.entity.TripStop;
 import com.company.logicstic.entity.Truck;
+import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.CurrencyMismatchException;
 import com.company.logicstic.exception.InvoiceReconciliationException;
 import com.company.logicstic.repository.AccessorialChargeRepository;
@@ -41,6 +42,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 
@@ -158,13 +160,29 @@ class ProfitabilityFactsTest {
     }
 
     @Test
-    void excludesEveryNonRevenueInvoiceStatusIncludingRejectedAndUnknown() {
+    void excludesEveryNonRevenueInvoiceStatus() {
         Load load = load("USD");
-        for (String status : List.of("DRAFT", "CANCELLED", "PENDING_APPROVAL", "APPROVED", "REJECTED", "UNKNOWN")) {
+        for (String status : List.of("DRAFT", "CANCELLED", "PENDING_APPROVAL", "APPROVED", "REJECTED")) {
             Invoice invoice = invoice(load, status, "100");
             invoice.setSubtotalCurrency("VND");
             assertEquals(
                     new BigDecimal("0.00"), service.byLoad(load.getId(), null).actualRevenue());
+        }
+    }
+
+    @Test
+    void anUnknownInvoiceStatusStopsTheReportInsteadOfDroppingRevenue() {
+        Load load = load("USD");
+        invoice(load, "UNKNOWN", "100");
+        delivered(null, null, load);
+
+        for (Executable report : List.<Executable>of(
+                () -> service.byLoad(load.getId(), null),
+                () -> service.getLaneProfitabilityReports(null, null),
+                () -> service.getTruckProfitabilityReports(null, null))) {
+            assertEquals(
+                    "INVOICE_STATUS_UNKNOWN",
+                    assertThrows(BadRequestException.class, report).getCode());
         }
     }
 

@@ -3,9 +3,12 @@ package com.company.logicstic.service.calculation;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
+import com.company.logicstic.common.MetricAvailability;
 import com.company.logicstic.dto.report.DriverRankingItem;
 import com.company.logicstic.dto.report.DriverRankingReport;
 import com.company.logicstic.entity.Employee;
@@ -15,7 +18,7 @@ import com.company.logicstic.repository.DriverRankingReadRepository.DriverMiles;
 import com.company.logicstic.repository.DriverRankingReadRepository.TruckDeliveries;
 import com.company.logicstic.repository.DriverRankingReadRepository.TruckDrivers;
 import com.company.logicstic.repository.DriverRankingReadRepository.TruckExceptions;
-import com.company.logicstic.repository.DriverRankingReadRepository.TruckRevenue;
+import com.company.logicstic.repository.DriverRankingReadRepository.TruckInvoices;
 import com.company.logicstic.repository.EmployeeRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -97,8 +100,8 @@ class DriverRankingServiceTest {
         when(rankingRepository.countExceptionsByTruck(from, to)).thenReturn(List.of(new TruckExceptions(truck2, 1)));
         when(rankingRepository.sumInvoicesByTruck(from, to))
                 .thenReturn(List.of(
-                        new TruckRevenue(truck1, new BigDecimal("2000.00")),
-                        new TruckRevenue(truck2, new BigDecimal("800.00"))));
+                        new TruckInvoices(truck1, "PAID", "USD", new BigDecimal("2000.00")),
+                        new TruckInvoices(truck2, "SENT", "USD", new BigDecimal("800.00"))));
 
         // Execute ranking
         DriverRankingReport report =
@@ -133,5 +136,61 @@ class DriverRankingServiceTest {
                 rankingService.getRanking(LocalDate.of(2026, 9, 16), LocalDate.of(2026, 10, 16), "USD", "score", 1);
         assertEquals(1, limited.drivers().size());
         assertEquals(driver1.getId().toString(), limited.drivers().get(0).driverId());
+    }
+
+    @Test
+    @DisplayName("Only issued invoices in the report currency count, and a driver without loads has no score")
+    void revenueAndMissingDataFollowTheRules() {
+        Employee busy = driver("Alice");
+        Employee idle = driver("Bob");
+        when(employeeRepository.findAllByEmployeeType(EmployeeType.DRIVER)).thenReturn(List.of(idle, busy));
+        UUID truck = UUID.randomUUID();
+        when(rankingRepository.findTruckDrivers()).thenReturn(List.of(new TruckDrivers(truck, busy.getId(), null)));
+        when(rankingRepository.sumMilesByDriver(any(), any()))
+                .thenReturn(List.of(
+                        new DriverMiles(busy.getId(), new BigDecimal("500")),
+                        new DriverMiles(idle.getId(), new BigDecimal("1000"))));
+        when(rankingRepository.countDeliveriesByTruck(any(), any()))
+                .thenReturn(List.of(new TruckDeliveries(truck, 4, 3)));
+        when(rankingRepository.countExceptionsByTruck(any(), any())).thenReturn(List.of(new TruckExceptions(truck, 1)));
+        when(rankingRepository.sumInvoicesByTruck(any(), any()))
+                .thenReturn(List.of(
+                        new TruckInvoices(truck, "PAID", "USD", new BigDecimal("900")),
+                        new TruckInvoices(truck, "ISSUED", "USD", new BigDecimal("-100")),
+                        new TruckInvoices(truck, "DRAFT", "USD", new BigDecimal("5000")),
+                        new TruckInvoices(truck, "CANCELLED", "USD", new BigDecimal("7000")),
+                        new TruckInvoices(truck, "PAID", "VND", new BigDecimal("9000000"))));
+
+        List<DriverRankingItem> drivers =
+                rankingService.getRanking(null, null, "USD", "score", 10).drivers();
+
+        DriverRankingItem first = drivers.getFirst();
+        assertEquals("Alice", first.driverName());
+        assertEquals(new BigDecimal("800.00"), first.revenue());
+        assertEquals(new BigDecimal("75.0"), first.onTimePercent());
+        // 0.4 x 75 on time + 0.3 x 50 miles + 0.3 x 100 revenue - 2 for one exception
+        assertEquals(new BigDecimal("73.0"), first.score());
+        assertEquals(MetricAvailability.AVAILABLE, first.scoreMetric().availability());
+
+        DriverRankingItem last = drivers.getLast();
+        assertEquals("Bob", last.driverName());
+        assertNull(last.onTimePercent());
+        assertNull(last.score());
+        assertEquals("INSUFFICIENT_DATA", last.scoreMetric().reason());
+        assertEquals(
+                "Bob",
+                rankingService
+                        .getRanking(null, null, "USD", "onTimePercent", 10)
+                        .drivers()
+                        .getLast()
+                        .driverName());
+    }
+
+    private static Employee driver(String firstName) {
+        Employee driver = new Employee();
+        driver.setId(UUID.randomUUID());
+        driver.setEmployeeType(EmployeeType.DRIVER);
+        driver.setFirstName(firstName);
+        return driver;
     }
 }

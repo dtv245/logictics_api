@@ -1,6 +1,8 @@
 package com.company.logicstic.integration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import com.company.logicstic.dto.profitability.LoadFinancialSummary;
 import java.math.BigDecimal;
@@ -12,6 +14,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -95,6 +98,44 @@ class ReportAnswersPostgresTest extends ReportDatabase {
                         driver.driverName());
             }
         }
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+            nullValues = "-",
+            value = {"-, -, VND", "-, -, USD", "2026-03-01, 2026-03-31, VND", "2026-11-01, -, USD"})
+    @DisplayName("A driver's revenue is the issued invoices in the report currency, less credit notes")
+    void rankingRevenueCountsIssuedInvoicesInTheReportCurrency(LocalDate from, LocalDate to, String currency) {
+        for (var driver : ranking.getRanking(from, to, currency, "score", 100).drivers()) {
+            BigDecimal revenue = jdbc.queryForObject(
+                    """
+                    SELECT COALESCE(SUM(CASE WHEN i.invoice_purpose = 'CREDIT' THEN -i.subtotal_amount
+                                             ELSE i.subtotal_amount END), 0)
+                    FROM loads l
+                    JOIN trucks t ON t.id = l.assigned_truck_id
+                    JOIN invoices i ON i.load_id = l.id
+                    WHERE i.status IN ('ISSUED', 'SENT', 'PARTIALLY_PAID', 'PAID')
+                      AND i.subtotal_currency = ?
+                      AND CAST(? AS uuid) IN (t.main_driver_id, t.secondary_driver_id)
+                      AND l.delivered_at IS NOT NULL
+                      AND """ + DELIVERED_IN_PERIOD, BigDecimal.class, currency, driver.driverId(), from, from, to, to);
+            assertEquals(0, revenue.compareTo(driver.revenue()), driver.driverName());
+        }
+    }
+
+    @Test
+    @DisplayName("A driver without a delivered load has no on-time percentage and no score, and comes last")
+    void driversWithoutLoadsAreNotScored() {
+        var drivers = ranking.getRanking(null, null, "VND", "score", 100).drivers();
+        var idle =
+                drivers.stream().filter(driver -> driver.completedLoads() == 0).toList();
+
+        assertFalse(idle.isEmpty());
+        for (var driver : idle) {
+            assertNull(driver.onTimePercent(), driver.driverName());
+            assertNull(driver.score(), driver.driverName());
+        }
+        assertEquals(idle, drivers.subList(drivers.size() - idle.size(), drivers.size()));
     }
 
     /** The totals by group, from one summary for each load. */

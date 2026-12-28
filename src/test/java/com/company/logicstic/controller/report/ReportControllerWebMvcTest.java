@@ -181,6 +181,7 @@ class ReportControllerWebMvcTest {
                 new BigDecimal("2400.00"),
                 new BigDecimal("3.20"),
                 0,
+                MetricDto.available("DRIVER_SCORE", new BigDecimal("95.5"), "POINT", "ON_TIME_MILES_REVENUE_V1"),
                 false);
         DriverRankingReport report = new DriverRankingReport(
                 new ReportPeriodDto("2026-09-16", "2026-10-16"),
