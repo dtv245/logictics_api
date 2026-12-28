@@ -51,3 +51,43 @@ Hai phiên bản đo liền nhau trên cùng máy, cùng dữ liệu. "Trước"
 | Xếp hạng tài xế | 10.000 | 9.922 | 6 | 1.709 | 19 |
 
 Câu trả lời của hai phiên bản giống hệt nhau từng byte ở cả 3 mức. `ReportQueryCountPostgresTest` giữ mỗi báo cáo không quá 20 truy vấn; `ReportAnswersPostgresTest` so tổng của báo cáo với cách tính từng đơn, từng tài xế.
+
+### Chỉ mục theo trạng thái và ngày (PR 1.3)
+
+`V72__index_loads_trips_invoices_by_status_and_date.sql` thêm 9 chỉ mục. Mỗi dòng là `EXPLAIN (ANALYZE, BUFFERS)` của câu truy vấn đó khi thiếu riêng chỉ mục ấy và khi có, trên 10.000 đơn, trung vị 9 lần, các chỉ mục còn lại của V72 vẫn có mặt.
+
+| Chỉ mục | Dùng cho | Trước (ms) | Sau (ms) | Trang đọc trước | Trang đọc sau |
+|---|---|---:|---:|---:|---:|
+| `loads (created_at)` | Danh sách đơn | 22,55 | 0,40 | 362 | 70 |
+| `loads (status, created_at)` | Danh sách đơn theo trạng thái | 0,39 | 0,29 | 319 | 42 |
+| `loads (status, created_at)` | Đếm đơn theo trạng thái | 0,62 | 0,21 | 358 | 362 |
+| `loads (delivered_at)` | Giao đúng giờ, trễ, thời gian vận chuyển | 0,72 | 0,30 | 358 | 349 |
+| `trips (created_at)` | Danh sách chuyến | 6,94 | 0,12 | 188 | 62 |
+| `trips (status, created_at)` | Danh sách chuyến theo trạng thái | 0,20 | 0,11 | 452 | 42 |
+| `trips (status, created_at)` | Đếm chuyến theo trạng thái | 0,60 | 0,16 | 187 | 183 |
+| `trips (completed_at)` | Số dặm trong tháng | 1,40 | 0,55 | 187 | 190 |
+| `trips (dispatched_at)` | Số dặm để tính chi phí mỗi dặm | 0,58 | 0,20 | 187 | 191 |
+| `invoices (created_at)` | Danh sách hóa đơn | 29,88 | 0,31 | 17.741 | 90 |
+| `invoices (created_at)` | Doanh thu trong kỳ | 0,83 | 0,18 | 168 | 170 |
+| `invoices (status, created_at)` | Danh sách hóa đơn theo trạng thái | 0,39 | 0,37 | 263 | 102 |
+| `invoices (status, created_at)` | Đếm hóa đơn theo trạng thái | 0,60 | 0,22 | 168 | 143 |
+
+Khi đã có `(created_at)`, chỉ mục `(status, created_at)` ít giúp cho 20 dòng của trang đầu; nó giúp chính ở câu đếm tổng số dòng, câu mà mọi trang danh sách có lọc trạng thái đều chạy.
+
+Hai ứng viên đã thử và bỏ:
+
+| Chỉ mục | Dùng cho | Trước (ms) | Sau (ms) | Trang đọc trước | Trang đọc sau |
+|---|---|---:|---:|---:|---:|
+| `loads (requested_delivery_date)` | Đơn có nguy cơ trễ | 2,19 | 2,09 | 373 | 373 |
+| `invoices (upper(status))` | Tuổi nợ | 4,43 | 2,88 | 169 | 181 |
+
+- `loads (requested_delivery_date)`: PostgreSQL không dùng, vì điều kiện "có nguy cơ" là một phép `OR` gồm cả ngoại lệ chưa xử lý và giờ lấy hàng.
+- `invoices (upper(status))`: chỉ đỡ khoảng 1,5 ms, vì báo cáo tuổi nợ vẫn đọc 5.626 trong 8.175 hóa đơn.
+
+Chạy lại; kế hoạch đầy đủ nằm ở `target/report-benchmark/index-plans.txt`:
+
+```bash
+./mvnw test -Dtest=IndexBenchmark
+```
+
+`ReportIndexPostgresTest` gọi các hàm thật của ứng dụng và kiểm tra PostgreSQL có dùng từng chỉ mục.
