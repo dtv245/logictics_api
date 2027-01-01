@@ -5,7 +5,9 @@ import com.company.logicstic.ai.config.AiProperties;
 import com.company.logicstic.ai.dispatch.dto.AiDispatchDtos;
 import com.company.logicstic.ai.dispatch.evidence.DispatchEvidenceService;
 import com.company.logicstic.ai.gap.AiGapService;
+import com.company.logicstic.ai.llm.AiProvider;
 import com.company.logicstic.ai.llm.LlmClient;
+import com.company.logicstic.ai.llm.LlmSelector;
 import com.company.logicstic.ai.llm.PromptBuilder;
 import com.company.logicstic.common.WeightUnits;
 import com.company.logicstic.dto.PageInfo;
@@ -32,6 +34,7 @@ import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -60,13 +63,16 @@ import tools.jackson.databind.ObjectMapper;
 @Slf4j
 public class AiDispatchService {
 
+    private static final String DETERMINISTIC_SOURCE = "deterministic_evidence_v1";
+    private static final String DETERMINISTIC_TOOL = "deterministic_dispatch_v1";
+
     private final AiDispatchSessionRepository sessionRepository;
     private final AiDispatchDecisionRepository decisionRepository;
     private final LoadRepository loadRepository;
     private final TruckRepository truckRepository;
     private final EmployeeRepository employeeRepository;
     private final AiGapService gapService;
-    private final LlmClient llmClient;
+    private final LlmSelector llmSelector;
     private final PromptBuilder promptBuilder;
     private final AiProperties properties;
     private final AiDispatchProperties dispatchProperties;
@@ -91,7 +97,7 @@ public class AiDispatchService {
             TruckRepository truckRepository,
             EmployeeRepository employeeRepository,
             AiGapService gapService,
-            LlmClient llmClient,
+            LlmSelector llmSelector,
             PromptBuilder promptBuilder,
             AiProperties properties,
             AiDispatchProperties dispatchProperties,
@@ -111,7 +117,7 @@ public class AiDispatchService {
         this.truckRepository = truckRepository;
         this.employeeRepository = employeeRepository;
         this.gapService = gapService;
-        this.llmClient = llmClient;
+        this.llmSelector = llmSelector;
         this.promptBuilder = promptBuilder;
         this.properties = properties;
         this.dispatchProperties = dispatchProperties;
@@ -164,86 +170,81 @@ public class AiDispatchService {
         OffsetDateTime startedAt = OffsetDateTime.now();
         DispatchEvidenceService.Assessment assessment =
                 dispatchEvidenceService.evaluate(load, input.preparation(), request.maxSuggestions());
-        List<DispatchEvidenceService.Candidate> evidenceCandidates = assessment.candidates();
-        List<RankedCandidate> rankedCandidates = evidenceCandidates.stream()
-                .map(candidate -> new RankedCandidate(candidate, 0, "DETERMINISTIC", candidate.reasoning()))
-                .collect(Collectors.toCollection(ArrayList::new));
-        String rankingSource = evidenceCandidates.isEmpty() ? "evidence_unavailable" : "deterministic_evidence_v1";
-        int inputTokens = 0;
-        int outputTokens = 0;
-        boolean tokenUsageMeasured = false;
-        String modelUsed = null;
-        String summary = evidenceCandidates.isEmpty()
-                ? "Chưa thể tạo đề xuất điều phối. " + String.join(" ", assessment.missingEvidence())
-                : "Đã tạo " + evidenceCandidates.size()
-                        + " đề xuất theo điểm xác định từ tuyến đường, ETA, HOS và đơn giá lương. "
-                        + "LLM chưa được cấu hình; thứ tự này do công thức xác định tạo ra. "
-                        + (assessment.missingEvidence().isEmpty()
-                                ? ""
-                                : "Thông tin còn thiếu: " + String.join(" ", assessment.missingEvidence()));
+        Ranking ranking = rank(request, assessment, tenantId);
 
-        if (!evidenceCandidates.isEmpty() && properties.llmRerankEnabled()) {
-            try {
-                String candidateData = buildGroqCandidateData(evidenceCandidates, request.instructions());
-                LlmClient.Response llmResponse = llmClient.chat(new LlmClient.Request(
-                        promptBuilder.buildDispatchReasoningSystemPrompt(),
-                        candidateData,
-                        List.of(),
-                        0.2,
-                        properties.maxTokens(),
-                        properties.activeModel()));
-                rankedCandidates = parseGroqRankings(evidenceCandidates, llmResponse.text());
-                rankingSource = "groq_llm_evidence_rerank_v1";
-                modelUsed = llmResponse.model();
-                inputTokens = llmResponse.inputTokens();
-                outputTokens = llmResponse.outputTokens();
-                tokenUsageMeasured = !llmClient.reportsSyntheticUsage();
-                JsonNode llmOutput = json.readTree(stripJsonFence(llmResponse.text()));
-                String llmSummary = llmOutput.path("summary").asString("").trim();
-                summary = llmSummary.isBlank()
-                        ? "Groq đã xếp hạng lại các ứng viên vượt qua kiểm tra khả thi."
-                        : llmSummary;
-            } catch (Exception ex) {
-                log.warn(
-                        "Groq dispatch reranking failed; retaining deterministic evidence ranking for loadId={} (errorType={})",
-                        request.loadId(),
-                        ex.getClass().getSimpleName());
-                summary = "Groq chưa thể xếp hạng lại; đang giữ thứ tự xác định từ dữ liệu vận hành. "
-                        + (assessment.missingEvidence().isEmpty()
-                                ? ""
-                                : "Thông tin còn thiếu: " + String.join(" ", assessment.missingEvidence()));
-            }
-        }
-
-        // Groq reports real tokens but its pricing is not configured here; do not invent a USD cost.
+        // Providers report real tokens but their pricing is not configured here; do not invent a USD cost.
         BigDecimal estimatedCostUsd = BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP);
 
         // Phase 3 (write transaction): session, decisions, evidence gap and audit
-        final List<RankedCandidate> finalRanked = rankedCandidates;
-        final String finalRankingSource = rankingSource;
-        final int finalInputTokens = inputTokens;
-        final int finalOutputTokens = outputTokens;
-        final boolean finalTokenUsageMeasured = tokenUsageMeasured;
-        final String finalModelUsed = modelUsed;
-        final String finalSummary = summary;
         return inTransaction(
                 writeTransaction,
                 () -> persistRun(
-                        request,
-                        actorId,
-                        tenantId,
-                        load,
-                        assessment,
-                        startTime,
-                        startedAt,
-                        finalRanked,
-                        finalRankingSource,
-                        finalInputTokens,
-                        finalOutputTokens,
-                        finalTokenUsageMeasured,
-                        finalModelUsed,
-                        finalSummary,
-                        estimatedCostUsd));
+                        request, actorId, tenantId, load, assessment, startTime, startedAt, ranking, estimatedCostUsd));
+    }
+
+    /** The deterministic order, reranked by the company's LLM when it has one and the LLM answers. */
+    private Ranking rank(
+            AiDispatchDtos.RunRequest request, DispatchEvidenceService.Assessment assessment, String tenantId) {
+        List<DispatchEvidenceService.Candidate> candidates = assessment.candidates();
+        String missing = String.join(" ", assessment.missingEvidence());
+        if (candidates.isEmpty()) {
+            return Ranking.deterministic(
+                    List.of(), "evidence_unavailable", "Chưa thể tạo đề xuất điều phối. " + missing);
+        }
+        String missingNote = missing.isEmpty() ? "" : "Thông tin còn thiếu: " + missing;
+        List<RankedCandidate> byScore = candidates.stream()
+                .map(candidate -> new RankedCandidate(candidate, 0, "DETERMINISTIC", candidate.reasoning()))
+                .toList();
+        LlmSelector.Selection llm = llmSelector.forTenant(tenantId).orElse(null);
+        if (llm == null) {
+            return Ranking.deterministic(
+                    byScore,
+                    DETERMINISTIC_SOURCE,
+                    "Đã tạo " + candidates.size()
+                            + " đề xuất theo điểm xác định từ tuyến đường, ETA, HOS và đơn giá lương. "
+                            + "LLM chưa được cấu hình; thứ tự này do công thức xác định tạo ra. " + missingNote);
+        }
+        String provider = llm.provider().getLabel();
+        try {
+            return rerank(llm, candidates, request.instructions());
+        } catch (Exception ex) {
+            log.warn(
+                    "{} dispatch reranking failed; retaining deterministic evidence ranking for loadId={} (errorType={})",
+                    provider,
+                    request.loadId(),
+                    ex.getClass().getSimpleName());
+            return Ranking.deterministic(
+                    byScore,
+                    DETERMINISTIC_SOURCE,
+                    provider + " chưa thể xếp hạng lại; đang giữ thứ tự xác định từ dữ liệu vận hành. " + missingNote);
+        }
+    }
+
+    private Ranking rerank(
+            LlmSelector.Selection llm, List<DispatchEvidenceService.Candidate> candidates, String instructions) {
+        LlmClient.Response answer = llm.client()
+                .chat(new LlmClient.Request(
+                        promptBuilder.buildDispatchReasoningSystemPrompt(),
+                        buildCandidateData(candidates, instructions),
+                        List.of(),
+                        0.2,
+                        properties.maxTokens(),
+                        llm.model()));
+        List<RankedCandidate> ranked = parseRankings(candidates, answer.text());
+        String summary = json.readTree(stripJsonFence(answer.text()))
+                .path("summary")
+                .asString("")
+                .trim();
+        return new Ranking(
+                ranked,
+                llm.provider().rankingSource(),
+                summary.isBlank()
+                        ? llm.provider().getLabel() + " đã xếp hạng lại các ứng viên vượt qua kiểm tra khả thi."
+                        : summary,
+                answer.model(),
+                answer.inputTokens(),
+                answer.outputTokens(),
+                !llm.client().reportsSyntheticUsage());
     }
 
     private AiDispatchDtos.RunResult persistRun(
@@ -254,14 +255,12 @@ public class AiDispatchService {
             DispatchEvidenceService.Assessment assessment,
             long startTime,
             OffsetDateTime startedAt,
-            List<RankedCandidate> rankedCandidates,
-            String rankingSource,
-            int inputTokens,
-            int outputTokens,
-            boolean tokenUsageMeasured,
-            String modelUsed,
-            String summary,
+            Ranking ranking,
             BigDecimal estimatedCostUsd) {
+        List<RankedCandidate> rankedCandidates = ranking.candidates();
+        String rankingSource = ranking.source();
+        int inputTokens = ranking.inputTokens();
+        int outputTokens = ranking.outputTokens();
         // 6. Persist AiDispatchSession
         AiDispatchSession session = new AiDispatchSession();
         session.setTenantId(tenantId);
@@ -276,9 +275,9 @@ public class AiDispatchService {
         session.setCacheReadTokens(0);
         session.setCacheCreationTokens(0);
         session.setEstimatedCostUsd(estimatedCostUsd);
-        session.setModelUsed(modelUsed);
+        session.setModelUsed(ranking.model());
         session.setDecisionCount(rankedCandidates.size());
-        session.setSummary(summary);
+        session.setSummary(ranking.summary());
         session.setRequestCost(1);
         session.setIsOverage(false);
 
@@ -310,8 +309,9 @@ public class AiDispatchService {
             decision.setStatus("Suggested");
             decision.setExpiresAt(expiresAt);
             decision.setReasoning(ranked.reasoning());
-            decision.setToolName(
-                    rankingSource.startsWith("groq_") ? "groq_dispatch_rerank_v1" : "deterministic_dispatch_v1");
+            decision.setToolName(AiProvider.ofRankingSource(rankingSource)
+                    .map(AiProvider::toolName)
+                    .orElse(DETERMINISTIC_TOOL));
             decision.setToolInput(candidate.evidenceJson());
             decision.setToolOutput(
                     "{\"rank\":" + rank + ",\"score\":" + candidate.score().toPlainString()
@@ -367,7 +367,7 @@ public class AiDispatchService {
                 rankingSource,
                 savedSession.getModelUsed(),
                 new AiDispatchDtos.TokenUsage(
-                        inputTokens, outputTokens, inputTokens + outputTokens, tokenUsageMeasured),
+                        inputTokens, outputTokens, inputTokens + outputTokens, ranking.tokenUsageMeasured()),
                 savedSession.getEstimatedCostUsd(),
                 savedSession.getSummary(),
                 List.copyOf(suggestions));
@@ -382,7 +382,22 @@ public class AiDispatchService {
     private record RankedCandidate(
             DispatchEvidenceService.Candidate candidate, int requestedRank, String confidence, String reasoning) {}
 
-    private String buildGroqCandidateData(List<DispatchEvidenceService.Candidate> candidates, String instructions) {
+    /** The order to store, where it came from, and what the LLM used to make it. */
+    private record Ranking(
+            List<RankedCandidate> candidates,
+            String source,
+            String summary,
+            String model,
+            int inputTokens,
+            int outputTokens,
+            boolean tokenUsageMeasured) {
+
+        static Ranking deterministic(List<RankedCandidate> candidates, String source, String summary) {
+            return new Ranking(candidates, source, summary, null, 0, 0, false);
+        }
+    }
+
+    private String buildCandidateData(List<DispatchEvidenceService.Candidate> candidates, String instructions) {
         List<Map<String, Object>> safeCandidates = new ArrayList<>();
         for (int i = 0; i < candidates.size(); i++) {
             var candidate = candidates.get(i);
@@ -408,12 +423,12 @@ public class AiDispatchService {
         }
     }
 
-    private List<RankedCandidate> parseGroqRankings(List<DispatchEvidenceService.Candidate> candidates, String text) {
+    private List<RankedCandidate> parseRankings(List<DispatchEvidenceService.Candidate> candidates, String text) {
         try {
             JsonNode root = json.readTree(stripJsonFence(text));
             JsonNode rankings = root.path("rankings");
             if (!rankings.isArray() || rankings.isEmpty()) {
-                throw new IllegalArgumentException("Groq response has no rankings");
+                throw new IllegalArgumentException("LLM response has no rankings");
             }
             List<RankedCandidate> result = new ArrayList<>();
             Set<Integer> used = new HashSet<>();
@@ -439,7 +454,7 @@ public class AiDispatchService {
                                 : reasoning));
             }
             if (result.isEmpty()) {
-                throw new IllegalArgumentException("Groq returned no valid candidate ranks");
+                throw new IllegalArgumentException("LLM returned no valid candidate ranks");
             }
             for (int i = 0; i < candidates.size(); i++) {
                 if (used.add(i + 1)) {
@@ -452,7 +467,7 @@ public class AiDispatchService {
             }
             return List.copyOf(result);
         } catch (JacksonException ex) {
-            throw new IllegalArgumentException("Groq returned invalid JSON", ex);
+            throw new IllegalArgumentException("LLM returned invalid JSON", ex);
         }
     }
 
@@ -951,7 +966,11 @@ public class AiDispatchService {
     }
 
     /** Both ranking paths store the same {rank, score, deadheadMiles, hosRemainingHours, confidence} output. */
-    private static final Set<String> RANKED_TOOL_NAMES = Set.of("deterministic_dispatch_v1", "groq_dispatch_rerank_v1");
+    private static boolean isRankedTool(String toolName) {
+        return DETERMINISTIC_TOOL.equals(toolName)
+                || Arrays.stream(AiProvider.values())
+                        .anyMatch(provider -> provider.toolName().equals(toolName));
+    }
 
     /** One mapping from a run's ranking source (stored as the run's prompt version) to its result code. */
     static String resultCodeFor(String rankingSource) {
@@ -962,13 +981,10 @@ public class AiDispatchService {
         if ("evidence_unavailable".equals(source)) {
             return "EVIDENCE_UNAVAILABLE";
         }
-        if (source.startsWith("groq_")) {
-            return "GROQ_RERANKED";
-        }
-        if ("deterministic_evidence_v1".equals(source)) {
+        if (DETERMINISTIC_SOURCE.equals(source)) {
             return "LLM_UNAVAILABLE";
         }
-        return null;
+        return AiProvider.ofRankingSource(source).map(AiProvider::resultCode).orElse(null);
     }
 
     private AiDispatchDtos.Suggestion toSuggestionView(AiDispatchDecision d, Truck truck) {
@@ -981,8 +997,7 @@ public class AiDispatchService {
                         + truck.getMainDriver().getLastName())
                 : "";
 
-        // Set.of(...).contains(null) throws, and legacy decisions have no tool name.
-        if (d.getToolName() != null && RANKED_TOOL_NAMES.contains(d.getToolName()) && d.getToolOutput() != null) {
+        if (isRankedTool(d.getToolName()) && d.getToolOutput() != null) {
             try {
                 var output = json.readTree(d.getToolOutput());
                 return new AiDispatchDtos.Suggestion(
