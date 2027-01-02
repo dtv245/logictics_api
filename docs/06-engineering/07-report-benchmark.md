@@ -54,7 +54,7 @@ Câu trả lời của hai phiên bản giống hệt nhau từng byte ở cả 
 
 ### Chỉ mục theo trạng thái và ngày (PR 1.3)
 
-`V72__index_loads_trips_invoices_by_status_and_date.sql` thêm 9 chỉ mục. Mỗi dòng là `EXPLAIN (ANALYZE, BUFFERS)` của câu truy vấn đó khi thiếu riêng chỉ mục ấy và khi có, trên 10.000 đơn, trung vị 9 lần, các chỉ mục còn lại của V72 vẫn có mặt.
+`V73__index_loads_trips_invoices_by_status_and_date.sql` thêm 9 chỉ mục. Mỗi dòng là `EXPLAIN (ANALYZE, BUFFERS)` của câu truy vấn đó khi thiếu riêng chỉ mục ấy và khi có, trên 10.000 đơn, trung vị 9 lần, các chỉ mục còn lại của V73 vẫn có mặt.
 
 | Chỉ mục | Dùng cho | Trước (ms) | Sau (ms) | Trang đọc trước | Trang đọc sau |
 |---|---|---:|---:|---:|---:|
