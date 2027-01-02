@@ -17,7 +17,10 @@ public record AiProperties(
         @Positive int debounceSeconds,
         @Positive int cooldownMinutes,
         @Positive int maxAsks,
-        /** {@value #PROVIDER_NONE} (deterministic ranking only) or {@value #PROVIDER_GROQ}; no other provider has a client. */
+        /**
+         * For companies that did not choose a provider: {@value #PROVIDER_NONE} (deterministic ranking only) or
+         * {@value #PROVIDER_GROQ}.
+         */
         @NotBlank String defaultProvider,
         /** Provider model; blank means the provider's own default. */
         String activeModel,
@@ -79,7 +82,7 @@ public record AiProperties(
     public static final String PROVIDER_NONE = "None";
     public static final String PROVIDER_GROQ = "Groq";
 
-    /** Whether dispatch asks the LLM to rerank its verified candidates; Groq is the only provider with a client. */
+    /** Whether the server itself offers an LLM to rerank verified candidates; only Groq can be set up that way. */
     public boolean llmRerankEnabled() {
         return PROVIDER_GROQ.equalsIgnoreCase(defaultProvider);
     }

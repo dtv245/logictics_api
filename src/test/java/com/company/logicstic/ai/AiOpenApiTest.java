@@ -78,5 +78,8 @@ class AiOpenApiTest {
                 paths.has("/api/ai/dispatch/decisions/{id}/reject"), "Missing /api/ai/dispatch/decisions/{id}/reject");
         assertTrue(paths.has("/api/ai/dispatch/sessions/{id}/cancel"), "Missing /api/ai/dispatch/sessions/{id}/cancel");
         assertTrue(paths.has("/api/ai/config"), "Missing /api/ai/config");
+        assertTrue(paths.has("/api/ai/provider"), "Missing /api/ai/provider");
+        assertTrue(paths.has("/api/ai/provider/test"), "Missing /api/ai/provider/test");
+        assertTrue(paths.has("/api/ai/provider/keys/{provider}"), "Missing /api/ai/provider/keys/{provider}");
     }
 }

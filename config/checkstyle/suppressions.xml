@@ -6,7 +6,6 @@
 <suppressions>
     <!-- Methods that were already over 80 lines when the limit was added.
          Take a line out once its method is short enough; do not add new ones. -->
-    <suppress checks="MethodLength" files="AiDispatchService\.java" message="Method runDispatch "/>
     <suppress checks="MethodLength" files="AiDispatchService\.java" message="Method persistRun "/>
     <suppress checks="MethodLength" files="AiDispatchService\.java" message="Method approveDecision "/>
     <suppress checks="MethodLength" files="DispatchEvidenceService\.java" message="Method prepare "/>

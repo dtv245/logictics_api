@@ -16,6 +16,7 @@ import com.company.logicstic.ai.dispatch.dto.AiDispatchDtos;
 import com.company.logicstic.ai.gap.AiGapController;
 import com.company.logicstic.ai.gap.AiGapService;
 import com.company.logicstic.ai.gap.dto.AiGapRequests;
+import com.company.logicstic.ai.provider.AiProviderService;
 import com.company.logicstic.exception.ResourceNotFoundException;
 import com.company.logicstic.integration.lark.config.LarkProperties;
 import com.company.logicstic.service.system.CurrentUserService;
@@ -42,6 +43,9 @@ class AiTenantIsolationAndControllerTest {
     @Mock
     private CurrentUserService currentUser;
 
+    @Mock
+    private AiProviderService aiProviders;
+
     private LarkProperties larkProperties;
     private AiProperties aiProperties;
     private AiGapController gapController;
@@ -64,7 +68,8 @@ class AiTenantIsolationAndControllerTest {
                 null);
         aiProperties = new AiProperties(true, true, false, 30, 5, 3, "Anthropic", "claude-haiku-4-5", "", "", 4096, 15);
         gapController = new AiGapController(gapService, currentUser, larkProperties);
-        dispatchController = new AiDispatchController(dispatchService, currentUser, larkProperties, aiProperties);
+        dispatchController =
+                new AiDispatchController(dispatchService, currentUser, larkProperties, aiProperties, aiProviders);
     }
 
     @Test
@@ -109,12 +114,16 @@ class AiTenantIsolationAndControllerTest {
     @Test
     @DisplayName("dispatchController getFeatures returns feature flags and locked autonomous status")
     void dispatchController_getFeatures() {
+        when(aiProviders.inUse("tenant-default"))
+                .thenReturn(new AiProviderService.InUse("Gemini", "gemini-3.5-flash-lite"));
         var resp = dispatchController.getFeatures(new MockHttpServletRequest());
         assertNotNull(resp.getBody());
         assertTrue(resp.getBody().success());
         assertTrue(resp.getBody().data().gapDetection());
         assertTrue(resp.getBody().data().dispatchOptimization());
         assertTrue(resp.getBody().data().autonomousModeLocked());
+        assertEquals("Gemini", resp.getBody().data().llmProvider());
+        assertEquals("gemini-3.5-flash-lite", resp.getBody().data().activeModel());
     }
 
     @Test

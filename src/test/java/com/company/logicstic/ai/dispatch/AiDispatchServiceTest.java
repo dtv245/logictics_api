@@ -23,8 +23,11 @@ import com.company.logicstic.ai.config.AiProperties;
 import com.company.logicstic.ai.dispatch.dto.AiDispatchDtos;
 import com.company.logicstic.ai.dispatch.evidence.DispatchEvidenceService;
 import com.company.logicstic.ai.gap.AiGapService;
+import com.company.logicstic.ai.llm.AiProvider;
 import com.company.logicstic.ai.llm.DeterministicFakeLlmProvider;
 import com.company.logicstic.ai.llm.LlmClient;
+import com.company.logicstic.ai.llm.LlmProviderException;
+import com.company.logicstic.ai.llm.LlmSelector;
 import com.company.logicstic.ai.llm.PromptBuilder;
 import com.company.logicstic.entity.AiDispatchDecision;
 import com.company.logicstic.entity.AiDispatchSession;
@@ -55,6 +58,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -105,6 +110,7 @@ class AiDispatchServiceTest {
     private AiProperties properties;
     private AiDispatchProperties dispatchProperties;
     private AiDispatchService service;
+    private AiProvider provider = AiProvider.GROQ;
 
     @BeforeEach
     void setUp() {
@@ -152,7 +158,10 @@ class AiDispatchServiceTest {
                 truckRepository,
                 employeeRepository,
                 gapService,
-                llm,
+                // As the server default does: only Groq reranks, every other name keeps the deterministic order.
+                tenant -> properties.llmRerankEnabled()
+                        ? Optional.of(new LlmSelector.Selection(provider, properties.activeModel(), llm))
+                        : Optional.empty(),
                 promptBuilder,
                 properties,
                 dispatch,
@@ -351,18 +360,77 @@ class AiDispatchServiceTest {
         verifyNoInteractions(llm);
     }
 
-    @Test
-    @DisplayName("runDispatch uses Groq to rerank only evidence-qualified candidates")
-    void runDispatch_reranksQualifiedCandidatesWithGroq() {
+    @ParameterizedTest
+    @CsvSource({
+        "GROQ, groq_llm_evidence_rerank_v1, groq_dispatch_rerank_v1, GROQ_RERANKED",
+        "GEMINI, gemini_llm_evidence_rerank_v1, gemini_dispatch_rerank_v1, GEMINI_RERANKED"
+    })
+    @DisplayName("runDispatch lets the chosen LLM rerank only evidence-qualified candidates")
+    void runDispatch_reranksQualifiedCandidates(
+            AiProvider chosen, String rankingSource, String toolName, String resultCode) {
+        provider = chosen;
         UUID loadId = UUID.randomUUID();
         String tenantId = "tenant-1";
+        qualifiedCandidate(loadId, tenantId);
+        LlmClient llm = mock(LlmClient.class);
+        when(llm.chat(any(LlmClient.Request.class)))
+                .thenReturn(new LlmClient.Response(
+                        "{\"summary\":\"Groq đã xếp hạng ứng viên.\",\"rankings\":[{\"rank\":1,\"confidence\":\"HIGH\",\"reasoning\":\"Phù hợp nhất theo ETA và chi phí.\"}]}",
+                        List.of(),
+                        90,
+                        40,
+                        "openai/gpt-oss-20b"));
+        service = service(llm, dispatchProperties, new RecordingTransactionManager());
+
+        var result = service.runDispatch(
+                new AiDispatchDtos.RunRequest(loadId, "HumanInTheLoop", 5, null), UUID.randomUUID(), tenantId);
+
+        assertEquals(rankingSource, result.rankingSource());
+        assertEquals(resultCode, result.resultCode());
+        assertEquals("openai/gpt-oss-20b", result.modelUsed());
+        assertTrue(result.tokensUsed().measured());
+        assertEquals("HIGH", result.suggestions().getFirst().confidence());
+        assertEquals(
+                "Phù hợp nhất theo ETA và chi phí.",
+                result.suggestions().getFirst().reasoning());
+        verify(llm).chat(any(LlmClient.Request.class));
+        verify(decisionRepository)
+                .save(argThat(d ->
+                        toolName.equals(d.getToolName()) && d.getToolOutput().contains("HIGH")));
+    }
+
+    @Test
+    @DisplayName("runDispatch keeps the deterministic order and says so when the chosen LLM fails")
+    void runDispatch_keepsDeterministicOrderWhenTheLlmFails() {
+        provider = AiProvider.GEMINI;
+        UUID loadId = UUID.randomUUID();
+        String tenantId = "tenant-1";
+        qualifiedCandidate(loadId, tenantId);
+        LlmClient llm = mock(LlmClient.class);
+        when(llm.chat(any(LlmClient.Request.class)))
+                .thenThrow(new LlmProviderException(provider, LlmProviderException.Reason.KEY_REJECTED));
+        service = service(llm, dispatchProperties, new RecordingTransactionManager());
+
+        var result = service.runDispatch(
+                new AiDispatchDtos.RunRequest(loadId, "HumanInTheLoop", 5, null), UUID.randomUUID(), tenantId);
+
+        assertEquals("deterministic_evidence_v1", result.rankingSource());
+        assertEquals("LLM_UNAVAILABLE", result.resultCode());
+        assertNull(result.modelUsed());
+        assertTrue(result.summary().startsWith("Gemini chưa thể xếp hạng lại"));
+        assertEquals("DETERMINISTIC", result.suggestions().getFirst().confidence());
+        verify(decisionRepository).save(argThat(d -> "deterministic_dispatch_v1".equals(d.getToolName())));
+    }
+
+    /** One truck with verified evidence, and Groq or Gemini switched on. */
+    private void qualifiedCandidate(UUID loadId, String tenantId) {
         Employee driver = new Employee();
         driver.setId(UUID.randomUUID());
         driver.setFirstName("Lan");
         driver.setLastName("Nguyen");
         Truck truck = new Truck();
         truck.setId(UUID.randomUUID());
-        truck.setNumber("TRK-GROQ-1");
+        truck.setNumber("TRK-LLM-1");
         truck.setMainDriver(driver);
         Load load = new Load();
         load.setId(loadId);
@@ -406,31 +474,6 @@ class AiDispatchServiceTest {
                 "https://api.groq.com/openai/v1",
                 512,
                 15);
-        LlmClient llm = mock(LlmClient.class);
-        when(llm.chat(any(LlmClient.Request.class)))
-                .thenReturn(new LlmClient.Response(
-                        "{\"summary\":\"Groq đã xếp hạng ứng viên.\",\"rankings\":[{\"rank\":1,\"confidence\":\"HIGH\",\"reasoning\":\"Phù hợp nhất theo ETA và chi phí.\"}]}",
-                        List.of(),
-                        90,
-                        40,
-                        "openai/gpt-oss-20b"));
-        service = service(llm, dispatchProperties, new RecordingTransactionManager());
-
-        var result = service.runDispatch(
-                new AiDispatchDtos.RunRequest(loadId, "HumanInTheLoop", 5, null), UUID.randomUUID(), tenantId);
-
-        assertEquals("groq_llm_evidence_rerank_v1", result.rankingSource());
-        assertEquals("GROQ_RERANKED", result.resultCode());
-        assertEquals("openai/gpt-oss-20b", result.modelUsed());
-        assertTrue(result.tokensUsed().measured());
-        assertEquals("HIGH", result.suggestions().getFirst().confidence());
-        assertEquals(
-                "Phù hợp nhất theo ETA và chi phí.",
-                result.suggestions().getFirst().reasoning());
-        verify(llm).chat(any(LlmClient.Request.class));
-        verify(decisionRepository)
-                .save(argThat(d -> "groq_dispatch_rerank_v1".equals(d.getToolName())
-                        && d.getToolOutput().contains("HIGH")));
     }
 
     @Test

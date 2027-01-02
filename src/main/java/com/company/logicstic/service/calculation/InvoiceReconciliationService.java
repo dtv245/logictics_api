@@ -14,6 +14,19 @@ import org.springframework.stereotype.Service;
 public class InvoiceReconciliationService {
     private final FinancialRoundingPolicy rounding;
 
+    /**
+     * For reports. An invoice from before the billing documents may hold one sum and no lines, which leaves
+     * nothing to compare. Lines that exist must add up, and a billing document must have them.
+     */
+    public void reconcileForReport(Invoice invoice) {
+        boolean legacyWithoutLines = invoice != null
+                && invoice.getInvoicePurpose() == null
+                && (invoice.getLineItems() == null || invoice.getLineItems().isEmpty());
+        if (!legacyWithoutLines) {
+            reconcile(invoice);
+        }
+    }
+
     public void reconcile(Invoice invoice) {
         if (invoice == null) {
             return;

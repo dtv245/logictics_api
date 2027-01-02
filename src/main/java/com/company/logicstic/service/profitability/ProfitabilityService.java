@@ -171,7 +171,7 @@ public class ProfitabilityService {
                 throw new BadRequestException("INVOICE_SUBTOTAL_MISSING", "Eligible invoice requires a subtotal");
             }
             CurrencyGuard.requireSameCurrency(currency, invoice.getSubtotalCurrency());
-            reconciliation.reconcile(invoice);
+            reconciliation.reconcileForReport(invoice);
             revenue = revenue.add(invoice.getSubtotalAmount().multiply(BigDecimal.valueOf(invoice.economicSign())));
         }
         return money(revenue, currency);

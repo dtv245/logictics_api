@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.company.logicstic.ai.config.AiProperties;
 import com.company.logicstic.ai.dispatch.dto.AiDispatchDtos;
+import com.company.logicstic.ai.provider.AiProviderService;
 import com.company.logicstic.exception.GlobalExceptionHandler;
 import com.company.logicstic.integration.lark.config.LarkProperties;
 import com.company.logicstic.service.system.CurrentUserService;
@@ -46,8 +47,8 @@ class AiDispatchControllerValidationTest {
 
     @BeforeEach
     void setUp() {
-        AiDispatchController controller =
-                new AiDispatchController(dispatchService, currentUser, larkProperties, aiProperties);
+        AiDispatchController controller = new AiDispatchController(
+                dispatchService, currentUser, larkProperties, aiProperties, mock(AiProviderService.class));
         mvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();

@@ -199,6 +199,21 @@ class ProfitabilityFactsTest {
     }
 
     @Test
+    void aLegacyInvoiceWithoutLinesCountsItsSubtotalAndABillingDocumentWithoutLinesIsRejected() {
+        Load load = load("VND");
+        Invoice invoice = invoice(load, "PAID", "27490000");
+        invoice.setLineItems(List.of());
+        assertEquals(
+                new BigDecimal("27490000"),
+                service.byLoad(load.getId(), null)
+                        .actualRevenue()
+                        .stripTrailingZeros()
+                        .setScale(0));
+        invoice.setInvoicePurpose("PRIMARY");
+        assertThrows(InvoiceReconciliationException.class, () -> service.byLoad(load.getId(), null));
+    }
+
+    @Test
     void actualStagesCreditsAndAuthoritativeEstimatesHaveIndependentDimensions() {
         Load load = load("USD");
         invoice(load, "PAID", "100");

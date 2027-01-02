@@ -63,8 +63,9 @@ app:
     debounce-seconds: ${AI_DEBOUNCE_SECONDS:30}
     cooldown-minutes: ${AI_COOLDOWN_MINUTES:5}
     max-asks: ${AI_MAX_ASKS:3}
+    # What companies get until they choose a provider on the AI settings screen.
     # None = deterministic dispatch ranking only. Groq = rerank with GroqLlmClient (requires the
-    # groq-dispatch-test profile). No other provider has a client.
+    # groq-dispatch-test profile).
     default-provider: ${AI_LLM_PROVIDER:None}
     # Blank = the provider's default model.
     active-model: ${AI_LLM_MODEL:}
@@ -72,6 +73,9 @@ app:
     base-url: ${AI_LLM_BASE_URL:}
     max-tokens: ${AI_MAX_TOKENS:4096}
     timeout-seconds: ${AI_TIMEOUT_SECONDS:15}
+    # Base64 AES key (16, 24 or 32 bytes) for the API keys companies enter on that screen.
+    # Blank = those keys cannot be saved.
+    credentials-encryption-key: ${AI_CREDENTIALS_ENCRYPTION_KEY:${TENANT_REGISTRY_ENCRYPTION_KEY:}}
   optimization:
     single-tenant-scope: ${OPT_SINGLE_TENANT_SCOPE:}
     providers:

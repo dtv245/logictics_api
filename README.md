@@ -123,7 +123,8 @@ trực tiếp), `docker compose` (container postgres và api), script và Render
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL; compose tự đổi sang `POSTGRES_*` cho image postgres |
 | `DB_URL` | JDBC URL, mặc định ghép từ các khóa trên; Render đặt trực tiếp (chấp nhận dạng `postgresql://`) |
 | `DB_V2_PASSWORD` | Sandbox DB-V2 (`docker-compose.db-v2.yml`) |
-| `AI_LLM_API_KEY` | Khóa LLM cho mọi provider (cả profile `groq-dispatch-test`) |
+| `AI_LLM_API_KEY` | Khóa LLM của máy chủ (profile `groq-dispatch-test`), dùng khi công ty chưa tự chọn AI |
+| `AI_CREDENTIALS_ENCRYPTION_KEY` | Khóa AES Base64 để mã hóa khóa AI công ty nhập ở màn Cài đặt AI (`openssl rand -base64 32`); trống thì dùng `TENANT_REGISTRY_ENCRYPTION_KEY`, trống cả hai thì chưa lưu được khóa |
 | `OPT_SINGLE_TENANT_SCOPE` | Tenant cho tối ưu tuyến khi `TENANCY_ENABLED=false` |
 | `SPRING_FLYWAY_ENABLED`, `SPRING_FLYWAY_LOCATIONS` | Bật và vị trí migration |
 | `LARK_ENABLED`, `LARK_APP_ID`, `LARK_APP_SECRET`, `LARK_JWT_SECRET` | OAuth Lark |

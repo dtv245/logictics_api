@@ -2,6 +2,7 @@ package com.company.logicstic.ai.dispatch;
 
 import com.company.logicstic.ai.config.AiProperties;
 import com.company.logicstic.ai.dispatch.dto.AiDispatchDtos;
+import com.company.logicstic.ai.provider.AiProviderService;
 import com.company.logicstic.common.PaginationValidator;
 import com.company.logicstic.dto.ApiResponse;
 import com.company.logicstic.dto.PagedResponse;
@@ -45,6 +46,7 @@ public class AiDispatchController {
     private final CurrentUserService currentUser;
     private final LarkProperties larkProperties;
     private final AiProperties aiProperties;
+    private final AiProviderService aiProviders;
 
     @PostMapping("/dispatch/runs")
     public ResponseEntity<ApiResponse<AiDispatchDtos.RunResult>> runDispatch(
@@ -143,14 +145,15 @@ public class AiDispatchController {
     @GetMapping("/features")
     public ResponseEntity<ApiResponse<AiDispatchDtos.FeaturesView>> getFeatures(HttpServletRequest httpRequest) {
         String tenantId = resolveTenantId();
+        var inUse = aiProviders.inUse(tenantId);
         return ResponseEntity.ok(ApiResponse.success(
                 new AiDispatchDtos.FeaturesView(
                         aiProperties.isGapEnabledFor(tenantId),
                         aiProperties.isDispatchEnabledFor(tenantId),
                         aiProperties.isDryRunFor(tenantId),
                         true, // Autonomous mode is locked
-                        aiProperties.defaultProvider(),
-                        aiProperties.activeModel(),
+                        inUse.provider(),
+                        inUse.model(),
                         aiProperties.maxTokens(),
                         aiProperties.cooldownMinutes(),
                         aiProperties.maxAsks()),
