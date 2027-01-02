@@ -30,6 +30,10 @@ Schema dưới đây ghi tên DTO và Java signature được kiểm tra từ co
 | API-AI-15 POST /api/ai/loads/{loadId}/rerun | AiDispatchDtos.RerunRequest | ResponseEntity<ApiResponse<AiDispatchDtos.RerunResult>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/ai/dispatch/AiDispatchController.java :: AiDispatchController.rerun` |
 | API-AI-16 GET /api/ai/loads/{loadId}/status | — | ResponseEntity<ApiResponse<AiDispatchDtos.LoadStatusView>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/ai/dispatch/AiDispatchController.java :: AiDispatchController.getLoadStatus` |
 | API-AI-17 GET /api/ai/runs | — | ResponseEntity<ApiResponse<PagedResponse<AiDispatchDtos.RunAuditView>>> | Annotation DTO/GlobalExceptionHandler | `src/main/java/com/company/logicstic/ai/dispatch/AiDispatchController.java :: AiDispatchController.getRuns` |
+| API-AI-18 GET /api/ai/provider | — | ResponseEntity<ApiResponse<AiProviderDtos.SettingsView>> | Khóa API không bao giờ có trong kết quả, chỉ có 4 ký tự cuối | `src/main/java/com/company/logicstic/ai/provider/AiProviderController.java :: AiProviderController.get` |
+| API-AI-19 PUT /api/ai/provider | AiProviderDtos.SaveRequest | ResponseEntity<ApiResponse<AiProviderDtos.SettingsView>> | Thiếu khóa và chưa lưu khóa nào: 400 `AI_API_KEY_REQUIRED`; máy chủ chưa có khóa mã hóa: 503 `AI_KEY_STORAGE_NOT_CONFIGURED` | `src/main/java/com/company/logicstic/ai/provider/AiProviderController.java :: AiProviderController.save` |
+| API-AI-20 POST /api/ai/provider/test | AiProviderDtos.TestRequest | ResponseEntity<ApiResponse<AiProviderDtos.TestResult>> | Khóa sai hay dịch vụ lỗi vẫn trả 200, xem `status`; khóa đã lưu không đọc được: 409 `AI_API_KEY_UNREADABLE` | `src/main/java/com/company/logicstic/ai/provider/AiProviderController.java :: AiProviderController.test` |
+| API-AI-21 DELETE /api/ai/provider/keys/{provider} | — | ResponseEntity<ApiResponse<AiProviderDtos.SettingsView>> | Xóa khóa đang dùng thì công ty quay về theo cài đặt của máy chủ | `src/main/java/com/company/logicstic/ai/provider/AiProviderController.java :: AiProviderController.removeKey` |
 
 ## Request fields từ DTO
 

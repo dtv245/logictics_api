@@ -25,8 +25,8 @@ import com.company.logicstic.ai.dispatch.AiDispatchService;
 import com.company.logicstic.ai.dispatch.dto.AiDispatchDtos;
 import com.company.logicstic.ai.dispatch.evidence.DispatchEvidenceService;
 import com.company.logicstic.ai.gap.AiGapService;
-import com.company.logicstic.ai.llm.DeterministicFakeLlmProvider;
 import com.company.logicstic.ai.llm.PromptBuilder;
+import com.company.logicstic.ai.provider.AiProviderService;
 import com.company.logicstic.common.FinancialRoundingPolicy;
 import com.company.logicstic.dto.ApiProblemResponse;
 import com.company.logicstic.dto.accessorial.DetentionCalculationRequest;
@@ -268,7 +268,7 @@ class OperationalDomainRulesIntegrationTest {
                 truckRepository,
                 employeeRepository,
                 aiGapService,
-                new DeterministicFakeLlmProvider(),
+                tenant -> Optional.empty(),
                 new PromptBuilder(),
                 aiProperties,
                 dispatchProperties,
@@ -287,7 +287,11 @@ class OperationalDomainRulesIntegrationTest {
                 mock(PlatformTransactionManager.class));
 
         aiDispatchController = new AiDispatchController(
-                aiDispatchService, mock(CurrentUserService.class), larkProperties, aiProperties);
+                aiDispatchService,
+                mock(CurrentUserService.class),
+                larkProperties,
+                aiProperties,
+                mock(AiProviderService.class));
 
         aiDispatchMvc = MockMvcBuilders.standaloneSetup(aiDispatchController)
                 .setControllerAdvice(new GlobalExceptionHandler())
@@ -975,7 +979,11 @@ class OperationalDomainRulesIntegrationTest {
                     "",
                     "");
             AiDispatchController standaloneController = new AiDispatchController(
-                    mockDispatchService, mock(CurrentUserService.class), larkProps, aiProperties);
+                    mockDispatchService,
+                    mock(CurrentUserService.class),
+                    larkProps,
+                    aiProperties,
+                    mock(AiProviderService.class));
             MockMvc standaloneMvc = MockMvcBuilders.standaloneSetup(standaloneController)
                     .setControllerAdvice(new GlobalExceptionHandler())
                     .build();

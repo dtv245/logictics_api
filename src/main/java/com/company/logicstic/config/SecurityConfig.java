@@ -173,6 +173,8 @@ public class SecurityConfig {
             // AI dispatch and gap endpoints are internal operations tools.
             // Do not let them fall through to the authenticated-only default:
             // a customer-facing principal must never reach AI run/approve/reject.
+            // The provider choice and its key belong to the company, not to one dispatcher.
+            auth.requestMatchers("/api/ai/provider", "/api/ai/provider/**").hasRole("ADMIN");
             auth.requestMatchers("/api/ai/**").hasAnyRole("ADMIN", "DISPATCHER");
         }
 

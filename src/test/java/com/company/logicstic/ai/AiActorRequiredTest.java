@@ -15,6 +15,7 @@ import com.company.logicstic.ai.dispatch.AiDispatchController;
 import com.company.logicstic.ai.dispatch.AiDispatchService;
 import com.company.logicstic.ai.gap.AiGapController;
 import com.company.logicstic.ai.gap.AiGapService;
+import com.company.logicstic.ai.provider.AiProviderService;
 import com.company.logicstic.entity.Employee;
 import com.company.logicstic.exception.GlobalExceptionHandler;
 import com.company.logicstic.integration.lark.config.LarkProperties;
@@ -63,7 +64,8 @@ class AiActorRequiredTest {
                 null,
                 null);
         mvc = MockMvcBuilders.standaloneSetup(
-                        new AiDispatchController(dispatch, currentUser, lark, AiProperties.defaults()),
+                        new AiDispatchController(
+                                dispatch, currentUser, lark, AiProperties.defaults(), mock(AiProviderService.class)),
                         new AiGapController(gaps, currentUser, lark))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
