@@ -205,10 +205,9 @@ public class InvoiceService {
     }
 
     /**
-     * Legacy CRUD must not persist a status the billing guard cannot interpret.
-     * {@link InvoiceStatus#fromString} falls back to DRAFT for unknown values, which would
-     * silently make an issued invoice editable again, so unknown statuses are rejected here
-     * instead of being stored and misread later.
+     * Legacy CRUD must not persist a status the billing guard cannot interpret. Every report and
+     * billing command that meets an unknown status fails ({@link InvoiceStatus#fromString}), so it is
+     * refused here before it is stored.
      */
     private void requireValidStatus(CreateInvoiceRequest request) {
         String status = request.status();

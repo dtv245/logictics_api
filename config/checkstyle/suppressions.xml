@@ -16,7 +16,6 @@
     <suppress checks="MethodLength" files="OptimizationCandidateRepository\.java" message="Method states "/>
     <suppress checks="MethodLength" files="BillingService\.java" message="Method credit "/>
     <suppress checks="MethodLength" files="ApprovedExpenseProjector\.java" message="Method projectApprovedExpense "/>
-    <suppress checks="MethodLength" files="DriverRankingService\.java" message="Method getRanking "/>
     <suppress checks="MethodLength" files="ShipmentCostEngine\.java" message="Method createCost "/>
     <suppress checks="MethodLength" files="FleetHistoryService\.java" message="Method capture "/>
     <suppress checks="MethodLength" files="OptimizationAcceptanceService\.java" message="Method accept "/>
@@ -32,7 +31,6 @@
     <suppress checks="MethodLength" files="SettlementRevenueService\.java" message="Method adjust "/>
     <suppress checks="MethodLength" files="PayrollManualBankReconciliationService\.java" message="Method reconcile "/>
     <suppress checks="MethodLength" files="PayrollPaymentSchedulingService\.java" message="Method schedule "/>
-    <suppress checks="MethodLength" files="ProfitabilityService\.java" message="Method summarize "/>
     <suppress checks="MethodLength" files="RatingInputLoader\.java" message="Method load "/>
     <suppress checks="MethodLength" files="TripEtaService\.java" message="Method estimate "/>
 </suppressions>

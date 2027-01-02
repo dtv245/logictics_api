@@ -105,6 +105,7 @@ ID: BR-MODULE-nn, UC-MODULE-nn, API-MODULE-nn, NFR-nn, SEC-nn, DEBT-nn, RISK-nn,
 | [06-engineering/04-testing-strategy.md](06-engineering/04-testing-strategy.md) |  | [Partial] |
 | [06-engineering/05-ci-cd.md](06-engineering/05-ci-cd.md) |  | [Implemented] |
 | [06-engineering/06-definition-of-done.md](06-engineering/06-definition-of-done.md) |  | [Planned] |
+| [06-engineering/07-report-benchmark.md](06-engineering/07-report-benchmark.md) |  | [Implemented] |
 | [07-operations/01-configuration-reference.md](07-operations/01-configuration-reference.md) |  | [Partial] |
 | [07-operations/02-deployment.md](07-operations/02-deployment.md) |  | [Partial] |
 | [07-operations/03-runbook.md](07-operations/03-runbook.md) |  | [Partial] |

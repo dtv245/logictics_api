@@ -1,29 +1,35 @@
 package com.company.logicstic.service.calculation;
 
+import com.company.logicstic.common.BusinessPeriod;
 import com.company.logicstic.common.CurrencyGuard;
+import com.company.logicstic.common.MetricDto;
+import com.company.logicstic.common.enums.InvoiceStatus;
 import com.company.logicstic.dto.report.DriverRankingItem;
 import com.company.logicstic.dto.report.DriverRankingReport;
 import com.company.logicstic.dto.report.DriverRankingWeights;
 import com.company.logicstic.dto.report.ReportPeriodDto;
 import com.company.logicstic.entity.Employee;
 import com.company.logicstic.entity.EmployeeType;
-import com.company.logicstic.entity.Load;
-import com.company.logicstic.entity.Trip;
-import com.company.logicstic.entity.TripDriverAssignment;
+import com.company.logicstic.repository.DriverRankingReadRepository;
+import com.company.logicstic.repository.DriverRankingReadRepository.DriverMiles;
+import com.company.logicstic.repository.DriverRankingReadRepository.TruckDeliveries;
+import com.company.logicstic.repository.DriverRankingReadRepository.TruckDrivers;
+import com.company.logicstic.repository.DriverRankingReadRepository.TruckExceptions;
+import com.company.logicstic.repository.DriverRankingReadRepository.TruckInvoices;
 import com.company.logicstic.repository.EmployeeRepository;
-import com.company.logicstic.repository.InvoiceRepository;
-import com.company.logicstic.repository.LoadRepository;
-import com.company.logicstic.repository.TripDriverAssignmentRepository;
-import com.company.logicstic.repository.TripRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -33,12 +39,28 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class DriverRankingService {
 
+    private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+    private static final BigDecimal POINTS_PER_EXCEPTION = BigDecimal.TWO;
+    private static final BigDecimal FULL_MILES = BigDecimal.valueOf(15000);
+    private static final BigDecimal FULL_REVENUE = BigDecimal.valueOf(50000);
+
     private final EmployeeRepository employeeRepository;
-    private final TripRepository tripRepository;
-    private final TripDriverAssignmentRepository tripDriverAssignmentRepository;
-    private final LoadRepository loadRepository;
-    private final InvoiceRepository invoiceRepository;
+    private final DriverRankingReadRepository rankingRepository;
     private final ZoneId appZoneId;
+
+    /** What one driver did in the period. */
+    private record Work(BigDecimal miles, long delivered, long onTime, long exceptions, BigDecimal revenue) {
+        private static final Work NONE = new Work(BigDecimal.ZERO, 0, 0, 0, BigDecimal.ZERO);
+
+        private Work plus(Work other) {
+            return new Work(
+                    miles.add(other.miles),
+                    delivered + other.delivered,
+                    onTime + other.onTime,
+                    exceptions + other.exceptions,
+                    revenue.add(other.revenue));
+        }
+    }
 
     @Transactional(readOnly = true)
     public DriverRankingReport getRanking(LocalDate from, LocalDate to, String currency, String sortBy, int limit) {
@@ -46,230 +68,181 @@ public class DriverRankingService {
         String sortCriterion = (sortBy == null || sortBy.isBlank()) ? "score" : sortBy.trim();
         int maxLimit = Math.max(1, limit > 0 ? limit : 10);
 
-        OffsetDateTime start = from != null ? from.atStartOfDay(appZoneId).toOffsetDateTime() : null;
-        OffsetDateTime endExclusive =
-                to != null ? to.plusDays(1).atStartOfDay(appZoneId).toOffsetDateTime() : null;
-
         List<Employee> drivers = employeeRepository.findAllByEmployeeType(EmployeeType.DRIVER);
-
-        if (drivers.isEmpty()) {
-            return new DriverRankingReport(
-                    new ReportPeriodDto(from != null ? from.toString() : null, to != null ? to.toString() : null),
-                    reportCurrency,
-                    sortCriterion,
-                    List.of(),
-                    DriverRankingWeights.DEFAULT,
-                    false);
+        List<DriverRankingItem> ranked = List.of();
+        if (!drivers.isEmpty()) {
+            Map<UUID, Work> work = workByDriver(from, to, reportCurrency);
+            List<DriverRankingItem> items = withScores(drivers.stream()
+                    .map(driver -> item(driver, work.getOrDefault(driver.getId(), Work.NONE)))
+                    .toList());
+            items.sort(order(sortCriterion));
+            ranked = withRanks(items.subList(0, Math.min(maxLimit, items.size())));
         }
-
-        List<TripDriverAssignment> assignments = tripDriverAssignmentRepository.findAll();
-        Map<UUID, List<TripDriverAssignment>> assignmentsByDriver = assignments.stream()
-                .filter(a -> a.getDriver() != null && a.getTrip() != null)
-                .collect(Collectors.groupingBy(a -> a.getDriver().getId()));
-
-        List<Load> allLoads = loadRepository.findAll();
-
-        List<DriverRankingItem> rawItems = new ArrayList<>();
-
-        for (Employee driver : drivers) {
-            UUID driverId = driver.getId();
-            String name = (driver.getFirstName() != null ? driver.getFirstName() : "") + " "
-                    + (driver.getLastName() != null ? driver.getLastName() : "").trim();
-            if (name.isBlank()) {
-                name = "Driver " + driverId.toString().substring(0, 8);
-            }
-
-            List<TripDriverAssignment> driverAssignments = assignmentsByDriver.getOrDefault(driverId, List.of());
-
-            // Count completed trips and miles
-            BigDecimal totalMiles = BigDecimal.ZERO;
-            for (TripDriverAssignment da : driverAssignments) {
-                Trip trip = da.getTrip();
-                if (trip == null) {
-                    continue;
-                }
-                OffsetDateTime tripTime =
-                        trip.getCompletedAt() != null ? trip.getCompletedAt() : trip.getDispatchedAt();
-                if (tripTime != null) {
-                    if (start != null && tripTime.isBefore(start)) {
-                        continue;
-                    }
-                    if (endExclusive != null && !tripTime.isBefore(endExclusive)) {
-                        continue;
-                    }
-                }
-                if (trip.getActualDistanceMiles() != null) {
-                    totalMiles = totalMiles.add(trip.getActualDistanceMiles());
-                }
-            }
-
-            // Find completed loads delivered by this driver's truck
-            int completedLoads = 0;
-            int onTimeLoads = 0;
-            BigDecimal revenue = BigDecimal.ZERO;
-            int exceptionsCount = 0;
-
-            for (Load load : allLoads) {
-                boolean matchesDriver = false;
-                if (load.getAssignedTruck() != null) {
-                    if ((load.getAssignedTruck().getMainDriver() != null
-                                    && driverId.equals(load.getAssignedTruck()
-                                            .getMainDriver()
-                                            .getId()))
-                            || (load.getAssignedTruck().getSecondaryDriver() != null
-                                    && driverId.equals(load.getAssignedTruck()
-                                            .getSecondaryDriver()
-                                            .getId()))) {
-                        matchesDriver = true;
-                    }
-                }
-                if (!matchesDriver) {
-                    continue;
-                }
-
-                OffsetDateTime delivered = load.getDeliveredAt();
-                if (delivered != null) {
-                    if (start != null && delivered.isBefore(start)) {
-                        continue;
-                    }
-                    if (endExclusive != null && !delivered.isBefore(endExclusive)) {
-                        continue;
-                    }
-
-                    completedLoads++;
-                    OffsetDateTime deadline = load.getRequestedDeliveryDate();
-                    if (deadline != null && !delivered.isAfter(deadline)) {
-                        onTimeLoads++;
-                    }
-
-                    if (load.getExceptions() != null) {
-                        exceptionsCount += load.getExceptions().size();
-                    }
-
-                    var invoices = invoiceRepository.findAllByLoadId(load.getId());
-                    for (var inv : invoices) {
-                        if (inv.getSubtotalAmount() != null) {
-                            revenue = revenue.add(
-                                    inv.getSubtotalAmount().multiply(BigDecimal.valueOf(inv.economicSign())));
-                        }
-                    }
-                }
-            }
-
-            BigDecimal onTimePercent = completedLoads > 0
-                    ? BigDecimal.valueOf(onTimeLoads * 100.0 / completedLoads).setScale(1, RoundingMode.HALF_UP)
-                    : BigDecimal.valueOf(100.0);
-
-            BigDecimal driverPay = revenue.multiply(new BigDecimal("0.30")).setScale(2, RoundingMode.HALF_UP);
-            BigDecimal totalMilesRounded = totalMiles.setScale(1, RoundingMode.HALF_UP);
-            BigDecimal revenueRounded = revenue.setScale(2, RoundingMode.HALF_UP);
-            BigDecimal rpm = totalMiles.compareTo(BigDecimal.ZERO) > 0
-                    ? revenue.divide(totalMiles, 2, RoundingMode.HALF_UP)
-                    : BigDecimal.ZERO;
-
-            rawItems.add(new DriverRankingItem(
-                    driverId.toString(),
-                    name.trim(),
-                    null,
-                    0,
-                    BigDecimal.ZERO,
-                    completedLoads,
-                    totalMilesRounded,
-                    onTimePercent,
-                    revenueRounded,
-                    driverPay,
-                    rpm,
-                    exceptionsCount,
-                    false));
-        }
-
-        // Calculate scores
-        double maxMiles = rawItems.stream()
-                .mapToDouble(i -> i.totalMiles().doubleValue())
-                .max()
-                .orElse(15000.0);
-        if (maxMiles <= 0) {
-            maxMiles = 15000.0;
-        }
-        double maxRevenue = rawItems.stream()
-                .mapToDouble(i -> i.revenue().doubleValue())
-                .max()
-                .orElse(50000.0);
-        if (maxRevenue <= 0) {
-            maxRevenue = 50000.0;
-        }
-
-        final double finalMaxMiles = maxMiles;
-        final double finalMaxRevenue = maxRevenue;
-
-        List<DriverRankingItem> scoredItems = rawItems.stream()
-                .map(item -> {
-                    double otdScore =
-                            Math.min(100.0, Math.max(0.0, item.onTimePercent().doubleValue())) * 0.4;
-                    double prodScore = Math.min(1.0, item.totalMiles().doubleValue() / finalMaxMiles) * 0.3 * 100.0;
-                    double revScore = Math.min(1.0, item.revenue().doubleValue() / finalMaxRevenue) * 0.3 * 100.0;
-                    double penalty = item.exceptionsCount() * 2.0;
-                    double rawScore = otdScore + prodScore + revScore - penalty;
-                    double clamped = Math.max(0.0, Math.min(100.0, rawScore));
-                    BigDecimal score = BigDecimal.valueOf(clamped).setScale(1, RoundingMode.HALF_UP);
-
-                    return new DriverRankingItem(
-                            item.driverId(),
-                            item.driverName(),
-                            item.avatarUrl(),
-                            0,
-                            score,
-                            item.completedLoads(),
-                            item.totalMiles(),
-                            item.onTimePercent(),
-                            item.revenue(),
-                            item.driverPay(),
-                            item.revenuePerMile(),
-                            item.exceptionsCount(),
-                            false);
-                })
-                .collect(Collectors.toList());
-
-        // Sort items
-        scoredItems.sort((a, b) -> {
-            return switch (sortCriterion.toLowerCase()) {
-                case "revenue" -> b.revenue().compareTo(a.revenue());
-                case "totalmiles" -> b.totalMiles().compareTo(a.totalMiles());
-                case "ontimepercent" -> b.onTimePercent().compareTo(a.onTimePercent());
-                case "score" -> b.score().compareTo(a.score());
-                default -> b.score().compareTo(a.score());
-            };
-        });
-
-        // Assign ranks and limit
-        List<DriverRankingItem> finalDrivers = new ArrayList<>();
-        int rank = 1;
-        for (DriverRankingItem item : scoredItems) {
-            if (finalDrivers.size() >= maxLimit) {
-                break;
-            }
-            finalDrivers.add(new DriverRankingItem(
-                    item.driverId(),
-                    item.driverName(),
-                    item.avatarUrl(),
-                    rank++,
-                    item.score(),
-                    item.completedLoads(),
-                    item.totalMiles(),
-                    item.onTimePercent(),
-                    item.revenue(),
-                    item.driverPay(),
-                    item.revenuePerMile(),
-                    item.exceptionsCount(),
-                    false));
-        }
-
         return new DriverRankingReport(
                 new ReportPeriodDto(from != null ? from.toString() : null, to != null ? to.toString() : null),
                 reportCurrency,
                 sortCriterion,
-                finalDrivers,
+                ranked,
                 DriverRankingWeights.DEFAULT,
+                false);
+    }
+
+    /** Miles come from the driver's trips; everything else from the loads of the driver's truck. */
+    private Map<UUID, Work> workByDriver(LocalDate from, LocalDate to, String currency) {
+        BusinessPeriod period = BusinessPeriod.of(from, to, appZoneId);
+        OffsetDateTime start = period.start();
+        OffsetDateTime end = period.end();
+
+        Map<UUID, TruckDeliveries> deliveries =
+                byTruck(rankingRepository.countDeliveriesByTruck(start, end), TruckDeliveries::truckId);
+        Map<UUID, TruckExceptions> exceptions =
+                byTruck(rankingRepository.countExceptionsByTruck(start, end), TruckExceptions::truckId);
+        Map<UUID, BigDecimal> revenue = revenueByTruck(rankingRepository.sumInvoicesByTruck(start, end), currency);
+
+        Map<UUID, Work> work = new HashMap<>();
+        for (DriverMiles driver : rankingRepository.sumMilesByDriver(start, end)) {
+            work.merge(driver.driverId(), new Work(driver.miles(), 0, 0, 0, BigDecimal.ZERO), Work::plus);
+        }
+        for (TruckDrivers truck : rankingRepository.findTruckDrivers()) {
+            TruckDeliveries delivered = deliveries.get(truck.truckId());
+            if (delivered == null) {
+                continue;
+            }
+            TruckExceptions reported = exceptions.get(truck.truckId());
+            Work ofTruck = new Work(
+                    BigDecimal.ZERO,
+                    delivered.delivered(),
+                    delivered.onTime(),
+                    reported == null ? 0 : reported.exceptions(),
+                    revenue.getOrDefault(truck.truckId(), BigDecimal.ZERO));
+            if (truck.mainDriverId() != null) {
+                work.merge(truck.mainDriverId(), ofTruck, Work::plus);
+            }
+            // One person in both seats still did the work once.
+            if (truck.secondaryDriverId() != null && !truck.secondaryDriverId().equals(truck.mainDriverId())) {
+                work.merge(truck.secondaryDriverId(), ofTruck, Work::plus);
+            }
+        }
+        return work;
+    }
+
+    /** Issued invoices only, and only in the report currency: amounts in two currencies cannot be added. */
+    private static Map<UUID, BigDecimal> revenueByTruck(List<TruckInvoices> invoices, String currency) {
+        Map<UUID, BigDecimal> revenue = new HashMap<>();
+        for (TruckInvoices sum : invoices) {
+            if (InvoiceStatus.fromString(sum.status()).countsAsRevenue()
+                    && currency.equals(CurrencyGuard.normalize(sum.currency()))) {
+                revenue.merge(sum.truckId(), sum.subtotal(), BigDecimal::add);
+            }
+        }
+        return revenue;
+    }
+
+    private static <T> Map<UUID, T> byTruck(List<T> rows, Function<T, UUID> truckId) {
+        return rows.stream().collect(Collectors.toMap(truckId, Function.identity()));
+    }
+
+    private static DriverRankingItem item(Employee driver, Work work) {
+        BigDecimal onTimePercent = work.delivered() > 0
+                ? BigDecimal.valueOf(work.onTime() * 100)
+                        .divide(BigDecimal.valueOf(work.delivered()), 1, RoundingMode.HALF_UP)
+                : null;
+        BigDecimal revenuePerMile = work.miles().signum() > 0
+                ? work.revenue().divide(work.miles(), 2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+        return new DriverRankingItem(
+                driver.getId().toString(),
+                name(driver),
+                null,
+                0,
+                null,
+                Math.toIntExact(work.delivered()),
+                work.miles().setScale(1, RoundingMode.HALF_UP),
+                onTimePercent,
+                work.revenue().setScale(2, RoundingMode.HALF_UP),
+                work.revenue().multiply(new BigDecimal("0.30")).setScale(2, RoundingMode.HALF_UP),
+                revenuePerMile,
+                Math.toIntExact(work.exceptions()),
+                null,
+                false);
+    }
+
+    private static String name(Employee driver) {
+        String name = (driver.getFirstName() != null ? driver.getFirstName() : "") + " "
+                + (driver.getLastName() != null ? driver.getLastName() : "").trim();
+        return name.isBlank() ? "Driver " + driver.getId().toString().substring(0, 8) : name.trim();
+    }
+
+    private static List<DriverRankingItem> withScores(List<DriverRankingItem> items) {
+        BigDecimal mostMiles = highest(items, DriverRankingItem::totalMiles, FULL_MILES);
+        BigDecimal mostRevenue = highest(items, DriverRankingItem::revenue, FULL_REVENUE);
+        List<DriverRankingItem> scored = new ArrayList<>();
+        for (DriverRankingItem item : items) {
+            scored.add(with(item, 0, score(item, mostMiles, mostRevenue)));
+        }
+        return scored;
+    }
+
+    /** No delivered load means no score; the weights of the other parts are not spread over the gap. */
+    private static BigDecimal score(DriverRankingItem item, BigDecimal mostMiles, BigDecimal mostRevenue) {
+        if (item.onTimePercent() == null) {
+            return null;
+        }
+        DriverRankingWeights weights = DriverRankingWeights.DEFAULT;
+        BigDecimal score = weights.onTimeWeight()
+                .multiply(item.onTimePercent())
+                .add(weights.productivityWeight().multiply(percentOf(item.totalMiles(), mostMiles)))
+                .add(weights.revenueWeight().multiply(percentOf(item.revenue(), mostRevenue)))
+                .subtract(POINTS_PER_EXCEPTION.multiply(BigDecimal.valueOf(item.exceptionsCount())));
+        return score.max(BigDecimal.ZERO).min(HUNDRED).setScale(1, RoundingMode.HALF_UP);
+    }
+
+    /** The best value among the drivers earns full points; the fallback applies when nobody has any. */
+    private static BigDecimal highest(
+            List<DriverRankingItem> items, Function<DriverRankingItem, BigDecimal> value, BigDecimal fallback) {
+        BigDecimal highest = items.stream().map(value).reduce(BigDecimal.ZERO, BigDecimal::max);
+        return highest.signum() > 0 ? highest : fallback;
+    }
+
+    private static BigDecimal percentOf(BigDecimal value, BigDecimal highest) {
+        return value.multiply(HUNDRED).divide(highest, 10, RoundingMode.HALF_UP).min(HUNDRED);
+    }
+
+    private static Comparator<DriverRankingItem> order(String criterion) {
+        Function<DriverRankingItem, BigDecimal> key = switch (criterion.toLowerCase(Locale.ROOT)) {
+            case "revenue" -> DriverRankingItem::revenue;
+            case "totalmiles" -> DriverRankingItem::totalMiles;
+            case "ontimepercent" -> DriverRankingItem::onTimePercent;
+            default -> DriverRankingItem::score;
+        };
+        return Comparator.comparing(key, Comparator.nullsLast(Comparator.reverseOrder()));
+    }
+
+    private static List<DriverRankingItem> withRanks(List<DriverRankingItem> items) {
+        List<DriverRankingItem> ranked = new ArrayList<>();
+        for (DriverRankingItem item : items) {
+            ranked.add(with(item, ranked.size() + 1, item.score()));
+        }
+        return ranked;
+    }
+
+    private static DriverRankingItem with(DriverRankingItem item, int rank, BigDecimal score) {
+        return new DriverRankingItem(
+                item.driverId(),
+                item.driverName(),
+                item.avatarUrl(),
+                rank,
+                score,
+                item.completedLoads(),
+                item.totalMiles(),
+                item.onTimePercent(),
+                item.revenue(),
+                item.driverPay(),
+                item.revenuePerMile(),
+                item.exceptionsCount(),
+                score == null
+                        ? MetricDto.unavailable("DRIVER_SCORE", "POINT", "INSUFFICIENT_DATA")
+                        : MetricDto.available("DRIVER_SCORE", score, "POINT", "ON_TIME_MILES_REVENUE_V1"),
                 false);
     }
 }

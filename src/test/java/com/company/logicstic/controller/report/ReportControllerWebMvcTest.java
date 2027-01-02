@@ -3,6 +3,8 @@ package com.company.logicstic.controller.report;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -49,6 +51,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -177,6 +181,7 @@ class ReportControllerWebMvcTest {
                 new BigDecimal("2400.00"),
                 new BigDecimal("3.20"),
                 0,
+                MetricDto.available("DRIVER_SCORE", new BigDecimal("95.5"), "POINT", "ON_TIME_MILES_REVENUE_V1"),
                 false);
         DriverRankingReport report = new DriverRankingReport(
                 new ReportPeriodDto("2026-09-16", "2026-10-16"),
@@ -230,6 +235,38 @@ class ReportControllerWebMvcTest {
                 .andExpect(jsonPath("$.message").value("'from' date must be before or equal to 'to' date"))
                 .andExpect(jsonPath("$.errors[0].field").value("from"))
                 .andExpect(jsonPath("$.errors[0].code").value("INVALID_RANGE"));
+    }
+
+    @Test
+    @DisplayName("Lane and truck profitability pass their optional period on")
+    void testProfitabilityPeriod() throws Exception {
+        LocalDate from = LocalDate.of(2026, 9, 16);
+        LocalDate to = LocalDate.of(2026, 10, 16);
+
+        for (String path : List.of("by-lane", "by-truck")) {
+            mockMvc.perform(get("/api/reports/profitability/" + path)
+                            .param("from", "2026-09-16")
+                            .param("to", "2026-10-16"))
+                    .andExpect(status().isOk());
+            mockMvc.perform(get("/api/reports/profitability/" + path)).andExpect(status().isOk());
+        }
+
+        verify(profitabilityService).getLaneProfitabilityReports(from, to);
+        verify(profitabilityService).getLaneProfitabilityReports(null, null);
+        verify(profitabilityService).getTruckProfitabilityReports(from, to);
+        verify(profitabilityService).getTruckProfitabilityReports(null, null);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"by-lane", "by-truck"})
+    @DisplayName("Lane and truck profitability refuse a period that ends before it starts")
+    void testProfitabilityInvalidPeriodReturns400(String path) throws Exception {
+        mockMvc.perform(get("/api/reports/profitability/" + path)
+                        .param("from", "2026-10-20")
+                        .param("to", "2026-10-10"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REPORT_PERIOD"));
+        verifyNoInteractions(profitabilityService);
     }
 
     @Test

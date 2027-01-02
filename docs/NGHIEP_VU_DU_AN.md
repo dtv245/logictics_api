@@ -444,7 +444,7 @@ flowchart TB
    - **Tài khoản ngân hàng** (`/api/drivers/{id}/bank-accounts`, `createdAt DESC`, kèm `/sensitive` chỉ `ADMIN`)
    - **Trạng thái vận hành** (`/api/drivers/{id}/operational-status`: sẵn sàng, đang chạy, nghỉ phép...)
    - **An toàn — Tai nạn & Vi phạm** (`/api/drivers/{id}/accidents` – `accidentDateTime DESC`; `/api/drivers/{id}/violations` – `violationDate DESC`)
-4. **Cổng tự phục vụ cho tài xế (`/api/driver/me/**`):** Cho phép tài xế xem hồ sơ, liên hệ khẩn cấp, GPLX, khám SK, chứng chỉ, hợp đồng, bảo hiểm, người phụ thuộc, tài khoản ngân hàng, trạng thái vận hành và phiếu lương của chính mình *(chờ BA xác nhận cuối cùng theo `Q-01`)*.
+4. **Cổng tự phục vụ cho tài xế (`/api/driver/me/**`):** Cho phép tài xế xem hồ sơ, liên hệ khẩn cấp, GPLX, khám SK, chứng chỉ, hợp đồng, bảo hiểm, người phụ thuộc, tài khoản ngân hàng, trạng thái vận hành và phiếu lương của chính mình *(đã chốt: tài xế không đăng nhập, nhóm route này sẽ được gỡ; xem mục 17.4 của [đặc tả v2.2](NGHIEP_VU_DU_AN_v2.2.md))*.
 
 ---
 
@@ -512,7 +512,7 @@ Toàn bộ API báo cáo đều kiểm tra hợp lệ khoảng thời gian (`Rep
 | **Hiệu suất vận hành** | `GET /api/reports/operations/on-time-delivery`, `/delays`, `/transit-time`, `/exceptions-summary` | Tỷ lệ giao đúng giờ (OTD%), phút trễ trung bình, thời gian vận chuyển thực tế, thống kê sự cố |
 | **Lợi nhuận** | `GET /api/reports/profitability/by-load`, `/by-lane`, `/by-truck`, `/loads/{id}/financial-summary` | Lợi nhuận đóng góp & lợi nhuận phân bổ theo đơn, tuyến và xe |
 | **Đội xe** | `GET /api/reports/fleet/utilization-history` (`/health`) | Hiệu suất khai thác đội xe theo chính sách thời gian |
-| **Xếp hạng tài xế** | `GET /api/reports/drivers/ranking` | Xếp hạng tài xế theo điểm tổng hợp (bản hiện tại: OTD 40% + dặm 30% + doanh thu 30% − 2 điểm/ngoại lệ) |
+| **Xếp hạng tài xế** | `GET /api/reports/drivers/ranking` | Xếp hạng tài xế theo điểm tổng hợp (bản hiện tại: OTD 40% + dặm 30% + doanh thu 30% − 2 điểm/ngoại lệ; chỉ cộng hóa đơn được tính doanh thu, đúng loại tiền; tài xế chưa giao đơn nào thì chưa đủ dữ liệu để chấm). Công thức 60/25/15 đã chốt, chưa triển khai |
 
 ---
 
@@ -575,13 +575,15 @@ flowchart LR
   PRUN --> SLIP["Phiếu lương PDF<br/>& Chi trả / Đối soát NH"]
 ```
 
-### 2. Các điểm nghiệp vụ còn mở / cần chốt với BA & chủ doanh nghiệp
+### 2. Các điểm nghiệp vụ từng để mở, đã chốt trong đặc tả v2.2
 
-| STT | Hạng mục | Hiện trạng thực tế trong code | Quyết định cần chốt |
+Cả sáu điểm đã được chốt ngày 16/12/2026 tại Phần X của [đặc tả v2.2](NGHIEP_VU_DU_AN_v2.2.md). Cột giữa là hiện trạng code khi viết bản này.
+
+| STT | Hạng mục | Hiện trạng thực tế trong code | Quyết định |
 | :---: | --- | --- | --- |
-| 1 | **Áp dụng lộ trình tối ưu** | `POST /api/trips/{id}/route-preview` chỉ mới **đề xuất (read-only)** cho 1 xe | Có cần thêm nút "Áp dụng lộ trình" để cập nhật `order` của `TripStop` và mở rộng lên bài toán nhiều xe (Multi-Vehicle VRP) không? |
-| 2 | **Tài khoản tài xế (`DRIVER`)** | Code có sẵn route `/api/driver/me/**`, nhưng tài liệu BA (`Q-01`) định hướng văn phòng quản lý hoàn toàn | Chốt dứt khoát cho tài xế tự đăng nhập app/web xem hồ sơ & phiếu lương, hay khóa toàn bộ route self-service? |
-| 3 | **State Machine chính thức cho Load / Trip / Invoice** | Đã có quy tắc chặn sửa ở trạng thái cuối, nhưng chưa có đủ command endpoint chuyển từng trạng thái riêng lẻ | Bổ sung các lệnh chuyển trạng thái rõ ràng (VD: `dispatchTrip`, `completeTrip`, `cancelTrip`, `deliverLoad`, `sendInvoice`) |
-| 4 | **Công thức xếp hạng tài xế v2** | Đang chạy v1 (`OTD 40% / Miles 30% / Revenue 30%`), có đề xuất v2 (`60% giao đúng giờ / 25% lấy đúng giờ / 15% sự cố`, hạng A/B/C) | Phê duyệt công thức chính thức và bổ sung cờ phân biệt lý do bất khả kháng / khách đổi lịch |
-| 5 | **Các màn hình Frontend mở rộng** | Trong frontend có các trang khung cho `load-board`, `hos-eld`, `dvir`, `maintenance`, `products` nhưng backend mới triển khai đầy đủ cho các phân hệ chính nêu ở Phần II–VI | Xác định ưu tiên triển khai tiếp backend cho từng phân hệ mở rộng này hay ẩn khỏi menu vận hành |
-| 6 | **Lark Base Production** | Đang giới hạn ở `sandbox` | Hoàn thiện kiểm thử đối chiếu dữ liệu trước khi mở cờ chạy production |
+| 1 | **Áp dụng lộ trình tối ưu** | `POST /api/trips/{id}/route-preview` chỉ mới **đề xuất (read-only)** cho 1 xe | Có: làm `route-apply` cho 1 xe trước, bài toán nhiều xe để sau (Q-NV-18) |
+| 2 | **Tài khoản tài xế (`DRIVER`)** | Code có sẵn route `/api/driver/me/**`, nhưng tài liệu BA (`Q-01`) định hướng văn phòng quản lý hoàn toàn | Tài xế không đăng nhập; gỡ `/api/driver/me/**` (G-02, mục 17.4) |
+| 3 | **State Machine chính thức cho Load / Trip / Invoice** | Đã có quy tắc chặn sửa ở trạng thái cuối, nhưng chưa có đủ command endpoint chuyển từng trạng thái riêng lẻ | Đã đặc tả từng trạng thái và lệnh chuyển (mục 1.2, 2.2, 2.4, 6.3, 6.4) |
+| 4 | **Công thức xếp hạng tài xế v2** | Đang chạy v1 (`OTD 40% / Miles 30% / Revenue 30%`), có đề xuất v2 (`60% giao đúng giờ / 25% lấy đúng giờ / 15% sự cố`, hạng A/B/C) | Dùng v2: 60% / 25% / 15%, hạng A/B/C, chỉ tính ngoại lệ do tài xế (Q-NV-16, BR-RPT-05) |
+| 5 | **Các màn hình Frontend mở rộng** | Trong frontend có các trang khung cho `load-board`, `hos-eld`, `dvir`, `maintenance`, `products` nhưng backend mới triển khai đầy đủ cho các phân hệ chính nêu ở Phần II–VI | Ẩn khỏi menu (Q-NV-17) |
+| 6 | **Lark Base Production** | Đang giới hạn ở `sandbox` | Bật sau khi đối chiếu xong dữ liệu sandbox (Q-NV-15) |

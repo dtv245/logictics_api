@@ -29,7 +29,9 @@ import com.company.logicstic.service.calculation.InvoiceReconciliationService;
 import com.company.logicstic.service.cost.AccessorialService;
 import com.company.logicstic.service.cost.ShipmentCostEngine;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -61,6 +63,7 @@ public class ProfitabilityService {
     private final FinancialRoundingPolicy rounding;
     private final InvoiceReconciliationService reconciliation;
     private final ProfitabilityCalculator calculator;
+    private final LoadFactsReader factsReader;
 
     public LoadFinancialSummary getLoadFinancialSummary(UUID loadId) {
         Load load = loadRepository
@@ -71,9 +74,96 @@ public class ProfitabilityService {
 
     private LoadFinancialSummary summarize(Load load) {
         UUID loadId = load.getId();
-        String currency = CurrencyGuard.normalize(load.getDeliveryCostCurrency());
+        LoadFacts facts = facts(load);
+        LoadFigures figures = figures(facts);
+        ProfitabilityMileageMetrics mileage = figures.mileage();
+        CostClassificationSummary classification = figures.classification();
+        MetricDto margin = legacyMargin(classification.allocatedMarginPercent());
+        return new LoadFinancialSummary(
+                loadId,
+                load.getNumber() == null ? null : load.getNumber().toString(),
+                figures.currency(),
+                money(load.getDeliveryCostAmount(), figures.currency()), // Context only, never actual revenue.
+                figures.revenue(),
+                figures.cost().actual(),
+                figures.cost().estimated(),
+                figures.cost().variance().value(),
+                classification.contributionMargin().value(),
+                classification.allocatedProfit().value(),
+                margin.value(),
+                mileage.totalMiles().value(),
+                mileage.loadedMiles().value(),
+                mileage.emptyMiles().value(),
+                mileage.revenuePerTotalMile().value(),
+                mileage.costPerTotalMile().value(),
+                mileage.breakEvenLoadedRate().value(),
+                facts.costs().stream().map(shipmentCostEngine::toView).toList(),
+                accessorialChargeRepository.findByLoadId(loadId).stream()
+                        .map(accessorialService::toView)
+                        .toList(),
+                mileage,
+                classification.contributionMargin(),
+                classification.allocatedProfit(),
+                margin,
+                figures.cost().variance(),
+                classification);
+    }
+
+    /** The facts of one load. The lane and truck reports read them for all loads at once instead. */
+    private LoadFacts facts(Load load) {
+        Map<UUID, Trip> trips = new LinkedHashMap<>();
+        for (TripStop stop : tripStopRepository.findByLoadId(load.getId())) {
+            if (stop.getTrip() != null) {
+                trips.put(stop.getTrip().getId(), stop.getTrip());
+            }
+        }
+        Map<UUID, Set<UUID>> loadsByTrip = new HashMap<>();
+        List<ShipmentCost> unallocatedTripCosts = new ArrayList<>();
+        for (UUID tripId : trips.keySet()) {
+            Set<UUID> onTrip = new HashSet<>();
+            for (TripStop stop : tripStopRepository.findByTripIdOrderByOrderAsc(tripId)) {
+                if (stop.getLoad() != null) {
+                    onTrip.add(stop.getLoad().getId());
+                }
+            }
+            loadsByTrip.put(tripId, onTrip);
+            unallocatedTripCosts.addAll(shipmentCostRepository.findByTripIdAndLoadIsNull(tripId));
+        }
+        return new LoadFacts(
+                load,
+                invoiceRepository.findAllByLoadId(load.getId()),
+                shipmentCostRepository.findByLoadId(load.getId()),
+                trips,
+                loadsByTrip,
+                unallocatedTripCosts);
+    }
+
+    private record CostFigures(BigDecimal actual, BigDecimal estimated, MetricDto variance) {}
+
+    /** What the reports add up for one load. */
+    private record LoadFigures(
+            String currency,
+            BigDecimal revenue,
+            CostFigures cost,
+            ProfitabilityMileageMetrics mileage,
+            CostClassificationSummary classification) {}
+
+    private LoadFigures figures(LoadFacts facts) {
+        String currency = CurrencyGuard.normalize(facts.load().getDeliveryCostCurrency());
+        BigDecimal revenue = revenue(facts.invoices(), currency);
+        CostFigures cost = cost(facts.costs(), currency);
+        ProfitabilityMileageMetrics mileage = mileageMetrics(facts, revenue, cost.actual());
+        return new LoadFigures(
+                currency,
+                revenue,
+                cost,
+                mileage,
+                calculator.calculate(revenue, currency, facts.costs(), facts.unallocatedTripCosts()));
+    }
+
+    private BigDecimal revenue(List<Invoice> invoices, String currency) {
         BigDecimal revenue = BigDecimal.ZERO;
-        for (Invoice invoice : invoiceRepository.findAllByLoadId(loadId)) {
+        for (Invoice invoice : invoices) {
             if (!InvoiceStatus.fromString(invoice.getStatus()).countsAsRevenue()) {
                 continue;
             }
@@ -84,9 +174,10 @@ public class ProfitabilityService {
             reconciliation.reconcileForReport(invoice);
             revenue = revenue.add(invoice.getSubtotalAmount().multiply(BigDecimal.valueOf(invoice.economicSign())));
         }
-        revenue = money(revenue, currency);
-        BigDecimal quote = money(load.getDeliveryCostAmount(), currency); // Context only, never actual revenue.
-        List<ShipmentCost> costs = shipmentCostRepository.findByLoadId(loadId);
+        return money(revenue, currency);
+    }
+
+    private CostFigures cost(List<ShipmentCost> costs, String currency) {
         BigDecimal actual = BigDecimal.ZERO, estimate = BigDecimal.ZERO;
         boolean estimatePresent = false;
         for (ShipmentCost cost : costs) {
@@ -109,46 +200,20 @@ public class ProfitabilityService {
                 estimatePresent = true;
             }
         }
-        BigDecimal rawActual = actual;
-        actual = money(rawActual, currency);
-        BigDecimal estimatedCost = estimatePresent ? money(estimate, currency) : null;
-        BigDecimal variance = estimatePresent ? money(rawActual.subtract(estimate), currency) : null;
-        MetricDto varianceMetric = estimatePresent
-                ? MetricDto.available("COST_VARIANCE", variance, "CURRENCY", "ACTUAL_MINUS_APPROVED_ESTIMATE")
-                : MetricDto.unavailable("COST_VARIANCE", "CURRENCY", "NO_AUTHORITATIVE_COST_ESTIMATE");
-        ProfitabilityMileageMetrics mileage = mileageMetrics(loadId, revenue, actual);
-        List<ShipmentCost> unallocatedTripCosts = loadTrips(loadId).keySet().stream()
-                .flatMap(tripId -> shipmentCostRepository.findByTripIdAndLoadIsNull(tripId).stream())
-                .toList();
-        CostClassificationSummary classification = calculator.calculate(revenue, currency, costs, unallocatedTripCosts);
-        return new LoadFinancialSummary(
-                loadId,
-                load.getNumber() == null ? null : load.getNumber().toString(),
-                currency,
-                quote,
-                revenue,
-                actual,
-                estimatedCost,
-                variance,
-                classification.contributionMargin().value(),
-                classification.allocatedProfit().value(),
-                legacyMargin(classification.allocatedMarginPercent()).value(),
-                mileage.totalMiles().value(),
-                mileage.loadedMiles().value(),
-                mileage.emptyMiles().value(),
-                mileage.revenuePerTotalMile().value(),
-                mileage.costPerTotalMile().value(),
-                mileage.breakEvenLoadedRate().value(),
-                costs.stream().map(shipmentCostEngine::toView).toList(),
-                accessorialChargeRepository.findByLoadId(loadId).stream()
-                        .map(accessorialService::toView)
-                        .toList(),
-                mileage,
-                classification.contributionMargin(),
-                classification.allocatedProfit(),
-                legacyMargin(classification.allocatedMarginPercent()),
-                varianceMetric,
-                classification);
+        if (!estimatePresent) {
+            return new CostFigures(
+                    money(actual, currency),
+                    null,
+                    MetricDto.unavailable("COST_VARIANCE", "CURRENCY", "NO_AUTHORITATIVE_COST_ESTIMATE"));
+        }
+        return new CostFigures(
+                money(actual, currency),
+                money(estimate, currency),
+                MetricDto.available(
+                        "COST_VARIANCE",
+                        money(actual.subtract(estimate), currency),
+                        "CURRENCY",
+                        "ACTUAL_MINUS_APPROVED_ESTIMATE"));
     }
 
     public LoadProfitabilityReport byLoad(UUID loadId, String reportCurrency) {
@@ -190,29 +255,30 @@ public class ProfitabilityService {
 
     private record LaneKey(String origin, String destination, String currency) {}
 
-    public List<LaneProfitabilityReport> getLaneProfitabilityReports() {
-        Map<LaneKey, List<LoadFinancialSummary>> groups = new LinkedHashMap<>();
-        for (Load load : loadRepository.findAll()) {
-            LoadFinancialSummary summary = summarize(load);
+    /** Loads delivered on the business days {@code from} to {@code to}; without any date, every load. */
+    public List<LaneProfitabilityReport> getLaneProfitabilityReports(LocalDate from, LocalDate to) {
+        Map<LaneKey, List<LoadFigures>> groups = new LinkedHashMap<>();
+        for (LoadFacts facts : factsReader.read(from, to)) {
+            LoadFigures figures = figures(facts);
             var key = new LaneKey(
-                    state(load.getOriginAddressState()), state(load.getDestinationAddressState()), summary.currency());
-            groups.computeIfAbsent(key, ignored -> new ArrayList<>()).add(summary);
+                    state(facts.load().getOriginAddressState()),
+                    state(facts.load().getDestinationAddressState()),
+                    figures.currency());
+            groups.computeIfAbsent(key, ignored -> new ArrayList<>()).add(figures);
         }
         List<LaneProfitabilityReport> reports = new ArrayList<>();
-        groups.forEach((key, summaries) -> {
-            Totals t = totals(summaries);
+        groups.forEach((key, loads) -> {
+            Totals t = totals(loads);
             MetricDto rpm = ratio(
                     "REVENUE_PER_MILE", t.revenue(), t.miles(), t.milesMetric().reason());
             CostClassificationSummary classification = calculator.aggregate(
                     key.currency(),
-                    summaries.stream()
-                            .map(LoadFinancialSummary::costClassification)
-                            .toList());
+                    loads.stream().map(LoadFigures::classification).toList());
             reports.add(new LaneProfitabilityReport(
                     key.origin(),
                     key.destination(),
                     key.currency(),
-                    summaries.size(),
+                    loads.size(),
                     t.revenue(),
                     t.cost(),
                     classification.allocatedProfit().value(),
@@ -230,29 +296,28 @@ public class ProfitabilityService {
 
     private record TruckKey(UUID truckId, String currency) {}
 
-    public List<TruckProfitabilityReport> getTruckProfitabilityReports() {
-        Map<TruckKey, List<LoadFinancialSummary>> groups = new LinkedHashMap<>();
+    /** Loads delivered on the business days {@code from} to {@code to}; without any date, every load. */
+    public List<TruckProfitabilityReport> getTruckProfitabilityReports(LocalDate from, LocalDate to) {
+        Map<TruckKey, List<LoadFigures>> groups = new LinkedHashMap<>();
         Map<UUID, String> numbers = new HashMap<>();
-        for (Load load : loadRepository.findAll()) {
-            LoadFinancialSummary summary = summarize(load);
-            Truck truck = historicalTruck(load.getId());
+        for (LoadFacts facts : factsReader.read(from, to)) {
+            LoadFigures figures = figures(facts);
+            Truck truck = historicalTruck(facts.trips().values());
             UUID id = truck == null ? null : truck.getId();
             if (truck != null) {
                 numbers.put(id, truck.getNumber());
             }
-            groups.computeIfAbsent(new TruckKey(id, summary.currency()), ignored -> new ArrayList<>())
-                    .add(summary);
+            groups.computeIfAbsent(new TruckKey(id, figures.currency()), ignored -> new ArrayList<>())
+                    .add(figures);
         }
         List<TruckProfitabilityReport> reports = new ArrayList<>();
-        groups.forEach((key, summaries) -> {
-            Totals t = totals(summaries);
+        groups.forEach((key, loads) -> {
+            Totals t = totals(loads);
             MetricDto cpm =
                     ratio("COST_PER_MILE", t.cost(), t.miles(), t.milesMetric().reason());
             CostClassificationSummary classification = calculator.aggregate(
                     key.currency(),
-                    summaries.stream()
-                            .map(LoadFinancialSummary::costClassification)
-                            .toList());
+                    loads.stream().map(LoadFigures::classification).toList());
             MetricDto attribution = key.truckId() == null
                     ? MetricDto.unavailable("TRUCK_ATTRIBUTION", null, "NO_SINGLE_HISTORICAL_TRUCK_ATTRIBUTION")
                     : MetricDto.available("TRUCK_ATTRIBUTION", null, null, "TRIP_TRUCK_HISTORY");
@@ -260,7 +325,7 @@ public class ProfitabilityService {
                     key.truckId(),
                     key.truckId() == null ? "UNALLOCATED" : numbers.get(key.truckId()),
                     key.currency(),
-                    summaries.size(),
+                    loads.size(),
                     t.revenue(),
                     t.cost(),
                     classification.allocatedProfit().value(),
@@ -277,13 +342,10 @@ public class ProfitabilityService {
         return reports;
     }
 
-    private Truck historicalTruck(UUID loadId) {
-        Map<UUID, Trip> trips = loadTrips(loadId);
-        if (trips.isEmpty()) {
-            return null;
-        }
+    /** The truck of every trip of a load, or null when there is no trip or not one single truck. */
+    private Truck historicalTruck(Collection<Trip> trips) {
         Truck truck = null;
-        for (Trip trip : trips.values()) {
+        for (Trip trip : trips) {
             if (trip.getTruck() == null
                     || (truck != null && !truck.getId().equals(trip.getTruck().getId()))) {
                 return null;
@@ -295,17 +357,14 @@ public class ProfitabilityService {
 
     private record Totals(BigDecimal revenue, BigDecimal cost, BigDecimal miles, MetricDto milesMetric) {}
 
-    private Totals totals(List<LoadFinancialSummary> summaries) {
-        BigDecimal revenue = summaries.stream()
-                .map(LoadFinancialSummary::actualInvoicedRevenue)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal cost =
-                summaries.stream().map(LoadFinancialSummary::actualCost).reduce(BigDecimal.ZERO, BigDecimal::add);
-        boolean complete = summaries.stream()
-                .allMatch(s -> s.mileageMetrics().totalMiles().availability() == MetricAvailability.AVAILABLE);
-        BigDecimal miles = complete
-                ? summaries.stream().map(LoadFinancialSummary::totalMiles).reduce(BigDecimal.ZERO, BigDecimal::add)
-                : null;
+    private Totals totals(List<LoadFigures> loads) {
+        BigDecimal revenue = loads.stream().map(LoadFigures::revenue).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal cost = loads.stream().map(load -> load.cost().actual()).reduce(BigDecimal.ZERO, BigDecimal::add);
+        List<MetricDto> mileages =
+                loads.stream().map(load -> load.mileage().totalMiles()).toList();
+        boolean complete = mileages.stream().allMatch(miles -> miles.availability() == MetricAvailability.AVAILABLE);
+        BigDecimal miles =
+                complete ? mileages.stream().map(MetricDto::value).reduce(BigDecimal.ZERO, BigDecimal::add) : null;
         MetricDto metric = complete
                 ? MetricDto.available("TOTAL_MILES", miles, "MILE", "EXPLICIT_TRIP_MILEAGE_V3")
                 : MetricDto.unavailable(
@@ -313,32 +372,16 @@ public class ProfitabilityService {
         return new Totals(revenue, cost, miles, metric);
     }
 
-    private Map<UUID, Trip> loadTrips(UUID loadId) {
-        Map<UUID, Trip> trips = new LinkedHashMap<>();
-        for (TripStop stop : tripStopRepository.findByLoadId(loadId)) {
-            if (stop.getTrip() != null) {
-                trips.put(stop.getTrip().getId(), stop.getTrip());
-            }
-        }
-        return trips;
-    }
-
-    private ProfitabilityMileageMetrics mileageMetrics(UUID loadId, BigDecimal revenue, BigDecimal cost) {
-        Map<UUID, Trip> trips = loadTrips(loadId);
-        if (trips.isEmpty()) {
+    private ProfitabilityMileageMetrics mileageMetrics(LoadFacts facts, BigDecimal revenue, BigDecimal cost) {
+        if (facts.trips().isEmpty()) {
             return unavailableMileage("LOAD_HAS_NO_TRIP_ATTRIBUTION");
         }
         BigDecimal total = BigDecimal.ZERO, loaded = BigDecimal.ZERO, empty = BigDecimal.ZERO;
         boolean totalComplete = true, loadedComplete = true, emptyComplete = true;
         String reason = "EXPLICIT_LOAD_MILEAGE_NOT_AVAILABLE";
-        for (Trip trip : trips.values()) {
-            Set<UUID> attributedLoads = new HashSet<>();
-            for (TripStop stop : tripStopRepository.findByTripIdOrderByOrderAsc(trip.getId())) {
-                if (stop.getLoad() != null) {
-                    attributedLoads.add(stop.getLoad().getId());
-                }
-            }
-            if (!attributedLoads.equals(Set.of(loadId))) {
+        Set<UUID> thisLoadOnly = Set.of(facts.load().getId());
+        for (Trip trip : facts.trips().values()) {
+            if (!thisLoadOnly.equals(facts.loadsByTrip().get(trip.getId()))) {
                 return unavailableMileage("TRIP_MILEAGE_CANNOT_BE_ATTRIBUTED_ACROSS_MULTIPLE_LOADS");
             }
             BigDecimal actual = trip.getActualDistanceMiles(), l = trip.getLoadedMiles(), e = trip.getEmptyMiles();

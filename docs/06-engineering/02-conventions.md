@@ -51,7 +51,6 @@ DTO request/response qua controller; entity mapping qua JPA, MapStruct ở mappe
 
 | Vị trí | Vi phạm precision | Bằng chứng |
 |---|---|---|
-| Driver ranking | revenue và on-time percent chuyển sang double để tính score | `src/main/java/com/company/logicstic/service/calculation/DriverRankingService.java :: getRanking` |
 | AI dispatch evidence | driverPayEstimate chuyển double để tính payUtility ratio | `src/main/java/com/company/logicstic/ai/dispatch/evidence/DispatchEvidenceService.java :: ratio` |
 | AI dispatch DTO | expectedMarginRatio dùng Double | `src/main/java/com/company/logicstic/ai/dispatch/dto/AiDispatchDtos.java :: SuggestionMetric` |
 

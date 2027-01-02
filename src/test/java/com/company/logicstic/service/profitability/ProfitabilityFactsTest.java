@@ -8,6 +8,7 @@ import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.company.logicstic.common.BusinessPeriod;
 import com.company.logicstic.common.MetricAvailability;
 import com.company.logicstic.entity.Invoice;
 import com.company.logicstic.entity.InvoiceLineItem;
@@ -16,11 +17,14 @@ import com.company.logicstic.entity.ShipmentCost;
 import com.company.logicstic.entity.Trip;
 import com.company.logicstic.entity.TripStop;
 import com.company.logicstic.entity.Truck;
+import com.company.logicstic.exception.BadRequestException;
 import com.company.logicstic.exception.CurrencyMismatchException;
 import com.company.logicstic.exception.InvoiceReconciliationException;
 import com.company.logicstic.repository.AccessorialChargeRepository;
 import com.company.logicstic.repository.InvoiceRepository;
 import com.company.logicstic.repository.LoadRepository;
+import com.company.logicstic.repository.ProfitabilityReadRepository;
+import com.company.logicstic.repository.ProfitabilityReadRepository.TripLoad;
 import com.company.logicstic.repository.ShipmentCostRepository;
 import com.company.logicstic.repository.TripStopRepository;
 import com.company.logicstic.service.calculation.InvoiceReconciliationService;
@@ -28,19 +32,29 @@ import com.company.logicstic.service.calculation.TestRoundingPolicies;
 import com.company.logicstic.service.cost.AccessorialService;
 import com.company.logicstic.service.cost.ShipmentCostEngine;
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 
 class ProfitabilityFactsTest {
+    private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+
     final LoadRepository loads = mock(LoadRepository.class);
     final InvoiceRepository invoices = mock(InvoiceRepository.class);
     final ShipmentCostRepository costs = mock(ShipmentCostRepository.class);
     final AccessorialChargeRepository accessorials = mock(AccessorialChargeRepository.class);
     final TripStopRepository stops = mock(TripStopRepository.class);
+    final ProfitabilityReadRepository reports = mock(ProfitabilityReadRepository.class);
     final ProfitabilityService service = new ProfitabilityService(
             loads,
             invoices,
@@ -51,7 +65,36 @@ class ProfitabilityFactsTest {
             stops,
             TestRoundingPolicies.standard(),
             new InvoiceReconciliationService(TestRoundingPolicies.standard()),
-            new ProfitabilityCalculator(new DefaultCostClassificationPolicyV1(), TestRoundingPolicies.standard()));
+            new ProfitabilityCalculator(new DefaultCostClassificationPolicyV1(), TestRoundingPolicies.standard()),
+            new LoadFactsReader(reports, ZONE));
+
+    /** Lets the lane and truck reports find these loads, with the rows the single-load stubs already have. */
+    void delivered(LocalDate from, LocalDate to, Load... delivered) {
+        boolean every = from == null && to == null;
+        BusinessPeriod period = BusinessPeriod.of(from, to, ZONE);
+        OffsetDateTime start = period.start(), end = period.end();
+        List<Load> all = List.of(delivered);
+        List<Invoice> ownInvoices = new ArrayList<>();
+        List<ShipmentCost> ownCosts = new ArrayList<>();
+        List<TripStop> ownStops = new ArrayList<>();
+        Set<TripLoad> onTheirTrips = new HashSet<>();
+        for (Load load : all) {
+            ownInvoices.addAll(invoices.findAllByLoadId(load.getId()));
+            ownCosts.addAll(costs.findByLoadId(load.getId()));
+            ownStops.addAll(stops.findByLoadId(load.getId()));
+        }
+        for (TripStop own : ownStops) {
+            for (TripStop stop : stops.findByTripIdOrderByOrderAsc(own.getTrip().getId())) {
+                onTheirTrips.add(
+                        new TripLoad(stop.getTrip().getId(), stop.getLoad().getId()));
+            }
+        }
+        when(reports.findLoads(every, start, end)).thenReturn(all);
+        when(reports.findInvoicesWithLines(every, start, end)).thenReturn(ownInvoices);
+        when(reports.findLoadCosts(every, start, end)).thenReturn(ownCosts);
+        when(reports.findStopsWithTrip(every, start, end)).thenReturn(ownStops);
+        when(reports.findLoadsOnTheirTrips(every, start, end)).thenReturn(List.copyOf(onTheirTrips));
+    }
 
     Load load(String currency) {
         Load load = new Load();
@@ -68,6 +111,7 @@ class ProfitabilityFactsTest {
     Invoice invoice(Load load, String status, String amount) {
         Invoice invoice = new Invoice();
         invoice.setId(UUID.randomUUID());
+        invoice.setLoad(load);
         invoice.setStatus(status);
         invoice.setSubtotalCurrency(load.getDeliveryCostCurrency());
         invoice.setSubtotalAmount(new BigDecimal(amount));
@@ -116,13 +160,29 @@ class ProfitabilityFactsTest {
     }
 
     @Test
-    void excludesEveryNonRevenueInvoiceStatusIncludingRejectedAndUnknown() {
+    void excludesEveryNonRevenueInvoiceStatus() {
         Load load = load("USD");
-        for (String status : List.of("DRAFT", "CANCELLED", "PENDING_APPROVAL", "APPROVED", "REJECTED", "UNKNOWN")) {
+        for (String status : List.of("DRAFT", "CANCELLED", "PENDING_APPROVAL", "APPROVED", "REJECTED")) {
             Invoice invoice = invoice(load, status, "100");
             invoice.setSubtotalCurrency("VND");
             assertEquals(
                     new BigDecimal("0.00"), service.byLoad(load.getId(), null).actualRevenue());
+        }
+    }
+
+    @Test
+    void anUnknownInvoiceStatusStopsTheReportInsteadOfDroppingRevenue() {
+        Load load = load("USD");
+        invoice(load, "UNKNOWN", "100");
+        delivered(null, null, load);
+
+        for (Executable report : List.<Executable>of(
+                () -> service.byLoad(load.getId(), null),
+                () -> service.getLaneProfitabilityReports(null, null),
+                () -> service.getTruckProfitabilityReports(null, null))) {
+            assertEquals(
+                    "INVOICE_STATUS_UNKNOWN",
+                    assertThrows(BadRequestException.class, report).getCode());
         }
     }
 
@@ -224,8 +284,8 @@ class ProfitabilityFactsTest {
         Load usd = load("USD"), vnd = load("VND");
         invoice(usd, "ISSUED", "100");
         invoice(vnd, "ISSUED", "500000");
-        when(loads.findAll()).thenReturn(List.of(usd, vnd));
-        var reports = service.getLaneProfitabilityReports();
+        delivered(null, null, usd, vnd);
+        var reports = service.getLaneProfitabilityReports(null, null);
         assertEquals(2, reports.size());
         assertEquals(
                 new BigDecimal("100.00"),
@@ -258,8 +318,8 @@ class ProfitabilityFactsTest {
         reassigned.setId(UUID.randomUUID());
         reassigned.setNumber("NEW");
         load.setAssignedTruck(reassigned);
-        when(loads.findAll()).thenReturn(List.of(load, unknown));
-        var reports = service.getTruckProfitabilityReports();
+        delivered(null, null, load, unknown);
+        var reports = service.getTruckProfitabilityReports(null, null);
         assertEquals(2, reports.size());
         assertTrue(reports.stream().anyMatch(r -> old.getId().equals(r.truckId())));
         var bucket =
@@ -274,10 +334,26 @@ class ProfitabilityFactsTest {
         Load load = load("USD");
         Invoice invoice = invoice(load, "ISSUED", "100");
         invoice.setSubtotalCurrency("VND");
-        when(loads.findAll()).thenReturn(List.of(load));
+        delivered(null, null, load);
         when(loads.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(load)));
         assertThrows(CurrencyMismatchException.class, () -> service.getAllLoadFinancialSummaries(1, 20));
-        assertThrows(CurrencyMismatchException.class, service::getLaneProfitabilityReports);
-        assertThrows(CurrencyMismatchException.class, service::getTruckProfitabilityReports);
+        assertThrows(CurrencyMismatchException.class, () -> service.getLaneProfitabilityReports(null, null));
+        assertThrows(CurrencyMismatchException.class, () -> service.getTruckProfitabilityReports(null, null));
+    }
+
+    @Test
+    void aPeriodReachesTheReportsAsWholeBusinessDays() {
+        Load load = load("USD");
+        invoice(load, "ISSUED", "100");
+        LocalDate first = LocalDate.of(2026, 9, 1), last = LocalDate.of(2026, 9, 30);
+        delivered(first, last, load);
+
+        assertEquals(
+                new BigDecimal("100.00"),
+                service.getLaneProfitabilityReports(first, last).getFirst().totalRevenue());
+        assertEquals(
+                new BigDecimal("100.00"),
+                service.getTruckProfitabilityReports(first, last).getFirst().totalRevenue());
+        assertTrue(service.getLaneProfitabilityReports(null, null).isEmpty());
     }
 }
